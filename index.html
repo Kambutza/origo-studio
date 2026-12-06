@@ -628,7 +628,7 @@ body.touch-ui .workspace > aside { position: sticky; top: calc(var(--touch-toolb
   .object-arrangement button { border-radius: var(--o-radius-sm); }
   #objectRemove { color: var(--o-danger); border-color: #e7c2c7; background: #fff7f8; }
   #objectRemove:hover { background: #fdecee; border-color: #d99aa3; }
-  #contextDelete { color: var(--o-danger); }
+  #contextDelete, #tableObjectDelete { color: var(--o-danger); }
 
   .snap-settings { border-color: var(--o-border); border-radius: var(--o-radius); background: var(--o-surface-2); }
   .raster-switch { background: radial-gradient(circle at 10.5px 50%, white 7px, transparent 7.5px), #9aa6b7; transition: background .15s ease; }
@@ -1454,6 +1454,8 @@ body.phone:not(.phone-pages-open) .workspace > .page-sidebar { display: none; }
   <button id="insertTableRow" type="button">Zeile darunter einfügen</button>
   <button id="insertTableColumn" type="button">Spalte rechts einfügen</button>
   <button id="deleteTableRow" type="button">Aktive Zeile löschen</button>
+  <hr class="context-sep">
+  <button id="tableObjectDelete" type="button">Objekt löschen</button>
 </div>
 <div id="pathLiveBar" class="path-live-bar" role="toolbar" aria-label="Punkte bearbeiten" hidden>
   <strong>Punkte bearbeiten</strong>
@@ -2267,7 +2269,12 @@ for (const [id, direction] of [['arrangeFront', 'front'], ['arrangeForward', 'fo
 }
 const arrangeContext = get('arrangeContext');
 paper.addEventListener('contextmenu', event => {
-  if (event.defaultPrevented || gridSelected || event.target.closest('td, input, [contenteditable="true"]:not(#editor)')) return;
+  if (event.defaultPrevented || gridSelected ||
+      event.target.closest('td, input, [contenteditable="true"]:not(#editor):not(#objectText)')) return;
+  // Inside a text field with marked text, the normal menu (copy, paste …) stays.
+  const marked = getSelection();
+  if (event.target.closest('#objectText') && marked.rangeCount && !marked.isCollapsed &&
+      objectTextBox.contains(marked.anchorNode)) return;
   const element = document.elementsFromPoint(event.clientX, event.clientY)
     .find(item => item.matches('.layout-object') && Number(item.dataset.layer) === activeLayer);
   if (!element) return;
@@ -3522,6 +3529,7 @@ tableContext.addEventListener('keydown', event => {
 
 get('insertTableRow').onclick = () => changeTableRows(true);
 get('deleteTableRow').onclick = () => changeTableRows(false);
+get('tableObjectDelete').onclick = () => removeSelectedObjects();
 get('insertTableColumn').onclick = () => {
   const table = activePageTable();
   if (!table || !tableSelection || table.rows[0].cells.length >= 12) return;
@@ -11369,12 +11377,18 @@ const touchUi = (() => {
     clearPress();
     // No long press while writing in a text field: there the phone's own text selection is needed.
     const field = event.target.closest('[contenteditable="true"]');
-    if (field && field.contains(document.activeElement)) return;
+    // Text fields and table cells on the sheet still get the menu (with „Objekt löschen“).
+    if (field && field !== objectTextBox && !(field.matches('td') && layerStage.contains(field)) &&
+        field.contains(document.activeElement)) return;
     if (!paper.contains(event.target) || event.target.closest('input, select, textarea, button') ||
         !(document.body.classList.contains('design') || event.target.closest('td'))) return;
-    const id = event.pointerId, x = event.clientX, y = event.clientY;
-    press = { id, x, y, timer: setTimeout(() => {
+    const id = event.pointerId;
+    // Selecting can change the toolbar height and move the sheet: the menu follows the sheet, not the screen.
+    const sheetAt = paper.getBoundingClientRect();
+    press = { id, x: event.clientX, y: event.clientY, timer: setTimeout(() => {
       const info = touches.get(id);
+      const sheetNow = paper.getBoundingClientRect();
+      const x = press.x + sheetNow.left - sheetAt.left, y = press.y + sheetNow.top - sheetAt.top;
       press = null;
       if (!info || gesture) return;
       cancelPointer(id, info);
