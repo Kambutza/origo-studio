@@ -330,6 +330,14 @@ body.marquee-active .text { user-select: none; }
 .table-context .context-row[hidden] { display: none; }
 .table-context .context-row button { flex: 1; display: grid; place-items: center; padding: 6px 4px; min-width: 34px; }
 .table-context .context-row svg:not(.vertical-icon) { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.table-context .context-label { font-size: 12px; color: #5b6779; padding: 4px 8px 0; }
+#arrangeContext .context-swatches { gap: 4px; padding: 2px 6px 4px; }
+#arrangeContext .context-swatches button { flex: 0 0 auto; width: 22px; height: 22px; min-width: 0; min-height: 0; padding: 0;
+  border: 1px solid #b8c3d2; border-radius: 4px; background: var(--swatch); }
+#arrangeContext .context-swatches button.swatch-none { background: linear-gradient(to top right, transparent 44%, #d33 44% 56%, transparent 56%), #fff; }
+#arrangeContext .context-swatches button[aria-pressed=true] { outline: 2px solid #2864bc; outline-offset: 1px; }
+#arrangeContext .context-strokes button { padding: 5px 2px; min-width: 0; font-size: 13px; }
+#arrangeContext .context-strokes button[aria-pressed=true] { background: var(--o-accent-soft, #e6eefb); color: #133f86; }
 .table-context .context-sep { width: 100%; margin: 2px 0; border: 0; border-top: 1px solid #dce4ee; }
 #saveImageAs { margin-top: 3px; border-top: 1px solid #aab8cb; }
 .vertical-icon { width: 17px; height: 17px; display: block; fill: none; stroke: currentColor; stroke-width: 1.5; }
@@ -1474,6 +1482,37 @@ body.phone:not(.phone-pages-open) .workspace > .page-sidebar { display: none; }
     <button type="button" data-text-valign="textAlignMiddle" aria-label="Vertikal mittig ausrichten" title="Vertikal mittig ausrichten"><svg class="vertical-icon" viewBox="0 0 18 18" aria-hidden="true"><path d="M1 2h16M3 6h12M3 9h9M3 12h11M1 16h16"/></svg></button>
     <button type="button" data-text-valign="textAlignBottom" aria-label="Unten ausrichten" title="Unten ausrichten"><svg class="vertical-icon" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 7h12M3 10h9M3 13h11M1 16h16"/></svg></button>
   </div>
+  <div id="contextTextStyle" class="context-text-style" hidden>
+    <div class="context-label">Hintergrund</div>
+    <div class="context-row context-swatches">
+      <button type="button" data-text-fill="" title="Kein Hintergrund" aria-label="Kein Hintergrund" style="--swatch: #ffffff" class="swatch-none"></button>
+      <button type="button" data-text-fill="#ffffff" title="Weiß" aria-label="Weiß" style="--swatch: #ffffff"></button>
+      <button type="button" data-text-fill="#fff2cc" title="Hellgelb" aria-label="Hellgelb" style="--swatch: #fff2cc"></button>
+      <button type="button" data-text-fill="#e2efda" title="Hellgrün" aria-label="Hellgrün" style="--swatch: #e2efda"></button>
+      <button type="button" data-text-fill="#ddebf7" title="Hellblau" aria-label="Hellblau" style="--swatch: #ddebf7"></button>
+      <button type="button" data-text-fill="#fce4d6" title="Hellorange" aria-label="Hellorange" style="--swatch: #fce4d6"></button>
+      <button type="button" data-text-fill="#ededed" title="Hellgrau" aria-label="Hellgrau" style="--swatch: #ededed"></button>
+      <button type="button" data-text-fill="#ffff00" title="Gelb" aria-label="Gelb" style="--swatch: #ffff00"></button>
+    </div>
+    <div class="context-label">Rahmen</div>
+    <div class="context-row context-strokes">
+      <button type="button" data-text-stroke="0" title="Linienstärke Kein">Kein</button>
+      <button type="button" data-text-stroke="0.25" title="Linienstärke 0,25 mm">0,25</button>
+      <button type="button" data-text-stroke="0.5" title="Linienstärke 0,5 mm">0,5</button>
+      <button type="button" data-text-stroke="1" title="Linienstärke 1 mm">1</button>
+      <button type="button" data-text-stroke="2" title="Linienstärke 2 mm">2</button>
+    </div>
+    <div class="context-row context-swatches">
+      <button type="button" data-text-frame="#000000" title="Schwarz" aria-label="Schwarz" style="--swatch: #000000"></button>
+      <button type="button" data-text-frame="#7f7f7f" title="Grau" aria-label="Grau" style="--swatch: #7f7f7f"></button>
+      <button type="button" data-text-frame="#ff0000" title="Rot" aria-label="Rot" style="--swatch: #ff0000"></button>
+      <button type="button" data-text-frame="#ffc000" title="Orange" aria-label="Orange" style="--swatch: #ffc000"></button>
+      <button type="button" data-text-frame="#00b050" title="Grün" aria-label="Grün" style="--swatch: #00b050"></button>
+      <button type="button" data-text-frame="#0070c0" title="Blau" aria-label="Blau" style="--swatch: #0070c0"></button>
+      <button type="button" data-text-frame="#7030a0" title="Lila" aria-label="Lila" style="--swatch: #7030a0"></button>
+      <button type="button" data-text-frame="#ffffff" title="Weiß" aria-label="Weiß" style="--swatch: #ffffff"></button>
+    </div>
+  </div>
   <button id="contextImageWand" type="button" role="menuitem" hidden>Zauberstab …</button>
   <button id="saveImageAs" type="button" role="menuitem" hidden>Grafik speichern unter …</button>
   <hr class="context-sep">
@@ -2331,6 +2370,8 @@ paper.addEventListener('contextmenu', event => {
   get('contextEditPath').hidden = !single || object?.shape !== 'freeform';
   get('contextEditText').hidden = !single || object?.type !== 'text' || !objectTextBox.isConnected;
   get('contextTextAlign').hidden = get('contextTextVAlign').hidden = get('contextEditText').hidden;
+  get('contextTextStyle').hidden = get('contextEditText').hidden;
+  if (!get('contextTextStyle').hidden) markTextStyle(object);
   get('contextImageWand').hidden = !single || get('openImageWand').disabled;
   get('contextGroup').disabled = get('groupShapes').disabled;
   get('contextUngroup').disabled = get('ungroupShapes').disabled;
@@ -2432,6 +2473,44 @@ for (const button of arrangeContext.querySelectorAll('[data-text-align]')) {
 for (const button of arrangeContext.querySelectorAll('[data-text-valign]')) {
   button.onclick = () => get(button.dataset.textValign).click();
 }
+// Hintergrund und Rahmen eines Textfelds aus dem Objekt-Menü.
+function markTextStyle(object) {
+  const stroke = object.noContour ? 0 : object.stroke ?? (object.color ? 0.25 : 0);
+  for (const button of arrangeContext.querySelectorAll('[data-text-fill]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.textFill === (object.fillColor ?? '')));
+  }
+  for (const button of arrangeContext.querySelectorAll('[data-text-stroke]')) {
+    button.setAttribute('aria-pressed', String(Number(button.dataset.textStroke) === stroke));
+  }
+  for (const button of arrangeContext.querySelectorAll('[data-text-frame]')) {
+    button.setAttribute('aria-pressed', String(stroke > 0 && button.dataset.textFrame === (object.color ?? '#000000')));
+  }
+}
+function styleTextObject(change) {
+  const object = layers[activeLayer].objects[activeObject];
+  if (object?.type !== 'text' || gridSelected) return;
+  change(object);
+  renderLayerObjects();
+  renderLayerSettings();
+}
+arrangeContext.addEventListener('click', event => {
+  const fill = event.target.closest('[data-text-fill]');
+  const stroke = event.target.closest('[data-text-stroke]');
+  const frame = event.target.closest('[data-text-frame]');
+  if (fill) styleTextObject(object => {
+    if (fill.dataset.textFill) object.fillColor = fill.dataset.textFill;
+    else delete object.fillColor;
+  });
+  if (stroke) styleTextObject(object => {
+    object.stroke = Number(stroke.dataset.textStroke);
+    object.noContour = false;
+  });
+  if (frame) styleTextObject(object => {
+    object.color = frame.dataset.textFrame;
+    object.noContour = false;
+    if (!(object.stroke > 0)) object.stroke = 0.25;
+  });
+});
 // Textausrichtung aus dem Objekt-Menü: gilt für den ganzen Text des Textfelds.
 function alignObjectText(command) {
   if (!objectTextBox.isConnected) return;
@@ -2813,6 +2892,7 @@ function readDesignLayers(data) {
           markup: typeof item.markup === 'string' ? cleanMarkup(item.markup).innerHTML : undefined,
           tabWidth: validTabWidth(item.tabWidth) ? item.tabWidth : undefined,
           verticalAlign: savedVerticalAlignment(item.verticalAlign),
+          fillColor: /^#[0-9a-f]{6}$/i.test(item.fillColor) ? item.fillColor : undefined,
           stroke: appearance.stroke ?? (shapeStrokeWidths.includes(item.tableStroke) ? item.tableStroke : undefined),
           columnWidths: validTableTracks(item.columnWidths, 12) ? item.columnWidths.slice() : undefined,
           rowHeights: validTableTracks(item.rowHeights, 20) ? item.rowHeights.slice() : undefined };
@@ -3347,7 +3427,10 @@ function renderLayerObjects() {
           element.classList.add('layout-table');
           sizePageTable(table, object);
         }
-        else if (object.verticalAlign) element.dataset.verticalAlign = object.verticalAlign;
+        else {
+          if (object.verticalAlign) element.dataset.verticalAlign = object.verticalAlign;
+          if (object.fillColor) element.style.backgroundColor = object.fillColor;
+        }
         for (const formula of element.querySelectorAll('.formula')) formula.tabIndex = -1;
         if (object.tabWidth) element.style.setProperty('--object-tab-width', object.tabWidth + 'mm');
       }
@@ -10622,6 +10705,9 @@ function pageExportSvg({ withoutEditor = false, withoutTextBoxes = false, only, 
       const origin = element.getBoundingClientRect();
       const group = svgTextFromHtml(element, origin, zoom, make);
       group.setAttribute('transform', `translate(${box.x} ${box.y})`);
+      if (element.style.backgroundColor) {
+        group.prepend(make('rect', { x: 0, y: 0, width: box.width, height: box.height, fill: element.style.backgroundColor }));
+      }
       if (element.hasAttribute('data-frame')) {
         const stroke = parseFloat(element.style.getPropertyValue('--frame-stroke')) * px || 1;
         group.prepend(make('rect', { x: stroke / 2, y: stroke / 2, width: Math.max(0, box.width - stroke),
@@ -10961,7 +11047,7 @@ function wordTextBox(element, object, id, order) {
     `<wp:docPr id="${id}" name="${xmlText(object.customName || 'Textfeld ' + id)}"/><wp:cNvGraphicFramePr/>` +
     `<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.microsoft.com/office/word/2010/wordprocessingShape">` +
     `<wps:wsp><wps:cNvSpPr txBox="1"/><wps:spPr><a:xfrm${object.rotation ? ` rot="${Math.round(object.rotation * 60000)}"` : ''}>` +
-    `<a:off x="0" y="0"/><a:ext cx="${width}" cy="${height}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/>${line}</wps:spPr>` +
+    `<a:off x="0" y="0"/><a:ext cx="${width}" cy="${height}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom>${object.fillColor ? `<a:solidFill><a:srgbClr val="${object.fillColor.slice(1)}"/></a:solidFill>` : '<a:noFill/>'}${line}</wps:spPr>` +
     `<wps:txbx><w:txbxContent>${content}</w:txbxContent></wps:txbx>` +
     `<wps:bodyPr rot="0" vert="horz" wrap="square" lIns="${inset('Left')}" tIns="${inset('Top')}" rIns="${inset('Right')}" bIns="${inset('Bottom')}" ` +
     `anchor="${anchor}" anchorCtr="0"><a:noAutofit/></wps:bodyPr></wps:wsp></a:graphicData></a:graphic></wp:anchor></w:drawing>` +
@@ -11374,6 +11460,7 @@ const touchUi = (() => {
   let gesture = null;
   let press = null;
   let suppressClickUntil = 0;
+  let liftAt = 0; // when a finger handled here was lifted
   let longPressAt = 0;
 
   // Floating bar with the modifier keys a touch screen does not have.
@@ -11599,6 +11686,7 @@ const touchUi = (() => {
       touches.delete(event.pointerId);
       if (!owned.has(event.pointerId)) return;
       owned.delete(event.pointerId);
+      liftAt = Date.now();
       event.stopImmediatePropagation();
       if (gesture?.pointers.has(event.pointerId)) {
         gesture.pointers.delete(event.pointerId);
@@ -11612,6 +11700,12 @@ const touchUi = (() => {
   }
 
   window.addEventListener('click', event => {
+    // Lifting the finger after a long press must not choose the menu entry that opened under it.
+    if (Date.now() - liftAt < 300 && event.target.closest?.('.table-context')) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return;
+    }
     if (Date.now() < suppressClickUntil && !event.target.closest?.('.arrange-context, .table-context, .touch-bar')) {
       suppressClickUntil = 0;
       event.preventDefault();
