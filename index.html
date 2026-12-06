@@ -427,6 +427,15 @@ body.touch-ui .workspace > aside { position: sticky; top: calc(var(--touch-toolb
 .touch-thickness:hover::before { background: #2f8f55; }
 .touch-rotate:hover::before { background: #1d4f99; }
 .touch-handles.text-handles .touch-rotate, .touch-handles.text-handles .touch-rotate-stem { display: none; }
+/* Touch: Textfelder haben über dem Rahmen einen großen Verschiebegriff, denn im Textfeld selbst schreibt der Finger. */
+.touch-move { left: 50%; top: calc(0px - 48px / var(--paper-zoom, 1)); cursor: move !important; }
+.touch-handle.touch-move::before { width: calc(30px / var(--paper-zoom, 1)); height: calc(30px / var(--paper-zoom, 1)); background: #2864bc center / 72% no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3'/%3E%3C/svg%3E"); border-color: #fff; border-width: calc(2px / var(--paper-zoom, 1)); }
+.touch-handle.touch-move:hover::before { background-color: #1d4f99; }
+.touch-move-stem { position: absolute; left: 50%; top: calc(0px - 33px / var(--paper-zoom, 1)); height: calc(33px / var(--paper-zoom, 1)); border-left: calc(1px / var(--paper-zoom, 1)) dashed #2864bc; pointer-events: none; }
+body.page-zoomed .paper .touch-handles .touch-handle { touch-action: none !important; }
+/* Liegt das Textfeld oben am Blattrand, sitzt der Griff unter dem Rahmen (sonst wäre er abgeschnitten). */
+.touch-handles.move-below .touch-move { top: calc(100% + 48px / var(--paper-zoom, 1)); }
+.touch-handles.move-below .touch-move-stem { top: 100%; }
 .touch-rotate-stem { position: absolute; left: 50%; top: calc(0px - var(--handle-reach) / var(--paper-zoom, 1)); height: calc(var(--handle-reach) / var(--paper-zoom, 1)); border-left: calc(1px / var(--paper-zoom, 1)) solid #2864bc; pointer-events: none; }
 @media print { .touch-handles { display: none !important; } }
 .paper.no-text-frame #editor, body.no-text-frame #standardMoveHandle, body.no-text-frame #origin { display: none !important; }
@@ -11729,6 +11738,12 @@ const touchUi = (() => {
   // …and a handle in the middle of the outer edge changes the band width (inner edge and angle stay).
   const thicknessHandle = make('touch-handle touch-thickness', 'Bandbreite ändern');
   thicknessHandle.title = 'Bandbreite ändern';
+  // Textfeld (nur Touch): großer Griff über dem Rahmen zum Verschieben.
+  const moveStem = document.createElement('span');
+  moveStem.className = 'touch-move-stem';
+  frame.append(moveStem);
+  const moveHandle = make('touch-handle touch-move', 'Textfeld verschieben');
+  moveHandle.title = 'Ziehen verschiebt das Textfeld';
   paper.append(frame);
   let drag = null;
 
@@ -11759,6 +11774,11 @@ const touchUi = (() => {
     const sizable = !get('objectHeight').disabled && !get('objectHeightRow').hidden;
     const text = object.type === 'text';
     frame.classList.toggle('text-handles', text);
+    moveHandle.hidden = moveStem.hidden = !text || !document.body.classList.contains('touch-ui');
+    if (!moveHandle.hidden) {
+      const box = frame.getBoundingClientRect(), sheet = paper.getBoundingClientRect();
+      frame.classList.toggle('move-below', box.top - sheet.top < 66);
+    }
     for (const handle of handles) {
       const side = handle.dataset.fx === '0.5' || handle.dataset.fy === '0.5';
       handle.hidden = side && !sizable && handle.dataset.fx === '0.5';
@@ -12007,6 +12027,18 @@ const touchUi = (() => {
   rotateHandle.addEventListener('pointerdown', event => start(event, 'rotate'));
   radiusHandle.addEventListener('pointerdown', event => start(event, 'radius'));
   thicknessHandle.addEventListener('pointerdown', event => start(event, 'thickness'));
+  // Verschieben läuft wie das Ziehen am Objekt selbst (gleiche Rasterung, ein Rückgängig-Schritt).
+  moveHandle.addEventListener('pointerdown', event => {
+    if (event.button !== 0) return;
+    const object = target();
+    if (object?.type !== 'text') return;
+    event.preventDefault();
+    event.stopPropagation();
+    const { x, y } = object;
+    objectDrag = { pointer: event.pointerId, layer: layers[activeLayer], snapshot: layoutSelectionSnapshot(object),
+      object, x, y, clientX: event.clientX, clientY: event.clientY };
+    try { moveHandle.setPointerCapture(event.pointerId); } catch {}
+  });
   for (const element of [...handles, rotateHandle, radiusHandle, thicknessHandle]) {
     element.addEventListener('pointermove', move);
     element.addEventListener('pointerup', end);
