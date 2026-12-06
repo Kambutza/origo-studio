@@ -2541,7 +2541,7 @@ function alignObjectText(command) {
   selection.selectAllChildren(objectTextBox);
   document.execCommand('styleWithCSS', false, false);
   document.execCommand(command);
-  if (selection.rangeCount) selection.collapseToEnd();
+  placeCaretAtEnd(selection, objectTextBox);
   normalizeSizes(objectTextBox);
   storeObjectText();
   updateToolbar();
@@ -9302,6 +9302,18 @@ function focusEditorAt(range = editorRange) {
   return focusTextFieldAt(editor, range);
 }
 
+// Cursor ans Ende eines Felds. Ohne selectAllChildren/collapseToEnd: Safari (iPhone/iPad) wirft dort
+// „InvalidStateError“, wenn das Feld die Auswahl gerade nicht annehmen kann (z. B. beim Start).
+function placeCaretAtEnd(selection, field) {
+  try {
+    const end = document.createRange();
+    end.selectNodeContents(field);
+    end.collapse(false);
+    selection.removeAllRanges();
+    selection.addRange(end);
+  } catch {}
+}
+
 function focusTextFieldAt(field, range = currentTextRange(field)) {
   field.focus();
   const selection = getSelection();
@@ -9309,10 +9321,7 @@ function focusTextFieldAt(field, range = currentTextRange(field)) {
     selection.removeAllRanges();
     selection.addRange(range);
   } else if (!field.contains(selection.anchorNode)) {
-    selection.selectAllChildren(field);
-    // Safari (iPhone/iPad) leaves the selection empty when the field cannot take it, e.g. while hidden:
-    // collapseToEnd would then throw "InvalidStateError".
-    if (selection.rangeCount) selection.collapseToEnd();
+    placeCaretAtEnd(selection, field);
   }
   return selection;
 }
@@ -14053,7 +14062,8 @@ function addTouchHitTargets(svg) {
 renderLayout();
 updateSnapSettings();
 renderDesignLayers();
-focusEditorAt();
+// Beim Start darf ein abgelehnter Fokus (Safari) den Rest der App nicht aufhalten.
+try { focusEditorAt(); } catch (error) { console.warn(error); }
 renderPages();
 savedDocument = serializeDocument();
 resetDocumentHistory();
