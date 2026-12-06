@@ -446,6 +446,8 @@ body:not(.touch-ui) #contextMultiSelect { display: none; }
 .touch-thickness:hover::before { background: #2f8f55; }
 .touch-rotate:hover::before { background: #1d4f99; }
 .touch-handles.text-handles .touch-rotate, .touch-handles.text-handles .touch-rotate-stem { display: none; }
+/* Tabellen: nur der Verschiebegriff (Größe kommt aus Spalten und Zeilen). */
+.touch-handles.table-handles > :not(.touch-move):not(.touch-move-stem) { display: none !important; }
 /* Touch: Textfelder haben über dem Rahmen einen großen Verschiebegriff, denn im Textfeld selbst schreibt der Finger. */
 .touch-move { left: 50%; top: calc(0px - 48px / var(--paper-zoom, 1)); cursor: move !important; }
 .touch-handle.touch-move::before { width: calc(30px / var(--paper-zoom, 1)); height: calc(30px / var(--paper-zoom, 1)); background: #2864bc center / 72% no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3'/%3E%3C/svg%3E"); border-color: #fff; border-width: calc(2px / var(--paper-zoom, 1)); }
@@ -11928,7 +11930,11 @@ const touchUi = (() => {
     if (object?.type === 'image') return get('objectWidth').disabled ? null : object;
     // Einzelne Textfelder (keine Tabellen): Griffpunkte für Breite und Höhe des Rahmens.
     if (object?.type === 'text') {
-      if (/<table/i.test(object.markup ?? '') || selectedShapes().length > 1 || get('objectWidth').disabled) return null;
+      // Tabellen (nur Touch): nur der große Verschiebegriff, wie bei Textfeldern.
+      if (/<table/i.test(object.markup ?? '')) {
+        return document.body.classList.contains('touch-ui') && selectedShapes().length <= 1 ? object : null;
+      }
+      if (selectedShapes().length > 1 || get('objectWidth').disabled) return null;
       return object;
     }
     if (!object || object.type !== 'shape' || excluded.has(object.shape) || shapes.get(object.shape)?.arrow) return null;
@@ -11947,6 +11953,10 @@ const touchUi = (() => {
     const sizable = !get('objectHeight').disabled && !get('objectHeightRow').hidden;
     const text = object.type === 'text';
     frame.classList.toggle('text-handles', text);
+    const table = text && /<table/i.test(object.markup ?? '');
+    frame.classList.toggle('table-handles', table);
+    moveHandle.setAttribute('aria-label', table ? 'Tabelle verschieben' : 'Textfeld verschieben');
+    moveHandle.title = table ? 'Ziehen verschiebt die Tabelle' : 'Ziehen verschiebt das Textfeld';
     moveHandle.hidden = moveStem.hidden = !text || !document.body.classList.contains('touch-ui');
     if (!moveHandle.hidden) {
       const box = frame.getBoundingClientRect(), sheet = paper.getBoundingClientRect();
