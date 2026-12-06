@@ -740,6 +740,8 @@ body.touch-ui .workspace > aside { position: sticky; top: calc(var(--touch-toolb
   .workspace { min-height: 0; }
   .page-sidebar { border-inline-end: 0; border-bottom: 1px solid var(--o-border); }
 }
+/* GitHub-Version: ohne lokale KI */
+#aiDrawingOpen, #aiWritingOpen, .tb-sep-ai, [data-web-source="svgdraw"] { display: none !important; }
 </style>
 <style id="origoToolbar">
 /* Einheitliche Werkzeugleiste: gleiche Knopfgröße, 24er-Symbole mit 1,6er Linie, ein Akzent, klare Gruppen */
@@ -4731,7 +4733,7 @@ get('pictureInsert').onclick = () => {
     if (source === 'svgdraw' && !serverAvailable()) source = 'iconify';
     showSource();
     if (!grid.children.length) info.textContent = serverAvailable() ? '' :
-      'Am PC mit „ORIGO mit lokaler KI starten“ kannst du auch die SvgDraw-Bilder durchsuchen.';
+      '';
     dialog.showModal();
     get('webSearchText').focus();
   };
