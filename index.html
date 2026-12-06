@@ -328,6 +328,9 @@ body.marquee-active .text { user-select: none; }
 .table-measures { display: flex; gap: 6px; padding: 4px 6px; position: absolute; transform: translateY(-100%); background: white; border: 1px solid #aab8cb; border-radius: 6px; white-space: nowrap; }
 .table-measures label { font-size: 12px; }
 .table-measures input { width: 72px; padding: 2px 4px; }
+/* Griff zum Verschieben der Tabelle (Touch): im Feld mit Spaltenbreite und Zeilenhöhe. */
+.table-move-grip { display: none; }
+.touch-ui .table-move-grip { display: block; align-self: center; flex: 0 0 auto; width: 34px; height: 34px; border: 2px solid #fff; border-radius: 50%; background: #2864bc center / 70% no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3'/%3E%3C/svg%3E"); box-shadow: 0 1px 4px #18253a55; cursor: move; touch-action: none; }
 .table-context { position: fixed; z-index: 100; display: grid; gap: 3px; padding: 5px; background: white; border: 1px solid #aab8cb; border-radius: 6px; box-shadow: 0 4px 12px #25395629; }
 .table-context button { text-align: left; }
 .table-context button:disabled, .table-context button:disabled:hover { color: #a3afbf; background: transparent; cursor: default; }
@@ -1038,6 +1041,9 @@ body.phone .app-toolbar { padding: 4px 50px 4px 6px; }
 body.phone #propertiesToggle { top: 4px; right: 6px; width: 38px; height: 38px; }
 body.phone .phone-bar { gap: 4px; margin-bottom: 4px; }
 body.phone .phone-bar button { min-height: 38px; padding: 4px 10px; font-size: 14px; white-space: nowrap; }
+body.phone .phone-bar button:has(svg) { display: grid; place-items: center; width: 42px; min-width: 42px; height: 38px; padding: 0; }
+body.phone .phone-bar button svg { width: 24px; height: 24px; }
+body.phone .phone-bar button[aria-expanded="true"], body.phone .phone-bar button[aria-pressed="true"] { color: #fff; background: #2864bc; border-color: #2864bc; }
 body.phone.phone-tools-collapsed #format { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; gap: 4px; margin-right: -44px; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
 body.phone.phone-tools-collapsed #format::-webkit-scrollbar { display: none; }
 body.phone.phone-tools-collapsed #format > * { flex: 0 0 auto; flex-wrap: nowrap !important; padding: 2px 3px; }
@@ -1048,7 +1054,8 @@ body.phone:not(.phone-tools-collapsed) #format { max-height: 48dvh; overflow-y: 
 body.phone.design .touch-bar { left: auto; right: max(8px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); gap: 4px; padding: 4px; background: rgba(255,255,255,.9); border-radius: 22px; }
 body.phone .touch-bar button { min-height: 36px; min-width: 40px; padding: 4px 12px; border-radius: 18px; font-size: 13px; }
 /* Quer gehalten: Knöpfe und Werkzeuge in einer einzigen Zeile. */
-@media (max-height: 500px) { body.phone.phone-tools-collapsed .app-toolbar { display: flex; align-items: center; gap: 6px; } body.phone.phone-tools-collapsed .phone-bar { margin: 0; flex: 0 0 auto; } body.phone.phone-tools-collapsed #format { flex: 1 1 auto; min-width: 0; margin-right: 0; } }
+/* Mit Symbolen passen die Knöpfe auch hochkant in die Werkzeugzeile: nur noch eine Zeile oben. */
+body.phone.phone-tools-collapsed .app-toolbar { display: flex; align-items: center; gap: 6px; } body.phone.phone-tools-collapsed .phone-bar { margin: 0; flex: 0 0 auto; } body.phone.phone-tools-collapsed #format { flex: 1 1 auto; min-width: 0; margin-right: 0; }
 </style>
 </head>
 <body class="design">
@@ -1195,6 +1202,7 @@ body.phone .touch-bar button { min-height: 36px; min-width: 40px; padding: 4px 1
       <div id="webSize" class="web-size" hidden><input id="webLength" type="number" min="0" step="any" aria-label="Steglänge (mm)" title="Steglänge (mm)"></div>
       <div id="webGapSize" class="web-size web-size-right" hidden><input id="webGap" type="number" min="0" step="any" aria-label="Abstand der rechten Linien (mm)" title="Abstand der rechten Linien (mm)"></div>
       <div id="tableMeasures" class="table-measures" hidden>
+        <span id="tableMoveGrip" class="table-move-grip" role="button" aria-label="Tabelle verschieben" title="Ziehen verschiebt die Tabelle"></span>
         <label>Spaltenbreite (mm)<input id="cellWidth" type="number" min="1" step="any"></label>
         <label>Zeilenhöhe (mm)<input id="cellHeight" type="number" min="1" step="any"></label>
       </div>
@@ -3572,6 +3580,19 @@ function sizePageTable(table, object) {
 function activePageTable() {
   return layerStage.querySelector('.selected.layout-object-text > table');
 }
+
+// Ziehen am Griff im Maßfeld verschiebt die Tabelle (gleiche Rasterung und Rückgängig wie das Ziehen am Objekt).
+get('tableMoveGrip').addEventListener('pointerdown', event => {
+  if (event.button !== 0) return;
+  const object = layers[activeLayer]?.objects[activeObject];
+  if (!activePageTable() || !object) return;
+  event.preventDefault();
+  event.stopPropagation();
+  const { x, y } = object;
+  objectDrag = { pointer: event.pointerId, layer: layers[activeLayer], snapshot: layoutSelectionSnapshot(object),
+    object, x, y, clientX: event.clientX, clientY: event.clientY };
+  try { event.currentTarget.setPointerCapture(event.pointerId); } catch {}
+});
 
 function updateTableMeasures() {
   const table = activePageTable();
@@ -11931,9 +11952,8 @@ const touchUi = (() => {
     // Einzelne Textfelder (keine Tabellen): Griffpunkte für Breite und Höhe des Rahmens.
     if (object?.type === 'text') {
       // Tabellen (nur Touch): nur der große Verschiebegriff, wie bei Textfeldern.
-      if (/<table/i.test(object.markup ?? '')) {
-        return document.body.classList.contains('touch-ui') && selectedShapes().length <= 1 ? object : null;
-      }
+      // Tabellen: verschoben wird am Griff im Feld „Spaltenbreite / Zeilenhöhe“.
+      if (/<table/i.test(object.markup ?? '')) return null;
       if (selectedShapes().length > 1 || get('objectWidth').disabled) return null;
       return object;
     }
@@ -13916,10 +13936,14 @@ window.addEventListener('error', event => {
   toolsButton.type = 'button';
   const pagesButton = document.createElement('button');
   pagesButton.type = 'button';
-  pagesButton.textContent = 'Seiten';
+  const icon = path => '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + path + '</svg>';
+  pagesButton.innerHTML = icon('<rect x="7" y="3" width="13" height="16" rx="1.5"/><path d="M4 7v12.5A1.5 1.5 0 0 0 5.5 21H16"/>');
+  pagesButton.setAttribute('aria-label', 'Seiten');
+  pagesButton.title = 'Seiten';
   const fitButton = document.createElement('button');
   fitButton.type = 'button';
-  fitButton.textContent = 'Ganzes Blatt';
+  fitButton.innerHTML = icon('<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><rect x="8" y="8" width="8" height="8" rx="1"/>');
+  fitButton.setAttribute('aria-label', 'Ganzes Blatt');
   fitButton.title = 'Zoom zurücksetzen: das ganze Blatt zeigen';
   fitButton.onclick = () => {
     resetPageZoom();
@@ -13950,7 +13974,9 @@ window.addEventListener('error', event => {
   get('format').before(bar);
   const renderTools = () => {
     const collapsed = document.body.classList.contains('phone-tools-collapsed');
-    toolsButton.textContent = collapsed ? 'Werkzeuge ▾' : 'Weniger ▴';
+    toolsButton.innerHTML = collapsed ? icon('<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>')
+      : icon('<path d="m6 15 6-6 6 6"/>');
+    toolsButton.setAttribute('aria-label', collapsed ? 'Alle Werkzeuge' : 'Werkzeuge einklappen');
     toolsButton.title = collapsed ? 'Alle Werkzeuge zeigen' : 'Werkzeuge einklappen';
     toolsButton.setAttribute('aria-expanded', String(!collapsed));
   };
