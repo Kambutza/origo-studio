@@ -628,6 +628,7 @@ body.touch-ui .workspace > aside { position: sticky; top: calc(var(--touch-toolb
   .object-arrangement button { border-radius: var(--o-radius-sm); }
   #objectRemove { color: var(--o-danger); border-color: #e7c2c7; background: #fff7f8; }
   #objectRemove:hover { background: #fdecee; border-color: #d99aa3; }
+  #contextDelete { color: var(--o-danger); }
 
   .snap-settings { border-color: var(--o-border); border-radius: var(--o-radius); background: var(--o-surface-2); }
   .raster-switch { background: radial-gradient(circle at 10.5px 50%, white 7px, transparent 7.5px), #9aa6b7; transition: background .15s ease; }
@@ -1446,6 +1447,8 @@ body.phone:not(.phone-pages-open) .workspace > .page-sidebar { display: none; }
   <hr class="context-sep">
   <button id="contextGroup" type="button" role="menuitem">Gruppieren</button>
   <button id="contextUngroup" type="button" role="menuitem">Gruppierung aufheben</button>
+  <hr class="context-sep">
+  <button id="contextDelete" type="button" role="menuitem">Objekt löschen</button>
 </div>
 <div id="tableContext" class="table-context" aria-label="Tabellenaktionen" hidden>
   <button id="insertTableRow" type="button">Zeile darunter einfügen</button>
@@ -2364,6 +2367,7 @@ async function saveImageAs() {
 get('saveImageAs').onclick = () => saveImageAs();
 get('contextGroup').onclick = () => get('groupShapes').click();
 get('contextUngroup').onclick = () => get('ungroupShapes').click();
+get('contextDelete').onclick = () => removeSelectedObjects();
 arrangeContext.addEventListener('click', event => {
   const button = event.target.closest('[data-arrange]');
   arrangeContext.hidden = true;
