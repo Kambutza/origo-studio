@@ -12708,6 +12708,108 @@ get('pageTextFrame').onchange = event => {
     return true;
   }
 
+  // Vorlagenwechsel: Objekte der aktuellen Seite und der Text des festen Standardtextfelds werden übernommen.
+  // Sie landen nach Art auf Ebene 2 (Textfelder), 3 (Formen), 4 (Bilder) und 5 (Tabellen) und werden so
+  // verschoben (wenn nötig proportional verkleinert), dass sie aufs neue Blatt passen.
+  const carryLayers = [['text', 'Textfelder'], ['shape', 'Formen'], ['image', 'Bilder'], ['table', 'Tabellen']];
+  const carryKind = object => object.type === 'text' && object.markup?.startsWith('<table>') ? 'table' : object.type;
+  const fixedSize = object => object.type === 'shape' &&
+    (['metricThread', 'positionBalloon'].includes(object.shape) || shapes.get(object.shape)?.arrow);
+  function collectCarryObjects() {
+    const objects = [];
+    if (textFrameOn) {
+      const current = serializePage();
+      if (current.text.trim() || /<(?:math|img|table)\b/i.test(current.markup)) {
+        const { left, top } = position(layout);
+        objects.push({ type: 'text', x: left, y: top, width: layout.width, height: layout.height,
+          text: current.text, markup: current.markup, tabWidth: baseTabWidth,
+          verticalAlign: layout.verticalAlign, customName: layout.customName });
+      }
+    }
+    for (const layer of layers) for (const object of layer.objects) {
+      const copy = structuredClone(object);
+      delete copy.arcA;
+      delete copy.arcB;
+      objects.push(copy);
+    }
+    return objects;
+  }
+  function readCarried(object) {
+    try {
+      return readDesignLayers([{ name: 'Übernahme', visible: true, objects: [object] }])
+        .find(layer => !layer.isBase).objects[0];
+    } catch { return null; }
+  }
+  function fitCarried(objects) {
+    const bounds = resizeGroupBounds(objects);
+    const fit = Math.min(page.width / (bounds.right - bounds.left || 1), page.height / (bounds.bottom - bounds.top || 1));
+    const factor = fit < 1 ? fit * (1 - 1e-9) : 1;
+    const centerX = (bounds.left + bounds.right) / 2, centerY = (bounds.top + bounds.bottom) / 2;
+    const scaled = factor >= 1 ? objects.map(object => ({ ...object })) : objects.map(object => {
+      const keep = fixedSize(object);
+      const width = keep ? object.width : object.width * factor;
+      const height = keep || object.shape === 'line' ? object.height : object.height * factor;
+      return { ...object, width, height,
+        x: centerX + (object.x + object.width / 2 - centerX) * factor - width / 2,
+        y: centerY + (object.y + object.height / 2 - centerY) * factor - height / 2,
+        ...(keep ? {} : {
+          ...(object.shape === 'circleSegment' ? { segmentDiameter: object.segmentDiameter * factor } : {}),
+          ...(object.shape === 'chordArc' ? scaledChordArc(object, factor, centerX, centerY) : {}),
+          ...(object.shape === 'symmetricWeb' ? { webSpan: object.webSpan * factor, webGap: object.webGap * factor } : {}),
+          ...(Number.isFinite(object.bandRadius) ? { bandRadius: object.bandRadius * factor, bandThickness: object.bandThickness * factor } : {}),
+          ...(object.cornerCuts ? { cornerCuts: object.cornerCuts.map(cut => ({ ...cut, size: cut.size * factor })) } : {}),
+          ...(object.joint ? { joint: { ...object.joint, size: object.joint.size * factor,
+            pieces: object.joint.pieces.map(piece => ({ ...piece, points: piece.points.map(value => value * factor),
+              radius: piece.radius === undefined ? undefined : piece.radius * factor })) } } : {}) }) };
+    });
+    const placed = resizeGroupBounds(scaled);
+    // Verkleinerte Objekte stehen mittig auf dem Blatt, sonst werden sie nur so weit wie nötig verschoben.
+    const shift = (low, high, size) => factor < 1 ? (size - low - high) / 2 :
+      low < 0 ? -low : high > size ? Math.max(size - high, -low) : 0;
+    const dx = shift(placed.left, placed.right, page.width), dy = shift(placed.top, placed.bottom, page.height);
+    let skipped = 0;
+    const result = [];
+    scaled.forEach((object, index) => {
+      const moved = { ...object, x: Number((object.x + dx).toFixed(6)), y: Number((object.y + dy).toFixed(6)) };
+      // Notlösung für einzelne Objekte: ursprüngliche Größe, nur aufs Blatt geschoben.
+      const original = objects[index];
+      const clamp = (value, size, max) => Math.max(0, Math.min(max - size, value));
+      const fallback = { ...original, x: clamp(original.x, original.width, page.width), y: clamp(original.y, original.height, page.height) };
+      const checked = readCarried(moved) ?? readCarried(fallback);
+      if (checked) result.push(checked);
+      else skipped++;
+    });
+    return { objects: result, scaled: factor < 1, skipped };
+  }
+  function switchTemplate(template) {
+    const carried = collectCarryObjects();
+    if (pages.length > 1 && serializeDocument() !== savedDocument && !window.confirm(
+      'Beim Vorlagenwechsel werden die Objekte der aktuellen Seite übernommen, die übrigen Seiten werden verworfen. Fortfahren?')) return;
+    if (!loadTemplate(template)) return;
+    if (!carried.length) return;
+    const { objects, scaled, skipped } = fitCarried(carried);
+    const base = layers.find(layer => layer.isBase);
+    const typed = carryLayers.map(([kind, label], index) => ({ name: 'Ebene ' + (index + 2) + ' – ' + label,
+      visible: true, isBase: false, objects: objects.filter(object => carryKind(object) === kind) }));
+    const used = new Set([gridLayerName, standardLayerName, ...typed.map(layer => layer.name)].map(layerNameKey));
+    const others = layers.filter(layer => !layer.isBase).map(layer => {
+      const name = uniqueLayerName(layer.name, used);
+      used.add(layerNameKey(name));
+      return { ...layer, name };
+    });
+    layers = [base, ...typed, ...others];
+    activeLayer = 0;
+    selectOnlyObject(textFrameOn ? standardObject : -1);
+    renderDesignLayers();
+    renderLayerSettings();
+    highlightObject();
+    resetDocumentHistory();
+    status.textContent = 'Vorlage „' + template.name + '“: ' + objects.length +
+      (objects.length === 1 ? ' Objekt übernommen' : ' Objekte übernommen') +
+      (scaled ? ' und verkleinert, damit alles aufs Blatt passt' : '') + '.' +
+      (skipped ? ' ' + skipped + (skipped === 1 ? ' Objekt passte' : ' Objekte passten') + ' nicht aufs Blatt.' : '');
+  }
+
   // „Neu“ uses the template marked as standard (as before: the writing sheet, unless another one is chosen).
   const newButton = get('new');
   const originalNew = newButton.onclick;
@@ -12791,8 +12893,8 @@ get('pageTextFrame').onchange = event => {
       line.className = 'templates-row';
       const open = item(template.name, () => {
         menu.hidden = true;
-        if (mayReplaceDocument()) loadTemplate(template);
-      }, { title: 'Neues Dokument mit dieser Vorlage' });
+        switchTemplate(template);
+      }, { title: 'Zu dieser Vorlage wechseln (Objekte werden übernommen)' });
       open.className = 'templates-open';
       const star = item(template.id === current ? '★' : '☆', event => {
         event.stopPropagation();
