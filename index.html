@@ -1073,10 +1073,10 @@ body.phone .phone-bar button { min-height: 38px; padding: 4px 10px; font-size: 1
 body.phone .phone-bar button:has(svg) { display: grid; place-items: center; width: 42px; min-width: 42px; height: 38px; padding: 0; }
 body.phone .phone-bar button svg { width: 24px; height: 24px; }
 body.phone .phone-bar button[aria-expanded="true"], body.phone .phone-bar button[aria-pressed="true"] { color: #fff; background: #2864bc; border-color: #2864bc; }
-body.phone.phone-tools-collapsed #format { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; gap: 4px; margin-right: -44px; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+body.phone.phone-tools-collapsed #format { flex-wrap: wrap; overflow: visible; gap: 3px; margin-right: 0; }
 body.phone.phone-tools-collapsed #format::-webkit-scrollbar { display: none; }
-body.phone.phone-tools-collapsed #format > * { flex: 0 0 auto; flex-wrap: nowrap !important; padding: 2px 3px; }
-body.phone.phone-tools-collapsed #format button { width: 38px; min-width: 38px; height: 38px; }
+body.phone.phone-tools-collapsed #format > * { flex: 0 1 auto; flex-wrap: wrap !important; padding: 1px 2px; gap: 1px; }
+body.phone.phone-tools-collapsed #format button { width: 36px; min-width: 36px; height: 36px; }
 /* Ausgeklappt: die Werkzeuge scrollen in sich, das Blatt bleibt darunter erreichbar. */
 body.phone:not(.phone-tools-collapsed) #format { max-height: 48dvh; overflow-y: auto; overscroll-behavior: contain; }
 /* „Mehrfach / Greifen“ als kleine Pille unten rechts (Daumen), statt als großer Kasten über dem Blatt. */
@@ -1085,13 +1085,18 @@ body.phone .touch-bar button { min-height: 36px; min-width: 40px; padding: 4px 1
 /* Quer gehalten: Knöpfe und Werkzeuge in einer einzigen Zeile. */
 /* iPhone wie Word: beim Schreiben in einem Textfeld zeigt die wischbare Zeile Schrift, Größe, Farbe, F/K/U und Ausrichtung. */
 body.phone.phone-tools-collapsed.phone-text-active #format > :is(.file-tools, .object-tools):not(#x):not(.x) { display: none !important; }
-body.phone.phone-tools-collapsed.phone-text-active #format > .text-tools:not(#x):not(.x) { display: flex !important; flex-wrap: nowrap !important; gap: 4px; }
-body.phone.phone-tools-collapsed.phone-text-active #format .text-tools :is(.format-group, .paragraph-tools) { flex-wrap: nowrap !important; flex: 0 0 auto; }
+body.phone.phone-tools-collapsed.phone-text-active #format > .text-tools:not(#x):not(.x),
+body.phone.phone-tools-collapsed.phone-text-active #format .text-tools :is(.format-group, .paragraph-tools, .font-tools):not(.text-measures):not(#x) { display: contents !important; }
+/* Ohne Wischen: die Gruppen lösen sich auf, alle Knöpfe fließen in zwei Zeilen unter den Symbolen. */
+body.phone.phone-tools-collapsed:not(.phone-text-active) #format > :is(.file-tools, .object-tools, :has(#undo)):not(#x) { display: contents; }
+body.phone.phone-tools-collapsed #format * { order: 0 !important; }
+body.phone.phone-tools-collapsed #format { padding: 2px; background: var(--o-surface-2, #f4f6fa); border: 1px solid var(--o-border, #dce4ee); border-radius: 12px; }
+body.phone.phone-tools-collapsed.phone-text-active #format .text-tools :is(.format-group, .paragraph-tools) { flex-wrap: wrap !important; flex: 0 1 auto; gap: 1px; }
 body.phone.phone-tools-collapsed.phone-text-active #format .text-tools .text-measures { display: none !important; }
 body.phone.phone-tools-collapsed.phone-text-active #format .font-tools { display: flex; gap: 4px; width: auto; flex: 0 0 auto; }
 body.phone.phone-tools-collapsed.phone-text-active #format .font-tools #font { width: 118px; }
 body.phone.phone-tools-collapsed.phone-text-active #format .font-tools #size { width: 62px; }
-body.phone.phone-tools-collapsed.phone-text-active #format .font-tools :is(select) { height: 38px; }
+body.phone.phone-tools-collapsed.phone-text-active #format .font-tools :is(select) { height: 36px; }
 body.phone.phone-tools-collapsed.phone-text-active #format #refreshFonts { display: none; }
 /* Hochkant: oben die Symbolknöpfe (Werkzeuge, Seiten, Raster, Nullpunkt, Ebenen, Ganzes Blatt), darunter die wischbare Werkzeugzeile. */
 </style>
@@ -14021,14 +14026,22 @@ window.addEventListener('error', event => {
   // Schreiben in einem Textfeld auf dem Blatt: Schriftleiste statt Datei/Einfügen (wie Word am iPhone).
   const textField = target => target?.closest?.('[contenteditable="true"]') && paper.contains(target);
   const setTextActive = on => document.body.classList.toggle('phone-text-active', !!on);
+  // Nur wenn der Finger das Textfeld angetippt hat (ORIGO setzt den Cursor beim Start selbst ins Textfeld).
+  let touchedText = 0;
+  document.addEventListener('pointerdown', event => {
+    if (!textField(event.target)) return;
+    touchedText = Date.now();
+    // Schon im Textfeld (z. B. nach dem Start): sofort die Schriftleiste.
+    if (event.target.closest('[contenteditable="true"]').contains(document.activeElement)) setTextActive(true);
+  }, true);
   document.addEventListener('focusin', event => {
-    if (textField(event.target)) setTextActive(true);
+    if (textField(event.target)) { if (Date.now() - touchedText < 1500) setTextActive(true); }
     else if (!get('format').contains(event.target)) setTextActive(false);
   });
   document.addEventListener('focusout', () => {
     setTimeout(() => {
       const active = document.activeElement;
-      if (!textField(active) && !get('format').contains(active) && !document.querySelector('#fontColorMenu:not([hidden])')) setTextActive(false);
+      if ((!textField(active) || Date.now() - touchedText > 1500 && !document.body.classList.contains('phone-text-active')) && !get('format').contains(active) && !document.querySelector('#fontColorMenu:not([hidden])')) setTextActive(false);
     }, 250);
   });
   // Seite & Raster, Nullpunkt und Ebenen direkt oben (öffnen den jeweiligen Bereich der Eigenschaften von unten).
