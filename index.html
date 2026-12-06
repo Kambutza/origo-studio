@@ -1025,6 +1025,22 @@ body.phone .workspace { display: block; }
 body.phone .surface { padding: 8px; width: auto; }
 body.phone .workspace > aside { position: fixed !important; z-index: 1100; left: 0; right: 0; bottom: 0; top: auto !important; width: auto !important; height: auto !important; max-height: 55dvh; overflow-y: auto; border-radius: 14px 14px 0 0; box-shadow: 0 -8px 24px #18253a33; padding-bottom: max(14px, env(safe-area-inset-bottom)); }
 body.phone:not(.phone-pages-open) .workspace > .page-sidebar { display: none; }
+/* Kompakte iPhone-Leiste: eine Knopfzeile plus eine waagrecht wischbare Werkzeugzeile, damit das Blatt mehr Platz hat. */
+body.phone .app-toolbar { padding: 4px 50px 4px 6px; }
+body.phone #propertiesToggle { top: 4px; right: 6px; width: 38px; height: 38px; }
+body.phone .phone-bar { gap: 4px; margin-bottom: 4px; }
+body.phone .phone-bar button { min-height: 38px; padding: 4px 10px; font-size: 14px; white-space: nowrap; }
+body.phone.phone-tools-collapsed #format { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; gap: 4px; margin-right: -44px; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+body.phone.phone-tools-collapsed #format::-webkit-scrollbar { display: none; }
+body.phone.phone-tools-collapsed #format > * { flex: 0 0 auto; flex-wrap: nowrap !important; padding: 2px 3px; }
+body.phone.phone-tools-collapsed #format button { width: 38px; min-width: 38px; height: 38px; }
+/* Ausgeklappt: die Werkzeuge scrollen in sich, das Blatt bleibt darunter erreichbar. */
+body.phone:not(.phone-tools-collapsed) #format { max-height: 48dvh; overflow-y: auto; overscroll-behavior: contain; }
+/* „Mehrfach / Greifen“ als kleine Pille unten rechts (Daumen), statt als großer Kasten über dem Blatt. */
+body.phone.design .touch-bar { left: auto; right: max(8px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); gap: 4px; padding: 4px; background: rgba(255,255,255,.9); border-radius: 22px; }
+body.phone .touch-bar button { min-height: 36px; min-width: 40px; padding: 4px 12px; border-radius: 18px; font-size: 13px; }
+/* Quer gehalten: Knöpfe und Werkzeuge in einer einzigen Zeile. */
+@media (max-height: 500px) { body.phone.phone-tools-collapsed .app-toolbar { display: flex; align-items: center; gap: 6px; } body.phone.phone-tools-collapsed .phone-bar { margin: 0; flex: 0 0 auto; } body.phone.phone-tools-collapsed #format { flex: 1 1 auto; min-width: 0; margin-right: 0; } }
 </style>
 </head>
 <body class="design">
@@ -13868,7 +13884,8 @@ window.addEventListener('error', event => {
   get('format').before(bar);
   const renderTools = () => {
     const collapsed = document.body.classList.contains('phone-tools-collapsed');
-    toolsButton.textContent = collapsed ? 'Alle Werkzeuge ▾' : 'Weniger ▴';
+    toolsButton.textContent = collapsed ? 'Werkzeuge ▾' : 'Weniger ▴';
+    toolsButton.title = collapsed ? 'Alle Werkzeuge zeigen' : 'Werkzeuge einklappen';
     toolsButton.setAttribute('aria-expanded', String(!collapsed));
   };
   toolsButton.onclick = () => {
