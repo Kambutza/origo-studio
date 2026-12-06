@@ -1026,6 +1026,11 @@ body.phone #format .text-tools .text-measures { width: min(222px, 100%); }
 body.phone.phone-tools-collapsed #format > :not(.file-tools):not(.object-tools):not(:has(#undo)) { display: none !important; }
 body.phone.phone-tools-collapsed #format > .file-tools > :not(#new):not(#templates):not(#open):not(#save) { display: none !important; }
 body.phone .notice { padding: 4px 10px; font-size: 12px; }
+/* iPhone: die Statusleiste sitzt fest am unteren Bildschirmrand (nicht mitten im Blatt, und das Blatt springt nicht). */
+body.phone #status { position: fixed; top: auto; bottom: 0; left: 0; right: 0; z-index: 1050; padding-bottom: max(4px, env(safe-area-inset-bottom)); border-top: 1px solid #cdd7e4; border-bottom: 0; box-shadow: 0 -2px 8px #18253a14; }
+body.phone #status:empty { display: none; }
+body.phone .surface { padding-bottom: 40px; }
+body.phone .multi-select-chip { bottom: calc(max(4px, env(safe-area-inset-bottom)) + 34px); }
 /* While the phone has zoomed the page, its own pinch and scroll work everywhere (to zoom back out). */
 body.page-zoomed .surface, body.page-zoomed .paper, body.page-zoomed .paper * { touch-action: auto !important; }
 .page-zoom-reset { position: absolute; z-index: 2000; transform-origin: 0 0; min-height: 48px; padding: 10px 18px; font: 600 16px/1.2 system-ui, sans-serif; color: #fff; background: #1764c4; border: 0; border-radius: 12px; box-shadow: 0 6px 18px #18253a55; }
