@@ -435,6 +435,23 @@ body:not(.phone) #contextProperties { display: none; }
 /* iPhone: kein Eigenschaften-Knopf oben rechts; die Bereiche öffnen die Symbole oben, das Objekt das Langdruck-Menü. */
 body.phone #propertiesToggle { display: none !important; }
 .phone-sheet-close { display: none; }
+/* iPhone: Eigenschaften-Blatt kompakter (kleinere Schrift und Abstände; Felder bleiben 16 px, sonst zoomt Safari). */
+body.phone #propertiesPanel { font-size: 13px; line-height: 1.3; padding-top: 10px !important; }
+body.phone #propertiesPanel .property-shortcuts { display: none !important; }
+body.phone #propertiesPanel h2 { font-size: 11px; margin: 0 0 6px !important; }
+body.phone #propertiesPanel h3 { font-size: 14px; margin: 8px 0 4px !important; }
+body.phone #propertiesPanel h4, body.phone #propertiesPanel summary { font-size: 13px; }
+body.phone #propertiesPanel label { font-size: 13px; margin-top: 4px; gap: 4px; }
+body.phone #propertiesPanel :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), select) { min-height: 0; height: 34px; padding-top: 2px; padding-bottom: 2px; }
+body.phone #propertiesPanel button { min-height: 34px; }
+body.phone #propertiesPanel .layer-picker button { width: 34px; height: 34px; }
+body.phone #propertiesPanel section, body.phone #propertiesPanel details, body.phone #propertiesPanel .snap-settings { margin-top: 6px; margin-bottom: 6px; }
+body.phone #propertiesPanel .snap-settings { padding: 8px 10px; }
+body.phone #propertiesPanel .phone-sheet-close { width: 34px; height: 34px; min-height: 0; font-size: 16px; margin: -4px -4px 0 8px; }
+body.phone #propertiesPanel .layer-order { display: flex; flex-wrap: wrap; gap: 6px; }
+body.phone #propertiesPanel .layer-order button { width: 42px; height: 42px; min-width: 0; padding: 4px; }
+body.phone #propertiesPanel .layer-order svg { width: 26px; height: 26px; }
+body.phone .workspace > aside#propertiesPanel { max-height: 65dvh; }
 body.phone .phone-sheet-close { display: grid; place-items: center; position: sticky; top: 0; float: right; z-index: 5; width: 40px; height: 40px; margin: -6px -6px 0 8px; padding: 0; font-size: 18px; line-height: 1; color: #33415a; background: #eef2f7; border: 1px solid #cdd7e4; border-radius: 50%; }
 body.phone .app-toolbar { padding-right: 6px !important; }
 body.phone.phone-tools-collapsed #format { margin-right: 0 !important; }
