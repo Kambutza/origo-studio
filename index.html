@@ -2519,7 +2519,7 @@ function alignObjectText(command) {
   selection.selectAllChildren(objectTextBox);
   document.execCommand('styleWithCSS', false, false);
   document.execCommand(command);
-  selection.collapseToEnd();
+  if (selection.rangeCount) selection.collapseToEnd();
   normalizeSizes(objectTextBox);
   storeObjectText();
   updateToolbar();
@@ -9288,7 +9288,9 @@ function focusTextFieldAt(field, range = currentTextRange(field)) {
     selection.addRange(range);
   } else if (!field.contains(selection.anchorNode)) {
     selection.selectAllChildren(field);
-    selection.collapseToEnd();
+    // Safari (iPhone/iPad) leaves the selection empty when the field cannot take it, e.g. while hidden:
+    // collapseToEnd would then throw "InvalidStateError".
+    if (selection.rangeCount) selection.collapseToEnd();
   }
   return selection;
 }
