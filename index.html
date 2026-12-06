@@ -425,6 +425,11 @@ body.touch-ui .workspace > aside { position: sticky; top: calc(var(--touch-toolb
 .touch-bar button { min-width: 44px; min-height: 44px; padding: 6px 10px; font-size: 13px; border: 1px solid #9fb0c6; border-radius: 9px; background: #fff; font: inherit; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 .touch-bar button[aria-pressed="true"] { background: #2864bc; border-color: #2864bc; color: #fff; }
 .touch-bar-hint { display: none; }
+/* Die Leiste „Mehrfach / Greifen“ wird nicht mehr gebraucht: Langdruck in der Mitte greift, das Menü hat „Mehrfach auswählen“. */
+.touch-ui.design .touch-bar { display: none; }
+body:not(.touch-ui) #contextMultiSelect { display: none; }
+.multi-select-chip { position: fixed; z-index: 1000; right: max(10px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); min-height: 40px; padding: 8px 14px; font: 600 14px/1.2 system-ui, sans-serif; color: #fff; background: #2864bc; border: 0; border-radius: 20px; box-shadow: 0 4px 14px #18253a40; }
+.multi-select-chip[hidden] { display: none; }
 .layout-object.touch-grab { outline: 2px dashed #1764c4; outline-offset: 3px; filter: drop-shadow(0 6px 10px #18253a40); }
 .touch-handles { position: absolute; z-index: 45; pointer-events: none; box-sizing: border-box; --handle-hit: 14px; --handle-dot: 9px; --handle-reach: 22px; }
 .touch-ui .touch-handles { --handle-hit: 44px; --handle-dot: 16px; --handle-reach: 34px; }
@@ -1489,6 +1494,7 @@ body.phone .touch-bar button { min-height: 36px; min-width: 40px; padding: 4px 1
   <button type="button" role="menuitem" data-arrange="back">In den Hintergrund</button>
   <hr class="context-sep">
   <button id="contextDuplicate" type="button" role="menuitem">Duplizieren</button>
+  <button id="contextMultiSelect" type="button" role="menuitem">Mehrfach auswählen</button>
   <button id="contextMirrorH" type="button" role="menuitem" hidden>Horizontal spiegeln</button>
   <button id="contextMirrorV" type="button" role="menuitem" hidden>Vertikal spiegeln</button>
   <button id="contextEditPath" type="button" role="menuitem" hidden>Punkte bearbeiten</button>
@@ -11797,6 +11803,25 @@ const touchUi = (() => {
     suppressClickUntil = 0;
   }
   return { modifiers, reset };
+})();
+// Mehrfachauswahl am Touch-Bildschirm: über das Langdruck-Menü statt einer festen Leiste.
+// Solange sie an ist, zeigt ein kleiner Knopf unten rechts das an und beendet sie mit einem Tipp.
+(() => {
+  const item = get('contextMultiSelect');
+  const chip = document.createElement('button');
+  chip.type = 'button';
+  chip.className = 'multi-select-chip';
+  chip.textContent = 'Mehrfachauswahl beenden ✕';
+  chip.hidden = true;
+  document.body.append(chip);
+  const set = on => {
+    touchUi.modifiers.ctrlKey = on;
+    item.textContent = on ? 'Mehrfachauswahl beenden' : 'Mehrfach auswählen';
+    chip.hidden = !on;
+    status.textContent = on ? 'Mehrfachauswahl an: Tippen fügt Objekte hinzu oder nimmt sie heraus.' : 'Mehrfachauswahl aus.';
+  };
+  item.onclick = () => set(!touchUi.modifiers.ctrlKey);
+  chip.onclick = () => set(false);
 })();
 
 // On the iPad the browser's own question boxes (confirm) and print window may be unavailable.
