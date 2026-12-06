@@ -431,6 +431,13 @@ body.touch-ui .workspace > aside { position: sticky; top: calc(var(--touch-toolb
 /* Die Leiste „Mehrfach / Greifen“ wird nicht mehr gebraucht: Langdruck in der Mitte greift, das Menü hat „Mehrfach auswählen“. */
 .touch-ui.design .touch-bar { display: none; }
 body:not(.touch-ui) #contextMultiSelect { display: none; }
+body:not(.phone) #contextProperties { display: none; }
+/* iPhone: kein Eigenschaften-Knopf oben rechts; die Bereiche öffnen die Symbole oben, das Objekt das Langdruck-Menü. */
+body.phone #propertiesToggle { display: none !important; }
+.phone-sheet-close { display: none; }
+body.phone .phone-sheet-close { display: grid; place-items: center; position: sticky; top: 0; float: right; z-index: 5; width: 40px; height: 40px; margin: -6px -6px 0 8px; padding: 0; font-size: 18px; line-height: 1; color: #33415a; background: #eef2f7; border: 1px solid #cdd7e4; border-radius: 50%; }
+body.phone .app-toolbar { padding-right: 6px !important; }
+body.phone.phone-tools-collapsed #format { margin-right: 0 !important; }
 .multi-select-chip { position: fixed; z-index: 1000; right: max(10px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); min-height: 40px; padding: 8px 14px; font: 600 14px/1.2 system-ui, sans-serif; color: #fff; background: #2864bc; border: 0; border-radius: 20px; box-shadow: 0 4px 14px #18253a40; }
 .multi-select-chip[hidden] { display: none; }
 .layout-object.touch-grab { outline: 2px dashed #1764c4; outline-offset: 3px; filter: drop-shadow(0 6px 10px #18253a40); }
@@ -1509,6 +1516,7 @@ body.phone .touch-bar button { min-height: 36px; min-width: 40px; padding: 4px 1
   <hr class="context-sep">
   <button id="contextDuplicate" type="button" role="menuitem">Duplizieren</button>
   <button id="contextMultiSelect" type="button" role="menuitem">Mehrfach auswählen</button>
+  <button id="contextProperties" type="button" role="menuitem">Eigenschaften …</button>
   <button id="contextMirrorH" type="button" role="menuitem" hidden>Horizontal spiegeln</button>
   <button id="contextMirrorV" type="button" role="menuitem" hidden>Vertikal spiegeln</button>
   <button id="contextEditPath" type="button" role="menuitem" hidden>Punkte bearbeiten</button>
@@ -11848,6 +11856,13 @@ const touchUi = (() => {
     status.textContent = on ? 'Mehrfachauswahl an: Tippen fügt Objekte hinzu oder nimmt sie heraus.' : 'Mehrfachauswahl aus.';
   };
   item.onclick = () => set(!touchUi.modifiers.ctrlKey);
+  // iPhone: Eigenschaften des Objekts (Farbe, Linie, Größe …) aus dem Langdruck-Menü.
+  get('contextProperties').onclick = () => {
+    document.body.classList.remove('phone-pages-open');
+    propertiesContext = '';
+    renderLayerSettings();
+    showPropertiesPanel(true);
+  };
   chip.onclick = () => set(false);
 })();
 
@@ -13967,6 +13982,15 @@ window.addEventListener('error', event => {
     });
   };
   bar.append(toolsButton, pagesButton, fitButton);
+  // iPhone: ein Schließen-Knopf oben rechts im Eigenschaften-Blatt (der Knopf in der Leiste ist dort ausgeblendet).
+  const sheetClose = document.createElement('button');
+  sheetClose.type = 'button';
+  sheetClose.className = 'phone-sheet-close';
+  sheetClose.setAttribute('aria-label', 'Schließen');
+  sheetClose.title = 'Schließen';
+  sheetClose.textContent = '✕';
+  sheetClose.onclick = () => showPropertiesPanel(false);
+  get('propertiesPanel').prepend(sheetClose);
   // Seite & Raster, Nullpunkt und Ebenen direkt oben (öffnen den jeweiligen Bereich der Eigenschaften von unten).
   const sectionButton = (label, path, id) => {
     const button = document.createElement('button');
@@ -13977,7 +14001,9 @@ window.addEventListener('error', event => {
     button.onclick = () => {
       document.body.classList.remove('phone-pages-open');
       pagesButton.setAttribute('aria-pressed', 'false');
-      get(id).click();
+      // Nochmals antippen schließt den Bereich wieder.
+      if (propertiesPanelOpen() && get(id).getAttribute('aria-pressed') === 'true') showPropertiesPanel(false);
+      else get(id).click();
     };
     return button;
   };
