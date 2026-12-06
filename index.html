@@ -628,7 +628,8 @@ body.touch-ui .workspace > aside { position: sticky; top: calc(var(--touch-toolb
   .object-arrangement button { border-radius: var(--o-radius-sm); }
   #objectRemove { color: var(--o-danger); border-color: #e7c2c7; background: #fff7f8; }
   #objectRemove:hover { background: #fdecee; border-color: #d99aa3; }
-  #contextDelete, #tableObjectDelete { color: var(--o-danger); }
+  #contextDelete, #tableObjectDelete, #deleteTableColumn { color: var(--o-danger); }
+  #deleteTableRow:disabled, #deleteTableColumn:disabled { color: #a3afbf; }
 
   .snap-settings { border-color: var(--o-border); border-radius: var(--o-radius); background: var(--o-surface-2); }
   .raster-switch { background: radial-gradient(circle at 10.5px 50%, white 7px, transparent 7.5px), #9aa6b7; transition: background .15s ease; }
@@ -1443,6 +1444,13 @@ body.phone:not(.phone-pages-open) .workspace > .page-sidebar { display: none; }
   <button type="button" role="menuitem" data-arrange="forward">Eine Ebene nach vorne</button>
   <button type="button" role="menuitem" data-arrange="backward">Eine Ebene nach hinten</button>
   <button type="button" role="menuitem" data-arrange="back">In den Hintergrund</button>
+  <hr class="context-sep">
+  <button id="contextDuplicate" type="button" role="menuitem">Duplizieren</button>
+  <button id="contextMirrorH" type="button" role="menuitem" hidden>Horizontal spiegeln</button>
+  <button id="contextMirrorV" type="button" role="menuitem" hidden>Vertikal spiegeln</button>
+  <button id="contextEditPath" type="button" role="menuitem" hidden>Punkte bearbeiten</button>
+  <button id="contextEditText" type="button" role="menuitem" hidden>Text bearbeiten</button>
+  <button id="contextImageWand" type="button" role="menuitem" hidden>Zauberstab …</button>
   <button id="saveImageAs" type="button" role="menuitem" hidden>Grafik speichern unter …</button>
   <hr class="context-sep">
   <button id="contextGroup" type="button" role="menuitem">Gruppieren</button>
@@ -1451,10 +1459,15 @@ body.phone:not(.phone-pages-open) .workspace > .page-sidebar { display: none; }
   <button id="contextDelete" type="button" role="menuitem">Objekt löschen</button>
 </div>
 <div id="tableContext" class="table-context" aria-label="Tabellenaktionen" hidden>
+  <button id="insertTableRowAbove" type="button">Zeile darüber einfügen</button>
   <button id="insertTableRow" type="button">Zeile darunter einfügen</button>
+  <button id="insertTableColumnLeft" type="button">Spalte links einfügen</button>
   <button id="insertTableColumn" type="button">Spalte rechts einfügen</button>
-  <button id="deleteTableRow" type="button">Aktive Zeile löschen</button>
   <hr class="context-sep">
+  <button id="deleteTableRow" type="button">Aktive Zeile löschen</button>
+  <button id="deleteTableColumn" type="button">Aktive Spalte löschen</button>
+  <hr class="context-sep">
+  <button id="tableDuplicate" type="button">Tabelle duplizieren</button>
   <button id="tableObjectDelete" type="button">Objekt löschen</button>
 </div>
 <div id="pathLiveBar" class="path-live-bar" role="toolbar" aria-label="Punkte bearbeiten" hidden>
@@ -2268,13 +2281,18 @@ for (const [id, direction] of [['arrangeFront', 'front'], ['arrangeForward', 'fo
   get(id).onclick = () => arrangeObjects(direction);
 }
 const arrangeContext = get('arrangeContext');
+let rightClickMarked;
+function textMarked() {
+  const marked = getSelection();
+  return marked.rangeCount > 0 && !marked.isCollapsed && objectTextBox.contains(marked.anchorNode);
+}
+document.addEventListener('pointerdown', event => { rightClickMarked = event.button === 2 ? textMarked() : undefined; }, true);
 paper.addEventListener('contextmenu', event => {
   if (event.defaultPrevented || gridSelected ||
       event.target.closest('td, input, [contenteditable="true"]:not(#editor):not(#objectText)')) return;
   // Inside a text field with marked text, the normal menu (copy, paste …) stays.
-  const marked = getSelection();
-  if (event.target.closest('#objectText') && marked.rangeCount && !marked.isCollapsed &&
-      objectTextBox.contains(marked.anchorNode)) return;
+  // (Some browsers mark the word under the mouse on a right click: what counts is the marking before the click.)
+  if (event.target.closest('#objectText') && (rightClickMarked ?? textMarked())) return;
   const element = document.elementsFromPoint(event.clientX, event.clientY)
     .find(item => item.matches('.layout-object') && Number(item.dataset.layer) === activeLayer);
   if (!element) return;
@@ -2284,6 +2302,11 @@ paper.addEventListener('contextmenu', event => {
   renderLayerSettings();
   highlightObject();
   prepareImageSave(object?.type === 'image' && arrangeSelection().length === 1 ? object : undefined);
+  const single = arrangeSelection().length === 1;
+  get('contextMirrorH').hidden = get('contextMirrorV').hidden = get('mirrorShapesH').disabled;
+  get('contextEditPath').hidden = !single || object?.shape !== 'freeform';
+  get('contextEditText').hidden = !single || object?.type !== 'text' || !objectTextBox.isConnected;
+  get('contextImageWand').hidden = !single || get('openImageWand').disabled;
   get('contextGroup').disabled = get('groupShapes').disabled;
   get('contextUngroup').disabled = get('ungroupShapes').disabled;
   arrangeContext.hidden = false;
@@ -2373,6 +2396,34 @@ async function saveImageAs() {
 }
 get('saveImageAs').onclick = () => saveImageAs();
 get('contextGroup').onclick = () => get('groupShapes').click();
+get('contextDuplicate').onclick = () => duplicateSelection();
+get('contextMirrorH').onclick = () => mirrorSelectedShapes('h');
+get('contextMirrorV').onclick = () => mirrorSelectedShapes('v');
+get('contextEditPath').onclick = () => get('pathEditOpen').click();
+get('contextImageWand').onclick = () => get('openImageWand').click();
+get('contextEditText').onclick = () => {
+  if (objectTextBox.isConnected) focusTextFieldAt(objectTextBox);
+};
+// Duplizieren: die Auswahl (auch Texte, Tabellen, Bilder, Gruppen) 5 mm versetzt kopieren.
+function duplicateSelection() {
+  const layer = layers[activeLayer];
+  const group = arrangeSelection();
+  if (gridSelected || !group.length) return;
+  const copies = fitShapeGroup(structuredClone(group), 5);
+  if (!copies) return;
+  const groups = new Map();
+  for (const copy of copies) {
+    if (!copy.groupId) continue;
+    if (!groups.has(copy.groupId)) groups.set(copy.groupId, crypto.randomUUID());
+    copy.groupId = groups.get(copy.groupId);
+  }
+  const start = layer.objects.length;
+  layer.objects.push(...copies);
+  selectOnlyObject(start);
+  for (const copy of copies.slice(1)) extraShapes.add(copy);
+  renderDesignLayers();
+  status.textContent = copies.length === 1 ? 'Objekt dupliziert.' : copies.length + ' Objekte dupliziert.';
+}
 get('contextUngroup').onclick = () => get('ungroupShapes').click();
 get('contextDelete').onclick = () => removeSelectedObjects();
 arrangeContext.addEventListener('click', event => {
@@ -3512,6 +3563,9 @@ layerStage.addEventListener('contextmenu', event => {
   tableSelection = { object: layers[activeLayer].objects[activeObject], row: cell.parentElement.rowIndex, column: cell.cellIndex };
   updateTableMeasures();
   tableContext.hidden = false;
+  const cellTable = cell.closest('table');
+  get('deleteTableRow').disabled = cellTable.rows.length <= 1;
+  get('deleteTableColumn').disabled = cell.parentElement.cells.length <= 1;
   tableContext.style.left = Math.max(0, Math.min(event.clientX, innerWidth - tableContext.offsetWidth)) + 'px';
   tableContext.style.top = Math.max(0, Math.min(event.clientY, innerHeight - tableContext.offsetHeight)) + 'px';
   tableContext.querySelector('button:not(:disabled)')?.focus({ preventScroll: true });
@@ -3528,14 +3582,30 @@ tableContext.addEventListener('keydown', event => {
 });
 
 get('insertTableRow').onclick = () => changeTableRows(true);
+get('insertTableRowAbove').onclick = () => changeTableRows(true, true);
+get('insertTableColumnLeft').onclick = () => insertTableColumn(true);
+get('tableDuplicate').onclick = () => duplicateSelection();
+get('deleteTableColumn').onclick = () => {
+  const table = activePageTable();
+  if (!table || !tableSelection || table.rows[0].cells.length <= 1) return;
+  const { object, column } = tableSelection;
+  const widths = tableTracks(object, table, true);
+  widths.splice(column, 1);
+  for (const row of table.rows) row.deleteCell(column);
+  object.columnWidths = widths;
+  object.width = widths.reduce((sum, value) => sum + value, 0);
+  tableSelection.column = Math.min(column, widths.length - 1);
+  finishTableChange(table, object);
+};
 get('deleteTableRow').onclick = () => changeTableRows(false);
 get('tableObjectDelete').onclick = () => removeSelectedObjects();
-get('insertTableColumn').onclick = () => {
+get('insertTableColumn').onclick = () => insertTableColumn(false);
+function insertTableColumn(left) {
   const table = activePageTable();
   if (!table || !tableSelection || table.rows[0].cells.length >= 12) return;
   const { object, column } = tableSelection;
   const widths = tableTracks(object, table, true);
-  const targetColumn = column + 1;
+  const targetColumn = left ? column : column + 1;
   widths.splice(targetColumn, 0, widths[column]);
   const width = widths.reduce((sum, value) => sum + value, 0);
   if (!fitsPaper({ ...object, width })) {
@@ -3547,15 +3617,15 @@ get('insertTableColumn').onclick = () => {
   object.width = width;
   tableSelection.column = targetColumn;
   finishTableChange(table, object);
-};
+}
 
-function changeTableRows(insert) {
+function changeTableRows(insert, above = false) {
   const table = activePageTable();
   if (!table || !tableSelection) return;
   if (insert ? table.rows.length >= 20 : table.rows.length <= 1) return;
   const { object, row } = tableSelection;
   const heights = tableTracks(object, table, false);
-  const targetRow = insert ? row + 1 : row;
+  const targetRow = insert && !above ? row + 1 : row;
   if (insert) heights.splice(targetRow, 0, heights[row]);
   else heights.splice(targetRow, 1);
   const height = heights.reduce((sum, value) => sum + value, 0);
