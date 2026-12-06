@@ -1083,6 +1083,16 @@ body.phone:not(.phone-tools-collapsed) #format { max-height: 48dvh; overflow-y: 
 body.phone.design .touch-bar { left: auto; right: max(8px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); gap: 4px; padding: 4px; background: rgba(255,255,255,.9); border-radius: 22px; }
 body.phone .touch-bar button { min-height: 36px; min-width: 40px; padding: 4px 12px; border-radius: 18px; font-size: 13px; }
 /* Quer gehalten: Knöpfe und Werkzeuge in einer einzigen Zeile. */
+/* iPhone wie Word: beim Schreiben in einem Textfeld zeigt die wischbare Zeile Schrift, Größe, Farbe, F/K/U und Ausrichtung. */
+body.phone.phone-tools-collapsed.phone-text-active #format > :is(.file-tools, .object-tools):not(#x):not(.x) { display: none !important; }
+body.phone.phone-tools-collapsed.phone-text-active #format > .text-tools:not(#x):not(.x) { display: flex !important; flex-wrap: nowrap !important; gap: 4px; }
+body.phone.phone-tools-collapsed.phone-text-active #format .text-tools :is(.format-group, .paragraph-tools) { flex-wrap: nowrap !important; flex: 0 0 auto; }
+body.phone.phone-tools-collapsed.phone-text-active #format .text-tools .text-measures { display: none !important; }
+body.phone.phone-tools-collapsed.phone-text-active #format .font-tools { display: flex; gap: 4px; width: auto; flex: 0 0 auto; }
+body.phone.phone-tools-collapsed.phone-text-active #format .font-tools #font { width: 118px; }
+body.phone.phone-tools-collapsed.phone-text-active #format .font-tools #size { width: 62px; }
+body.phone.phone-tools-collapsed.phone-text-active #format .font-tools :is(select) { height: 38px; }
+body.phone.phone-tools-collapsed.phone-text-active #format #refreshFonts { display: none; }
 /* Hochkant: oben die Symbolknöpfe (Werkzeuge, Seiten, Raster, Nullpunkt, Ebenen, Ganzes Blatt), darunter die wischbare Werkzeugzeile. */
 </style>
 </head>
@@ -14008,6 +14018,19 @@ window.addEventListener('error', event => {
   sheetClose.textContent = '✕';
   sheetClose.onclick = () => showPropertiesPanel(false);
   get('propertiesPanel').prepend(sheetClose);
+  // Schreiben in einem Textfeld auf dem Blatt: Schriftleiste statt Datei/Einfügen (wie Word am iPhone).
+  const textField = target => target?.closest?.('[contenteditable="true"]') && paper.contains(target);
+  const setTextActive = on => document.body.classList.toggle('phone-text-active', !!on);
+  document.addEventListener('focusin', event => {
+    if (textField(event.target)) setTextActive(true);
+    else if (!get('format').contains(event.target)) setTextActive(false);
+  });
+  document.addEventListener('focusout', () => {
+    setTimeout(() => {
+      const active = document.activeElement;
+      if (!textField(active) && !get('format').contains(active) && !document.querySelector('#fontColorMenu:not([hidden])')) setTextActive(false);
+    }, 250);
+  });
   // Seite & Raster, Nullpunkt und Ebenen direkt oben (öffnen den jeweiligen Bereich der Eigenschaften von unten).
   const sectionButton = (label, path, id) => {
     const button = document.createElement('button');
