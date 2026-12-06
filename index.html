@@ -107,22 +107,6 @@ button[aria-pressed=true] { background: #244c87; border-color: #244c87; color: w
 .page-dialog fieldset { display: grid; gap: 6px; margin: 10px 0; border: 1px solid #ced9e7; border-radius: 6px; }
 .page-dialog label { display: block; }
 .page-dialog footer { display: flex; justify-content: end; gap: 8px; margin-top: 14px; }
-.ai-drawing-dialog textarea { display: block; width: 100%; min-height: 84px; height: 84px; margin: 5px 0 10px; padding: 8px; font: inherit; resize: vertical; }
-#aiMotifMenu { margin-top: 12px; }
-#aiMotifMenu summary { cursor: pointer; font-weight: 600; }
-#aiMotifManage label { margin-top: 8px; }
-#aiMotifManage select, #aiMotifManage input { display: block; width: 100%; margin-top: 4px; }
-#aiMotifManage button { margin-top: 8px; }
-#aiMotifFeedback:empty { display: none; }
-#pictureDialog { width: min(720px, calc(100vw - 24px)); }
-#pictureDialog footer .spacer { flex: 1; }
-#pictureGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; max-height: min(56vh, 460px); overflow: auto; padding: 2px; }
-#pictureGrid:empty { display: none; }
-#pictureGrid button { display: grid; grid-template-rows: 88px auto; gap: 4px; padding: 6px; min-width: 0; background: #fff; border: 1px solid #ced9e7; border-radius: 6px; cursor: pointer; }
-#pictureGrid button[aria-selected="true"] { border-color: #2864bc; box-shadow: 0 0 0 2px #2864bc55; }
-#pictureGrid svg { width: 100%; height: 88px; background: #f6f8fc; }
-#pictureGrid img { width: 100%; height: 88px; object-fit: contain; background: #f6f8fc; }
-#pictureGrid span { font-size: .78rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #pathEditorDialog { width: min(660px, calc(100vw - 24px)); }
 #pathEditorCanvas { display: block; width: 100%; height: min(58vh, 470px); background: #f0f5fb; border: 1px solid #becddd; border-radius: 6px; touch-action: none; }
 #pathEditorCanvas [data-point] { cursor: grab; }
@@ -245,9 +229,6 @@ label { display: grid; gap: 4px; font-size: .875rem; }
 .web-image-dialog .web-image-status { min-height: 1.2em; margin: 6px 0; font-size: .85rem; color: #a83c4d; }
 .web-image-dialog .actions { flex-wrap: wrap; }
 .web-image-dialog { width: min(640px, calc(100% - 24px)); max-height: calc(100dvh - 24px); }
-.web-source { display: flex; gap: 6px; margin-bottom: 8px; }
-.web-source button { flex: 1; }
-.web-source button[aria-pressed=true] { background: var(--o-accent, #1d5fd1); border-color: var(--o-accent, #1d5fd1); color: #fff; }
 .web-image-dialog .web-search-form { display: flex; flex-direction: row; align-items: stretch; gap: 6px; margin-bottom: 8px; }
 .web-image-dialog .web-search-form button { flex: none; width: auto; padding: 0 16px; }
 .web-search-form input { flex: 1; min-width: 0; padding: 7px 10px; border: 1px solid #aab8cb; border-radius: 6px; font: inherit; }
@@ -321,8 +302,6 @@ body.marquee-active .text { user-select: none; }
 #openImageWand { color: #7342a1; }
 #addImage { color: #167451; }
 #addWebImage { color: #1d6fb8; }
-#aiDrawingOpen { color: #2864bc; }
-#aiWritingOpen { color: #7a3d70; }
 #freehandQuick { color: #236d64; }
 #freehandQuick[aria-pressed=true] { color: white; }
 #addTextBox { color: #235b9b; }
@@ -707,27 +686,16 @@ body.touch-ui .workspace > aside { position: sticky; top: calc(var(--touch-toolb
   .page-dialog legend { padding: 0 4px; font-size: .78rem; font-weight: 650; color: var(--o-muted); text-transform: uppercase; letter-spacing: .05em; }
   .page-dialog footer, dialog .actions { gap: 8px; }
   dialog footer button, dialog .actions button { padding: 8px 14px; }
-  dialog footer button:last-child, dialog .actions button:last-child, #formulaSave,
-  #aiDrawingGenerate, #aiWritingGenerate, #aiDrawingLearn button[type=submit] {
+  dialog footer button:last-child, dialog .actions button:last-child, #formulaSave {
     background: var(--o-accent); border-color: var(--o-accent); color: #fff; font-weight: 600; box-shadow: 0 1px 3px #1d5fd155;
   }
-  dialog footer button:last-child:hover:not(:disabled), dialog .actions button:last-child:hover:not(:disabled), #formulaSave:hover,
-  #aiDrawingGenerate:hover:not(:disabled), #aiWritingGenerate:hover:not(:disabled), #aiDrawingLearn button[type=submit]:hover { background: var(--o-accent-hover); border-color: var(--o-accent-hover); }
+  dialog footer button:last-child:hover:not(:disabled), dialog .actions button:last-child:hover:not(:disabled), #formulaSave:hover { background: var(--o-accent-hover); border-color: var(--o-accent-hover); }
   dialog footer button:disabled, dialog .actions button:disabled { opacity: .45; cursor: default; box-shadow: none; }
   dialog details > summary { color: var(--o-accent); }
   dialog pre { padding: 10px 12px; border-radius: var(--o-radius-sm); background: var(--o-surface-3); border: 1px solid var(--o-border); font-size: .82rem; overflow: auto; }
   dialog code { padding: 1px 5px; border-radius: 4px; background: var(--o-surface-3); }
-  .ai-drawing-dialog textarea { border: 1px solid var(--o-border-strong); border-radius: var(--o-radius); padding: 10px 12px; }
-  .ai-drawing-dialog #aiDrawingProvider { justify-self: start; display: inline-flex; align-items: center; gap: 6px; margin: 0 0 10px; padding: 4px 10px; border-radius: 999px; background: #e9f7ef; color: #1c6a43; font-size: .78rem; font-weight: 600; }
-  .ai-drawing-dialog #aiDrawingProvider::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #22a565; }
   input:not([type]) { border: 1px solid var(--o-border-strong); border-radius: var(--o-radius-sm); padding: 7px 10px; background: var(--o-surface); }
   input:not([type]):focus { border-color: var(--o-accent); box-shadow: 0 0 0 3px var(--o-accent-ring); outline: none; }
-  .ai-drawing-dialog form { display: grid; gap: 8px; margin-bottom: 10px; }
-  .ai-drawing-dialog form > button[type=submit] { justify-self: start; }
-  .ai-drawing-dialog textarea { margin: 5px 0 0; }
-  #aiDrawingLearn { padding-top: 12px; border-top: 1px solid var(--o-border); }
-  #aiDrawingMotif { display: block; width: 100%; margin-top: 4px; }
-  .ai-drawing-dialog details { margin: 2px 0; }
   [role=status]:empty { margin: 0; }
   .formula-preview, .wand-preview { background: var(--o-surface-2); border: 1px solid var(--o-border); border-radius: var(--o-radius); }
   #pathEditorCanvas { border-radius: var(--o-radius); }
@@ -740,8 +708,6 @@ body.touch-ui .workspace > aside { position: sticky; top: calc(var(--touch-toolb
   .workspace { min-height: 0; }
   .page-sidebar { border-inline-end: 0; border-bottom: 1px solid var(--o-border); }
 }
-/* GitHub-Version: ohne lokale KI */
-#aiDrawingOpen, #aiWritingOpen, .tb-sep-ai, [data-web-source="svgdraw"] { display: none !important; }
 </style>
 <style id="origoToolbar">
 /* Einheitliche Werkzeugleiste: gleiche Knopfgröße, 24er-Symbole mit 1,6er Linie, ein Akzent, klare Gruppen */
@@ -769,7 +735,6 @@ body.touch-ui .workspace > aside { position: sticky; top: calc(var(--touch-toolb
   #arrangeFront { order: 8; } #arrangeForward { order: 9; } #arrangeBackward { order: 10; } #arrangeBack { order: 11; }
   .object-tools > #addTextBox { order: 1; } .object-tools > #addTable { order: 2; } .object-tools > #addImage { order: 3; } .object-tools > #addWebImage { order: 3; }
   .object-tools > #addShape { order: 4; } .object-tools > #formulaOpen { order: 5; } .object-tools > .freehand-toolbar { order: 6; }
-  .object-tools > .tb-sep-ai { order: 7; } .object-tools > #aiDrawingOpen { order: 9; } .object-tools > #aiWritingOpen { order: 10; }
 
   .tb-sep { flex: none; align-self: center; width: 1px; height: 22px; margin: 0 5px; background: var(--o-border-strong); opacity: .7; }
 
@@ -1027,7 +992,6 @@ body.page-zoomed .surface, body.page-zoomed .paper, body.page-zoomed .paper * { 
 .page-zoom-reset { position: absolute; z-index: 2000; transform-origin: 0 0; min-height: 48px; padding: 10px 18px; font: 600 16px/1.2 system-ui, sans-serif; color: #fff; background: #1764c4; border: 0; border-radius: 12px; box-shadow: 0 6px 18px #18253a55; }
 /* 16 px in fields: otherwise the iPhone zooms the whole page when a field is tapped. */
 body.phone input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), body.phone select, body.phone textarea { font-size: 16px; }
-body.phone.phone-tools-collapsed #format > .object-tools > :is(.tb-sep-ai, #aiDrawingOpen, #aiWritingOpen) { display: none !important; }
 body.phone:not(.phone-tools-collapsed) .app-toolbar { position: relative; }
 body.phone .workspace { display: block; }
 body.phone .surface { padding: 8px; width: auto; }
@@ -1077,9 +1041,6 @@ body.phone:not(.phone-pages-open) .workspace > .page-sidebar { display: none; }
     <button id="addTable" type="button" title="Tabelle einfügen" aria-label="Tabelle einfügen"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><rect class="af" x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9.5h18M3 14.8h18M9 9.5V20M15 9.5V20"/></svg></button>
     <button id="addImage" type="button" title="Bild einfügen" aria-label="Bild einfügen"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><rect class="af" x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9.5" r="1.7"/><path d="m3.5 17.5 5-5 4 4 2.5-2.5 5.5 5"/></svg></button>
     <button id="addWebImage" type="button" title="Bild aus dem Internet einfügen (SvgDraw-Galerie)" aria-label="Bild aus dem Internet einfügen" aria-haspopup="dialog" aria-controls="webImageDialog"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><rect class="af" x="2.5" y="5" width="13" height="11" rx="1.6"/><path d="m3 14 3.4-3.4 2.8 2.8 1.6-1.6 3.2 3.2"/><circle cx="17.5" cy="15.5" r="4.5"/><path d="M13 15.5h9M17.5 11c-1.4 1.3-1.4 7.7 0 9M17.5 11c1.4 1.3 1.4 7.7 0 9"/></svg></button>
-    <span class="tb-sep tb-sep-ai" aria-hidden="true"></span>
-    <button id="aiDrawingOpen" type="button" title="Mit KI zeichnen" aria-label="Mit KI zeichnen" aria-haspopup="dialog"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path class="af" d="M3.5 20.5 4.5 16 14 6.5l3.5 3.5L8 19.5z"/><path d="m12 8.5 3.5 3.5"/><path class="k" d="M19 1.6l1.02 2.38 2.38 1.02-2.38 1.02-1.02 2.38-1.02-2.38-2.38-1.02 2.38-1.02z"/></svg></button>
-    <button id="aiWritingOpen" type="button" title="Mit KI schreiben" aria-label="Mit KI schreiben" aria-haspopup="dialog" aria-controls="aiWritingDialog"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7"/><path class="a" d="M8 8h5M8 12h8M8 16h6"/><path class="k" d="M19 1.6l1.02 2.38 2.38 1.02-2.38 1.02-1.02 2.38-1.02-2.38-2.38-1.02 2.38-1.02z"/></svg></button>
     <button id="addShape" type="button" title="Form einfügen" aria-label="Form einfügen" aria-expanded="false" aria-controls="shapePalette"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><rect class="af" x="3" y="3" width="8" height="8" rx="1.5"/><circle class="af" cx="17" cy="7" r="4"/><path class="af" d="m12 13.5 5 7.5H7z"/></svg></button>
     <div class="freehand-toolbar" role="group" aria-label="Freihandzeichnen">
       <button id="freehandQuick" type="button" aria-label="Freihandstrich" title="Freihandstrich" aria-pressed="false" aria-controls="freehandSettings"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19.5c2-3 4-3.2 5.5-1.2s3 2 5 0"/><path class="af" d="m12.5 13.5 1-3.5 6.2-6.2 2.5 2.5L16 12.5z"/></svg></button>
@@ -1491,51 +1452,6 @@ body.phone:not(.phone-pages-open) .workspace > .page-sidebar { display: none; }
   <button id="insertTableColumn" type="button">Spalte rechts einfügen</button>
   <button id="deleteTableRow" type="button">Aktive Zeile löschen</button>
 </div>
-<dialog id="aiDrawingDialog" class="page-dialog ai-drawing-dialog" aria-labelledby="aiDrawingTitle">
-  <h2 id="aiDrawingTitle">Mit KI zeichnen</h2>
-  <form id="aiDrawingForm">
-    <label>Was soll ORIGO zeichnen?
-      <textarea id="aiDrawingPrompt" rows="3" maxlength="500000" placeholder="Zeichne ein Haus mit Spitzdach, zwei Fenstern und einer Tür." required autofocus></textarea>
-    </label>
-    <p id="aiDrawingProvider">Ollama erstellt den Entwurf auf diesem PC.</p>
-    <details>
-      <summary>X/Y-Kontur eingeben</summary>
-      <p>Beginne mit „Kontur“. Der gewählte Bezugspunkt des markierten Objekts gilt als Nullpunkt. Ohne Objekt beginnt die Kontur oben links auf dem Blatt. Y läuft nach unten. Mit „Kontur oben links“ oder „Kontur unten links“ kannst du eine Blattecke ausdrücklich wählen. Maße in mm.</p>
-      <pre>Kontur
-Start 8 15
-Gerade 20 15
-Bogen 25 20 5 UZ
-Schließen</pre>
-      <p>Beim Bogen folgen X, Y, Radius und Richtung (UZ oder GUZ). „Lang“ wählt den langen Bogen. „Kreis 60 40 25“ setzt einen Kreis mit Durchmesser 25.</p>
-      <p>Kurzform: <code>X0 Y0; X50; Y30;</code>. Die erste Koordinate setzt den Start. Danach wird automatisch eine Gerade gezeichnet. Eine fehlende Achse behält ihren letzten Wert.</p>
-    </details>
-    <button type="submit" id="aiDrawingGenerate">Entwurf erstellen</button>
-  </form>
-  <form id="aiDrawingLearn" hidden>
-    <label><span id="aiDrawingMotifLabel">Motivname für die ausgewählten Formen</span>
-      <input id="aiDrawingMotif" maxlength="80" placeholder="z. B. Traktor" required>
-    </label>
-    <button type="submit">In Vorlage speichern</button>
-  </form>
-  <details id="aiMotifMenu">
-    <summary>Gespeicherte KI-Vorlagen</summary>
-    <p id="aiMotifEmpty">Du hast noch keine KI-Vorlagen gespeichert.</p>
-    <form id="aiMotifManage" hidden>
-      <label>Vorlage
-        <select id="aiMotifList" size="4"></select>
-      </label>
-      <label>Motivname
-        <input id="aiMotifRename" maxlength="80" required>
-      </label>
-      <button type="submit">Umbenennen</button>
-      <button type="button" id="aiMotifDelete">Löschen</button>
-    </form>
-    <p id="aiMotifFeedback" role="status"></p>
-  </details>
-  <p id="aiDrawingStatus" role="status"></p>
-  <svg id="aiDrawingPreview" aria-label="Vorschau der Zeichnung" style="display:block;width:100%;height:230px;margin-top:8px;background:#f6f8fc" hidden></svg>
-  <footer><button id="aiDrawingCancel" type="button">Schließen</button><button id="aiDrawingInsert" type="button" disabled>Formen einfügen</button></footer>
-</dialog>
 <div id="pathLiveBar" class="path-live-bar" role="toolbar" aria-label="Punkte bearbeiten" hidden>
   <strong>Punkte bearbeiten</strong>
   <button id="pathLiveAdd" type="button" aria-pressed="false" title="Danach auf das Blatt klicken: neuer Knoten nach dem ausgewählten">Knoten setzen</button>
@@ -1546,17 +1462,6 @@ Schließen</pre>
   <button id="pathLiveDone" type="button" class="primary">Fertig</button>
   <span id="pathLiveStatus" role="status"></span>
 </div>
-<dialog id="pictureDialog" class="page-dialog" aria-labelledby="pictureTitle">
-  <h2 id="pictureTitle">Bild einfügen</h2>
-  <p id="pictureStatus" role="status"></p>
-  <div id="pictureGrid" role="listbox" aria-label="Bilder im Ordner Vorlage"></div>
-  <footer>
-    <button id="pictureOther" type="button">Andere Datei …</button>
-    <span class="spacer"></span>
-    <button id="pictureCancel" type="button">Abbrechen</button>
-    <button id="pictureInsert" type="button" disabled>Einfügen</button>
-  </footer>
-</dialog>
 <dialog id="pathEditorDialog" class="page-dialog" aria-labelledby="pathEditorTitle">
   <h2 id="pathEditorTitle">Freiform bearbeiten</h2>
   <p>Ziehe blaue Knoten und orange Kurvengriffe. Mausrad zoomt, Ziehen auf freier Fläche verschiebt die Ansicht.</p>
@@ -1579,20 +1484,6 @@ Schließen</pre>
   <p id="pathEditorStatus" role="status"></p>
   <footer><button id="pathEditCancel" type="button">Abbrechen</button><button id="pathEditApply" type="button">Übernehmen</button></footer>
 </dialog>
-<dialog id="aiWritingDialog" class="page-dialog ai-drawing-dialog" aria-labelledby="aiWritingTitle">
-  <h2 id="aiWritingTitle">Mit KI schreiben</h2>
-  <form id="aiWritingForm">
-    <label>Was soll ORIGO schreiben?
-      <textarea id="aiWritingPrompt" rows="3" maxlength="2000" placeholder="Schreibe einen höflichen Brief an meine Hausverwaltung wegen einer defekten Heizung." required autofocus></textarea>
-    </label>
-    <button id="aiWritingGenerate" type="submit">Entwurf erstellen</button>
-  </form>
-  <p id="aiWritingStatus" role="status"></p>
-  <label id="aiWritingPreviewRow" hidden>Briefentwurf
-    <textarea id="aiWritingPreview" rows="12" style="height:16em" spellcheck="true"></textarea>
-  </label>
-  <footer><button id="aiWritingCancel" type="button">Schließen</button><button id="aiWritingInsert" type="button" disabled>Text einfügen</button></footer>
-</dialog>
 <dialog id="imageWandDialog" class="formula-dialog wand-dialog" aria-labelledby="imageWandTitle">
   <h2 id="imageWandTitle">Zauberstab</h2>
   <p>Klicke die gewünschte Farbe im Bild an oder wähle sie im Farbfeld. Die Änderung betrifft passende Pixel im ganzen Bild.</p>
@@ -1608,10 +1499,6 @@ Schließen</pre>
 </dialog>
 <dialog id="webImageDialog" class="formula-dialog web-image-dialog" aria-labelledby="webImageTitle">
   <h2 id="webImageTitle">Bild aus dem Internet</h2>
-  <div class="web-source" role="group" aria-label="Bildquelle">
-    <button type="button" data-web-source="svgdraw" aria-pressed="false">SvgDraw-Bilder</button>
-    <button type="button" data-web-source="iconify" aria-pressed="false">Symbole (Iconify)</button>
-  </div>
   <form id="webSearchForm" class="web-search-form" role="search">
     <input id="webSearchText" type="search" placeholder="Suchbegriff, z. B. Fuchs, Haus, Zahnrad" aria-label="Bilder suchen" autocomplete="off">
     <button type="submit">Suchen</button>
@@ -4421,115 +4308,7 @@ document.addEventListener('keydown', event => {
   showShapePalette(false);
   shapeButton.focus();
 });
-// „Bild einfügen“ opens the pictures of the „Vorlage“ folder first (served by the local ORIGO service).
-const pictureDialog = get('pictureDialog');
-let pictureChoice;
-const pictureUrl = name => '/api/vorlage-bild?name=' + encodeURIComponent(name);
-function insertVorlageDrawing(shapes, label) {
-  pictureDialog.close();
-  insertDrawingShapes(shapes.map(shape => structuredClone(shape)));
-  status.textContent = '„' + label + '“ aus dem Ordner Vorlage eingefügt.';
-}
-function choosePicture(button) {
-  for (const item of get('pictureGrid').children) item.setAttribute('aria-selected', String(item === button));
-  pictureChoice = button.insertDrawing ?? button.dataset.name;
-  get('pictureInsert').disabled = false;
-}
-async function insertVorlagePicture(name) {
-  pictureDialog.close();
-  try {
-    const response = await fetch(pictureUrl(name), { cache: 'no-store' });
-    if (!response.ok) throw new Error();
-    const blob = await response.blob();
-    await insertImageBlob(new File([blob], name, { type: blob.type }), layers[activeLayer], name);
-  } catch {
-    status.textContent = '„' + name + '“ konnte nicht aus dem Ordner Vorlage geladen werden.';
-  }
-}
-get('addImage').onclick = async () => {
-  if (!hasLocalAiConnection()) {
-    get('imageFile').click();
-    return;
-  }
-  const grid = get('pictureGrid');
-  grid.replaceChildren();
-  pictureChoice = undefined;
-  get('pictureInsert').disabled = true;
-  get('pictureStatus').textContent = 'Bilder im Ordner „Vorlage“ werden geladen …';
-  pictureDialog.showModal();
-  try {
-    const response = await fetch('/api/vorlage-bilder', { cache: 'no-store' });
-    const { files } = response.ok ? await response.json() : {};
-    if (!pictureDialog.open) return;
-    if (!Array.isArray(files)) throw new Error();
-    grid.replaceChildren(...files.map(name => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.dataset.name = name;
-      button.setAttribute('role', 'option');
-      button.setAttribute('aria-selected', 'false');
-      button.title = name;
-      const image = document.createElement('img');
-      image.alt = '';
-      image.loading = 'lazy';
-      image.src = pictureUrl(name);
-      const label = document.createElement('span');
-      label.textContent = name.replace(/\.[^.]+$/, '');
-      button.append(image, label);
-      button.onclick = () => choosePicture(button);
-      button.ondblclick = () => insertVorlagePicture(name);
-      return button;
-    }));
-    // Drawings saved from „Mit KI zeichnen“ stay editable ORIGO shapes; they appear next to the picture files.
-    let drawings = [];
-    try {
-      await loadAiMotifs();
-      drawings = readAiMotifs().filter(motif => !motif.svgFile);
-    } catch {}
-    if (!pictureDialog.open) return;
-    for (const motif of drawings) {
-      let shapes;
-      try { shapes = readDesignLayers([{ name: 'Vorlage', visible: true, objects: motif.objects }]).flatMap(layer => layer.objects); } catch { continue; }
-      if (!shapes.length) continue;
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.dataset.drawing = motif.label;
-      button.setAttribute('role', 'option');
-      button.setAttribute('aria-selected', 'false');
-      button.title = motif.label + ' (KI-Zeichnung, ' + shapes.length + ' Formen)';
-      const preview = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      const label = document.createElement('span');
-      label.textContent = motif.label;
-      button.append(preview, label);
-      button.onclick = () => choosePicture(button);
-      button.ondblclick = () => insertVorlageDrawing(shapes, motif.label);
-      button.insertDrawing = () => insertVorlageDrawing(shapes, motif.label);
-      grid.append(button);
-      // Rendered once it is on screen (line widths depend on the preview size), then cut to the drawing.
-      renderAiDrawingPreview(shapes, preview);
-      try {
-        const bounds = resizeGroupBounds(shapes);
-        const margin = Math.max(bounds.right - bounds.left, bounds.bottom - bounds.top) * 0.06 + 0.5;
-        preview.setAttribute('viewBox', [bounds.left - margin, bounds.top - margin,
-          bounds.right - bounds.left + 2 * margin, bounds.bottom - bounds.top + 2 * margin].join(' '));
-      } catch {}
-    }
-    files.push(...drawings);
-    get('pictureStatus').textContent = files.length ? files.length + ' Bilder im Ordner „Vorlage“. Doppelklick fügt direkt ein.' :
-      'Im Ordner „Vorlage“ liegen noch keine Bilder. Wähle „Andere Datei …“.';
-  } catch {
-    if (pictureDialog.open) get('pictureStatus').textContent = 'Der Ordner „Vorlage“ ist nicht erreichbar. Starte ORIGO neu oder wähle „Andere Datei …“.';
-  }
-};
-get('pictureOther').onclick = () => {
-  pictureDialog.close();
-  get('imageFile').click();
-};
-get('pictureCancel').onclick = () => pictureDialog.close();
-get('pictureInsert').onclick = () => {
-  if (typeof pictureChoice === 'function') pictureChoice();
-  else if (pictureChoice) insertVorlagePicture(pictureChoice);
-};
+get('addImage').onclick = () => get('imageFile').click();
 // Bild aus dem Internet (SvgDraw-Galerie): Galerie im eigenen Fenster öffnen, dann Link einfügen,
 // heruntergeladene Datei wählen oder das Bild aufs Blatt ziehen.
 {
@@ -4579,31 +4358,10 @@ get('pictureInsert').onclick = () => {
       return false;
     }
   }
-  // Suche direkt in ORIGO: SvgDraw über das ORIGO-Programm am PC, Iconify-Symbole überall (auch iPad/iPhone).
+  // Suche direkt in ORIGO: Iconify-Symbole.
   const grid = get('webSearchGrid');
   const info = get('webSearchInfo');
-  const serverAvailable = () => hasLocalAiConnection();
-  let source = serverAvailable() ? 'svgdraw' : 'iconify';
   let searchRun = 0;
-  const showSource = () => {
-    for (const button of dialog.querySelectorAll('[data-web-source]')) {
-      button.setAttribute('aria-pressed', String(button.dataset.webSource === source));
-    }
-  };
-  for (const button of dialog.querySelectorAll('[data-web-source]')) {
-    button.onclick = () => {
-      if (button.dataset.webSource === 'svgdraw' && !serverAvailable()) {
-        info.textContent = 'SvgDraw-Bilder lassen sich nur am PC suchen, wenn ORIGO über „ORIGO mit lokaler KI starten“ geöffnet ist. ' +
-          'Hier: „Symbole (Iconify)“ oder unten „Weitere Wege“.';
-        return;
-      }
-      source = button.dataset.webSource;
-      showSource();
-      grid.replaceChildren();
-      if (get('webSearchText').value.trim()) runSearch();
-      else info.textContent = '';
-    };
-  }
   const resultButton = (label, preview, insert) => {
     const button = document.createElement('button');
     button.type = 'button';
@@ -4688,18 +4446,7 @@ get('pictureInsert').onclick = () => {
     if (run !== searchRun) return;
     const note = query.toLowerCase() !== original.toLowerCase() ? 'Gesucht: „' + original + '“ → „' + query + '“. ' : '';
     try {
-      if (source === 'svgdraw') {
-        const response = await fetch('/api/svgdraw-suche?q=' + encodeURIComponent(query), { cache: 'no-store' });
-        const data = await response.json();
-        if (run !== searchRun) return;
-        if (!response.ok || !Array.isArray(data.results)) throw new Error(data?.error);
-        grid.replaceChildren(...data.results.map(({ file, title }) => {
-          const url = '/api/svgdraw-bild?name=' + encodeURIComponent(file);
-          return resultButton(title, url, () => insertFetched(url, 'SvgDraw – ' + title, file));
-        }));
-        info.textContent = note + (data.results.length ? data.results.length + ' Bilder von SvgDraw. Lizenz: ' + data.license + '.' :
-          'Nichts gefunden. Bitte einen anderen Begriff versuchen.');
-      } else {
+      {
         const api = 'https://api.iconify.design';
         const response = await fetch(api + '/search?query=' + encodeURIComponent(query) + '&limit=64', { credentials: 'omit' });
         const data = await response.json();
@@ -4719,8 +4466,7 @@ get('pictureInsert').onclick = () => {
       }
     } catch (error) {
       if (run !== searchRun) return;
-      info.textContent = source === 'svgdraw' ? 'svgdraw.com ist gerade nicht erreichbar. Bitte später nochmal versuchen.' :
-        'Die Symbolsuche ist nicht erreichbar (keine Internetverbindung?).';
+      info.textContent = 'Die Symbolsuche ist nicht erreichbar (keine Internetverbindung?).';
     }
   }
   get('webSearchForm').onsubmit = event => {
@@ -4730,10 +4476,7 @@ get('pictureInsert').onclick = () => {
   get('addWebImage').onclick = () => {
     message('');
     get('webImageUrl').value = '';
-    if (source === 'svgdraw' && !serverAvailable()) source = 'iconify';
-    showSource();
-    if (!grid.children.length) info.textContent = serverAvailable() ? '' :
-      '';
+    if (!grid.children.length) info.textContent = '';
     dialog.showModal();
     get('webSearchText').focus();
   };
@@ -5725,305 +5468,6 @@ paper.addEventListener('dblclick', event => {
   if (object?.shape === 'freeform') startLivePathEdit(object);
 });
 
-const aiDrawingDialog = get('aiDrawingDialog');
-const aiDrawingPreview = get('aiDrawingPreview');
-const aiDrawingStatus = get('aiDrawingStatus');
-let aiDrawingDraft = [];
-let aiDrawingRequest;
-let pendingShapeCommand = '';
-const aiMotifStorageKey = 'origo-ai-motifs-v1';
-let aiMotifs = [];
-let aiMotifLoad = Promise.resolve();
-const aiMotifStopWords = new Set('bitte zeichne zeichnen erstelle erstellen male erzeuge mir einen ein eine den die das der dem mit und von in aus vorlage svg'.split(' '));
-function aiMotifWords(text) {
-  return [...new Set((text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [])
-    .filter(word => !aiMotifStopWords.has(word)))].sort();
-}
-
-function readAiMotifs() {
-  return aiMotifs;
-}
-
-async function requestAiMotifs(action, fields = {}) {
-  const response = await fetch('/api/motifs', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...fields, action })
-  });
-  const result = await response.json();
-  if (!response.ok) throw new Error(result.error || 'Der Ordner „Vorlage“ ist nicht erreichbar.');
-  aiMotifs = result.motifs.flatMap(svgMotifShapes);
-}
-
-// SVG files in the „Vorlage“ folder are drawing examples for the local AI (and pictures under „Bild einfügen“).
-const svgMotifCache = new Map();
-function svgMotifShapes(motif) {
-  if (typeof motif?.svg !== 'string') return [motif];
-  const key = motif.svg.length + ':' + motif.svg.slice(0, 200) + motif.svg.slice(-200);
-  if (!svgMotifCache.has(key)) {
-    let objects = [];
-    try { objects = svgImportObjects(motif.svg).objects.filter(object => object.type === 'shape'); } catch {}
-    svgMotifCache.set(key, objects);
-  }
-  const objects = svgMotifCache.get(key);
-  return objects.length ? [{ label: motif.label, words: motif.words, objects, svgFile: true }] : [];
-}
-
-// Keeps an example small enough for the local model: the largest parts and fewer curve nodes.
-function compactAiExample(shapes) {
-  const thin = (nodes, limit) => nodes.length <= limit ? nodes :
-    Array.from({ length: limit }, (_, index) => nodes[Math.floor(index * nodes.length / limit)]);
-  const round = value => Number(value.toFixed(1));
-  const largest = new Set([...shapes].sort((a, b) => b.width * b.height - a.width * a.height).slice(0, 28));
-  return shapes.filter(shape => largest.has(shape)).map(shape => ({
-    ...shape, x: round(shape.x), y: round(shape.y), width: round(shape.width), height: round(shape.height),
-    rotation: round(shape.rotation ?? 0), stroke: shape.stroke === undefined ? undefined : round(Math.min(10, shape.stroke)),
-    pathNodes: shape.pathNodes && thin(shape.pathNodes, 24).map(node => node.map(round)),
-    pathSubpaths: shape.pathSubpaths?.slice(0, 2).map(part => ({ closed: part.closed,
-      nodes: thin(part.nodes, 12).map(node => node.map(round)) })).filter(part => part.nodes.length >= 2)
-  }));
-}
-
-async function loadAiMotifs() {
-  await requestAiMotifs('list');
-  let saved;
-  try { saved = JSON.parse(localStorage.getItem(aiMotifStorageKey) ?? 'null'); } catch { return; }
-  if (!Array.isArray(saved)) return;
-  for (const motif of saved) await requestAiMotifs('import', motif);
-  localStorage.removeItem(aiMotifStorageKey);
-}
-
-function refreshAiMotifMenu(preferredKey = get('aiMotifList').value) {
-  const list = get('aiMotifList');
-  const motifs = readAiMotifs();
-  list.replaceChildren(...motifs.map(motif => new Option(motif.label, motif.words.join(' '))));
-  list.value = preferredKey;
-  if (list.selectedIndex < 0 && motifs.length) list.selectedIndex = 0;
-  get('aiMotifManage').hidden = !motifs.length;
-  get('aiMotifEmpty').hidden = Boolean(motifs.length);
-  get('aiMotifRename').value = list.selectedOptions[0]?.text ?? '';
-}
-
-get('aiMotifList').onchange = () => {
-  get('aiMotifRename').value = get('aiMotifList').selectedOptions[0]?.text ?? '';
-  get('aiMotifFeedback').textContent = '';
-};
-
-get('aiMotifManage').onsubmit = async event => {
-  event.preventDefault();
-  const key = get('aiMotifList').value;
-  const label = get('aiMotifRename').value.trim();
-  const words = aiMotifWords(label);
-  const newKey = words.join(' ');
-  const feedback = get('aiMotifFeedback');
-  if (!newKey) {
-    feedback.textContent = 'Gib einen Motivnamen ein, zum Beispiel „Traktor“.';
-    return;
-  }
-  try {
-    await requestAiMotifs('rename', { key, label, words });
-    refreshAiMotifMenu(newKey);
-    feedback.textContent = 'Vorlage heißt jetzt „' + label + '“.';
-  } catch (error) {
-    feedback.textContent = error.message;
-  }
-};
-
-get('aiMotifDelete').onclick = async () => {
-  const list = get('aiMotifList');
-  const option = list.selectedOptions[0];
-  const svgFile = readAiMotifs().find(motif => motif.words.join(' ') === option?.value)?.svgFile;
-  if (!option || !window.confirm(svgFile ? 'SVG-Datei „' + option.text + '“ aus dem Ordner „Vorlage“ löschen?' :
-    'KI-Vorlage „' + option.text + '“ löschen?')) return;
-  const feedback = get('aiMotifFeedback');
-  try {
-    await requestAiMotifs('delete', { key: option.value });
-    refreshAiMotifMenu();
-    feedback.textContent = 'Vorlage „' + option.text + '“ gelöscht.';
-  } catch {
-    feedback.textContent = 'Die Vorlage konnte nicht gelöscht werden.';
-  }
-};
-
-const aiMotifAliases = {
-  vögel: 'vogel', vögeln: 'vogel', vogelchen: 'vogel', vögelchen: 'vogel',
-  fliegt: 'flug', fliegend: 'flug', fliegender: 'flug', fliegenden: 'flug',
-  sitzt: 'sitzend', sitzender: 'sitzend', sitzenden: 'sitzend',
-  zweig: 'ast', aste: 'ast', äste: 'ast', seite: 'seitenansicht', seitlich: 'seitenansicht',
-  frontansicht: 'vorne', vorn: 'vorne', rückansicht: 'hinten'
-};
-const aiMotifViews = new Set(['links', 'rechts', 'seitenansicht', 'vorne', 'hinten', 'oben', 'unten']);
-const aiMotifLinkWords = new Set(['auf', 'im', 'beim', 'nach', 'einem', 'einer', 'blick', 'blickt', 'blickend']);
-function aiMotifFeatures(text) {
-  return new Set(aiMotifWords(text).filter(word => !aiMotifLinkWords.has(word))
-    .map(word => aiMotifAliases[word] ?? word));
-}
-
-function findAiMotif(prompt) {
-  const words = aiMotifFeatures(prompt);
-  const requestedViews = [...words].filter(word => aiMotifViews.has(word));
-  const candidates = readAiMotifs().flatMap(motif => {
-    const features = [...aiMotifFeatures(motif.words.join(' '))];
-    const subject = features.filter(word => !aiMotifViews.has(word));
-    if (!subject.length || !subject.every(word => words.has(word))) return [];
-    const direction = features.find(word => word === 'links' || word === 'rechts');
-    const canMirror = direction && motif.objects.every(object =>
-      ['freeform', 'ellipse'].includes(object.shape) && !object.rotation && !object.clipPaths && !object.fillGradient);
-    const mirror = Boolean(canMirror && requestedViews.length && !words.has(direction) &&
-      words.has(direction === 'links' ? 'rechts' : 'links'));
-    const covered = new Set(features.filter(word => words.has(word)));
-    if (direction && words.has('seitenansicht')) covered.add('seitenansicht');
-    if (mirror) covered.add(direction === 'links' ? 'rechts' : 'links');
-    if (words.has('ast') && covered.has('ast')) covered.add('sitzend');
-    const exact = [...words].every(word => covered.has(word));
-    const score = subject.length * 10 + requestedViews.filter(word => covered.has(word)).length * 3 +
-      Number(exact) * 2 - Number(mirror);
-    return [{ ...motif, exact, mirror, score }];
-  });
-  return candidates.sort((a, b) => b.score - a.score)[0];
-}
-
-function aiMotifObjects(motif) {
-  if (!motif.mirror) return motif.objects;
-  const axis = (Math.min(...motif.objects.map(object => object.x)) +
-    Math.max(...motif.objects.map(object => object.x + object.width))) / 2;
-  return motif.objects.map(object => ({
-    ...object, x: 2 * axis - object.x - object.width,
-    ...(object.pathNodes ? { pathNodes: object.pathNodes.map(node =>
-      node.map((value, index) => index % 2 === 0 ? 100 - value : value)) } : {}),
-    ...(object.pathSubpaths ? { pathSubpaths: object.pathSubpaths.map(part => ({ ...part, nodes: part.nodes.map(node =>
-      node.map((value, index) => index % 2 === 0 ? 100 - value : value)) })) } : {})
-  }));
-}
-
-function aiMotifExample(motif) {
-  const supported = new Set(['rect', 'square', 'triangle', 'triangleLeft', 'triangleRight', 'diamond',
-    'ellipse', 'line', 'circleSegment', 'curvedBand', 'freeform', 'freehand', 'polygon', 'circleSector',
-    'arrowRight', 'arrowLeft', 'arrowBoth']);
-  return aiMotifObjects(motif).filter(object => supported.has(object.shape)).map(object => ({
-    shape: object.shape, x: object.x, y: object.y,
-    width: object.shape === 'circleSegment' ? object.segmentDiameter : object.width,
-    height: object.height, rotation: object.rotation ?? 0, color: object.color ?? '#000000',
-    fill: object.outline || object.shape === 'line' ? null : object.fillColor ?? object.color ?? '#000000',
-    stroke: object.stroke || undefined, pathNodes: object.pathNodes, pathClosed: object.pathClosed,
-    strokePoints: object.strokePoints, pathSubpaths: object.pathSubpaths, fillRule: object.fillRule,
-    sides: object.shape === 'polygon' && object.sides !== 'round' ? Number(object.sides) : undefined,
-    sectorAngle: object.sectorAngle, opacity: object.opacity,
-    gradient: object.fillGradient ? { type: object.fillGradient.type,
-      colors: object.fillGradient.stops.slice(0, 4).map(stop => stop[1]), angle: 90 } : undefined
-  }));
-}
-
-function buildAiDrawing(payload, width, height) {
-  const shapeNames = new Map([
-    ['rect', 'rect'], ['rectangle', 'rect'], ['rechteck', 'rect'], ['square', 'square'], ['quadrat', 'square'],
-    ['triangle', 'triangle'], ['dreieck', 'triangle'], ['triangleleft', 'triangleLeft'], ['triangleright', 'triangleRight'],
-    ['diamond', 'diamond'], ['raute', 'diamond'], ['ellipse', 'ellipse'], ['circle', 'ellipse'], ['kreis', 'ellipse'],
-    ['line', 'line'], ['linie', 'line'], ['circlesegment', 'circleSegment'], ['kreisbogen', 'circleSegment'],
-    ['curvedband', 'curvedBand'], ['gebogenes band', 'curvedBand'], ['freeform', 'freeform'],
-    ['freehand', 'freehand'], ['freihandstrich', 'freehand'], ['polygon', 'polygon'], ['vieleck', 'polygon'],
-    ['circlesector', 'circleSector'], ['kreissektor', 'circleSector'], ['arrowright', 'arrowRight'],
-    ['arrowleft', 'arrowLeft'], ['arrowboth', 'arrowBoth'], ['pfeil', 'arrowRight'], ['doppelpfeil', 'arrowBoth']
-  ]);
-  const context = document.createElement('canvas').getContext('2d');
-  const color = value => {
-    if (typeof value !== 'string') return undefined;
-    const text = value.trim();
-    const candidate = /^(?:[a-f0-9]{3}|[a-f0-9]{6})$/i.test(text) ? '#' + text : text;
-    context.fillStyle = '#010203';
-    context.fillStyle = candidate;
-    const normalized = context.fillStyle;
-    context.fillStyle = '#040506';
-    context.fillStyle = candidate;
-    if (context.fillStyle === normalized && /^#[a-f0-9]{6}$/i.test(normalized)) return normalized;
-    return undefined;
-  };
-  const millimeters = value => {
-    if (typeof value === 'number') return value;
-    if (typeof value !== 'string') return NaN;
-    const text = value.trim().replace(/\s*(mm|°)$/i, '').replace(',', '.');
-    return /^[-+]?(?:\d+(?:\.\d+)?|\.\d+)$/.test(text) ? Number(text) : NaN;
-  };
-  if (!Array.isArray(payload?.shapes)) {
-    throw new Error('Der Entwurf enthält keine verwendbaren Formen.');
-  }
-  const draft = payload.shapes.slice(0, 64).flatMap(item => {
-    const shape = shapeNames.get(typeof item?.shape === 'string' ? item.shape.trim().toLowerCase() : '');
-    if (!shape) return [];
-    const x = millimeters(item.x), y = millimeters(item.y);
-    const arrow = ['arrowRight', 'arrowLeft', 'arrowBoth'].includes(shape);
-    const w = millimeters(item.width), h = shape === 'line' || arrow ? 4 : millimeters(item.height);
-    if (![x, y, w, h].every(value => Number.isFinite(value) && Math.abs(value) <= 10000) || !w || !h) return [];
-    const fillColor = color(item.fill);
-    const object = { ...shapePreset(shape), x: x + Math.min(0, w), y: y + Math.min(0, h),
-      width: Math.max(1, Math.abs(w)), height: Math.max(1, Math.abs(h)),
-      rotation: normalizeRotation(millimeters(item.rotation)), color: color(item.color) ?? '#000000',
-      outline: !fillColor, fillColor };
-    if (shape === 'circleSegment') {
-      object.segmentDiameter = Math.max(2, object.width);
-      object.height = Math.min(object.height, object.segmentDiameter / 2);
-      object.width = segmentChord(object.segmentDiameter, object.height);
-    }
-    if (shape === 'freeform') {
-      try { Object.assign(object, readFreeform(item)); } catch { return []; }
-    }
-    if (shape === 'polygon') object.sides = polygonSides(String(item.sides));
-    if (shape === 'circleSector') object.sectorAngle = sectorAngleValue(millimeters(item.sectorAngle));
-    const strokeWidth = millimeters(item.stroke);
-    if (shape !== 'freehand' && Number.isFinite(strokeWidth) && strokeWidth >= 0 && strokeWidth <= 10) {
-      object.stroke = strokeWidth > 0 ? Number(strokeWidth.toFixed(2)) : 0;
-      if (!object.stroke) object.noContour = true;
-    }
-    const opacity = millimeters(item.opacity);
-    if (Number.isFinite(opacity) && opacity >= 0 && opacity < 100) object.opacity = Math.round(opacity);
-    const gradientColors = Array.isArray(item.gradient?.colors) ? item.gradient.colors.slice(0, 4).map(color).filter(Boolean) : [];
-    if (gradientColors.length >= 2 && !object.outline) {
-      const angle = (Number.isFinite(millimeters(item.gradient.angle)) ? millimeters(item.gradient.angle) : 90) * Math.PI / 180;
-      const stops = gradientColors.map((value, index) => [Number((index / (gradientColors.length - 1)).toFixed(4)), value, 1]);
-      object.fillGradient = item.gradient.type === 'radial'
-        ? { type: 'radial', cx: 50, cy: 50, r: 50, fx: 50, fy: 50, transform: [...matrixIdentity], stops }
-        : { type: 'linear', x1: 50 - 50 * Math.cos(angle), y1: 50 - 50 * Math.sin(angle),
-          x2: 50 + 50 * Math.cos(angle), y2: 50 + 50 * Math.sin(angle), transform: [...matrixIdentity], stops };
-      object.fillColor = gradientColors[0];
-    }
-    if (shape === 'freehand') {
-      try { object.strokePoints = readFreehandPoints(item.strokePoints); } catch { return []; }
-      if (shapeStrokeWidths.includes(item.stroke) && item.stroke > 0) object.stroke = item.stroke;
-      object.outline = true;
-      delete object.fillColor;
-    }
-    return [fitShapeBox(object)];
-  });
-  if (!draft.length) throw new Error('Die lokale KI hat keine verwendbaren Formen geliefert. Versuche eine einfachere Beschreibung.');
-  const points = draft.flatMap(object => {
-    const { start, end } = object.shape === 'line' ? lineGeometry(object) : {};
-    return start ? [start, end] :
-      [[0, 0], [object.width, 0], [0, object.height], [object.width, object.height]]
-        .map(([x, y]) => objectPointToPage(object, { x, y }));
-  });
-  const left = Math.min(...points.map(point => point.x));
-  const top = Math.min(...points.map(point => point.y));
-  const right = Math.max(...points.map(point => point.x));
-  const bottom = Math.max(...points.map(point => point.y));
-  if (left >= 0 && top >= 0 && right <= width && bottom <= height && draft.every(fitsPaper)) return draft;
-  const scale = Math.min(1, (width - 16) / (right - left || 1), (height - 16) / (bottom - top || 1));
-  const centerX = (left + right) / 2;
-  const centerY = (top + bottom) / 2;
-  const fitted = draft.map(object => {
-    const arc = object.shape === 'circleSegment';
-    const diameter = arc ? Math.max(2, object.segmentDiameter * scale) : undefined;
-    const scaledHeight = arc ? Math.min(diameter / 2, Math.max(1, object.height * scale)) :
-      object.shape === 'line' ? 4 : Math.max(1, object.height * scale);
-    const scaledWidth = arc ? segmentChord(diameter, scaledHeight) : Math.max(1, object.width * scale);
-    const originY = arc ? object.segmentDiameter / 2 : object.height / 2;
-    const scaledOriginY = arc ? diameter / 2 : scaledHeight / 2;
-    return { ...object, width: scaledWidth, height: scaledHeight, ...(arc ? { segmentDiameter: diameter } : {}),
-      x: width / 2 + (object.x + object.width / 2 - centerX) * scale - scaledWidth / 2,
-      y: height / 2 + (object.y + originY - centerY) * scale - scaledOriginY };
-  });
-  if (!fitted.every(fitsPaper)) throw new Error('Der Entwurf passt nicht aufs Blatt. Versuche eine einfachere Zeichnung.');
-  return fitted;
-}
-
 function applyDrawingLineStyle(drawing, style, previewScale = 1) {
   if (!style || style === 'solid') return;
   for (const mark of drawing.querySelectorAll('[stroke-width]')) {
@@ -6036,589 +5480,6 @@ function applyDrawingLineStyle(drawing, style, previewScale = 1) {
     mark.setAttribute('stroke-dasharray', pattern.join(' '));
   }
 }
-
-const shortShapeAliases = new Map([
-  ...shapeGroups.flatMap(([, group]) => group.map(([id, name]) => [name.toLowerCase(), id])),
-  ['kreis', 'ellipse'], ['quatrat', 'square'], ['linie', 'line'], ['horizontale linie', 'line'],
-  ['pfeil', 'arrowRight'], ['pfeil rechts', 'arrowRight'], ['pfeil links', 'arrowLeft'],
-  ['vieleck', 'polygon'], ['polygon', 'polygon'], ['freiform', 'freeform'], ['kreisbogen', 'circleSegment'],
-  ['gewinde', 'metricThread'], ['bolzen', 'symmetricWeb'], ['bolzen mit steg', 'symmetricWeb']
-]);
-
-function shortShapeDrawing(prompt, pageWidth, pageHeight) {
-  const command = prompt.toLowerCase().trim().replace(/[.!?]$/, '')
-    .replace(/^(?:bitte\s+)?(?:(?:zeichne|male|erstelle)\s+)?(?:(?:ein(?:e|en)?|den|das|die)\s+)?/, '');
-  const match = /^([^\d]+?)(?:\s*[:=]?\s*(m\s*)?([-+]?\d[\s\S]*))?$/.exec(command);
-  if (!match) return null;
-  const name = match[1].trim().replace(/[:=]$/, '').trim();
-  const shape = shortShapeAliases.get(name);
-  if (!shape || (match[2] && shape !== 'metricThread')) return null;
-  const input = (match[3] ?? '').trim();
-  const numeric = /[-+]?\d+(?:[.,]\d+)?(?:\s*(?:mm|°))?/g;
-  const measures = [...input.matchAll(numeric)].map(item => Number(item[0].replace(/\s*(mm|°)$/, '').replace(',', '.')));
-  if (input.replace(numeric, '').replace(/[\s×x,;\/]/g, '')) return null;
-  const preset = shapePreset(shape === 'verticalLine' ? 'line' : shape);
-  const [a, b, c, d] = measures;
-  const ask = (fields, extra = 0) => {
-    if (measures.length < fields.length) {
-      const error = new Error('Welche Maße soll ORIGO verwenden? Ergänze: ' + fields.slice(measures.length).join(', ') + '.');
-      error.missingShapeMeasurements = true;
-      throw error;
-    }
-    if (measures.length > fields.length + extra) throw new Error('Zu viele Maßangaben. Reihenfolge: ' + fields.join(', ') + '.');
-  };
-  if (shape === 'symmetricWeb') {
-    ask(['Außendurchmesser', 'Schaftdurchmesser', 'Steglänge', 'Gesamtlänge']);
-    return measuredBoltDrawing('', pageWidth, pageHeight, { height: a, webGap: b, webSpan: c, width: d });
-  }
-  if (name === 'kreis' || shape === 'square') {
-    ask([name === 'kreis' ? 'Durchmesser' : 'Seitenlänge'], 1);
-    if (b !== undefined && b !== a) throw new Error('Die beiden Maße müssen gleich sein.');
-    Object.assign(preset, { width: a, height: a });
-  } else if (['line', 'verticalLine', 'arrowRight', 'arrowLeft', 'arrowBoth'].includes(shape)) {
-    ask(['Länge']);
-    Object.assign(preset, { width: a, height: 4, rotation: shape === 'verticalLine' ? 90 : 0 });
-  } else if (shape === 'metricThread') {
-    ask(['Gewindegröße (z. B. M8)', 'Länge']);
-    if (!metricPitches.has(a)) throw new Error('Welche unterstützte Gewindegröße soll ORIGO verwenden, zum Beispiel M8?');
-    Object.assign(preset, { threadSize: a, width: b, height: a });
-  } else if (shape === 'polygon') {
-    ask(['Breite', 'Höhe', 'Eckenzahl']);
-    if (!Number.isInteger(c) || c < 3 || c > 9) throw new Error('Wie viele Ecken soll das Vieleck haben? Wähle 3 bis 9.');
-    Object.assign(preset, { width: a, height: b, sides: c });
-  } else if (shape === 'circleSegment') {
-    ask(['Durchmesser', 'Segmenthöhe']);
-    if (b <= 0 || b > a / 2) throw new Error('Die Segmenthöhe muss größer als 0 und höchstens der halbe Durchmesser sein.');
-    Object.assign(preset, { segmentDiameter: a, width: segmentChord(a, b), height: b });
-  } else if (shape === 'circleSector' || shape === 'positionBalloon') {
-    ask([shape === 'circleSector' ? 'Radius' : 'Durchmesser', 'Winkel']);
-    if (b < (shape === 'circleSector' ? 1 : 0) || b > 360) throw new Error('Welchen gültigen Winkel bis 360° soll ORIGO verwenden?');
-    const diameter = shape === 'circleSector' ? a * 2 : a;
-    Object.assign(preset, { width: diameter, height: diameter,
-      ...(shape === 'circleSector' ? { sectorAngle: b } : { balloonAngle: b }) });
-  } else if (shape === 'arrowArc') {
-    ask(['Länge', 'Radius']);
-    if (a <= 0 || b < a / 2) throw new Error('Der Radius muss mindestens halb so groß wie die Länge sein.');
-    Object.assign(preset, { width: a, ...arcArrowSize(a, b) });
-  } else if (shape === 'leaderArrow') {
-    ask(['Länge', 'Winkel']);
-    if (b < 0 || b >= 90) throw new Error('Der Winkel muss zwischen 0° und unter 90° liegen.');
-    Object.assign(preset, { width: a, height: 2 * leaderClearance + a * leaderElbowRatio * Math.tan(b * Math.PI / 180) });
-  } else {
-    ask(shape === 'doubleLine' ? ['Linienabstand', 'Länge'] : ['Breite', 'Höhe']);
-    Object.assign(preset, { width: a, height: b });
-    if (shape === 'freehand') preset.strokePoints = [[4, 67], [25, 30], [49, 73], [71, 23], [96, 47]];
-  }
-  preset.rotation ??= 0;
-  preset.x = (pageWidth - preset.width) / 2;
-  preset.y = (pageHeight - preset.height) / 2;
-  if (preset.width <= 0 || preset.height <= 0 || !fitsPaper(preset) ||
-      (shape === 'verticalLine' && a > pageHeight)) throw new Error('Welche positiven Maße passen auf das aktuelle Blatt?');
-  const fitted = fitShapeBox(preset);
-  if (fitted.width !== preset.width || fitted.height !== preset.height) throw new Error('Die Maße passen nicht zu dieser Form.');
-  return [fitted];
-}
-
-function contourDrawing(prompt, pageWidth, pageHeight, reference) {
-  const text = prompt.trim().replace(/^```[^\r\n]*\r?\n/, '').replace(/\r?\n```\s*$/, '').trim();
-  const rows = text.split(/[;\r\n]+/).map(row => row.trim()).filter(Boolean);
-  const header = /^kontur(?:\s+(oben links|unten links))?\s*:?$/i.exec(rows[0]);
-  const xyWord = /([xy])\s*=?\s*([-+]?\d+(?:[.,]\d+)?)/gi;
-  const isCoordinateBlock = row => /^[xy]\s*=?\s*[-+]?\d/i.test(row ?? '') &&
-    !row.replace(xyWord, '').trim();
-  if (!header && !isCoordinateBlock(rows[0])) {
-    if (/^(?:kontur\b|[xy]\s*=?\s*[-+]?\d)/i.test(rows[0] ?? '')) {
-      throw new Error('Das Konturprogramm beginnt mit X und Y, zum Beispiel X0 Y0; X50; Y50; X0; Schließen;');
-    }
-    return null;
-  }
-  const bottomLeft = header?.[1]?.toLowerCase() === 'unten links';
-  const origin = header?.[1] ? { x: 0, y: bottomLeft ? pageHeight : 0 } : reference ?? { x: 0, y: 0 };
-  const objects = [];
-  let nodes = [];
-  let start;
-  const point = (x, y) => [origin.x + x, origin.y + (bottomLeft ? -y : y)];
-  const same = (a, b) => a[0] === b[0] && a[1] === b[1];
-  const inside = (x, y) => x >= 0 && x <= pageWidth && y >= 0 && y <= pageHeight;
-  function flush() {
-    if (!nodes.length) return;
-    if (nodes.length < 2) throw new Error('Nach Start fehlt eine Gerade oder ein Bogen.');
-    const curved = index => {
-      const a = nodes[index], b = nodes[index + 1];
-      return (a.length === 6 && !same(a, a.slice(4, 6))) ||
-        (b.length === 6 && !same(b, b.slice(2, 4)));
-    };
-    for (let offset = 0; offset < nodes.length - 1;) {
-      if (!curved(offset)) {
-        const [ax, ay] = nodes[offset];
-        const [bx, by] = nodes[offset + 1];
-        const width = Math.hypot(bx - ax, by - ay);
-        objects.push({ ...shapePreset('line'), width, height: 4,
-          x: (ax + bx - width) / 2, y: (ay + by) / 2 - 2,
-          rotation: normalizeRotation(Math.atan2(by - ay, bx - ax) * 180 / Math.PI) });
-        offset++;
-        continue;
-      }
-      let end = offset + 1;
-      while (end < nodes.length - 1 && end - offset < 31 && curved(end)) end++;
-      const chunk = nodes.slice(offset, end + 1).map(node => [...node]);
-      offset = end;
-      if (chunk[0].length === 6) chunk[0].splice(2, 2, ...chunk[0].slice(0, 2));
-      const last = chunk.at(-1);
-      if (last.length === 6) last.splice(4, 2, ...last.slice(0, 2));
-      const coordinates = chunk.flat();
-      const xs = coordinates.filter((_, i) => i % 2 === 0);
-      const ys = coordinates.filter((_, i) => i % 2 === 1);
-      const x = Math.min(...xs), y = Math.min(...ys);
-      const width = Math.max(0.001, Math.max(...xs) - x);
-      const height = Math.max(0.001, Math.max(...ys) - y);
-      const pathNodes = chunk.map(node => node.map((value, i) =>
-        Math.max(0, Math.min(100, i % 2 === 0 ? (value - x) / width * 100 : (value - y) / height * 100))));
-      objects.push({ ...shapePreset('freeform'), x, y, width, height, rotation: 0, pathClosed: false, pathNodes });
-    }
-    nodes = [];
-  }
-  const firstStep = header ? 1 : 0;
-  for (const [index, row] of rows.slice(firstStep).entries()) {
-    let command = row;
-    if (isCoordinateBlock(row)) {
-      const previous = nodes.at(-1);
-      const coordinates = {
-        x: previous ? previous[0] - origin.x : 0,
-        y: previous ? (previous[1] - origin.y) * (bottomLeft ? -1 : 1) : 0
-      };
-      for (const [, axis, value] of row.matchAll(xyWord)) coordinates[axis.toLowerCase()] = value.replace(',', '.');
-      command = (previous ? 'Gerade ' : 'Start ') + coordinates.x + ' ' + coordinates.y;
-    }
-    const [verb, ...args] = command.toLowerCase().split(/\s+/);
-    const [x, y, r] = args.slice(0, 3).map(value =>
-      /^[-+]?\d+(?:[.,]\d+)?$/.test(value) ? Number(value.replace(',', '.')) : NaN);
-    const fail = message => { throw new Error('Konturschritt ' + (index + 1) + ': ' + message); };
-    if (['schließen', 'schliessen'].includes(verb) && !args.length) {
-      if (nodes.length < 2) fail('Die Kontur hat noch keine Strecke.');
-      if (!same(nodes.at(-1), start)) nodes.push(start.slice(0, 2));
-      flush();
-      continue;
-    }
-    const end = point(x, y);
-    if (!inside(...end)) fail('Der X/Y-Punkt liegt mit dem gewählten Bezugspunkt außerhalb des Blatts.');
-    if (verb === 'start' && args.length === 2) {
-      flush();
-      start = end;
-      nodes = [end];
-      continue;
-    }
-    if (verb === 'kreis' && args.length === 3 && r > 0) {
-      if (!inside(end[0] - r / 2, end[1] - r / 2) || !inside(end[0] + r / 2, end[1] + r / 2)) fail('Der Kreis liegt außerhalb des Blatts.');
-      flush();
-      objects.push({ ...shapePreset('ellipse'), x: end[0] - r / 2, y: end[1] - r / 2, width: r, height: r, rotation: 0 });
-      continue;
-    }
-    if (!nodes.length) fail('Beginne mit Start X Y.');
-    if (['gerade', 'linie'].includes(verb) && args.length === 2) {
-      if (same(nodes.at(-1), end)) fail('Start und Ende der Geraden sind gleich.');
-      nodes.push(end);
-      continue;
-    }
-    const direction = args[3];
-    if (verb !== 'bogen' || !(r > 0) || !['uz', 'guz'].includes(direction) ||
-        (args.length !== 4 && !(args.length === 5 && args[4] === 'lang'))) {
-      fail('Verwende Gerade X Y oder Bogen X Y Radius UZ/GUZ [Lang].');
-    }
-    const [ax, ay] = nodes.at(-1);
-    const [bx, by] = end;
-    const chord = Math.hypot(bx - ax, by - ay);
-    if (!chord || chord > 2 * r + 1e-8) fail('Der Radius ist für diese Endpunkte ungeeignet.');
-    const turn = direction === 'uz' ? 1 : -1;
-    const distance = Math.sqrt(Math.max(0, r * r - chord * chord / 4)) * turn * (args[4] ? -1 : 1);
-    const cx = (ax + bx) / 2 - (by - ay) / chord * distance;
-    const cy = (ay + by) / 2 + (bx - ax) / chord * distance;
-    let angle = Math.atan2(ay - cy, ax - cx);
-    const target = Math.atan2(by - cy, bx - cx);
-    const sweep = ((turn * (target - angle) + 2 * Math.PI) % (2 * Math.PI)) * turn;
-    const count = Math.ceil(Math.abs(sweep) / (Math.PI / 2));
-    const delta = sweep / count;
-    for (let i = 0; i < count; i++) {
-      const previous = nodes.at(-1);
-      const nextAngle = angle + delta;
-      const next = i === count - 1 ? end : [cx + r * Math.cos(nextAngle), cy + r * Math.sin(nextAngle)];
-      const handle = r * 4 / 3 * Math.tan(delta / 4);
-      if (previous.length === 2) previous.push(previous[0], previous[1], previous[0], previous[1]);
-      previous[4] = previous[0] - handle * Math.sin(angle);
-      previous[5] = previous[1] + handle * Math.cos(angle);
-      next.push(next[0] + handle * Math.sin(nextAngle), next[1] - handle * Math.cos(nextAngle), next[0], next[1]);
-      nodes.push(next);
-      angle = nextAngle;
-    }
-  }
-  flush();
-  if (!objects.length || objects.length > 64 || !objects.every(fitsPaper)) {
-    throw new Error('Die Kontur muss auf das Blatt passen und darf bis zu 64 Teilformen enthalten.');
-  }
-  return objects;
-}
-
-function measuredBoltDrawing(prompt, pageWidth, pageHeight, inferred) {
-  prompt = prompt.normalize('NFC').replace(/[\u00ad\u200b\u2060\ufeff]/g, '');
-  if (!inferred && !/\bbolzen\s+mit\s+(?:einem\s+)?(?:steg|kopf)\b/i.test(prompt)) return null;
-  const measurements = {};
-  const labels = {
-    außendurchmesser: 'height', aussendurchmesser: 'height', kopfdurchmesser: 'height',
-    schaft: 'webGap', schaftdurchmesser: 'webGap', steg: 'webSpan', steglänge: 'webSpan',
-    länge: 'width', gesamtlänge: 'width'
-  };
-  for (const match of prompt.matchAll(/\b(außendurchmesser|aussendurchmesser|kopfdurchmesser|schaftdurchmesser|schaft|steglänge|steg|gesamtlänge|länge)\s*[:=]?\s*(?:[Ø⌀]\s*)?([-+]?\d+(?:[.,]\d+)?)(?!\d|[.,]\d)(?:\s*mm\b)?/gi)) {
-    const field = labels[match[1].toLowerCase()];
-    const value = Number(match[2].replace(',', '.'));
-    if (measurements[field] !== undefined && measurements[field] !== value) {
-      throw new Error('Ein Maß ist mehrfach mit verschiedenen Werten angegeben.');
-    }
-    if (inferred && inferred[field] !== value) {
-      throw new Error('Die KI-Zuordnung widerspricht einem erkannten Bolzenmaß. Bitte prüfe die Maßangaben.');
-    }
-    measurements[field] = value;
-  }
-  if (!inferred && !Object.keys(measurements).length && !/\d/.test(prompt)) return null;
-  const { width, height, webGap, webSpan } = inferred ?? measurements;
-  if ([width, height, webGap, webSpan].some(value => !Number.isFinite(value))) {
-    if (!inferred) return null;
-    throw new Error('Gib Außendurchmesser, Schaftdurchmesser, Steglänge und Gesamtlänge in mm an.');
-  }
-  if (webSpan <= 0 || webSpan > width - 0.7 || webGap <= 0 || webGap > height ||
-      width <= 0.7 || height <= 0.7 || width + 10 > pageWidth || height > pageHeight) {
-    throw new Error('Prüfe die Bolzenmaße. Der Steg muss kürzer als der Bolzen sein, der Schaft darf höchstens den Kopfdurchmesser haben und die Zeichnung muss aufs Blatt passen.');
-  }
-  const x = (pageWidth - width) / 2;
-  const y = (pageHeight - height) / 2;
-  return [
-    { ...shapePreset('symmetricWeb'), x, y, width, height, webGap, webSpan, rotation: 0 },
-    { ...shapePreset('line'), x: x - 5, y: y + height / 2 - 2, width: width + 10, height: 4,
-      color: '#d52e2e', stroke: 0.15, lineStyle: 'dashdot', rotation: 0 }
-  ];
-}
-
-function renderAiDrawingPreview(draft, preview = aiDrawingPreview) {
-  const ns = 'http://www.w3.org/2000/svg';
-  preview.setAttribute('viewBox', `0 0 ${page.width} ${page.height}`);
-  preview.removeAttribute('hidden');
-  const previewSize = preview.getBoundingClientRect();
-  const previewScale = Math.min(previewSize.width / page.width, previewSize.height / page.height) * 25.4 / 96;
-  const background = document.createElementNS(ns, 'rect');
-  background.setAttribute('width', page.width);
-  background.setAttribute('height', page.height);
-  background.setAttribute('fill', 'white');
-  preview.replaceChildren(background, ...draft.map(object => {
-    const drawing = drawShape(object);
-    for (const mark of drawing.querySelectorAll('[vector-effect="non-scaling-stroke"][stroke-width]')) {
-      mark.setAttribute('stroke-width', Number(mark.getAttribute('stroke-width')) * previewScale);
-    }
-    applyDrawingLineStyle(drawing, object.lineStyle, previewScale);
-    if (object.shape === 'circleSegment') drawing.setAttribute('overflow', 'visible');
-    for (const [key, value] of Object.entries({ x: object.x, y: object.y, width: object.width, height: object.height })) {
-      drawing.setAttribute(key, value);
-    }
-    const group = document.createElementNS(ns, 'g');
-    const originY = object.shape === 'circleSegment' ? segmentCenterY(object) : object.height / 2;
-    group.setAttribute('transform', `rotate(${object.rotation} ${object.x + object.width / 2} ${object.y + originY})`);
-    group.append(drawing);
-    return group;
-  }));
-}
-
-function hasLocalAiConnection() {
-  return location.protocol === 'http:' && location.hostname === '127.0.0.1' &&
-    Boolean(document.querySelector('meta[name=origo-ai-provider][content=local]'));
-}
-
-get('aiDrawingOpen').onclick = () => {
-  aiDrawingStatus.textContent = '';
-  const enabled = hasLocalAiConnection();
-  get('aiDrawingGenerate').disabled = !enabled;
-  if (!enabled) aiDrawingStatus.textContent = 'Starte ORIGO über „ORIGO mit lokaler KI starten.cmd“.';
-  get('aiMotifFeedback').textContent = '';
-  get('aiMotifMenu').hidden = !enabled;
-  get('aiDrawingLearn').hidden = !enabled || !selectedShapes().length;
-  get('aiDrawingMotifLabel').textContent = 'Motivname für die ausgewählten Formen';
-  aiMotifLoad = enabled ? loadAiMotifs().catch(error => {
-    get('aiMotifFeedback').textContent = 'Vorlagen konnten nicht geladen werden. ' + error.message;
-  }).then(() => refreshAiMotifMenu()) : Promise.resolve();
-  get('aiDrawingMotif').value = aiMotifWords(get('aiDrawingPrompt').value).length === 1 ?
-    aiMotifWords(get('aiDrawingPrompt').value)[0] : '';
-  aiDrawingDialog.showModal();
-};
-get('aiDrawingLearn').onsubmit = async event => {
-  event.preventDefault();
-  const label = get('aiDrawingMotif').value.trim();
-  const words = aiMotifWords(label);
-  const selection = aiDrawingDraft.length ? aiDrawingDraft : selectedShapes().filter(object => object.type === 'shape');
-  if (!words.length || !selection.length || selection.length > 64) {
-    aiDrawingStatus.textContent = 'Gib einen Motivnamen ein und wähle 1 bis 64 Formen aus.';
-    return;
-  }
-  try {
-    const objects = selection.map(({ groupId, ...object }) => object);
-    await aiMotifLoad;
-    await requestAiMotifs('save', { label, words, objects });
-    refreshAiMotifMenu(words.join(' '));
-    aiDrawingStatus.textContent = '„' + label + '“ im Ordner Vorlage gespeichert. Du findest es unter „Bild einfügen“.';
-  } catch {
-    aiDrawingStatus.textContent = 'Die KI-Vorlage konnte in diesem Browser nicht gespeichert werden.';
-  }
-};
-get('aiDrawingCancel').onclick = () => aiDrawingDialog.close();
-aiDrawingDialog.onclose = () => {
-  if (aiDrawingDialog.open) return;
-  pendingShapeCommand = '';
-  aiDrawingRequest?.abort();
-  aiDrawingRequest = undefined;
-  aiDrawingDraft = [];
-  get('aiDrawingLearn').hidden = true;
-  aiDrawingPreview.setAttribute('hidden', '');
-  get('aiDrawingInsert').disabled = true;
-};
-get('aiDrawingForm').onsubmit = async event => {
-  event.preventDefault();
-  const input = get('aiDrawingPrompt');
-  let prompt = input.value.trim();
-  if (!prompt || get('aiDrawingGenerate').disabled) return;
-  if (pendingShapeCommand && /^(?:m\s*)?[-+]?\d/i.test(prompt) && /^(?:m|mm|[\d.,+\-\s×x;\/°])+$/i.test(prompt)) {
-    prompt = pendingShapeCommand.replace(/[.!?]$/, '') + ' ' + prompt;
-    input.value = prompt;
-  }
-  pendingShapeCommand = '';
-  const controller = new AbortController();
-  aiDrawingRequest = controller;
-  const { width, height } = page;
-  aiDrawingDraft = [];
-  get('aiDrawingLearn').hidden = true;
-  get('aiDrawingGenerate').disabled = get('aiDrawingInsert').disabled = true;
-  aiDrawingPreview.setAttribute('hidden', '');
-  aiDrawingStatus.textContent = 'Entwurf wird erstellt …';
-  try {
-    await aiMotifLoad;
-    if (aiDrawingRequest !== controller || !aiDrawingDialog.open) return;
-    const active = gridSelected ? null : layers[activeLayer]?.objects[activeObject];
-    const referencePoint = active && supportsObjectReference(active) ? objectCoordinates(active) : undefined;
-    if (/^(?:<\?xml[\s\S]*?\?>\s*)?<svg[\s>]/i.test(prompt)) {
-      // SVG code (e.g. from another AI) is rebuilt from editable ORIGO shapes.
-      const imported = svgImportObjects(prompt);
-      aiDrawingDraft = readDesignLayers([{ name: standardLayerName, visible: true,
-        objects: imported.objects.filter(object => object.type === 'shape') }])[0].objects;
-      if (!aiDrawingDraft.length) throw new Error('Der SVG-Code enthält keine darstellbaren Formen.');
-      renderAiDrawingPreview(aiDrawingDraft);
-      showAiDraftClipartSave('SVG Zeichnung');
-      get('aiDrawingInsert').disabled = false;
-      aiDrawingStatus.textContent = 'SVG-Code aus ' + aiDrawingDraft.length + ' bearbeitbaren Formen nachgebaut.' +
-        (imported.unsupported.length ? ' Nicht übernommen: ' + imported.unsupported.join(', ') + '.' : '');
-      return;
-    }
-    const contour = contourDrawing(prompt, width, height, referencePoint);
-    const shortDrawing = contour ?? shortShapeDrawing(prompt, width, height);
-    let bolt = shortDrawing?.[0].shape === 'symmetricWeb' ? shortDrawing : measuredBoltDrawing(prompt, width, height);
-    let inferredBolt = false;
-    if (!bolt && /\bbolzen\b/i.test(prompt) && /\d/.test(prompt)) {
-      aiDrawingStatus.textContent = 'Ollama liest die Bolzenmaße aus dem Auftrag …';
-      const response = await fetch('/api/bolt-measurements', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt }), signal: controller.signal
-      });
-      const measures = await response.json();
-      if (aiDrawingRequest !== controller || !aiDrawingDialog.open) return;
-      if (!response.ok) throw new Error(measures.error || 'Ollama konnte die Bolzenmaße nicht lesen.');
-      bolt = measuredBoltDrawing(prompt, width, height, measures);
-      inferredBolt = true;
-    }
-    const motif = findAiMotif(prompt);
-    const exact = shortDrawing || bolt || motif?.exact;
-    const shapes = motif ? aiMotifExample(motif) : [];
-    if (exact) {
-      aiDrawingDraft = readDesignLayers([{ name: 'Vorlage', visible: true, objects: shortDrawing ?? bolt ?? aiMotifObjects(motif) }])
-        .flatMap(layer => layer.objects);
-      renderAiDrawingPreview(aiDrawingDraft);
-      showAiDraftClipartSave(prompt);
-      get('aiDrawingInsert').disabled = false;
-      aiDrawingStatus.textContent = bolt ? (inferredBolt ? 'Ollama hat die Maße zugeordnet. ' : '') +
-        'Bolzen mit Mittellinie nach deinen Maßangaben erstellt.' : contour ? 'X/Y-Kontur aus den eingegebenen Schritten erstellt.' :
-          shortDrawing ? 'Form nach deinen Maßangaben erstellt.' :
-        'Gespeicherte KI-Vorlage „' + motif.label + '“ verwendet' +
-          (motif.mirror ? ' und für die gewünschte Blickrichtung gespiegelt.' : '.');
-      return;
-    }
-    const reference = shapes.length ? { label: motif.label, shapes: compactAiExample(shapes) } : undefined;
-    const response = await fetch('/api/drawing', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt, width, height, reference }), signal: controller.signal
-    });
-    const payload = await response.json();
-    if (aiDrawingRequest !== controller || !aiDrawingDialog.open) return;
-    if (!response.ok) throw new Error(payload.error || 'Der KI-Dienst ist gerade nicht erreichbar.');
-    aiDrawingDraft = buildAiDrawing(payload, width, height);
-    renderAiDrawingPreview(aiDrawingDraft);
-    showAiDraftClipartSave(prompt);
-    get('aiDrawingInsert').disabled = false;
-    const skipped = payload.shapes.length - aiDrawingDraft.length;
-    aiDrawingStatus.textContent = aiDrawingDraft.length + ' bearbeitbare Formen' +
-      (reference ? ' · KI-Vorlage „' + reference.label + '“ als Beispiel verwendet.' : '') +
-      (skipped ? ' · ' + skipped + ' nicht verwendbare Elemente ausgelassen' : '') +
-      (payload.partial ? ' · Teilentwurf: Ollama hat die Antwort vorzeitig beendet.' : '') +
-      (payload.repaired ? ' · Bienen-Vorlage verwendet, weil der KI-Entwurf keinen passenden Körper hatte.' : '') +
-      (payload.houseTemplate ? ' · Detaillierte Hausvorlage verwendet.' : '') +
-      (payload.figureTemplate ? ' · Comicfigur aus der Vorlage.' : '') +
-      (payload.umbrellaTemplate ? ' · Strichfigur mit Regenschirm aus der Vorlage.' : '') +
-      (payload.portraitTemplate ? ' · Schwarz-Weiß-Porträt aus der Vorlage.' : '') +
-      (payload.hedgehogTemplate ? ' · Igel aus der Vorlage.' : '') +
-      (payload.pandaTemplate ? ' · Panda mit Bambus aus der Vorlage.' : '') +
-      (payload.penguinTemplate ? ' · Winkender Pinguin aus der Vorlage.' : '') +
-      (payload.tractorTemplate ? ' · Traktor aus der Vorlage.' : '') +
-      (payload.shipTemplate ? ' · Schiff aus der Vorlage.' : '') +
-      (payload.gnomeTemplate ? (payload.gnomeTemplate === 'candy' ? ' · Zwerg mit Zuckerstange aus der Vorlage.' :
-        ' · Zwerg ohne Zuckerstange aus der Vorlage.') : '');
-  } catch (error) {
-    if (aiDrawingRequest === controller && aiDrawingDialog.open) {
-      aiDrawingStatus.textContent = error.message;
-      if (error.missingShapeMeasurements) {
-        pendingShapeCommand = prompt;
-        input.focus();
-        input.select();
-      }
-    }
-  } finally {
-    if (aiDrawingRequest === controller) {
-      aiDrawingRequest = undefined;
-      get('aiDrawingGenerate').disabled = false;
-      if (!aiDrawingDraft.length) {
-        get('aiDrawingMotifLabel').textContent = 'Motivname für die ausgewählten Formen';
-        get('aiDrawingLearn').hidden = !selectedShapes().length;
-      }
-    }
-  }
-};
-function showAiDraftClipartSave(prompt) {
-  get('aiDrawingMotifLabel').textContent = 'Motivname für diesen KI-Entwurf';
-  get('aiDrawingMotif').value = aiMotifWords(prompt).join(' ').slice(0, 80);
-  get('aiDrawingLearn').hidden = false;
-}
-
-const aiDrawingLayerName = 'Ebene 2';
-function aiDrawingLayer() {
-  return layers.find(layer => !layer.isBase && layerNameKey(layer.name) === layerNameKey(aiDrawingLayerName));
-}
-
-function insertDrawingShapes(shapes) {
-  recordDocumentHistory();
-  let layer = aiDrawingLayer();
-  if (!layer) {
-    layer = { name: aiDrawingLayerName, visible: true, isBase: false, objects: [] };
-    layers.push(layer);
-  }
-  layer.visible = true;
-  activeLayer = layers.indexOf(layer);
-  gridSelected = false;
-  if (shapes.length > 1) assignShapeGroup(shapes);
-  const start = layer.objects.length;
-  layer.objects.push(...shapes);
-  selectOnlyObject(start);
-  renderDesignLayers();
-  recordDocumentHistory();
-}
-
-get('aiDrawingInsert').onclick = () => {
-  if (!aiDrawingDraft.length) return;
-  const grouped = aiDrawingDraft.length > 1;
-  insertDrawingShapes(aiDrawingDraft);
-  aiDrawingDialog.close();
-  status.textContent = grouped ? 'KI-Entwurf als Formengruppe auf Ebene 2 eingefügt.' :
-    'KI-Entwurf als bearbeitbare Form auf Ebene 2 eingefügt.';
-};
-
-
-const aiWritingDialog = get('aiWritingDialog');
-const aiWritingPreview = get('aiWritingPreview');
-const aiWritingStatus = get('aiWritingStatus');
-let aiWritingRequest;
-let aiWritingTarget;
-
-get('aiWritingOpen').onclick = () => {
-  const field = currentTextField();
-  const range = field && currentTextRange(field)?.cloneRange();
-  range?.collapse(false);
-  aiWritingTarget = { field, range };
-  const enabled = hasLocalAiConnection();
-  get('aiWritingGenerate').disabled = !enabled;
-  aiWritingStatus.textContent = enabled ? '' : 'Starte ORIGO über „ORIGO mit lokaler KI starten.cmd“.';
-  aiWritingDialog.showModal();
-};
-get('aiWritingCancel').onclick = () => aiWritingDialog.close();
-aiWritingDialog.onclose = () => {
-  if (aiWritingDialog.open) return;
-  aiWritingRequest?.abort();
-  aiWritingRequest = undefined;
-  aiWritingTarget = undefined;
-  aiWritingPreview.value = '';
-  get('aiWritingPreviewRow').hidden = true;
-  get('aiWritingInsert').disabled = true;
-};
-aiWritingPreview.oninput = () => { get('aiWritingInsert').disabled = !aiWritingPreview.value.trim(); };
-get('aiWritingForm').onsubmit = async event => {
-  event.preventDefault();
-  const prompt = get('aiWritingPrompt').value.trim();
-  if (!prompt || get('aiWritingGenerate').disabled) return;
-  const controller = new AbortController();
-  aiWritingRequest = controller;
-  get('aiWritingGenerate').disabled = get('aiWritingInsert').disabled = true;
-  get('aiWritingPreviewRow').hidden = true;
-  aiWritingStatus.textContent = 'Textentwurf wird erstellt …';
-  try {
-    const response = await fetch('/api/writing', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt }), signal: controller.signal
-    });
-    const data = await response.json();
-    if (aiWritingRequest !== controller || !aiWritingDialog.open) return;
-    if (!response.ok) throw new Error(data.error || 'Der lokale KI-Dienst ist gerade nicht erreichbar.');
-    if (typeof data.text !== 'string' || !data.text.trim()) throw new Error('Der Entwurf ist leer.');
-    aiWritingPreview.value = data.text;
-    get('aiWritingPreviewRow').hidden = false;
-    get('aiWritingInsert').disabled = false;
-    aiWritingStatus.textContent = data.partial ? 'Teilentwurf. Prüfe den Text vor dem Einfügen.' : '';
-  } catch (error) {
-    if (aiWritingRequest === controller && aiWritingDialog.open) aiWritingStatus.textContent = error.message;
-  } finally {
-    if (aiWritingRequest === controller) {
-      aiWritingRequest = undefined;
-      get('aiWritingGenerate').disabled = false;
-    }
-  }
-};
-get('aiWritingInsert').onclick = () => {
-  if (get('aiWritingPreviewRow').hidden) return;
-  const text = aiWritingPreview.value.trim();
-  if (!text) return;
-  let { field, range } = aiWritingTarget;
-  aiWritingDialog.close();
-  if (!field || field !== currentTextField()) {
-    layerList.value = String(layers.findIndex(layer => layer.isBase));
-    layerList.onchange();
-    field = editor;
-    range = null;
-  }
-  const append = !range || !field.contains(range.commonAncestorContainer);
-  if (append) {
-    range = document.createRange();
-    range.selectNodeContents(field);
-    range.collapse(false);
-  }
-  focusTextFieldAt(field, range);
-  recordDocumentHistory();
-  const prefix = append && field.textContent.trim() ? '\n\n' : '';
-  if (document.execCommand('insertText', false, prefix + text)) {
-    recordDocumentHistory();
-    status.textContent = 'KI-Text eingefügt und bearbeitbar.';
-  } else {
-    aiWritingDialog.showModal();
-    aiWritingStatus.textContent = 'Der Text konnte nicht eingefügt werden.';
-  }
-};
 
 // SVG import: rebuilds a vector graphic from editable ORIGO objects
 // (rectangles, ellipses, lines, Bézier freeforms, text boxes and embedded raster images).
@@ -8750,7 +7611,7 @@ function updateContextTools() {
         .map((child, index) => ({ child, index, order: Number(getComputedStyle(child).order) || 0 }))
         .sort((a, b) => a.order - b.order || a.index - b.index).map(item => item.child);
       items.forEach((item, index) => {
-        if (!item.matches('.tb-sep:not(.tb-sep-ai)')) return;
+        if (!item.matches('.tb-sep')) return;
         const shown = child => !child.classList.contains('tb-sep') && !child.classList.contains('ctx-off');
         item.classList.toggle('ctx-off', !items.slice(0, index).some(shown) || !items.slice(index + 1).some(shown));
       });
