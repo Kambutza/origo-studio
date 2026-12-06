@@ -326,6 +326,10 @@ body.marquee-active .text { user-select: none; }
 .table-context { position: fixed; z-index: 100; display: grid; gap: 3px; padding: 5px; background: white; border: 1px solid #aab8cb; border-radius: 6px; box-shadow: 0 4px 12px #25395629; }
 .table-context button { text-align: left; }
 .table-context button:disabled, .table-context button:disabled:hover { color: #a3afbf; background: transparent; cursor: default; }
+.table-context .context-row { display: flex; gap: 3px; }
+.table-context .context-row[hidden] { display: none; }
+.table-context .context-row button { flex: 1; display: grid; place-items: center; padding: 6px 4px; min-width: 34px; }
+.table-context .context-row svg:not(.vertical-icon) { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 .table-context .context-sep { width: 100%; margin: 2px 0; border: 0; border-top: 1px solid #dce4ee; }
 #saveImageAs { margin-top: 3px; border-top: 1px solid #aab8cb; }
 .vertical-icon { width: 17px; height: 17px; display: block; fill: none; stroke: currentColor; stroke-width: 1.5; }
@@ -1450,6 +1454,17 @@ body.phone:not(.phone-pages-open) .workspace > .page-sidebar { display: none; }
   <button id="contextMirrorV" type="button" role="menuitem" hidden>Vertikal spiegeln</button>
   <button id="contextEditPath" type="button" role="menuitem" hidden>Punkte bearbeiten</button>
   <button id="contextEditText" type="button" role="menuitem" hidden>Text bearbeiten</button>
+  <div id="contextTextAlign" class="context-row" role="group" aria-label="Textausrichtung" hidden>
+    <button type="button" data-text-align="justifyLeft" aria-label="Linksbündig" title="Linksbündig"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 10h10M4 14h16M4 18h10"/></svg></button>
+    <button type="button" data-text-align="justifyCenter" aria-label="Zentriert" title="Zentriert"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 10h10M4 14h16M7 18h10"/></svg></button>
+    <button type="button" data-text-align="justifyRight" aria-label="Rechtsbündig" title="Rechtsbündig"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M10 10h10M4 14h16M10 18h10"/></svg></button>
+    <button type="button" data-text-align="justifyFull" aria-label="Blocksatz" title="Blocksatz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg></button>
+  </div>
+  <div id="contextTextVAlign" class="context-row" role="group" aria-label="Vertikale Textausrichtung" hidden>
+    <button type="button" data-text-valign="textAlignTop" aria-label="Oben ausrichten" title="Oben ausrichten"><svg class="vertical-icon" viewBox="0 0 18 18" aria-hidden="true"><path d="M1 2h16M3 5h12M3 8h9M3 11h11"/></svg></button>
+    <button type="button" data-text-valign="textAlignMiddle" aria-label="Vertikal mittig ausrichten" title="Vertikal mittig ausrichten"><svg class="vertical-icon" viewBox="0 0 18 18" aria-hidden="true"><path d="M1 2h16M3 6h12M3 9h9M3 12h11M1 16h16"/></svg></button>
+    <button type="button" data-text-valign="textAlignBottom" aria-label="Unten ausrichten" title="Unten ausrichten"><svg class="vertical-icon" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 7h12M3 10h9M3 13h11M1 16h16"/></svg></button>
+  </div>
   <button id="contextImageWand" type="button" role="menuitem" hidden>Zauberstab …</button>
   <button id="saveImageAs" type="button" role="menuitem" hidden>Grafik speichern unter …</button>
   <hr class="context-sep">
@@ -2306,6 +2321,7 @@ paper.addEventListener('contextmenu', event => {
   get('contextMirrorH').hidden = get('contextMirrorV').hidden = get('mirrorShapesH').disabled;
   get('contextEditPath').hidden = !single || object?.shape !== 'freeform';
   get('contextEditText').hidden = !single || object?.type !== 'text' || !objectTextBox.isConnected;
+  get('contextTextAlign').hidden = get('contextTextVAlign').hidden = get('contextEditText').hidden;
   get('contextImageWand').hidden = !single || get('openImageWand').disabled;
   get('contextGroup').disabled = get('groupShapes').disabled;
   get('contextUngroup').disabled = get('ungroupShapes').disabled;
@@ -2401,6 +2417,26 @@ get('contextMirrorH').onclick = () => mirrorSelectedShapes('h');
 get('contextMirrorV').onclick = () => mirrorSelectedShapes('v');
 get('contextEditPath').onclick = () => get('pathEditOpen').click();
 get('contextImageWand').onclick = () => get('openImageWand').click();
+for (const button of arrangeContext.querySelectorAll('[data-text-align]')) {
+  button.onclick = () => alignObjectText(button.dataset.textAlign);
+}
+for (const button of arrangeContext.querySelectorAll('[data-text-valign]')) {
+  button.onclick = () => get(button.dataset.textValign).click();
+}
+// Textausrichtung aus dem Objekt-Menü: gilt für den ganzen Text des Textfelds.
+function alignObjectText(command) {
+  if (!objectTextBox.isConnected) return;
+  objectTextBox.focus({ preventScroll: true });
+  const selection = getSelection();
+  selection.selectAllChildren(objectTextBox);
+  document.execCommand('styleWithCSS', false, false);
+  document.execCommand(command);
+  selection.collapseToEnd();
+  normalizeSizes(objectTextBox);
+  storeObjectText();
+  updateToolbar();
+  scheduleGlyphGaps();
+}
 get('contextEditText').onclick = () => {
   if (objectTextBox.isConnected) focusTextFieldAt(objectTextBox);
 };
