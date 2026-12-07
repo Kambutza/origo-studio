@@ -5086,6 +5086,22 @@ get('addImage').onclick = () => get('imageFile').click();
         }));
         info.textContent = note + (icons.length ? icons.length + ' Symbole von Iconify (freie Lizenzen, z. B. MIT, Apache 2.0, CC BY – steht im Bildnamen).' :
           'Nichts gefunden. Bitte einen anderen Begriff versuchen.');
+        // SvgDraw-Bilder kann der Browser nicht direkt durchsuchen (die Seite erlaubt das nicht):
+        // ein Knopf öffnet die SvgDraw-Galerie gleich mit diesem Suchbegriff.
+        const galleryButton = document.createElement('button');
+        galleryButton.type = 'button';
+        galleryButton.className = 'web-image-open';
+        galleryButton.textContent = 'Auch in der SvgDraw-Galerie suchen („' + query + '“)';
+        galleryButton.title = 'Öffnet svgdraw.com mit diesem Suchbegriff. Dort den Link des Bildes kopieren und unten bei „Bild-Link“ einfügen oder „Download SVG“ wählen.';
+        galleryButton.onclick = () => {
+          const opened = window.open('https://svgdraw.com/gallery?q=' + encodeURIComponent(query), 'origo-svgdraw');
+          if (opened) opened.opener = null;
+          const more = dialog.querySelector('.web-image-more');
+          if (more) more.open = true;
+        };
+        const galleryNote = document.createElement('span');
+        galleryNote.textContent = ' Diese Suche findet nur Symbole von Iconify, keine SvgDraw-Bilder.';
+        info.append(galleryNote, document.createElement('br'), galleryButton);
       }
     } catch (error) {
       if (run !== searchRun) return;
