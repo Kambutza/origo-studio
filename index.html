@@ -7781,7 +7781,10 @@ function makeCornerJoint(first, second, kind, size) {
   const delta = minusPoint(b.start, a.start);
   const t = cross2d(delta, b.axis) / determinant;
   const u = cross2d(delta, a.axis) / determinant;
-  if (t < -1e-7 || t > a.object.width + 1e-7 || u < -1e-7 || u > b.object.width + 1e-7) return null;
+  // Berühren sich die Linien nicht (oder nur fast, z. B. gezeichnet), liegt der Schnittpunkt außerhalb:
+  // die Linien werden dann bis zur Ecke verlängert. Nur unsinnig weit entfernte Schnittpunkte zählen nicht.
+  const reach = 2000;
+  if (t < -reach || t > a.object.width + reach || u < -reach || u > b.object.width + reach) return null;
   const intersection = offsetPoint(a.start, a.axis, t);
   const arms = [[a, first.point], [b, second.point]].map(([line, point]) => {
     const forward = dot2d(minusPoint(point, intersection), line.axis) >= 0;
