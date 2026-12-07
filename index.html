@@ -14801,6 +14801,56 @@ get('pageTextFrame').onchange = event => {
   }, true);
 })();
 
+// Zeichenleiste (Desktop und iPad): bleibt einspaltig. Ausklappen (zweispaltig) gibt es nur, wenn die Werkzeuge
+// einspaltig nicht in die Höhe passen – sonst ist der Ausklapp-Pfeil ausgeblendet. iPhone bleibt unverändert.
+(() => {
+  const rail = document.querySelector('.draw-rail');
+  const toggle = rail?.querySelector(':scope > .sidebar-toggle');
+  if (!rail || !toggle) return;
+  let overflow = true;
+  let busy = false;
+  let forced = false;
+  function check() {
+    if (busy) return;
+    busy = true;
+    try {
+      if (document.body.classList.contains('phone')) {
+        toggle.style.removeProperty('display');
+        overflow = true;
+        return;
+      }
+      const collapsed = rail.classList.contains('sidebar-collapsed');
+      // Einspaltig messen (ohne Zeichnen dazwischen, also ohne Flackern).
+      if (!collapsed) rail.classList.add('sidebar-collapsed');
+      overflow = rail.scrollHeight > rail.clientHeight + 1;
+      if (!collapsed) rail.classList.remove('sidebar-collapsed');
+      if (overflow) {
+        toggle.style.removeProperty('display');
+        // Vorher nur wegen Platz einspaltig gemacht: gemerkten Zustand wiederherstellen.
+        let stored = null;
+        try { stored = localStorage.getItem('origo.sidebar.draw'); } catch {}
+        if (forced && collapsed && stored !== 'closed') setSidebarCollapsed(rail, false, false);
+        forced = false;
+      } else {
+        toggle.style.display = 'none';
+        if (!collapsed) { setSidebarCollapsed(rail, true, false); forced = true; }
+      }
+    } finally { busy = false; }
+  }
+  // Ein Klick auf die leere Leiste klappt nur aus, wenn sie überfüllt ist.
+  document.addEventListener('click', event => {
+    if (overflow || document.body.classList.contains('phone') || !rail.contains(event.target) ||
+        event.target.closest('button, input, label, select')) return;
+    event.stopPropagation();
+  }, true);
+  addEventListener('resize', check);
+  new ResizeObserver(() => check()).observe(document.body);
+  new MutationObserver(() => setTimeout(check, 0)).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  check();
+  setTimeout(check, 300);
+  document.fonts?.ready.then(check);
+})();
+
 // Gewählter Kreisbogen: Griffe A und B (gelb) verschieben die Enden, die Pfeilhöhe bleibt; der Griff S (blau)
 // verschiebt den Scheitel auf der Mittelsenkrechten, A und B bleiben fest. Die Pfeilhöhe ist auch als Zahl eingebbar.
 (() => {
