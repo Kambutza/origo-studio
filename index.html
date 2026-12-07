@@ -7863,6 +7863,117 @@ function attachLineToJoint(existing, linePick, kind, size) {
   return updateCornerJoint(object, [...parts, ...added.map(toLocal)]);
 }
 
+// Zwei freie Arme von Linienverbindungen zu einer Ecke schließen (z. B. die letzte Ecke eines Rechtecks aus Linien):
+// beide Arme behalten ihr verbundenes Ende und enden an der neuen Rundung/Fase. Liegen die Arme in zwei
+// verschiedenen Verbindungen, werden diese zu einer zusammengeführt. Gibt die entfernte Verbindung zurück (oder true).
+function jointArmAsLine(pick) {
+  const { object, start, end, jointPiece } = pick;
+  const piece = object.joint.pieces[jointPiece];
+  const width = Math.hypot(end.x - start.x, end.y - start.y);
+  return { ...shapePreset('line'), width, height: 4, color: piece.color, stroke: piece.stroke,
+    x: (start.x + end.x - width) / 2, y: (start.y + end.y) / 2 - 2,
+    rotation: Math.atan2(end.y - start.y, end.x - start.x) * 180 / Math.PI };
+}
+function closeJointCorner(first, second, kind, size) {
+  if (first.object === second.object && first.jointPiece === second.jointPiece) return false;
+  const corner = makeCornerJoint({ object: jointArmAsLine(first), point: first.start },
+    { object: jointArmAsLine(second), point: second.start }, kind, size);
+  if (!corner) return false;
+  const bridge = corner.joint.pieces.find(piece => piece.connector);
+  if (!bridge) return false;
+  const tipA = { x: corner.x + bridge.points[0], y: corner.y + bridge.points[1] };
+  const tipB = { x: corner.x + bridge.points[2], y: corner.y + bridge.points[3] };
+  const host = first.object;
+  const angle = (host.rotation ?? 0) * Math.PI / 180;
+  const cos = Math.cos(angle), sin = Math.sin(angle);
+  const toLocal = point => {
+    const dx = point.x - host.x - host.width / 2, dy = point.y - host.y - host.height / 2;
+    return [host.width / 2 + dx * cos + dy * sin, host.height / 2 - dx * sin + dy * cos];
+  };
+  const withConnectors = pieces => pieces.some(piece => piece.connector) ? pieces.slice() :
+    pieces.map((piece, index) => index === pieces.length - 1 ? { ...piece, connector: true } : piece);
+  const closeArm = (piece, tip) => ({ ...piece, points: [...piece.points.slice(0, 2), ...tip], endConnected: true });
+  const parts = withConnectors(host.joint.pieces);
+  parts[first.jointPiece] = closeArm(parts[first.jointPiece], toLocal(tipA));
+  let removed = true;
+  if (second.object === host) parts[second.jointPiece] = closeArm(parts[second.jointPiece], toLocal(tipB));
+  else {
+    const other = second.object;
+    const moved = withConnectors(other.joint.pieces).map((piece, index) => {
+      const a = toLocal(objectPointToPage(other, { x: piece.points[0], y: piece.points[1] }));
+      const b = index === second.jointPiece ? toLocal(tipB) :
+        toLocal(objectPointToPage(other, { x: piece.points[2], y: piece.points[3] }));
+      return index === second.jointPiece ? { ...piece, points: [...a, ...b], endConnected: true } : { ...piece, points: [...a, ...b] };
+    });
+    parts.push(...moved);
+    removed = other;
+  }
+  parts.push({ ...bridge, points: [...toLocal(tipA), ...toLocal(tipB)] });
+  if (parts.length > 1000 || !updateCornerJoint(host, parts)) return false;
+  return removed;
+}
+
+// Gebrochene Ecke einer Linienverbindung neu brechen (z. B. Radius → Fase oder anderes Maß): die beiden Arme werden
+// bis zur gedachten Ecke verlängert und mit der neuen Art und dem neuen Maß wieder gekürzt.
+function jointConnectorAt(layer, point, tolerance) {
+  let best = null;
+  for (const object of layer.visible ? layer.objects : []) {
+    if (object.type !== 'shape' || object.shape !== 'cornerJoint') continue;
+    object.joint.pieces.forEach((piece, index) => {
+      if (!piece.connector) return;
+      const start = objectPointToPage(object, { x: piece.points[0], y: piece.points[1] });
+      const end = objectPointToPage(object, { x: piece.points[2], y: piece.points[3] });
+      const vector = minusPoint(end, start);
+      const length = Math.hypot(vector.x, vector.y);
+      if (length < 1e-6) return;
+      const progress = dot2d(minusPoint(point, start), vector) / length;
+      if (progress < 0 || progress > length) return;
+      const near = offsetPoint(start, vector, progress / length);
+      const distance = Math.hypot(point.x - near.x, point.y - near.y);
+      if (distance <= tolerance + (piece.radius ? length * 0.3 : 0) && (!best || distance < best.distance)) best = { object, index, distance };
+    });
+  }
+  return best;
+}
+function reshapeJointCorner(object, index, kind, size) {
+  const pieces = object.joint.pieces.slice();
+  const bridge = pieces[index];
+  const close = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) < 1e-3;
+  const tips = [{ x: bridge.points[0], y: bridge.points[1] }, { x: bridge.points[2], y: bridge.points[3] }];
+  const arms = tips.map(tip => {
+    for (const [position, piece] of pieces.entries()) {
+      if (piece.connector) continue;
+      const a = { x: piece.points[0], y: piece.points[1] }, b = { x: piece.points[2], y: piece.points[3] };
+      if (close(a, tip)) return { position, end: 0, far: b };
+      if (close(b, tip)) return { position, end: 2, far: a };
+    }
+    return null;
+  });
+  if (arms.some(arm => !arm)) return false;
+  const [one, two] = arms;
+  const dirOne = minusPoint(tips[0], one.far), dirTwo = minusPoint(tips[1], two.far);
+  const determinant = cross2d(dirOne, dirTwo);
+  if (Math.abs(determinant) < 1e-9) return false;
+  const t = cross2d(minusPoint(two.far, one.far), dirTwo) / determinant;
+  const corner = offsetPoint(one.far, dirOne, t);
+  const unit = vector => { const length = Math.hypot(vector.x, vector.y); return { x: vector.x / length, y: vector.y / length, length }; };
+  const axisOne = unit(minusPoint(one.far, corner)), axisTwo = unit(minusPoint(two.far, corner));
+  const angle = Math.acos(Math.max(-1, Math.min(1, axisOne.x * axisTwo.x + axisOne.y * axisTwo.y)));
+  const setback = kind === 'radius' ? size / Math.tan(angle / 2) : size;
+  if (!(setback >= 0) || setback > axisOne.length - 1e-7 || setback > axisTwo.length - 1e-7) return false;
+  const tipOne = offsetPoint(corner, axisOne, setback), tipTwo = offsetPoint(corner, axisTwo, setback);
+  for (const [arm, tip] of [[one, tipOne], [two, tipTwo]]) {
+    const points = pieces[arm.position].points.slice();
+    points[arm.end] = tip.x;
+    points[arm.end + 1] = tip.y;
+    pieces[arm.position] = { ...pieces[arm.position], points };
+  }
+  const { radius, sweep, ...rest } = bridge;
+  pieces[index] = { ...rest, points: [tipOne.x, tipOne.y, tipTwo.x, tipTwo.y],
+    ...(kind === 'radius' && size > 0 ? { radius: size, sweep: cross2d(axisOne, axisTwo) < 0 ? 1 : 0 } : {}) };
+  return updateCornerJoint(object, pieces);
+}
+
 function jointPointAt(piece, distance, length) {
   const [x, y, endX, endY] = piece.points;
   return [x + (endX - x) * distance / length, y + (endY - y) * distance / length];
@@ -8474,6 +8585,26 @@ function pickDrawingEdge(event) {
     .flatMap(edgeToolBoundaries ? trimEdges : cornerEdges) : [];
   let closest;
   const halfWidth = 8 * page.width / bounds.width;
+  // Schon gebrochene Ecke einer Linienverbindung angeklickt: mit der aktuellen Art und dem Maß neu brechen.
+  if (!edgeToolBoundaries && !rightClick && !cornerPick && layer.visible) {
+    const hit = jointConnectorAt(layer, point, halfWidth);
+    if (hit) {
+      const size = get('cornerSize').valueAsNumber;
+      if (cornerKind === 'inner') {
+        status.textContent = 'Radius innen geht an Ecken von Formen. Für Linien Fase oder Radius wählen.';
+        return;
+      }
+      if (!validCornerSize(size) || !reshapeJointCorner(hit.object, hit.index, cornerKind, size)) {
+        status.textContent = 'Dieses Maß passt nicht an diese Ecke. Wähle ein kleineres Maß.';
+        return;
+      }
+      selectOnlyObject(layer.objects.indexOf(hit.object));
+      renderDesignLayers();
+      status.textContent = 'Ecke geändert: ' + cornerKindName(cornerKind) + ' ' + Number(size.toFixed(2)) +
+        ' mm. Nächste Ecke wählen – Mauszeiger oder Esc beendet Kante brechen.';
+      return;
+    }
+  }
   let distance = Infinity;
   for (const candidate of candidates) {
     if (cornerPick?.object === candidate.object && cornerPick.edge === candidate.edge) continue;
@@ -8511,6 +8642,19 @@ function pickDrawingEdge(event) {
   const attached = cornerPick.jointPiece !== undefined ? cornerPick : closest.jointPiece !== undefined ? closest : null;
   if (kind === 'inner' && (attached || closest.object !== cornerPick.object || closest.edge < 0)) {
     status.textContent = 'Radius innen geht an Ecken von Formen: Klicke nacheinander auf die beiden Kanten einer Ecke.';
+    return;
+  }
+  if (cornerPick.jointPiece !== undefined && closest.jointPiece !== undefined) {
+    const removed = validCornerSize(size) && closeJointCorner(cornerPick, closest, kind, size);
+    if (!removed) {
+      status.textContent = 'Diese beiden Linienarme lassen sich mit diesem Maß nicht verbinden. Wähle ein kleineres Maß.';
+      return;
+    }
+    if (removed !== true) layer.objects.splice(layer.objects.indexOf(removed), 1);
+    selectOnlyObject(layer.objects.indexOf(cornerPick.object));
+    cornerPick = undefined;
+    renderDesignLayers();
+    status.textContent = cornerKindName(kind) + ' eingefügt. Nächste Ecke wählen – Mauszeiger oder Esc beendet Kante brechen.';
     return;
   }
   if (attached) {
