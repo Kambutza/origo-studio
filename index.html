@@ -12498,7 +12498,7 @@ const touchUi = (() => {
       return;
     }
     const sameRegion = [...touches].filter(([id, info]) => id !== event.pointerId && info.region === region && region);
-    if (region && (region === pathCanvas || document.body.classList.contains('design') || freehandArmed) &&
+    if (region && (region === pathCanvas || region === paper || document.body.classList.contains('design') || freehandArmed) &&
         sameRegion.length === 1) {
       hide();
       startGesture(region, [sameRegion[0][0], event.pointerId]);
@@ -12579,7 +12579,9 @@ const touchUi = (() => {
   // If the phone has zoomed the whole page anyway (iOS may ignore the viewport setting), the fingers must be
   // able to zoom it back out: then the page zoom is not blocked.
   const blockPageZoom = event => {
-    if (document.body.classList.contains('touch-ui') && !((window.visualViewport?.scale ?? 1) > 1.01)) event.preventDefault();
+    // Am iPhone zoomt immer nur das Blatt: die Seite selbst wird nie gezoomt (auch nicht beim Schreiben).
+    if (document.body.classList.contains('phone') ||
+        document.body.classList.contains('touch-ui') && !((window.visualViewport?.scale ?? 1) > 1.01)) event.preventDefault();
   };
   for (const type of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(type, blockPageZoom, { passive: false });
   document.addEventListener('touchmove', event => {
@@ -16340,6 +16342,16 @@ window.addEventListener('error', event => {
   };
   viewport?.addEventListener('resize', syncPageZoom);
   viewport?.addEventListener('scroll', syncPageZoom);
+  // Hat das iPhone die ganze Seite doch gezoomt (z. B. beim Antippen eines Textes), sofort zurück auf 100 %:
+  // Kopfzeile, Werkzeugleiste und Bedienfeld bleiben so immer sichtbar; gezoomt wird nur das Blatt.
+  let unzoomTimer = 0;
+  const unzoomPhone = () => {
+    clearTimeout(unzoomTimer);
+    if (!document.body.classList.contains('phone') || !pageZoomed()) return;
+    unzoomTimer = setTimeout(() => { if (pageZoomed()) { resetPageZoom(); setTimeout(syncPageZoom, 120); } }, 150);
+  };
+  viewport?.addEventListener('resize', unzoomPhone);
+  document.addEventListener('touchend', unzoomPhone, true);
   document.addEventListener('focusin', event => {
     if (!document.body.classList.contains('phone') || !editable(event.target)) return;
     // Undo the phone's automatic zoom into the field; the keyboard stays open.
