@@ -981,6 +981,7 @@ body.phone.phone-tools-collapsed .draw-rail { display: none; }
 #chordArcChord, #chordArcRadius { background: #f1f3f6; color: #46505f; }
 @media print { .chord-arc-ghost { display: none !important; } }
 #lineTool { color: #2b5ea8; }
+#format #pointerTool[aria-pressed=true], #format #pointerTool[aria-pressed=true]:hover:not(:disabled) { background: var(--o-accent-soft, #e6eefb); border-color: #b6cbef; color: #133f86; box-shadow: none; }
 #lineTool[aria-pressed=true] { background: #2b5ea8; border-color: #2b5ea8; color: #fff; }
 .line-ghost { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 48; overflow: visible; }
 .line-ghost .line-len { font: 600 3.2px system-ui, sans-serif; fill: #18253a; paint-order: stroke; stroke: #fff; stroke-width: .8px; }
@@ -11690,6 +11691,8 @@ const touchUi = (() => {
         field.contains(document.activeElement)) return;
     if (!paper.contains(event.target) || event.target.closest('input, select, textarea, button') ||
         !(document.body.classList.contains('design') || event.target.closest('td'))) return;
+    // Beim Zeichnen (Linie, Kreisbogen, Freihand) öffnet ruhiges Halten des Stifts kein Menü.
+    if (freehandArmed || window.lineDrawArmed?.() || window.chordArcArmed?.()) return;
     const id = event.pointerId;
     // Selecting can change the toolbar height and move the sheet: the menu follows the sheet, not the screen.
     const sheetAt = paper.getBoundingClientRect();
@@ -11785,7 +11788,7 @@ const touchUi = (() => {
       return;
     }
     // With an Apple Pencil in use, a finger does not draw or end point editing: it moves the sheet.
-    if (penSeen && region === paper && (freehandArmed ||
+    if (penSeen && region === paper && (freehandArmed || window.lineDrawArmed?.() || window.chordArcArmed?.() ||
         (livePath && livePath.overlay.contains(event.target) && !event.target.closest('[data-point], [data-part]')))) {
       hide();
       startGesture(region, [event.pointerId]);
@@ -13374,9 +13377,9 @@ get('pageTextFrame').onchange = event => {
 })();
 
 // Linie in der Zeichenleiste (auch eingeklappt, direkt nach Freihand):
-// linke Maustaste drücken = Startpunkt, ziehen, loslassen = Endpunkt. Danach ist der Befehl fertig,
-// ein Rechtsklick auf das Blatt startet „Linie“ wieder von vorne. Shift: 0°/45°/90°. Esc bricht ab.
-// iPad/iPhone: mit dem Finger ziehen; für eine neue Linie das Linien-Symbol wieder antippen.
+// linke Maustaste drücken = Startpunkt, ziehen, loslassen = Endpunkt. Das Werkzeug bleibt danach aktiv
+// (nächste Linie gleich ziehen), bis der Mauszeiger (oben links bei den Formengruppen), ein anderes Werkzeug
+// oder Esc es beendet. Shift: 0°/45°/90°. Tablet/iPad: mit Stift oder Finger ziehen.
 (() => {
   const rail = document.querySelector('.draw-rail');
   const freehand = rail?.querySelector('.freehand-toolbar');
@@ -13412,6 +13415,8 @@ get('pageTextFrame').onchange = event => {
     mode = kind === 'doubleLine' ? 'doubleLine' : 'line';
     arm();
   };
+  window.stopLineDraw = () => { disarm(); repeat = false; };
+  window.lineDrawArmed = () => armed;
   const touchUi = () => document.body.classList.contains('touch-ui');
   const clearStroke = () => {
     if (!stroke) return;
@@ -13490,7 +13495,7 @@ get('pageTextFrame').onchange = event => {
   // Am Dokument (vor den anderen Blatt-Werkzeugen wie dem Auswahlrahmen), aber nur für Klicks auf das Blatt.
   document.addEventListener('pointerdown', event => {
     if (!armed || stroke || event.button !== 0 || !paper.contains(event.target) ||
-        event.target.closest('button, input, select, textarea')) return;
+        event.target.closest('input, select, textarea')) return;
     const layer = layers[activeLayer];
     if (gridSelected || !layer?.visible) { disarm(); return; }
     event.preventDefault();
@@ -13551,10 +13556,17 @@ get('pageTextFrame').onchange = event => {
     recordDocumentHistory();
     insertLayoutObject(layer, line);
     recordDocumentHistory();
-    disarm();
+    // Werkzeug bleibt aktiv: die nächste Linie gleich ziehen. Der Mauszeiger (oder Esc) beendet es.
+    // iPhone: dort ist der Mauszeiger nicht in der Leiste – wie bisher endet die Linie nach dem Zeichnen.
+    if (document.body.classList.contains('phone')) {
+      disarm();
+      renderLayerSettings();
+      status.textContent = toolName() + ' ' + format(length) + ' mm eingefügt. Für eine neue ' + toolName() + ' das Symbol wieder antippen.';
+      return;
+    }
     renderLayerSettings();
-    status.textContent = toolName() + ' ' + format(length) + ' mm eingefügt. ' +
-      (touchUi() ? 'Für eine neue ' + toolName() + ' das Symbol wieder antippen.' : 'Rechtsklick startet eine neue ' + toolName() + '.');
+    status.textContent = toolName() + ' ' + format(length) + ' mm eingefügt. Nächste ' + toolName() +
+      ' ziehen – der Mauszeiger beendet das Werkzeug' + (touchUi() ? '.' : ' (oder Esc).');
   };
   paper.addEventListener('pointerup', finish, true);
   paper.addEventListener('pointercancel', finish, true);
@@ -13701,9 +13713,10 @@ get('pageTextFrame').onchange = event => {
     label.textContent = length > 0.05 ? (showArc ? measureText(length, rise) : format(length) + ' mm') : '';
   }
 
+  window.chordArcArmed = () => armed;
   document.addEventListener('pointerdown', event => {
     if (!armed || event.button !== 0 || !paper.contains(event.target) ||
-        event.target.closest('button, input, select, textarea')) return;
+        event.target.closest('input, select, textarea')) return;
     const layer = layers[activeLayer];
     if (gridSelected || !layer?.visible) { disarm(); return; }
     event.preventDefault();
@@ -13749,11 +13762,14 @@ get('pageTextFrame').onchange = event => {
     recordDocumentHistory();
     insertLayoutObject(layer, object);
     recordDocumentHistory();
-    disarm();
+    // Werkzeug bleibt aktiv: der nächste Bogen beginnt mit dem nächsten Startpunkt. Der Mauszeiger beendet es.
+    // iPhone: wie bisher endet der Kreisbogen nach dem Einfügen.
+    if (document.body.classList.contains('phone')) disarm();
     renderLayerSettings();
     const radius = chordArcRadius(object.arcChord, object.arcHeight);
     status.textContent = 'Kreisbogen eingefügt: Sehne ' + format(object.arcChord) + ' mm, Pfeilhöhe ' + format(object.arcHeight) +
-      ' mm, Radius ' + (Number.isFinite(radius) ? format(radius) + ' mm.' : '– (Gerade).');
+      ' mm, Radius ' + (Number.isFinite(radius) ? format(radius) + ' mm.' : '– (Gerade).') +
+      (armed ? ' Nächster Bogen: Startpunkt A – der Mauszeiger beendet das Werkzeug.' : '');
   }
 
   const release = event => {
@@ -13802,6 +13818,37 @@ get('pageTextFrame').onchange = event => {
     new MutationObserver(() => { if (rail.classList.contains('sidebar-collapsed')) quick.inert = false; })
       .observe(rail, { attributes: true, attributeFilter: ['class'] });
   }
+})();
+
+// Mauszeiger (Auswählen) vorne in den Formengruppen: beendet jedes Zeichenwerkzeug (Linie, Doppellinie,
+// Kreisbogen, Freihand, Stutzen/Verlängern, Kante brechen). Danach markiert und verschiebt man wieder Objekte.
+// Er ist gedrückt dargestellt, solange kein Zeichenwerkzeug aktiv ist.
+(() => {
+  const group = document.querySelector('#format > [aria-label="Formengruppen"]');
+  if (!group || get('pointerTool')) return;
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.id = 'pointerTool';
+  button.title = 'Mauszeiger: Objekte markieren und verschieben (beendet das Zeichenwerkzeug)';
+  button.setAttribute('aria-label', 'Mauszeiger – markieren und verschieben');
+  button.innerHTML = '<svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true">' +
+    '<path class="af" d="M5.5 3 18.5 13l-5.6.9 3.2 6.4-2.6 1.3-3.2-6.4L6.2 19z"/></svg>';
+  group.prepend(button);
+  const drawing = () => ['line-tool-active', 'chord-arc-tool-active', 'freehand-active', 'corner-tool-active']
+    .some(name => paper.classList.contains(name));
+  const sync = () => button.setAttribute('aria-pressed', String(!drawing()));
+  new MutationObserver(sync).observe(paper, { attributes: true, attributeFilter: ['class'] });
+  sync();
+  button.addEventListener('click', () => {
+    const was = drawing();
+    window.stopLineDraw?.();
+    window.stopChordArcDraw?.();
+    if (typeof setCornerTool === 'function') setCornerTool(false); // beendet auch Freihand und Stutzen/Verlängern
+    if (typeof showShapePalette === 'function') showShapePalette(false);
+    sync();
+    status.textContent = was ? 'Zeichenwerkzeug beendet – Objekte antippen oder anklicken zum Markieren und Verschieben.' :
+      'Mauszeiger: Objekte antippen oder anklicken zum Markieren und Verschieben.';
+  });
 })();
 
 // Gewählter Kreisbogen: Griffe A und B (gelb) verschieben die Enden, die Pfeilhöhe bleibt; der Griff S (blau)
