@@ -1199,6 +1199,8 @@ body.phone #pageActions { z-index: 1200 !important; }
 /* Oben im Menü keine Bereichs-Symbole mehr (Seiten, Seite & Raster, Nullpunkt, Ebenen, Ganzes Blatt): die Ansichten
    wechseln jetzt über die Punkte und das Wischen unten. */
 body.phone .phone-bar > button:is([aria-label="Seiten"], [aria-label="Seite & Raster"], [aria-label="Nullpunkt"], [aria-label="Ebenen"], [aria-label="Ganzes Blatt"]) { display: none !important; }
+/* Auch das Symbol „Alle Werkzeuge“ (Schieberegler) entfällt: die Leiste oben mit den Symbolen gibt es am iPhone nicht mehr. */
+body.phone .phone-bar { display: none !important; }
 body.phone .page-sidebar-header { position: sticky; top: -10px; z-index: 20; min-height: 44px; margin: -10px -2px 6px !important; padding: 10px 0 6px 2px; background: var(--phone-dark); touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 body.phone .page-sidebar-header .sidebar-toggle { display: none !important; }
 body.phone .page-sidebar-header #pagesHeading { font-size: 17px !important; font-weight: 700; letter-spacing: 0; text-transform: none; color: #fff !important; margin: 0 !important; }
