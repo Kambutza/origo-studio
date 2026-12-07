@@ -56,6 +56,8 @@ button[aria-pressed=true] { background: #244c87; border-color: #244c87; color: w
 #explodeTool { grid-area: 1 / 3; }
 #trimTool { grid-area: 1 / 1; }
 #extendTool { grid-area: 1 / 2; }
+#trimToolTop { grid-area: 1 / 1; }
+#extendToolTop { grid-area: 1 / 2; }
 .layout-shape.trim-boundary > svg [stroke] { stroke: #2864bc; }
 .corner-measure { position: absolute; z-index: 15; left: 0; top: calc(100% + 5px); width: 155px; padding: 8px; border: 1px solid #aab8cb; border-radius: 6px; background: white; box-shadow: 0 4px 14px #25395629; }
 .corner-measure input { width: 100%; }
@@ -14238,6 +14240,52 @@ get('pageTextFrame').onchange = event => {
     disarm();
     status.textContent = name + ' beendet.';
   }, true);
+})();
+
+// Stutzen, Verlängern und Kante brechen: in der Zeichenleiste (aus- und eingeklappt, unten) und zusätzlich oben im
+// Menü „Objekte bearbeiten“. Die oberen Knöpfe lösen die Knöpfe der Leiste aus und zeigen denselben Zustand.
+(() => {
+  const rail = document.querySelector('.draw-rail');
+  const top = document.querySelector('#format > .drawing-tools');
+  const trim = get('trimTool'), extend = get('extendTool'), corner = get('cornerTool');
+  if (!rail || !trim || !extend || !corner) return;
+  const group = trim.closest('.rail-line-tools');
+  group?.classList.add('rail-quick-group');
+  [[trim, 8], [extend, 8]].forEach(([button, order]) => {
+    button.classList.add('rail-quick');
+    button.style.setProperty('--quick-order', String(order));
+  });
+  corner.classList.add('rail-quick');
+  corner.style.order = '10';
+  for (const sep of rail.querySelectorAll(':scope > .rail-sep')) {
+    const next = sep.nextElementSibling;
+    if (next === group || next === corner) sep.classList.add('rail-sep-keep');
+  }
+  const keep = () => {
+    if (!rail.classList.contains('sidebar-collapsed')) return;
+    for (const element of [group, trim, extend, corner]) if (element) element.inert = false;
+  };
+  new MutationObserver(keep).observe(rail, { attributes: true, attributeFilter: ['class'] });
+  keep();
+  if (!top) return;
+  const proxies = [];
+  for (const source of [trim, extend, corner]) {
+    const proxy = document.createElement('button');
+    proxy.type = 'button';
+    proxy.id = source.id + 'Top';
+    const sync = () => {
+      proxy.innerHTML = source.innerHTML;
+      proxy.title = source.title;
+      proxy.setAttribute('aria-label', source.getAttribute('aria-label') || source.title);
+      proxy.setAttribute('aria-pressed', source.getAttribute('aria-pressed') || 'false');
+      proxy.disabled = source.disabled;
+    };
+    sync();
+    new MutationObserver(sync).observe(source, { attributes: true, childList: true, subtree: true });
+    proxy.addEventListener('click', () => source.click());
+    proxies.push(proxy);
+  }
+  top.prepend(...proxies);
 })();
 
 // Gewählter Kreisbogen: Griffe A und B (gelb) verschieben die Enden, die Pfeilhöhe bleibt; der Griff S (blau)
