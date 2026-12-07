@@ -8643,6 +8643,10 @@ function pickDrawingEdge(event) {
   // Schon gebrochene Ecke einer Linienverbindung angeklickt: mit der aktuellen Art und dem Maß neu brechen.
   if (!edgeToolBoundaries && !rightClick && !cornerPick && layer.visible) {
     const hit = jointConnectorAt(layer, point, halfWidth);
+    if (hit && window.loadEditCorner) {
+      window.loadEditCorner({ object: hit.object, connector: hit.index });
+      return;
+    }
     if (hit) {
       const size = get('cornerSize').valueAsNumber;
       if (cornerKind === 'inner') {
@@ -12706,7 +12710,11 @@ const touchUi = (() => {
       return;
     }
     let message;
-    if (!moved) {
+    if (!moved && window.loadEditCorner && (object.cornerCuts ?? []).some(cut => cut.vertex === index)) {
+      // Schon bearbeitete Ecke antippen: Kante zeigt ihre Art und ihr Maß, Ändern ersetzt die Bearbeitung.
+      window.loadEditCorner({ object, vertex: index });
+      message = status.textContent;
+    } else if (!moved) {
       // Antippen: das Maß aus dem Feld an dieser Ecke.
       const value = get('cornerSize').valueAsNumber;
       if (!validCornerSize(value) || !apply(object, index, kind, value)) {
@@ -14483,6 +14491,169 @@ get('pageTextFrame').onchange = event => {
     proxies.push(proxy);
   }
   top.prepend(...proxies);
+})();
+
+// Kante nachträglich ändern: Jede gebrochene Ecke bleibt bearbeitbar. Formen speichern dafür ihre ursprünglichen
+// Ecken und je Ecke Art und Maß (cornerCuts); bei Linienverbindungen ergibt sich die ursprüngliche Ecke aus den
+// beiden Armen. Antippen/Anklicken einer bearbeiteten Ecke öffnet „Kante“ mit ihrer Art und ihrem Maß; Art oder Maß
+// ändern berechnet nur diese Ecke aus ihrer ursprünglichen Geometrie neu. Element und andere Ecken bleiben erhalten.
+(() => {
+  let edit = null;
+  const layerNow = () => layers[activeLayer];
+  function jointCornerState(object, index) {
+    const pieces = object.joint.pieces;
+    const bridge = pieces[index];
+    if (!bridge?.connector) return null;
+    if (bridge.radius) return { kind: 'radius', size: bridge.radius };
+    const tips = [{ x: bridge.points[0], y: bridge.points[1] }, { x: bridge.points[2], y: bridge.points[3] }];
+    const close = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) < 1e-3;
+    const far = tips.map(tip => {
+      for (const piece of pieces) {
+        if (piece.connector) continue;
+        const a = { x: piece.points[0], y: piece.points[1] }, b = { x: piece.points[2], y: piece.points[3] };
+        if (close(a, tip)) return b;
+        if (close(b, tip)) return a;
+      }
+      return null;
+    });
+    if (far.some(point => !point)) return { kind: 'chamfer', size: 0 };
+    const d1 = minusPoint(tips[0], far[0]), d2 = minusPoint(tips[1], far[1]);
+    const determinant = cross2d(d1, d2);
+    if (Math.abs(determinant) < 1e-9) return { kind: 'chamfer', size: 0 };
+    const corner = offsetPoint(far[0], d1, cross2d(minusPoint(far[1], far[0]), d2) / determinant);
+    return { kind: 'chamfer', size: Math.round(Math.hypot(tips[0].x - corner.x, tips[0].y - corner.y) * 100) / 100 };
+  }
+  function state(target) {
+    if (!target || !layerNow()?.objects.includes(target.object)) return null;
+    if (target.vertex !== undefined) {
+      const cut = target.object.cornerCuts?.find(entry => entry.vertex === target.vertex);
+      return cut ? { kind: cut.kind, size: cut.size } : null;
+    }
+    return target.object.shape === 'cornerJoint' ? jointCornerState(target.object, target.connector) : null;
+  }
+  const describe = ({ kind, size }) => cornerKindName(kind) + ' ' + formatMillimeters.format(Math.round(size * 100) / 100) + ' mm';
+  function loadEditCorner(target) {
+    const current = state(target);
+    if (!current) return false;
+    if (!cornerToolEnabled) setCornerTool(true);
+    edit = target;
+    cornerKind = current.kind;
+    try { localStorage.setItem('origo-corner-kind', cornerKind); } catch {}
+    showCornerKind();
+    get('cornerSize').value = current.size;
+    const layer = layerNow();
+    if (activeObject !== layer.objects.indexOf(target.object)) {
+      selectOnlyObject(layer.objects.indexOf(target.object));
+      renderLayerSettings();
+      highlightObject();
+    }
+    status.textContent = 'Ecke gewählt: ' + describe(current) + '. Art (Fase, Radius' +
+      (target.vertex !== undefined ? ', Radius innen' : '') + ') oder Maß ändern – die Ecke passt sich an. Esc beendet.';
+    return true;
+  }
+  window.loadEditCorner = loadEditCorner;
+  function applyEdit() {
+    if (!edit) return;
+    const before = state(edit);
+    if (!before) { edit = null; return; }
+    const size = get('cornerSize').valueAsNumber;
+    const kind = cornerKind;
+    if (!validCornerSize(size)) { status.textContent = 'Gib ein Maß zwischen 0 und 100 mm ein.'; return; }
+    if (before.kind === kind && Math.abs(before.size - size) < 1e-9) {
+      status.textContent = 'Ecke: ' + describe(before) + '. Weiter ändern oder Esc.';
+      return;
+    }
+    const { object } = edit;
+    if (edit.vertex !== undefined) {
+      const others = (object.cornerCuts ?? []).filter(cut => cut.vertex !== edit.vertex);
+      const cornerCuts = [...others, { vertex: edit.vertex, kind, size }];
+      if (!polygonCornerGeometry({ ...object, cornerCuts })) {
+        status.textContent = 'Dieses Maß passt nicht an diese Ecke. Wähle ein kleineres Maß.';
+        return;
+      }
+      recordDocumentHistory();
+      object.cornerCuts = cornerCuts;
+    } else {
+      if (kind === 'inner') {
+        status.textContent = 'Radius innen geht an Ecken von Formen. Für Linien Fase oder Radius wählen.';
+        return;
+      }
+      recordDocumentHistory();
+      if (!reshapeJointCorner(object, edit.connector, kind, size)) {
+        status.textContent = 'Dieses Maß passt nicht an diese Ecke. Wähle ein kleineres Maß.';
+        return;
+      }
+    }
+    renderDesignLayers();
+    const layer = layerNow();
+    selectOnlyObject(layer.objects.indexOf(object));
+    renderLayerSettings();
+    highlightObject();
+    recordDocumentHistory();
+    status.textContent = 'Ecke geändert: ' + describe({ kind, size }) + ' (vorher ' + describe(before) + '). Weiter ändern oder Esc.';
+  }
+  // Art wechseln oder Maß eingeben ändert die gewählte Ecke (nach den eigenen Handlern der Knöpfe).
+  for (const button of document.querySelectorAll('[data-corner-kind]')) {
+    button.addEventListener('click', () => {
+      if (!edit) return;
+      const current = state(edit);
+      // Beim Wechsel der Art bleibt das Maß der Ecke stehen.
+      if (current) get('cornerSize').value = current.size;
+      applyEdit();
+    });
+  }
+  get('cornerSize').addEventListener('change', () => { if (edit) applyEdit(); });
+  get('cornerSize').addEventListener('keydown', event => {
+    if (event.key === 'Enter' && edit && !event.isComposing) setTimeout(applyEdit, 0);
+  });
+  // Ende des Werkzeugs oder andere Klicks aufs Blatt lösen die gewählte Ecke.
+  const originalSet = setCornerTool;
+  setCornerTool = function (enabled, ...rest) {
+    if (!enabled) edit = null;
+    return originalSet.call(this, enabled, ...rest);
+  };
+  document.addEventListener('pointerdown', event => {
+    if (edit && paper.contains(event.target) && !event.target.closest('.corner-drag')) edit = null;
+  }, true);
+
+  // Ohne aktives Werkzeug: Anklicken einer bearbeiteten Ecke öffnet „Kante“ mit ihren Werten.
+  function cornerHit(point, tolerance) {
+    const layer = layerNow();
+    if (!layer?.visible) return null;
+    let best = null;
+    for (const object of layer.objects) {
+      if (object.type !== 'shape' || !object.cornerCuts?.length) continue;
+      const corners = polygonCornerGeometry(object);
+      if (!corners) continue;
+      for (const cut of object.cornerCuts) {
+        const corner = corners[cut.vertex];
+        if (!corner || !(corner.setback > 0)) continue;
+        const a = objectPointToPage(object, corner.entry), b = objectPointToPage(object, corner.exit);
+        const middle = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+        const distance = Math.hypot(point.x - middle.x, point.y - middle.y);
+        const reach = Math.max(tolerance, Math.hypot(a.x - b.x, a.y - b.y) * 0.6);
+        if (distance <= reach && (!best || distance < best.distance)) best = { target: { object, vertex: cut.vertex }, distance };
+      }
+    }
+    const joint = jointConnectorAt(layer, point, tolerance);
+    if (joint && (!best || joint.distance < best.distance)) best = { target: { object: joint.object, connector: joint.index }, distance: joint.distance };
+    return best?.target ?? null;
+  }
+  let press = null;
+  document.addEventListener('pointerdown', event => {
+    press = event.button === 0 && paper.contains(event.target) ? { x: event.clientX, y: event.clientY, id: event.pointerId } : null;
+  }, true);
+  document.addEventListener('pointerup', event => {
+    const start = press;
+    press = null;
+    if (!start || start.id !== event.pointerId || cornerToolEnabled || edgeToolBoundaries || freehandArmed ||
+        window.lineDrawArmed?.() || window.chordArcArmed?.() || gridSelected || !document.body.classList.contains('design') ||
+        Math.hypot(event.clientX - start.x, event.clientY - start.y) > 4 || !paper.contains(event.target)) return;
+    const box = paper.getBoundingClientRect();
+    const point = { x: (event.clientX - box.left) * page.width / box.width, y: (event.clientY - box.top) * page.height / box.height };
+    const target = cornerHit(point, 8 * page.width / box.width);
+    if (target) setTimeout(() => loadEditCorner(target), 0);
+  }, true);
 })();
 
 // Gewählter Kreisbogen: Griffe A und B (gelb) verschieben die Enden, die Pfeilhöhe bleibt; der Griff S (blau)
