@@ -1161,7 +1161,19 @@ body.phone .surface { padding-bottom: calc(var(--phone-dock) + 170px) !important
 body.phone #status { top: var(--touch-toolbar-height, 48px) !important; bottom: auto !important; border-top: 0 !important; border-bottom: 1px solid #cdd7e4 !important; padding-bottom: 4px !important; }
 body.phone .multi-select-chip { bottom: calc(var(--phone-dock) + 10px) !important; }
 body.phone .workspace > aside#propertiesPanel, body.phone .workspace > .page-sidebar { bottom: 0; z-index: 1100; }
-@media print { .phone-head, .phone-dock, .phone-props { display: none !important; } }
+/* iPhone: Seitenanzeige (Punkte) unten im Bedienfeld, direkt über der Werkzeugleiste. Das Eigenschaften-Blatt endet
+   über der Werkzeugleiste, damit die Werkzeuge immer erreichbar bleiben. */
+body.phone .workspace > aside#propertiesPanel { bottom: var(--phone-dock); max-height: calc(100dvh - var(--phone-dock) - 120px); }
+.phone-pager { display: none; }
+body.phone .phone-pager:not([hidden]) { display: flex; justify-content: center; position: fixed; z-index: 1110; left: 0; right: 0; bottom: var(--phone-dock); height: 30px; background: var(--phone-dark); }
+body.phone .phone-pager.on-sheet { background: var(--o-surface, #fff); border-top: 1px solid #e3e8ef; }
+body.phone .phone-pager button { display: grid; place-items: center; width: 44px; height: 30px; min-height: 0; padding: 0; margin: 0; background: transparent; border: 0; border-radius: 0; box-shadow: none; }
+body.phone .phone-pager button::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #9aa3b5; opacity: .75; transition: background .15s, transform .15s; }
+body.phone .phone-pager button[aria-current="true"]::before { background: var(--phone-accent); opacity: 1; transform: scale(1.25); }
+body.phone .phone-pager button[aria-disabled="true"]::before { opacity: .3; }
+body.phone.phone-pager-on .phone-props:not([hidden]) { padding-bottom: 28px; }
+body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 34px !important; }
+@media print { .phone-head, .phone-dock, .phone-props, .phone-pager { display: none !important; } }
 </style>
 </head>
 <body class="design">
@@ -15281,6 +15293,103 @@ window.addEventListener('error', event => {
   new MutationObserver(() => { syncProps(); syncDock(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   document.addEventListener('pointerup', () => setTimeout(syncProps, 0), true);
   syncProps();
+})();
+
+// iPhone: Seitenanzeige unten im Bedienfeld. Ein Punkt je Ansicht in der Reihenfolge der Bereiche: Objekt (Maße des
+// gewählten Objekts), dann wie in der Seitenleiste Seite & Raster, Nullpunkt und Ebenen. Der Punkt der offenen Ansicht
+// ist violett; ein Tipp auf einen Punkt öffnet seine Ansicht. Die Werkzeugleiste darunter bleibt davon unabhängig.
+(() => {
+  const props = document.querySelector('.phone-props');
+  if (!props) return;
+  const pager = document.createElement('nav');
+  pager.className = 'phone-pager';
+  pager.setAttribute('aria-label', 'Ansichten');
+  pager.hidden = true;
+  let lastObject = null;
+  const objectShown = () => !props.hidden;
+  const views = [
+    { key: 'object', name: 'Objekt', open: () => {
+      if (!objectShown()) {
+        const layerIndex = lastObject ? layers.indexOf(lastObject.layer) : -1;
+        const objectIndex = layerIndex >= 0 ? layers[layerIndex].objects.indexOf(lastObject.object) : -1;
+        if (objectIndex < 0) return;
+        if (gridSelected || activeLayer !== layerIndex) {
+          layerList.value = String(layerIndex);
+          layerList.onchange();
+        }
+        selectOnlyObject(objectIndex);
+        renderLayerSettings();
+        highlightObject();
+      }
+      showPropertiesPanel(false);
+    } },
+    { key: 'page', name: 'Seite & Raster', button: 'showPageProperties' },
+    { key: 'origin', name: 'Nullpunkt', button: 'showOriginProperties' },
+    { key: 'layers', name: 'Ebenen', button: 'showLayerProperties' },
+  ];
+  for (const view of views) {
+    const dot = document.createElement('button');
+    dot.type = 'button';
+    dot.setAttribute('aria-label', view.name);
+    dot.title = view.name;
+    dot.onclick = () => {
+      if (dot.getAttribute('aria-disabled') === 'true' || dot.getAttribute('aria-current') === 'true') return;
+      document.body.classList.remove('phone-pages-open');
+      if (view.open) view.open();
+      else get(view.button).click();
+      update();
+    };
+    view.dot = dot;
+    pager.append(dot);
+  }
+  document.body.append(pager);
+  function current() {
+    if (propertiesPanelOpen()) {
+      const section = views.find(view => view.button && get(view.button).getAttribute('aria-pressed') === 'true');
+      return section ? section.key : 'object';
+    }
+    return objectShown() ? 'object' : null;
+  }
+  function update() {
+    const phone = document.body.classList.contains('phone');
+    if (objectShown()) {
+      const layer = layers[activeLayer];
+      lastObject = { layer, object: layer?.objects?.[activeObject] };
+    }
+    const active = phone && !document.body.classList.contains('phone-text-active') &&
+      !document.body.classList.contains('phone-pages-open') ? current() : null;
+    pager.hidden = !active;
+    pager.classList.toggle('on-sheet', !!active && propertiesPanelOpen());
+    document.body.classList.toggle('phone-pager-on', !!active);
+    if (!active) return;
+    const objectAvailable = objectShown() || (lastObject && layers.includes(lastObject.layer) && lastObject.layer.objects.includes(lastObject.object));
+    for (const view of views) {
+      view.dot.setAttribute('aria-current', String(view.key === active));
+      view.dot.setAttribute('aria-disabled', String(view.key === 'object' && !objectAvailable));
+    }
+  }
+  let queued = false;
+  const schedule = () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => { queued = false; update(); });
+  };
+  new MutationObserver(schedule).observe(props, { attributes: true, attributeFilter: ['hidden'] });
+  new MutationObserver(schedule).observe(get('propertiesPanel'), { attributes: true, attributeFilter: ['hidden', 'class'] });
+  for (const view of views) {
+    if (view.button) new MutationObserver(schedule).observe(get(view.button), { attributes: true, attributeFilter: ['aria-pressed'] });
+  }
+  new MutationObserver(schedule).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  for (const name of ['renderLayerSettings', 'highlightObject']) {
+    const original = window[name];
+    if (typeof original !== 'function') continue;
+    window[name] = function (...args) {
+      const result = original.apply(this, args);
+      schedule();
+      return result;
+    };
+  }
+  update();
 })();
 
 // A finger or pen whose release the phone never reported must not leave a drag, a stroke or a selection
