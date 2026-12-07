@@ -1129,6 +1129,7 @@ body.phone .phone-bar button[aria-expanded="true"], body.phone .phone-bar button
 /* Untere Werkzeugleiste: eine Zeile, seitlich wischbar, läuft im Kreis */
 body.phone .phone-dock { display: flex; gap: 4px; position: fixed; z-index: 1060; left: 0; right: 0; bottom: 0; padding: 6px 6px max(6px, env(safe-area-inset-bottom)); background: var(--phone-dark); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
 body.phone .phone-dock::-webkit-scrollbar { display: none; }
+body.phone .phone-dock-seam { flex: 0 0 1px; align-self: center; width: 1px; height: 36px; margin: 0 5px; background: #ffffff40; border-radius: 1px; }
 body.phone .phone-dock button { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 66px; height: 58px; padding: 4px 2px; color: #fff; background: transparent; border: 0; border-radius: 13px; font: 500 11px/1.1 system-ui, -apple-system, sans-serif; white-space: nowrap; }
 body.phone .phone-dock button span { max-width: 64px; overflow: hidden; text-overflow: ellipsis; }
 body.phone .phone-dock > button > svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -14934,6 +14935,11 @@ window.addEventListener('error', event => {
       copies.push([button, entry]);
       dock.append(button);
     }
+    // Dezente Trennlinie zwischen dem letzten und dem ersten Werkzeug: einmal pro Umlauf.
+    const seam = document.createElement('span');
+    seam.className = 'phone-dock-seam';
+    seam.setAttribute('aria-hidden', 'true');
+    dock.append(seam);
   }
   document.body.append(dock);
   for (const entry of tools) {
@@ -14942,6 +14948,7 @@ window.addEventListener('error', event => {
   new ResizeObserver(() => document.body.style.setProperty('--phone-dock-h', dock.offsetHeight + 'px')).observe(dock);
   // Im Kreis: die Leiste steht immer in der mittleren von drei gleichen Reihen; am Rand springt sie unsichtbar um eine Reihe.
   const roundWidth = () => dock.scrollWidth / 3;
+  // Start: die Trennlinie liegt knapp links außerhalb, „Auswahl“ steht ganz links.
   const center = () => { if (roundWidth() > 0 && dock.scrollLeft < 1) dock.scrollLeft = roundWidth(); };
   dock.addEventListener('scroll', () => {
     const width = roundWidth();
