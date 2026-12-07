@@ -8419,7 +8419,7 @@ get('cornerTool').onclick = () => {
   }
   const enable = !cornerToolEnabled;
   setCornerTool(enable);
-  status.textContent = enable ? cornerHint() : '';
+  status.textContent = enable ? cornerHint() + ' Bleibt aktiv bis Mauszeiger oder Esc.' : 'Kante brechen beendet.';
 };
 for (const button of document.querySelectorAll('[data-corner-kind]')) {
   button.onclick = () => {
@@ -8519,9 +8519,10 @@ function pickDrawingEdge(event) {
     }
     layer.objects.splice(layer.objects.indexOf(line.object), 1);
     selectOnlyObject(layer.objects.indexOf(attached.object));
-    setCornerTool(false);
+    // Kante brechen bleibt aktiv (gleiche Art und gleiches Maß), bis Mauszeiger oder Esc.
+    cornerPick = undefined;
     renderDesignLayers();
-    status.textContent = cornerKindName(kind) + ' am Linienarm eingefügt.';
+    status.textContent = cornerKindName(kind) + ' am Linienarm eingefügt. Nächste Ecke wählen – Mauszeiger oder Esc beendet Kante brechen.';
     return;
   }
   if (validCornerSize(size) && closest.object === cornerPick.object && closest.edge >= 0) {
@@ -8533,9 +8534,9 @@ function pickDrawingEdge(event) {
       if (polygonCornerGeometry({ ...object, cornerCuts })) {
         object.cornerCuts = cornerCuts;
         selectOnlyObject(layer.objects.indexOf(object));
-        setCornerTool(false);
+        cornerPick = undefined;
         renderDesignLayers();
-        status.textContent = cornerKindName(kind) + ' an Formkante eingefügt.';
+        status.textContent = cornerKindName(kind) + ' an Formkante eingefügt. Nächste Ecke wählen – Mauszeiger oder Esc beendet Kante brechen.';
         return;
       }
     }
@@ -8551,9 +8552,9 @@ function pickDrawingEdge(event) {
   layer.objects = layer.objects.filter(object => object !== first && object !== closest.object);
   layer.objects.splice(index, 0, joint);
   selectOnlyObject(index);
-  setCornerTool(false);
+  cornerPick = undefined;
   renderDesignLayers();
-  status.textContent = cornerKindName(kind) + ' eingefügt.';
+  status.textContent = cornerKindName(kind) + ' eingefügt. Nächste Ecke wählen – Mauszeiger oder Esc beendet Kante brechen.';
 }
 paper.addEventListener('pointerdown', pickDrawingEdge, true);
 paper.addEventListener('contextmenu', pickDrawingEdge, true);
