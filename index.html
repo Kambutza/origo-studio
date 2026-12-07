@@ -14866,16 +14866,18 @@ get('pageTextFrame').onchange = event => {
   const stroked = (width, object) => object.bucketFill ? 0 : width;
 
   // Raster des Blattes: Linien eintragen, Fläche um den Tippunkt suchen, Umriss wieder als Vektor.
-  function findRegion(point, outlines, gap) {
-    const cell = Math.max(0.2, Math.max(page.width, page.height) / 1600);
-    const W = Math.ceil(page.width / cell), H = Math.ceil(page.height / cell);
+  // frame: Ausschnitt des Blattes in mm (x, y, width, height) und Rastermaß cell.
+  function findRegion(point, outlines, gap, frame) {
+    const { cell } = frame;
+    const ox = frame.x, oy = frame.y;
+    const W = Math.ceil(frame.width / cell), H = Math.ceil(frame.height / cell);
     const size = W * H;
     const wall = new Uint8Array(size);      // Linien wie gezeichnet
     const closed = new Uint8Array(size);    // Linien mit überbrückten Lücken
     const owner = new Int32Array(size).fill(-1);
     const stamp = (cx, cy, radius, grid, id) => {
       const r = radius / cell;
-      const gx = cx / cell - 0.5, gy = cy / cell - 0.5;
+      const gx = (cx - ox) / cell - 0.5, gy = (cy - oy) / cell - 0.5;
       const x0 = Math.max(0, Math.floor(gx - r)), x1 = Math.min(W - 1, Math.ceil(gx + r));
       const y0 = Math.max(0, Math.floor(gy - r)), y1 = Math.min(H - 1, Math.ceil(gy + r));
       const rr = r * r + 0.25;
@@ -14892,7 +14894,7 @@ get('pageTextFrame').onchange = event => {
     };
     outlines.forEach((outline, id) => {
       if (!outline.stroke) return;
-      const half = Math.max(cell * 0.75, outline.stroke / 2);
+      const half = Math.max(cell * 0.6, outline.stroke / 2);
       const bridged = half + gap / 2;
       for (const part of outline.parts) {
         const points = part.points;
@@ -14903,6 +14905,9 @@ get('pageTextFrame').onchange = event => {
           if (!b) continue;
           const distance = Math.hypot(b.x - a.x, b.y - a.y);
           if (distance > part.jump) continue;
+          // Abschnitte weit außerhalb des Ausschnitts überspringen.
+          const reach = bridged + distance;
+          if (a.x < ox - reach || a.y < oy - reach || a.x > ox + frame.width + reach || a.y > oy + frame.height + reach) continue;
           const steps = Math.ceil(distance / (cell * 0.5));
           for (let k = 1; k < steps; k++) {
             const x = a.x + (b.x - a.x) * k / steps, y = a.y + (b.y - a.y) * k / steps;
@@ -14912,8 +14917,8 @@ get('pageTextFrame').onchange = event => {
         }
       }
     });
-    let start = Math.floor(point.y / cell) * W + Math.floor(point.x / cell);
-    if (point.x < 0 || point.y < 0 || point.x >= page.width || point.y >= page.height) return { error: 'outside' };
+    if (point.x < ox || point.y < oy || point.x >= ox + frame.width || point.y >= oy + frame.height) return { error: 'outside' };
+    let start = Math.min(H - 1, Math.floor((point.y - oy) / cell)) * W + Math.min(W - 1, Math.floor((point.x - ox) / cell));
     if (closed[start]) {
       // Knapp neben einer Linie getippt: nächste freie Stelle in der Nähe nehmen.
       const reach = Math.ceil((gap / 2 + 1.5) / cell);
@@ -14949,23 +14954,44 @@ get('pageTextFrame').onchange = event => {
     }
     if (open) return { error: 'open' };
     // 2. Bis an die gezeichneten Linien heran erweitern (nur so weit, wie die Lücken überbrückt wurden).
-    const grow = (limit, passable) => {
-      let frontier = [];
-      for (let index = 0; index < size; index++) if (region[index]) frontier.push(index);
-      for (let round = 0; round < limit && frontier.length; round++) {
-        const next = [];
-        for (const index of frontier) {
-          const x = index % W;
-          for (const item of [x > 0 ? index - 1 : -1, x < W - 1 ? index + 1 : -1, index - W, index + W]) {
-            if (item < 0 || item >= size || region[item] || !passable(item)) continue;
-            region[item] = 1;
-            next.push(item);
+    // Fläche um einen Abstand (mm, rund – nicht treppenförmig) erweitern, nur über passierbare Rasterpunkte.
+    const grow = (radius, passable, connected) => {
+      const r = radius / cell, rr = r * r, reach = Math.ceil(r);
+      const mark = new Uint8Array(size);
+      const seeds = [];
+      for (let index = 0; index < size; index++) {
+        if (!region[index]) continue;
+        const x = index % W;
+        if (!((x > 0 && !region[index - 1]) || (x < W - 1 && !region[index + 1]) ||
+              (index >= W && !region[index - W]) || (index + W < size && !region[index + W]))) continue;
+        seeds.push(index);
+        const y = (index - x) / W;
+        for (let dy = -reach; dy <= reach; dy++) {
+          const yy = y + dy;
+          if (yy < 0 || yy >= H) continue;
+          const span = Math.floor(Math.sqrt(Math.max(0, rr - dy * dy)));
+          for (let xx = Math.max(0, x - span), last = Math.min(W - 1, x + span); xx <= last; xx++) {
+            const item = yy * W + xx;
+            if (!region[item] && passable(item)) mark[item] = 1;
           }
         }
-        frontier = next;
+      }
+      if (!connected) {
+        for (let index = 0; index < size; index++) if (mark[index]) region[index] = 1;
+        return;
+      }
+      const stack = seeds;
+      while (stack.length) {
+        const index = stack.pop();
+        const x = index % W;
+        for (const item of [x > 0 ? index - 1 : -1, x < W - 1 ? index + 1 : -1, index - W, index + W]) {
+          if (item < 0 || item >= size || region[item] || !mark[item]) continue;
+          region[item] = 1;
+          stack.push(item);
+        }
       }
     };
-    grow(Math.ceil(gap / 2 / cell) + 2, index => !wall[index]);
+    grow(gap / 2 + cell * 1.5, index => !wall[index], true);
     // Berührte Linien merken (für die Lage der Farbfläche: direkt hinter ihnen).
     const touched = new Set();
     for (let index = 0; index < size; index++) {
@@ -14975,11 +15001,19 @@ get('pageTextFrame').onchange = event => {
       }
     }
     // 3. Unter die Linien bis zu ihrer Mitte, damit keine weißen Ränder bleiben.
-    const maxHalf = Math.max(0, ...[...touched].map(id => outlines[id].stroke / 2));
-    grow(Math.ceil(maxHalf / cell) + 1, index => wall[index]);
+    // (bis gut über die Linienmitte, aber nie über ihren äußeren Rand hinaus: es geht nur durch Linienpunkte).
+    const maxStroke = Math.max(0, ...[...touched].map(id => outlines[id].stroke));
+    grow(Math.max(cell * 1.2, maxStroke * 0.65), index => wall[index], false);
+    let minX = W, minY = H, maxX = -1, maxY = -1;
+    for (let index = 0; index < size; index++) {
+      if (!region[index]) continue;
+      const x = index % W, y = (index - x) / W;
+      if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y;
+    }
     let area = 0;
     for (let index = 0; index < size; index++) area += region[index];
-    return { region, W, H, cell, touched, area: area * cell * cell };
+    return { region, W, H, cell, ox, oy, touched, maxStroke, area: area * cell * cell,
+      box: { x: ox + minX * cell, y: oy + minY * cell, width: (maxX - minX + 1) * cell, height: (maxY - minY + 1) * cell } };
   }
 
   // Umriss der Rasterfläche (Marching Squares), vereinfacht, in mm.
@@ -15016,7 +15050,7 @@ get('pageTextFrame').onchange = event => {
       return towardInside ? [p, q] : [q, p];
     });
   }
-  function traceRegion({ region, W, H, cell }) {
+  function traceRegion({ region, W, H, cell, ox, oy }) {
     const at = (x, y) => x >= 0 && y >= 0 && x < W && y < H && region[y * W + x] ? 1 : 0;
     const key = (x, y, edge) => {
       // Gemeinsame Kanten benachbarter Blöcke bekommen denselben Schlüssel.
@@ -15026,7 +15060,7 @@ get('pageTextFrame').onchange = event => {
     };
     const coordinate = (x, y, edge) => {
       const [u, v] = edgeMid[edge];
-      return [(x + 0.5 + u) * cell, (y + 0.5 + v) * cell];
+      return [ox + (x + 0.5 + u) * cell, oy + (y + 0.5 + v) * cell];
     };
     const next = new Map(), place = new Map();
     let minX = W, minY = H, maxX = -1, maxY = -1;
@@ -15103,7 +15137,8 @@ get('pageTextFrame').onchange = event => {
   };
 
   function fillObjectFromRegion(found) {
-    let tolerance = found.cell * 0.7;
+    // Höchstens ein Viertel der Linienbreite abweichen: so bleibt der Rand der Fläche immer unter der Linie.
+    let tolerance = Math.max(found.cell * 0.5, Math.min(found.cell * 0.9, (found.maxStroke || 0.2) / 4));
     let loops;
     for (let attempt = 0; attempt < 6; attempt++) {
       loops = traceRegion(found).map(loop => simplifyLoop(loop, tolerance))
@@ -15193,9 +15228,21 @@ get('pageTextFrame').onchange = event => {
       return;
     }
     const cell = Math.max(0.2, Math.max(page.width, page.height) / 1600);
-    const outlines = collectOutlines(cell * 0.7);
+    const outlines = collectOutlines(0.1);
     const shape = closedShapeAt(clientX, clientY, outlines);
-    const found = findRegion(point, outlines, state.gap);
+    // 1. grob über das ganze Blatt (geschlossen? wo liegt die Fläche?), 2. fein im Ausschnitt um die Fläche.
+    let found = findRegion(point, outlines, state.gap, { x: 0, y: 0, width: page.width, height: page.height, cell });
+    if (!found.error) {
+      const margin = state.gap + found.maxStroke + 2 * cell + 1;
+      const x = Math.max(0, found.box.x - margin), y = Math.max(0, found.box.y - margin);
+      const width = Math.min(page.width, found.box.x + found.box.width + margin) - x;
+      const height = Math.min(page.height, found.box.y + found.box.height + margin) - y;
+      const fine = Math.min(cell, Math.max(0.04, Math.sqrt(width * height / 3e6)));
+      if (fine < cell * 0.9) {
+        const detailed = findRegion(point, outlines, state.gap, { x, y, width, height, cell: fine });
+        if (!detailed.error) found = detailed;
+      }
+    }
     // Geschlossene Form, die nicht von anderen Linien unterteilt wird: ihre eigene Füllung färben.
     if (shape && (found.error || found.area > shape.area * 0.85)) {
       const object = shape.outline.object;
