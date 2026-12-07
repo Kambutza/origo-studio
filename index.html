@@ -13397,8 +13397,19 @@ get('pageTextFrame').onchange = event => {
   const box = document.createElement('div');
   box.className = 'rail-shapes rail-line-draw rail-quick-group';
   box.setAttribute('role', 'group');
-  box.setAttribute('aria-label', 'Linie');
-  box.append(button);
+  box.setAttribute('aria-label', 'Linie und Pfeil');
+  // Pfeil: gleiche Form wie „Pfeil nach rechts“, gezeichnet wird zuerst die Spitze (drücken), dann der Schaft (ziehen).
+  const arrowButton = document.createElement('button');
+  arrowButton.type = 'button';
+  arrowButton.id = 'arrowTool';
+  arrowButton.className = 'rail-quick';
+  arrowButton.style.setProperty('--quick-order', '1');
+  arrowButton.title = 'Pfeil: an der Pfeilspitze drücken, den Schaft ziehen, loslassen. Bleibt aktiv bis Esc oder Mauszeiger.';
+  arrowButton.setAttribute('aria-label', 'Pfeil');
+  arrowButton.setAttribute('aria-pressed', 'false');
+  arrowButton.innerHTML = '<svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20 9.5 9.5"/>' +
+    '<path d="M4 4 12.6 6.9 6.9 12.6Z" fill="currentColor"/></svg>';
+  box.append(button, arrowButton);
   const separator = document.createElement('span');
   separator.className = 'rail-sep';
   separator.setAttribute('aria-hidden', 'true');
@@ -13407,12 +13418,16 @@ get('pageTextFrame').onchange = event => {
   let armed = false;
   let repeat = false;
   let stroke = null;
-  // Was gezogen wird: 'line' oder 'doubleLine' (zwei parallele Linien im Abstand doubleGap).
+  // Was gezogen wird: 'line', 'doubleLine' (zwei parallele Linien im Abstand doubleGap) oder 'arrow'
+  // (Pfeil: Drücken setzt die Spitze, Loslassen das Schaftende).
   let mode = 'line';
   const doubleGap = 8;
-  const toolName = () => mode === 'doubleLine' ? 'Doppellinie' : 'Linie';
+  const arrowHead = 4;
+  const arrowHalfBase = arrowHead * Math.tan(Math.PI / 12);
+  const toolName = () => mode === 'doubleLine' ? 'Doppellinie' : mode === 'arrow' ? 'Pfeil' : 'Linie';
+  const nextName = () => mode === 'line' ? 'Nächste Linie' : mode === 'arrow' ? 'Nächsten Pfeil' : 'Nächste Doppellinie';
   window.startLineDraw = kind => {
-    mode = kind === 'doubleLine' ? 'doubleLine' : 'line';
+    mode = kind === 'doubleLine' || kind === 'arrow' ? kind : 'line';
     arm();
   };
   window.stopLineDraw = () => { disarm(); repeat = false; };
@@ -13429,6 +13444,7 @@ get('pageTextFrame').onchange = event => {
     armed = false;
     paper.classList.remove('line-tool-active');
     button.setAttribute('aria-pressed', 'false');
+    arrowButton.setAttribute('aria-pressed', 'false');
   }
   function arm() {
     const layer = layers[activeLayer];
@@ -13444,14 +13460,18 @@ get('pageTextFrame').onchange = event => {
     repeat = true;
     paper.classList.add('line-tool-active');
     button.setAttribute('aria-pressed', String(mode === 'line'));
-    status.textContent = toolName() + ': am Startpunkt drücken, zum Endpunkt ziehen und loslassen.' +
+    arrowButton.setAttribute('aria-pressed', String(mode === 'arrow'));
+    status.textContent = (mode === 'arrow' ? 'Pfeil: an der Pfeilspitze drücken, den Schaft ziehen und loslassen.' :
+      toolName() + ': am Startpunkt drücken, zum Endpunkt ziehen und loslassen.') +
       (touchUi() ? '' : ' Shift = 0°/45°/90°, Esc bricht ab.');
   }
   button.addEventListener('click', () => (armed && mode === 'line' ? (disarm(), status.textContent = 'Linie abgebrochen.') :
     (mode = 'line', arm())));
+  arrowButton.addEventListener('click', () => (armed && mode === 'arrow' ? (disarm(), status.textContent = 'Pfeil abgebrochen.') :
+    (mode = 'arrow', arm())));
   // Ein anderes Werkzeug beendet die Linie (und das Wiederholen per Rechtsklick).
   rail.addEventListener('click', event => {
-    if (event.target.closest('button') && !event.target.closest('#lineTool, .sidebar-toggle')) { disarm(); repeat = false; }
+    if (event.target.closest('button') && !event.target.closest('#lineTool, #arrowTool, .sidebar-toggle')) { disarm(); repeat = false; }
   }, true);
   get('addShape')?.addEventListener('click', () => { disarm(); repeat = false; });
   const originalStartFreehand = window.startFreehandTool;
@@ -13480,8 +13500,21 @@ get('pageTextFrame').onchange = event => {
   };
   const format = value => formatMillimeters.format(Math.round(value * 100) / 100);
   // Vorschau beim Ziehen: eine Linie, bei der Doppellinie zwei parallele im Abstand doubleGap.
-  function drawGhost({ start, end, line, twin }) {
+  function drawGhost({ start, end, line, twin, tip }) {
     const length = Math.hypot(end.x - start.x, end.y - start.y);
+    if (mode === 'arrow') {
+      // Spitze am Startpunkt, zeigt vom Schaftende weg; der Schaft endet an der Basis der Spitze.
+      const dx = length > 0 ? (start.x - end.x) / length : 1, dy = length > 0 ? (start.y - end.y) / length : 0;
+      const baseX = start.x - arrowHead * dx, baseY = start.y - arrowHead * dy;
+      tip.setAttribute('points', [[start.x, start.y], [baseX - dy * arrowHalfBase, baseY + dx * arrowHalfBase],
+        [baseX + dy * arrowHalfBase, baseY - dx * arrowHalfBase]].map(point => point.join(',')).join(' '));
+      const shaftEnd = length > arrowHead ? end : { x: baseX, y: baseY };
+      line.setAttribute('x1', baseX);
+      line.setAttribute('y1', baseY);
+      line.setAttribute('x2', shaftEnd.x);
+      line.setAttribute('y2', shaftEnd.y);
+      return;
+    }
     const shift = mode === 'doubleLine' && length > 0 ?
       { x: -(end.y - start.y) / length * doubleGap / 2, y: (end.x - start.x) / length * doubleGap / 2 } : { x: 0, y: 0 };
     [[line, 1], [twin, -1]].forEach(([element, sign]) => {
@@ -13506,18 +13539,21 @@ get('pageTextFrame').onchange = event => {
     ghost.setAttribute('viewBox', `0 0 ${page.width} ${page.height}`);
     ghost.setAttribute('preserveAspectRatio', 'none');
     const line = document.createElementNS(ns, 'line');
-    const preset = shapePreset('line');
+    const preset = shapePreset(mode === 'arrow' ? 'arrowRight' : 'line');
     line.setAttribute('stroke', preset.color);
     line.setAttribute('stroke-width', String(preset.stroke));
-    line.setAttribute('stroke-linecap', 'round');
+    line.setAttribute('stroke-linecap', mode === 'arrow' ? 'butt' : 'round');
     const label = document.createElementNS(ns, 'text');
     label.classList.add('line-len');
     const twin = line.cloneNode();
+    const tip = document.createElementNS(ns, 'polygon');
+    tip.setAttribute('fill', preset.color);
     ghost.append(line, label);
     if (mode === 'doubleLine') ghost.append(twin);
+    if (mode === 'arrow') ghost.append(tip);
     paper.append(ghost);
     const start = snapPoint(pagePoint(event));
-    stroke = { pointer: event.pointerId, layer, start, end: start, ghost, line, twin, label };
+    stroke = { pointer: event.pointerId, layer, start, end: start, ghost, line, twin, tip, label };
     drawGhost(stroke);
     try { paper.setPointerCapture(event.pointerId); } catch {}
   }, true);
@@ -13541,12 +13577,20 @@ get('pageTextFrame').onchange = event => {
     const end = event.type === 'pointerup' ? endPoint(event, start) : stroke.end;
     clearStroke();
     const length = Math.hypot(end.x - start.x, end.y - start.y);
-    if (event.type !== 'pointerup' || length < 0.5 || layer !== layers[activeLayer]) {
-      status.textContent = 'Keine ' + toolName() + ' eingefügt – am Startpunkt drücken und zum Endpunkt ziehen.';
+    const minimum = mode === 'arrow' ? arrowMinimumLength('arrowRight') : 0.5;
+    if (event.type !== 'pointerup' || length < minimum || layer !== layers[activeLayer]) {
+      status.textContent = mode === 'arrow' ?
+        'Kein Pfeil eingefügt – an der Pfeilspitze drücken und den Schaft mindestens ' + format(minimum) + ' mm ziehen.' :
+        'Keine ' + toolName() + ' eingefügt – am Startpunkt drücken und zum Endpunkt ziehen.';
       return;
     }
     const rounded = Math.round(length * 1000) / 1000;
-    const line = mode === 'doubleLine' ?
+    // Pfeil: Form „Pfeil nach rechts“, so gedreht, dass die Spitze (rechts) am Startpunkt liegt.
+    const line = mode === 'arrow' ?
+      { ...shapePreset('arrowRight'), width: rounded, height: 4,
+        x: (start.x + end.x - length) / 2, y: (start.y + end.y) / 2 - 2,
+        rotation: normalizeRotation(Math.atan2(start.y - end.y, start.x - end.x) * 180 / Math.PI) } :
+      mode === 'doubleLine' ?
       { ...shapePreset('doubleLine'), width: doubleGap, height: rounded,
         x: (start.x + end.x) / 2 - doubleGap / 2, y: (start.y + end.y - rounded) / 2,
         rotation: Math.round(normalizeRotation(Math.atan2(-(end.x - start.x), end.y - start.y) * 180 / Math.PI) * 1000) / 1000 % 360 } :
@@ -13561,11 +13605,12 @@ get('pageTextFrame').onchange = event => {
     if (document.body.classList.contains('phone')) {
       disarm();
       renderLayerSettings();
-      status.textContent = toolName() + ' ' + format(length) + ' mm eingefügt. Für eine neue ' + toolName() + ' das Symbol wieder antippen.';
+      status.textContent = toolName() + ' ' + format(length) + ' mm eingefügt. Für ' + (mode === 'arrow' ? 'einen neuen ' : 'eine neue ') +
+        toolName() + ' das Symbol wieder antippen.';
       return;
     }
     renderLayerSettings();
-    status.textContent = toolName() + ' ' + format(length) + ' mm eingefügt. Nächste ' + toolName() +
+    status.textContent = toolName() + ' ' + format(length) + ' mm eingefügt. ' + nextName() +
       ' ziehen – der Mauszeiger beendet das Werkzeug' + (touchUi() ? '.' : ' (oder Esc).');
   };
   paper.addEventListener('pointerup', finish, true);
@@ -13587,12 +13632,13 @@ get('pageTextFrame').onchange = event => {
     if (event.key !== 'Escape' || (!armed && !stroke)) return;
     event.preventDefault();
     event.stopImmediatePropagation();
+    const name = toolName();
     disarm();
     repeat = false;
-    status.textContent = 'Linie beendet.';
+    status.textContent = name + ' beendet.';
   }, true);
   // Seitenleiste eingeklappt/ausgeklappt: Knopf bleibt benutzbar.
-  new MutationObserver(() => { if (rail.classList.contains('sidebar-collapsed')) { box.inert = false; button.inert = false; } })
+  new MutationObserver(() => { if (rail.classList.contains('sidebar-collapsed')) { box.inert = false; button.inert = false; arrowButton.inert = false; } })
     .observe(rail, { attributes: true, attributeFilter: ['class'] });
 })();
 
