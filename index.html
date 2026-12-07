@@ -916,6 +916,10 @@ body:not(.phone) .draw-rail.sidebar-collapsed .rail-quick-group { display: conte
 body:not(.phone) .draw-rail.sidebar-collapsed .rail-quick-group > :not(.rail-quick) { display: none !important; }
 body:not(.phone) .draw-rail.sidebar-collapsed .rail-quick-group > .rail-quick { order: var(--quick-order, 9); }
 body:not(.phone) .draw-rail.sidebar-collapsed > .freehand-toolbar { order: 1; }
+/* Ausgeklappt zeigt die Leiste dieselben Werkzeuge wie eingeklappt (Freihand, Linie, Pfeile, Grundformen, Bögen). */
+body:not(.phone) .draw-rail:not(.sidebar-collapsed) > :not(.sidebar-toggle):not(.rail-quick):not(.rail-quick-group):not(.rail-sep) { display: none !important; }
+body:not(.phone) .draw-rail:not(.sidebar-collapsed) .rail-quick-group > :not(.rail-quick) { display: none !important; }
+body:not(.phone) .draw-rail:not(.sidebar-collapsed) > .rail-sep:not(.rail-sep-keep) { display: none !important; }
 body:not(.phone) .draw-rail.sidebar-collapsed::after { content: none !important; }
 body:not(.phone) .draw-rail.sidebar-collapsed .sidebar-toggle svg { transform: rotate(180deg); }
 body:not(.phone) .draw-rail.sidebar-collapsed::after { content: attr(data-rail-label); position: absolute; left: 50%; top: 56px; transform: translateX(-50%) rotate(180deg); writing-mode: vertical-rl; font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--o-muted, #5b6b82); cursor: pointer; white-space: nowrap; }
@@ -14037,6 +14041,203 @@ get('pageTextFrame').onchange = event => {
     status.textContent = was ? 'Zeichenwerkzeug beendet – Objekte antippen oder anklicken zum Markieren und Verschieben.' :
       'Mauszeiger: Objekte antippen oder anklicken zum Markieren und Verschieben.';
   });
+})();
+
+// Formen der Zeichenleiste (Dreieck, Rechteck, Vieleck, Ellipse, Bogen) aufziehen wie den Pfeil:
+// linke Maustaste an einer Ecke drücken, bis zur gegenüberliegenden Ecke ziehen, loslassen. Das Werkzeug bleibt
+// aktiv (nächste Form gleich ziehen), bis Esc, der Mauszeiger oder ein anderes Werkzeug es beendet.
+// Shift: gleiche Breite und Höhe. iPhone: endet wie die Linie nach einer Form.
+(() => {
+  const rail = document.querySelector('.draw-rail');
+  if (!rail) return;
+  const kinds = ['triangle', 'rect', 'polygon', 'ellipse', 'ellipseArc'];
+  const ns = 'http://www.w3.org/2000/svg';
+  let armed = null;
+  let drag = null;
+  const touchUi = () => document.body.classList.contains('touch-ui');
+  const phone = () => document.body.classList.contains('phone');
+  const format = value => formatMillimeters.format(Math.round(value * 100) / 100);
+  const nameOf = shape => shapes.get(shape)?.name ?? 'Form';
+  const buttonOf = shape => rail.querySelector('[data-rail-shape="' + shape + '"]');
+  const pagePoint = event => {
+    const box = paper.getBoundingClientRect();
+    return { x: (event.clientX - box.left) * page.width / box.width, y: (event.clientY - box.top) * page.height / box.height };
+  };
+  const snapPoint = point => ({ x: dragCoordinate(point.x, page.width), y: dragCoordinate(point.y, page.height) });
+  function clear() {
+    if (!drag) return;
+    drag.ghost.remove();
+    try { if (paper.hasPointerCapture(drag.pointer)) paper.releasePointerCapture(drag.pointer); } catch {}
+    drag = null;
+  }
+  function disarm() {
+    clear();
+    if (!armed) return;
+    buttonOf(armed)?.setAttribute('aria-pressed', 'false');
+    armed = null;
+    paper.classList.remove('line-tool-active');
+  }
+  function arm(shape) {
+    const layer = layers[activeLayer];
+    if (gridSelected || !layer?.visible) {
+      status.textContent = nameOf(shape) + ': zuerst eine sichtbare Ebene wählen.';
+      return;
+    }
+    window.stopLineDraw?.();
+    window.stopChordArcDraw?.();
+    if (freehandArmed) stopFreehandTool();
+    if (cornerToolEnabled) setCornerTool(false);
+    showShapePalette(false);
+    disarm();
+    armed = shape;
+    paper.classList.add('line-tool-active');
+    buttonOf(shape)?.setAttribute('aria-pressed', 'true');
+    status.textContent = nameOf(shape) + ': an einer Ecke drücken, zur gegenüberliegenden Ecke ziehen und loslassen.' +
+      (touchUi() ? '' : ' Shift = gleiche Breite und Höhe, Esc beendet.');
+  }
+  window.startShapeDraw = arm;
+  window.stopShapeDraw = disarm;
+  window.shapeDrawArmed = () => Boolean(armed);
+  // Beim Zeichnen öffnet ruhiges Halten des Stifts kein Menü (wie bei der Linie).
+  const lineArmed = window.lineDrawArmed;
+  window.lineDrawArmed = () => Boolean(armed) || Boolean(lineArmed?.());
+
+  for (const shape of kinds) {
+    const button = buttonOf(shape);
+    if (!button) continue;
+    button.setAttribute('aria-pressed', 'false');
+    button.title = nameOf(shape) + ': mit gedrückter Maustaste aufziehen – bleibt aktiv bis Esc oder Mauszeiger';
+    button.onclick = () => {
+      if (armed === shape) { disarm(); status.textContent = nameOf(shape) + ' beendet.'; }
+      else arm(shape);
+    };
+  }
+  // Ein anderes Werkzeug beendet das Aufziehen.
+  rail.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (button && !button.closest('.sidebar-toggle') && !kinds.includes(button.dataset.railShape)) disarm();
+  }, true);
+  get('addShape')?.addEventListener('click', () => disarm());
+  get('pointerTool')?.addEventListener('click', () => disarm(), true);
+  for (const name of ['startLineDraw', 'startChordArcDraw', 'startFreehandTool']) {
+    const original = window[name];
+    if (typeof original !== 'function') continue;
+    window[name] = function (...args) {
+      disarm();
+      return original.apply(this, args);
+    };
+  }
+
+  const boxOf = (start, point, square) => {
+    let dx = point.x - start.x, dy = point.y - start.y;
+    if (square) {
+      const side = Math.max(Math.abs(dx), Math.abs(dy));
+      dx = Math.sign(dx || 1) * side;
+      dy = Math.sign(dy || 1) * side;
+    }
+    const x = Math.max(0, Math.min(start.x, start.x + dx)), y = Math.max(0, Math.min(start.y, start.y + dy));
+    return { x, y, width: Math.min(page.width, Math.max(start.x, start.x + dx)) - x,
+      height: Math.min(page.height, Math.max(start.y, start.y + dy)) - y };
+  };
+  const outline = (shape, box) => {
+    const { x, y, width: w, height: h } = box;
+    const px = (u, v) => (x + u / 100 * w) + ',' + (y + v / 100 * h);
+    if (shape === 'rect') return `M${px(0, 0)}L${px(100, 0)}L${px(100, 100)}L${px(0, 100)}Z`;
+    if (shape === 'triangle') return `M${px(50, 0)}L${px(100, 100)}L${px(0, 100)}Z`;
+    if (shape === 'ellipse') return `M${x} ${y + h / 2}A${w / 2} ${h / 2} 0 1 0 ${x + w} ${y + h / 2}A${w / 2} ${h / 2} 0 1 0 ${x} ${y + h / 2}`;
+    if (shape === 'ellipseArc') return `M${x} ${y + h / 2}A${w / 2} ${h / 2} 0 0 1 ${x + w} ${y + h / 2}`;
+    const points = Array.from({ length: 5 }, (_, index) => {
+      const angle = -Math.PI / 2 + index * 2 * Math.PI / 5;
+      return px(50 + 50 * Math.cos(angle), 50 + 50 * Math.sin(angle));
+    });
+    return 'M' + points.join('L') + 'Z';
+  };
+  function paint(event) {
+    const box = drag.box = boxOf(drag.start, snapPoint(pagePoint(event)), event.shiftKey);
+    drag.frame.setAttribute('x', box.x);
+    drag.frame.setAttribute('y', box.y);
+    drag.frame.setAttribute('width', box.width);
+    drag.frame.setAttribute('height', box.height);
+    drag.path.setAttribute('d', box.width > 0 && box.height > 0 ? outline(drag.shape, box) : '');
+    drag.label.setAttribute('x', box.x + box.width + 2);
+    drag.label.setAttribute('y', box.y + box.height + 4);
+    drag.label.textContent = box.width > 0.05 || box.height > 0.05 ? format(box.width) + ' × ' + format(box.height) + ' mm' : '';
+  }
+
+  document.addEventListener('pointerdown', event => {
+    if (!armed || drag || event.button !== 0 || !paper.contains(event.target) ||
+        event.target.closest('input, select, textarea')) return;
+    const layer = layers[activeLayer];
+    if (gridSelected || !layer?.visible) { disarm(); return; }
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const ghost = document.createElementNS(ns, 'svg');
+    ghost.classList.add('line-ghost');
+    ghost.setAttribute('viewBox', `0 0 ${page.width} ${page.height}`);
+    ghost.setAttribute('preserveAspectRatio', 'none');
+    const frame = document.createElementNS(ns, 'rect');
+    frame.setAttribute('fill', 'none');
+    frame.setAttribute('stroke', '#1d5fd1');
+    frame.setAttribute('stroke-width', '0.25');
+    frame.setAttribute('stroke-dasharray', '1.2 1');
+    const preset = shapePreset(armed);
+    const path = document.createElementNS(ns, 'path');
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', preset.color);
+    path.setAttribute('stroke-width', String(preset.stroke));
+    path.setAttribute('stroke-linejoin', 'round');
+    const label = document.createElementNS(ns, 'text');
+    label.classList.add('line-len');
+    ghost.append(frame, path, label);
+    paper.append(ghost);
+    drag = { pointer: event.pointerId, layer, shape: armed, start: snapPoint(pagePoint(event)), ghost, frame, path, label };
+    paint(event);
+    try { paper.setPointerCapture(event.pointerId); } catch {}
+  }, true);
+
+  paper.addEventListener('pointermove', event => {
+    if (drag?.pointer !== event.pointerId) return;
+    event.preventDefault();
+    paint(event);
+  }, true);
+
+  const finish = event => {
+    if (drag?.pointer !== event.pointerId) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (event.type === 'pointerup') paint(event);
+    const { box, layer, shape } = drag;
+    clear();
+    if (event.type !== 'pointerup' || !box || box.width < 1 || box.height < 1 || layer !== layers[activeLayer]) {
+      status.textContent = 'Keine Form eingefügt – an einer Ecke drücken und mindestens 1 mm aufziehen.';
+      return;
+    }
+    const round = value => Math.round(value * 1000) / 1000;
+    const object = { ...shapePreset(shape), x: round(box.x), y: round(box.y), width: round(box.width), height: round(box.height),
+      ...(shape === 'polygon' ? { sidesHandle: true } : {}) };
+    recordDocumentHistory();
+    insertLayoutObject(layer, object);
+    recordDocumentHistory();
+    renderLayerSettings();
+    const text = nameOf(shape) + ' ' + format(box.width) + ' × ' + format(box.height) + ' mm eingefügt.';
+    if (phone()) {
+      disarm();
+      status.textContent = text + ' Für eine neue Form das Symbol wieder antippen.';
+      return;
+    }
+    status.textContent = text + ' Nächste Form aufziehen – der Mauszeiger beendet das Werkzeug' + (touchUi() ? '.' : ' (oder Esc).');
+  };
+  paper.addEventListener('pointerup', finish, true);
+  paper.addEventListener('pointercancel', finish, true);
+
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !armed) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const name = nameOf(armed);
+    disarm();
+    status.textContent = name + ' beendet.';
+  }, true);
 })();
 
 // Gewählter Kreisbogen: Griffe A und B (gelb) verschieben die Enden, die Pfeilhöhe bleibt; der Griff S (blau)
