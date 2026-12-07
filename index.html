@@ -1166,7 +1166,23 @@ body.phone .workspace > aside#propertiesPanel, body.phone .workspace > .page-sid
 body.phone .workspace > aside#propertiesPanel { bottom: var(--phone-dock); max-height: calc(100dvh - var(--phone-dock) - 120px); }
 .phone-pager { display: none; }
 body.phone .phone-pager:not([hidden]) { display: flex; justify-content: center; position: fixed; z-index: 1110; left: 0; right: 0; bottom: var(--phone-dock); height: 30px; background: var(--phone-dark); }
-body.phone .phone-pager.on-sheet { background: var(--o-surface, #fff); border-top: 1px solid #e3e8ef; }
+body.phone .phone-pager.on-sheet { border-top: 1px solid #ffffff1f; }
+/* iPhone: Eigenschaften-Blatt dunkel wie Kopfzeile, Werkzeugleiste und Maße. Eingabefelder bleiben hell zum Lesen. */
+body.phone .workspace > aside#propertiesPanel { background: var(--phone-dark) !important; color: #eef1f7; border-color: #ffffff1f !important; }
+body.phone #propertiesPanel :is(h2, h3, h4, label, legend, p, summary, small, output, section, details, div, span):not(.line-color-menu *):not(.line-style-options *):not(button *) { color: #eef1f7; }
+body.phone #propertiesPanel h2, body.phone #propertiesPanel p { color: #aab3c5 !important; }
+body.phone #propertiesPanel :is(details, summary, .snap-settings) { background: var(--phone-dark-2) !important; border-color: #ffffff1f !important; }
+body.phone #propertiesPanel hr, body.phone #propertiesPanel section { border-color: #ffffff1f !important; }
+body.phone #propertiesPanel .phone-sheet-close { color: #fff; background: #ffffff1a; border-color: #ffffff33; }
+body.phone #propertiesPanel :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), select, textarea) { color: #fff !important; -webkit-text-fill-color: #fff; background-color: #3a4154 !important; border-color: #ffffff2e !important; }
+body.phone #propertiesPanel select option { color: #1d2433; background: #fff; }
+body.phone #propertiesPanel button:not(.phone-sheet-close):not(.line-color-menu button):not([aria-pressed="true"]) { color: #fff !important; background-color: #3a4154 !important; border-color: #ffffff2e !important; }
+body.phone #propertiesPanel button[aria-pressed="true"]:not(.line-color-menu button) { color: #fff !important; background-color: var(--phone-accent) !important; border-color: var(--phone-accent) !important; }
+body.phone #propertiesPanel button svg { color: inherit; }
+body.phone .phone-props-row input { color: #fff; -webkit-text-fill-color: #fff; background: #3a4154; border: 1px solid #ffffff2e; }
+body.phone .phone-props-row input[readonly] { color: #c3c9d6; -webkit-text-fill-color: #c3c9d6; background: #2f3545; }
+/* „Aktive Ebene“ und „Objekt in dieser Ebene“ nur in der Ansicht Ebenen (sonst stünden sie in jeder Ansicht doppelt). */
+body.phone #propertiesPanel:not([data-phone-view="layers"]) .layer-picker { display: none !important; }
 body.phone .phone-pager button { display: grid; place-items: center; width: 44px; height: 30px; min-height: 0; padding: 0; margin: 0; background: transparent; border: 0; border-radius: 0; box-shadow: none; }
 body.phone .phone-pager button::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #9aa3b5; opacity: .75; transition: background .15s, transform .15s; }
 body.phone .phone-pager button[aria-current="true"]::before { background: var(--phone-accent); opacity: 1; transform: scale(1.25); }
@@ -15360,6 +15376,7 @@ window.addEventListener('error', event => {
       !document.body.classList.contains('phone-pages-open') ? current() : null;
     pager.hidden = !active;
     pager.classList.toggle('on-sheet', !!active && propertiesPanelOpen());
+    get('propertiesPanel').dataset.phoneView = active || '';
     document.body.classList.toggle('phone-pager-on', !!active);
     if (!active) return;
     const objectAvailable = objectShown() || (lastObject && layers.includes(lastObject.layer) && lastObject.layer.objects.includes(lastObject.object));
