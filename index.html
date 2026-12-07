@@ -12944,11 +12944,11 @@ const touchUi = (() => {
   frame.append(stem);
   const rotateHandle = make('touch-handle touch-rotate', 'Drehen');
   // Curved band: a handle in the middle of the inner edge changes the band's radius (ends stay in place).
-  const radiusHandle = make('touch-handle touch-radius', 'Radius des Bands ändern');
-  radiusHandle.title = 'Radius des Bands ändern';
+  const radiusHandle = make('touch-handle touch-radius', 'Innenradius ändern');
+  radiusHandle.title = 'Innenradius: zum Mittelpunkt ziehen verkleinert, davon weg vergrößert';
   // …and a handle in the middle of the outer edge changes the band width (inner edge and angle stay).
-  const thicknessHandle = make('touch-handle touch-thickness', 'Bandbreite ändern');
-  thicknessHandle.title = 'Bandbreite ändern';
+  const thicknessHandle = make('touch-handle touch-thickness', 'Außenradius ändern');
+  thicknessHandle.title = 'Außenradius: zum Mittelpunkt ziehen verkleinert, davon weg vergrößert';
   // Textfeld (nur Touch): großer Griff über dem Rahmen zum Verschieben.
   const moveStem = document.createElement('span');
   moveStem.className = 'touch-move-stem';
@@ -13090,21 +13090,22 @@ const touchUi = (() => {
     renderLayerObjects();
   }
 
+  // Oranger Griff: Mittelpunkt, Außenkreis und Öffnungswinkel bleiben, der Innenradius ist der Abstand zum Mittelpunkt
+  // (zum Mittelpunkt hin kleiner, davon weg größer).
   function moveRadius(point) {
     const { object, start: before } = drag;
     const band = bandMeasures(before);
-    const top = objectPointToPage(before, { x: before.width / 2, y: 0 });
-    const turn = -(before.rotation ?? 0) * Math.PI / 180;
-    const dx = point.x - top.x, dy = point.y - top.y;
-    const depth = Math.max(0.05, dx * Math.sin(turn) + dy * Math.cos(turn));
-    const outer = bandOuterForDepth(before.width, band.bandThickness, depth);
-    const radius = Math.max(0.1, Math.round((outer - band.bandThickness) * 10) / 10);
-    const height = curvedBandHeight(before.width, radius, band.bandThickness);
-    if (height === null) return;
-    const next = { ...structuredClone(before), bandRadius: radius, bandThickness: band.bandThickness, height };
-    const moved = objectPointToPage(next, { x: next.width / 2, y: 0 });
-    next.x = Number((next.x + top.x - moved.x).toFixed(4));
-    next.y = Number((next.y + top.y - moved.y).toFixed(4));
+    const outer = band.bandRadius + band.bandThickness;
+    const center = objectPointToPage(before, { x: before.width / 2, y: before.height - outer });
+    const distance = Math.hypot(point.x - center.x, point.y - center.y);
+    const radius = Math.min(Math.round((outer - 0.1) * 10) / 10, Math.max(0.1, Math.round(distance * 10) / 10));
+    const thickness = Number((outer - radius).toFixed(4));
+    const height = curvedBandHeight(before.width, radius, thickness);
+    if (height === null || !(thickness > 0)) return;
+    const next = { ...structuredClone(before), bandRadius: radius, bandThickness: thickness, height };
+    const moved = objectPointToPage(next, { x: next.width / 2, y: height - outer });
+    next.x = Number((next.x + center.x - moved.x).toFixed(4));
+    next.y = Number((next.y + center.y - moved.y).toFixed(4));
     if (!fitsPaper(next)) return;
     Object.assign(object, next);
     renderLayerObjects();
@@ -13234,8 +13235,10 @@ const touchUi = (() => {
     recordDocumentHistory();
     // The message is written only now: a new status line during the drag would shift the sheet.
     status.textContent = mode === 'rotate' ? 'Drehung: ' + (object.rotation ?? 0) + '°' :
-      mode === 'radius' ? 'Radius innen: ' + Number(object.bandRadius.toFixed(1)) + ' mm' :
-      mode === 'thickness' ? 'Bandbreite: ' + Number(object.bandThickness.toFixed(1)) + ' mm' :
+      mode === 'radius' ? 'Radius innen: ' + Number(object.bandRadius.toFixed(1)) + ' mm (Bandbreite ' +
+        Number(object.bandThickness.toFixed(1)) + ' mm)' :
+      mode === 'thickness' ? 'Radius außen: ' + Number((object.bandRadius + object.bandThickness).toFixed(1)) + ' mm (Bandbreite ' +
+        Number(object.bandThickness.toFixed(1)) + ' mm)' :
       'Größe: ' + Number(object.width.toFixed(1)) + ' × ' + Number(object.height.toFixed(1)) + ' mm';
     renderLayerSettings();
     highlightObject();
@@ -14357,13 +14360,15 @@ get('pageTextFrame').onchange = event => {
   const quickShapes = ['triangle', 'rect', 'polygon', 'ellipse', 'ellipseArc'];
   freehand.classList.add('rail-quick');
   get('freehandQuick').classList.add('rail-quick');
-  quickShapes.forEach((shape, index) => {
+  // Gebogenes Band direkt unter dem Kreis (gleiche Reihenfolgezahl, steht im Aufbau gleich hinter der Ellipse).
+  for (const [shape, index] of [...quickShapes.entries()].map(([index, shape]) => [shape, index]).concat([['curvedBand', 3]])) {
     const button = rail.querySelector('[data-rail-shape="' + shape + '"]');
-    if (!button) return;
+    if (!button) continue;
+    if (shape === 'curvedBand') rail.querySelector('[data-rail-shape="ellipse"]')?.after(button);
     button.classList.add('rail-quick');
     button.style.setProperty('--quick-order', String(index + 2));
     button.closest('.rail-shapes').classList.add('rail-quick-group');
-  });
+  }
   const keepQuick = () => {
     if (!rail.classList.contains('sidebar-collapsed')) return;
     for (const element of rail.querySelectorAll('.rail-quick, .rail-quick-group')) element.inert = false;
@@ -14980,7 +14985,21 @@ get('pageTextFrame').onchange = event => {
 (() => {
   const rail = document.querySelector('.draw-rail');
   if (!rail) return;
-  const kinds = ['triangle', 'rect', 'polygon', 'ellipse', 'ellipseArc'];
+  const kinds = ['triangle', 'rect', 'polygon', 'ellipse', 'curvedBand', 'ellipseArc'];
+  // Gebogenes Band im aufgezogenen Rahmen: Breite = Rahmenbreite, Höhe so gut wie möglich (höchstens halbe Breite).
+  const bandFor = (width, height) => {
+    const h = Math.max(0.2, Math.min(height, width / 2));
+    const thickness = Math.max(0.1, Math.round(h * 0.6 * 10) / 10);
+    let low = Math.max(0.1, width / 2 - thickness), high = 100000;
+    const heightAt = radius => curvedBandHeight(width, radius, thickness) ?? Infinity;
+    if (heightAt(low) <= h) high = low;
+    for (let step = 0; step < 80 && high > low; step++) {
+      const middle = (low + high) / 2;
+      if (heightAt(middle) > h) low = middle; else high = middle;
+    }
+    const bandRadius = Math.max(0.1, Math.round(high * 100) / 100);
+    return { bandRadius, bandThickness: thickness, height: curvedBandHeight(width, bandRadius, thickness) ?? h };
+  };
   const ns = 'http://www.w3.org/2000/svg';
   let armed = null;
   let drag = null;
@@ -15076,6 +15095,14 @@ get('pageTextFrame').onchange = event => {
     if (shape === 'triangle') return `M${px(50, 0)}L${px(100, 100)}L${px(0, 100)}Z`;
     if (shape === 'ellipse') return `M${x} ${y + h / 2}A${w / 2} ${h / 2} 0 1 0 ${x + w} ${y + h / 2}A${w / 2} ${h / 2} 0 1 0 ${x} ${y + h / 2}`;
     if (shape === 'ellipseArc') return `M${x} ${y + h / 2}A${w / 2} ${h / 2} 0 0 1 ${x + w} ${y + h / 2}`;
+    if (shape === 'curvedBand') {
+      const band = bandFor(w, h);
+      const inner = band.bandRadius, outer = inner + band.bandThickness;
+      const alpha = Math.asin(Math.min(1, w / (2 * outer)));
+      const cx = x + w / 2, cy = y + band.height - outer;
+      const pt = (r, a) => (cx + r * Math.sin(a)) + ',' + (cy + r * Math.cos(a));
+      return `M${pt(inner, -alpha)}A${inner} ${inner} 0 0 0 ${pt(inner, alpha)}L${pt(outer, alpha)}A${outer} ${outer} 0 0 1 ${pt(outer, -alpha)}Z`;
+    }
     const points = Array.from({ length: 5 }, (_, index) => {
       const angle = -Math.PI / 2 + index * 2 * Math.PI / 5;
       return px(50 + 50 * Math.cos(angle), 50 + 50 * Math.sin(angle));
@@ -15145,11 +15172,12 @@ get('pageTextFrame').onchange = event => {
     const round = value => Math.round(value * 1000) / 1000;
     const object = { ...shapePreset(shape), x: round(box.x), y: round(box.y), width: round(box.width), height: round(box.height),
       ...(shape === 'polygon' ? { sidesHandle: true } : {}) };
+    if (shape === 'curvedBand') { const band = bandFor(object.width, object.height); Object.assign(object, band, { height: round(band.height) }); }
     recordDocumentHistory();
     insertLayoutObject(layer, object);
     recordDocumentHistory();
     renderLayerSettings();
-    const text = nameOf(shape) + ' ' + format(box.width) + ' × ' + format(box.height) + ' mm eingefügt.';
+    const text = nameOf(shape) + ' ' + format(object.width) + ' × ' + format(object.height) + ' mm eingefügt.';
     status.textContent = text + ' Nächste Form aufziehen – der Mauszeiger beendet das Werkzeug' + (touchUi() ? '.' : ' (oder Esc).');
   };
   paper.addEventListener('pointerup', finish, true);
