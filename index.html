@@ -1107,6 +1107,61 @@ body.phone.phone-tools-collapsed.phone-text-active #format .font-tools :is(selec
 body.phone.phone-tools-collapsed.phone-text-active #format #refreshFonts { display: none; }
 /* Hochkant: oben die Symbolknöpfe (Werkzeuge, Seiten, Raster, Nullpunkt, Ebenen, Ganzes Blatt), darunter die wischbare Werkzeugzeile. */
 </style>
+<style id="origoPhoneDock">
+/* iPhone wie im Entwurf: dunkle Kopfzeile (Menü, Titel, Rückgängig/Wiederholen), unten eine dunkle Werkzeugleiste
+   mit beschrifteten Knöpfen und darüber ein einklappbares Feld mit den Maßen des gewählten Objekts. */
+.phone-head, .phone-dock, .phone-props { display: none; }
+body.phone { --phone-dark: #262b3a; --phone-dark-2: #323848; --phone-accent: #7b2ff7; --phone-dock: calc(64px + env(safe-area-inset-bottom)); }
+body.phone .app-toolbar { background: var(--phone-dark) !important; border-bottom: 0 !important; box-shadow: none !important; padding: 0 6px 6px !important; color: #fff; }
+body.phone .app-toolbar::after, body.phone .app-toolbar::before { display: none !important; }
+body.phone .phone-head { display: grid; grid-template-columns: 44px 1fr 44px 44px; align-items: center; gap: 2px; height: 48px; flex: 0 0 100%; width: 100%; }
+body.phone .phone-head h1 { margin: 0; text-align: center; font: 700 18px/1 system-ui, -apple-system, sans-serif; color: #fff; letter-spacing: .01em; }
+body.phone .phone-head button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; color: #fff; background: transparent; border: 0; border-radius: 10px; }
+body.phone .phone-head button:disabled { opacity: .35; }
+body.phone .phone-head button[aria-expanded="true"] { background: var(--phone-dark-2); }
+body.phone .phone-head svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* Das bisherige Menü (Symbole, Datei, Einfügen) erscheint erst mit dem Menüknopf; die Schriftleiste beim Schreiben von selbst. */
+body.phone:not(.phone-menu-open) .phone-bar { display: none !important; }
+body.phone:not(.phone-menu-open):not(.phone-text-active) #format { display: none !important; }
+body.phone .app-toolbar #format { background: #f4f6fa; }
+body.phone .phone-bar button { background: #fff; color: #1d2433; }
+body.phone .phone-bar button[aria-expanded="true"], body.phone .phone-bar button[aria-pressed="true"] { background: var(--phone-accent); border-color: var(--phone-accent); color: #fff; }
+/* Untere Werkzeugleiste */
+body.phone .phone-dock { display: flex; position: fixed; z-index: 1060; left: 0; right: 0; bottom: 0; justify-content: space-around; gap: 4px; padding: 6px 8px max(6px, env(safe-area-inset-bottom)); background: var(--phone-dark); }
+body.phone .phone-dock button { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0; height: 56px; padding: 4px 2px; color: #fff; background: transparent; border: 0; border-radius: 14px; font: 500 12px/1.1 system-ui, -apple-system, sans-serif; }
+body.phone .phone-dock button svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+body.phone .phone-dock button[aria-pressed="true"] { background: var(--phone-accent); }
+body.phone .phone-dock button:disabled { opacity: .4; }
+/* Maße des gewählten Objekts */
+body.phone .phone-props:not([hidden]) { display: block; position: fixed; z-index: 1055; left: 0; right: 0; bottom: var(--phone-dock); color: #fff; background: var(--phone-dark); border-radius: 16px 16px 0 0; box-shadow: 0 -6px 18px #0003; border-bottom: 1px solid #ffffff1f; }
+body.phone .phone-props-head { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 10px 16px; color: #fff; background: transparent; border: 0; font: 700 16px/1.2 system-ui, -apple-system, sans-serif; text-align: left; }
+body.phone .phone-props-head svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; transition: transform .15s; }
+body.phone .phone-props.folded .phone-props-head svg { transform: rotate(180deg); }
+body.phone .phone-props.folded .phone-props-rows { display: none; }
+body.phone .phone-props-rows { padding: 0 12px 8px; }
+body.phone .phone-props-row { color: #fff !important; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 5px 4px; border-top: 1px solid #ffffff1a; font-size: 15px; }
+body.phone .phone-props-row input { width: 46%; height: 34px; padding: 2px 10px; font-size: 16px; color: #1d2433; background: #fff; border: 0; border-radius: 8px; }
+body.phone .phone-props-row input[readonly] { background: #e6e9ef; color: #4a5263; }
+body.phone .phone-props-more { display: block; margin: 6px 4px 2px auto; padding: 6px 12px; color: #fff; background: var(--phone-dark-2); border: 0; border-radius: 8px; font-size: 13px; }
+/* Im Menü kein zweites Rückgängig (steht in der Kopfzeile) und keine Formenauswahl: Formen kommen aus der Werkzeugleiste unten. */
+body.phone.phone-tools-collapsed:not(.phone-text-active) #format > :has(#undo) { display: none !important; }
+body.phone #addShape { display: none !important; }
+/* Formen als Blatt von unten: nur die Werkzeuge der Zeichenleiste am Computer (Freihand, Linie, Pfeil, Doppelpfeil,
+   Dreieck, Rechteck, Vieleck, Ellipse, Bogen, Kreisbogen, Stutzen, Verlängern, Kante brechen). */
+body.phone.phone-shapes-open .draw-rail > :not(.rail-quick):not(.rail-quick-group):not(.freehand-toolbar) { display: none !important; }
+body.phone.phone-shapes-open .draw-rail .rail-quick-group { display: contents !important; }
+body.phone.phone-shapes-open .draw-rail .rail-quick-group > :not(.rail-quick) { display: none !important; }
+body.phone.phone-shapes-open .draw-rail .rail-quick-group > .rail-quick { order: var(--quick-order, 9); }
+body.phone.phone-shapes-open .draw-rail { flex-direction: row !important; flex-wrap: wrap !important; justify-content: flex-start; gap: 6px; }
+body.phone.phone-shapes-open .draw-rail button { width: 48px; height: 48px; }
+body.phone.phone-shapes-open .draw-rail { display: flex !important; position: fixed !important; z-index: 1058; left: 0; right: 0; bottom: var(--phone-dock); max-height: 46dvh; overflow-y: auto; margin: 0; padding: 10px 8px; background: #fff; border-radius: 16px 16px 0 0; box-shadow: 0 -6px 18px #0003; }
+/* Platz für die Leisten; Meldungen direkt unter der Kopfzeile; Mehrfachauswahl über der Werkzeugleiste. */
+body.phone .surface { padding-bottom: calc(var(--phone-dock) + 170px) !important; }
+body.phone #status { top: var(--touch-toolbar-height, 48px) !important; bottom: auto !important; border-top: 0 !important; border-bottom: 1px solid #cdd7e4 !important; padding-bottom: 4px !important; }
+body.phone .multi-select-chip { bottom: calc(var(--phone-dock) + 10px) !important; }
+body.phone .workspace > aside#propertiesPanel, body.phone .workspace > .page-sidebar { bottom: 0; z-index: 1100; }
+@media print { .phone-head, .phone-dock, .phone-props { display: none !important; } }
+</style>
 </head>
 <body class="design">
 <header class="app-toolbar">
@@ -14807,6 +14862,166 @@ window.addEventListener('error', event => {
   });
   phoneQuery.addEventListener?.('change', apply);
   apply();
+})();
+
+// ---- iPhone wie im Entwurf: Kopfzeile, Werkzeugleiste unten, Maße des Objekts -------------------------
+(() => {
+  const toolbar = document.querySelector('.app-toolbar');
+  if (!toolbar) return;
+  const phone = () => document.body.classList.contains('phone');
+  const svg = path => '<svg viewBox="0 0 24 24" aria-hidden="true">' + path + '</svg>';
+  const make = (label, path, extra) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.setAttribute('aria-label', label);
+    button.title = label;
+    button.innerHTML = svg(path) + (extra ?? '');
+    return button;
+  };
+  // Kopfzeile
+  const head = document.createElement('div');
+  head.className = 'phone-head';
+  const menu = make('Menü', '<path d="M4 7h16M4 12h16M4 17h16"/>');
+  menu.setAttribute('aria-expanded', 'false');
+  const title = document.createElement('h1');
+  title.textContent = 'ORIGO Studio';
+  const undo = make('Rückgängig', '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>');
+  const redo = make('Wiederholen', '<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>');
+  head.append(menu, title, undo, redo);
+  toolbar.prepend(head);
+  undo.onclick = () => get('undo').click();
+  redo.onclick = () => get('redo').click();
+  const syncHistory = () => { undo.disabled = get('undo').disabled; redo.disabled = get('redo').disabled; };
+  for (const id of ['undo', 'redo']) new MutationObserver(syncHistory).observe(get(id), { attributes: true, attributeFilter: ['disabled'] });
+  syncHistory();
+  const setMenu = open => {
+    document.body.classList.toggle('phone-menu-open', open);
+    menu.setAttribute('aria-expanded', String(open));
+  };
+  menu.onclick = () => setMenu(!document.body.classList.contains('phone-menu-open'));
+  // Nach einem Befehl aus dem Menü (Neu, Öffnen, Einfügen …) klappt es wieder zu; Werkzeuge/Seiten-Knöpfe nicht.
+  get('format').addEventListener('click', event => {
+    if (phone() && event.target.closest('button') && document.body.classList.contains('phone-tools-collapsed') &&
+        !document.body.classList.contains('phone-text-active')) setTimeout(() => setMenu(false), 0);
+  });
+
+  // Werkzeugleiste unten
+  const dock = document.createElement('nav');
+  dock.className = 'phone-dock';
+  dock.setAttribute('aria-label', 'Werkzeuge');
+  const label = text => '<span>' + text + '</span>';
+  const select = make('Auswahl', '<path d="M5.5 3 18.5 13l-5.6.9 3.2 6.4-2.6 1.3-3.2-6.4L6.2 19z"/>', label('Auswahl'));
+  const line = make('Linie', '<path d="M5 19 19 5"/>', label('Linie'));
+  const arc = make('Bogen', '<path d="M4 17a8 8 0 0 1 16 0"/>', label('Bogen'));
+  const text = make('Text', '<path d="M5 20 12 4l7 16M7.6 14h8.8"/>', label('Text'));
+  const shapes = make('Formen', '<rect x="3" y="3" width="8" height="8" rx="1.5"/><circle cx="17" cy="7" r="4"/><path d="m12 13.5 5 7.5H7z"/>', label('Formen'));
+  dock.append(select, line, arc, text, shapes);
+  document.body.append(dock);
+  const arcSource = () => document.querySelector('.draw-rail [data-rail-shape="chordArc"]');
+  const setShapes = open => {
+    document.body.classList.toggle('phone-shapes-open', open);
+    if (open) document.body.classList.add('phone-tools-collapsed');
+    syncDock();
+  };
+  select.onclick = () => { setShapes(false); get('pointerTool')?.click(); };
+  line.onclick = () => { setShapes(false); get('lineTool')?.click(); };
+  arc.onclick = () => { setShapes(false); arcSource()?.click(); };
+  text.onclick = () => { setShapes(false); get('addTextBox').click(); };
+  shapes.onclick = () => setShapes(!document.body.classList.contains('phone-shapes-open'));
+  // Eine Form gewählt: das Formenblatt schließt sich.
+  document.addEventListener('click', event => {
+    if (phone() && event.target.closest?.('.draw-rail button[data-rail-shape], .draw-rail .rail-quick:not(.freehand-toolbar)')) setTimeout(() => setShapes(false), 0);
+  });
+  function syncDock() {
+    const has = name => paper.classList.contains(name);
+    line.setAttribute('aria-pressed', String(has('line-tool-active')));
+    arc.setAttribute('aria-pressed', String(has('chord-arc-tool-active')));
+    shapes.setAttribute('aria-pressed', String(document.body.classList.contains('phone-shapes-open')));
+    const drawing = ['line-tool-active', 'chord-arc-tool-active', 'freehand-active', 'corner-tool-active'].some(has) ||
+      document.body.classList.contains('phone-shapes-open');
+    select.setAttribute('aria-pressed', String(!drawing));
+    text.disabled = get('addTextBox').disabled;
+  }
+  new MutationObserver(syncDock).observe(paper, { attributes: true, attributeFilter: ['class'] });
+  syncDock();
+
+  // Maße des gewählten Objekts (gekoppelt an die Felder der Eigenschaften)
+  const props = document.createElement('section');
+  props.className = 'phone-props';
+  props.hidden = true;
+  const propsHead = document.createElement('button');
+  propsHead.type = 'button';
+  propsHead.className = 'phone-props-head';
+  const propsTitle = document.createElement('span');
+  propsHead.append(propsTitle);
+  propsHead.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>');
+  const rows = document.createElement('div');
+  rows.className = 'phone-props-rows';
+  const more = document.createElement('button');
+  more.type = 'button';
+  more.className = 'phone-props-more';
+  more.textContent = 'Alle Eigenschaften …';
+  props.append(propsHead, rows);
+  document.body.append(props);
+  propsHead.onclick = () => props.classList.toggle('folded');
+  more.onclick = () => get('contextProperties')?.click();
+  const fieldsFor = object => {
+    if (object?.shape === 'chordArc' && !get('chordArcHeightRow').hidden) {
+      return [['Sehne', 'chordArcChord'], ['Höhe', 'chordArcHeight'], ['Radius', 'chordArcRadius']];
+    }
+    const list = [['Breite', 'objectWidth']];
+    if (!get('objectHeightRow').hidden && !get('objectHeight').disabled) list.push(['Höhe', 'objectHeight']);
+    list.push(['X', 'objectX'], ['Y', 'objectY']);
+    return list;
+  };
+  let shownKey = '';
+  function syncProps() {
+    const layer = layers[activeLayer];
+    const object = !gridSelected && layer?.objects?.[activeObject];
+    const usable = phone() && object && !document.body.classList.contains('phone-text-active') &&
+      !document.body.classList.contains('phone-shapes-open') && get('objectWidth') && !get('objectWidth').disabled;
+    props.hidden = !usable;
+    if (!usable) { shownKey = ''; return; }
+    propsTitle.textContent = object.shape === 'chordArc' ? 'Kreisbogen' : (objectList.selectedOptions[0]?.textContent || 'Objekt');
+    const fields = fieldsFor(object);
+    const key = activeLayer + ':' + activeObject + ':' + fields.map(f => f[1]).join();
+    if (key !== shownKey) {
+      shownKey = key;
+      rows.replaceChildren(...fields.map(([name, id]) => {
+        const source = get(id);
+        const row = document.createElement('label');
+        row.className = 'phone-props-row';
+        const input = document.createElement('input');
+        input.type = source.readOnly ? 'text' : 'number';
+        input.step = 'any';
+        input.readOnly = source.readOnly;
+        input.dataset.source = id;
+        input.inputMode = 'decimal';
+        if (!source.readOnly) {
+          const push = type => { source.value = input.value; source.dispatchEvent(new Event(type, { bubbles: true })); };
+          input.addEventListener('input', () => push('input'));
+          input.addEventListener('change', () => push('change'));
+        }
+        row.append(name + ' (mm)', input);
+        return row;
+      }), more);
+    }
+    for (const input of rows.querySelectorAll('input')) {
+      if (document.activeElement !== input) input.value = get(input.dataset.source).value;
+    }
+  }
+  for (const name of ['renderLayerSettings', 'highlightObject', 'renderLayerObjects', 'showChordArcMeasures']) {
+    const original = window[name];
+    if (typeof original !== 'function') continue;
+    window[name] = function (...args) {
+      const result = original.apply(this, args);
+      syncProps();
+      return result;
+    };
+  }
+  new MutationObserver(() => { syncProps(); syncDock(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  document.addEventListener('pointerup', () => setTimeout(syncProps, 0), true);
+  syncProps();
 })();
 
 // A finger or pen whose release the phone never reported must not leave a drag, a stroke or a selection
