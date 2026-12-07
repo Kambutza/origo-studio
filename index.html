@@ -960,6 +960,21 @@ body.phone .draw-rail .rail-sep { width: 1px; height: 26px; margin: 0 4px; align
 body.phone .draw-rail .rail-shapes { display: flex; flex-wrap: wrap; }
 body.phone .draw-rail .freehand-toolbar { flex-direction: row; }
 body.phone.phone-tools-collapsed .draw-rail { display: none; }
+/* Farbeimer */
+.draw-rail #bucketTool .bucket-drop { fill: var(--bucket-color, #ffc000); stroke: #2a3950; stroke-width: 1; }
+.paper.bucket-tool-active, .paper.bucket-tool-active * { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M3.6 11.4 10.4 4.6l7.2 7.2-6.1 6.1a2 2 0 0 1-2.8 0l-5.1-5.1a1 1 0 0 1 0-1.4z' fill='%23fff' stroke='%23000' stroke-width='1.4'/%3E%3Cpath d='M20 14.2c.9 1.3 1.9 2.6 1.9 3.6a1.9 1.9 0 0 1-3.8 0c0-1 1-2.3 1.9-3.6z' fill='%23000'/%3E%3C/svg%3E") 20 20, crosshair !important; }
+.bucket-options { gap: 8px !important; }
+.bucket-options .bucket-swatches { display: grid; grid-template-columns: repeat(6, 22px); gap: 4px; }
+.bucket-options .bucket-swatch { width: 22px; height: 22px; min-width: 0; padding: 0; border: 1px solid #9aa8bb; border-radius: 5px; cursor: pointer; }
+.bucket-options .bucket-swatch[aria-pressed=true] { outline: 2px solid var(--o-accent, #1d5fd1); outline-offset: 1px; }
+.bucket-options .bucket-more { width: 22px; height: 22px; padding: 0; border: 1px solid #9aa8bb; border-radius: 5px; background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red); cursor: pointer; }
+.bucket-options .bucket-modes { display: flex; gap: 2px; padding-inline-start: 6px; border-inline-start: 1px solid var(--o-border, #dce4ee); }
+.bucket-options .bucket-gap select { height: 32px; border: 1px solid var(--o-border-strong, #b9c6d6); border-radius: 6px; font-size: 13px; }
+.bucket-options [data-bucket-mode=fill] rect { fill: var(--bucket-color, #ffc000); }
+.bucket-options [data-bucket-mode=stroke] rect { stroke: var(--bucket-color, #ffc000); }
+.bucket-options .bucket-gap[hidden] { display: none; }
+body.phone .bucket-options .bucket-swatches { grid-template-columns: repeat(6, 28px); }
+body.phone .bucket-options .bucket-swatch, body.phone .bucket-options .bucket-more { width: 28px; height: 28px; }
 @media print { .draw-rail, .draw-pop { display: none !important; } }
 .sides-frame { position: absolute; z-index: 46; pointer-events: none; box-sizing: border-box; }
 .sides-handle { position: absolute; left: 100%; top: 0; transform: translate(calc(6px / var(--paper-zoom, 1)), -50%); pointer-events: auto; touch-action: none;
@@ -3124,6 +3139,7 @@ function readDesignLayers(data) {
         noContour: item.noContour === true, noPrint: item.noPrint === true, noArrowFill: item.noArrowFill === true,
         fillOpacity: Number.isInteger(item.fillOpacity) && item.fillOpacity >= 0 && item.fillOpacity <= 100 ? item.fillOpacity : undefined,
         lockAspect: item.lockAspect === true,
+        bucketFill: item.bucketFill === true ? true : undefined,
         groupId: typeof item.groupId === 'string' && /^[a-z0-9-]{1,64}$/i.test(item.groupId) ? item.groupId : undefined };
       const appearance = {
         color: /^#[0-9a-f]{6}$/i.test(item.color) ? item.color : undefined,
@@ -14595,6 +14611,648 @@ get('pageTextFrame').onchange = event => {
   }, true);
 })();
 
+// Farbeimer (Zeichenleiste, iPhone: Werkzeugleiste unten): Antippen färbt eine Fläche in der gewählten Farbe.
+// - In eine geschlossene Form (Rechteck, Kreis, Vieleck …): ihre Füllung bekommt die Farbe.
+// - In eine Fläche, die von einzelnen Linien, Bögen und Formkanten umschlossen ist: ORIGO sucht die kleinste
+//   geschlossene Fläche um den Tippunkt (kleine Lücken an den Ecken bis zum eingestellten Maß werden überbrückt)
+//   und legt eine eigene Farbfläche hinter die Linien. Die Linien selbst bleiben unverändert.
+// - Umschalter „Kontur“: das Antippen einer Linie oder Formkante färbt stattdessen die Linie.
+// Das Werkzeug bleibt aktiv bis Esc, Mauszeiger/Auswahl oder ein anderes Werkzeug.
+(() => {
+  const rail = document.querySelector('.draw-rail');
+  if (!rail) return;
+  const ns = 'http://www.w3.org/2000/svg';
+  const storeKey = 'origo.bucket';
+  const saved = (() => { try { return JSON.parse(localStorage.getItem(storeKey) || '{}') || {}; } catch { return {}; } })();
+  const state = {
+    color: /^#[0-9a-f]{6}$/i.test(saved.color) ? saved.color : '#ffc000',
+    mode: saved.mode === 'stroke' ? 'stroke' : 'fill',
+    gap: [0, 0.5, 1, 2, 3, 5].includes(saved.gap) ? saved.gap : 2
+  };
+  const remember = () => { try { localStorage.setItem(storeKey, JSON.stringify(state)); } catch {} };
+  const touchUi = () => document.body.classList.contains('touch-ui');
+  const format = value => formatMillimeters.format(Math.round(value * 100) / 100);
+
+  // Knopf in der Zeichenleiste (unten, nach „Kante brechen“; auch eingeklappt sichtbar)
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.id = 'bucketTool';
+  button.className = 'rail-quick';
+  button.style.order = '11';
+  button.style.setProperty('--quick-order', '11');
+  button.title = 'Farbeimer: in eine Fläche tippen, um sie zu färben. Bleibt aktiv bis Esc oder Mauszeiger.';
+  button.setAttribute('aria-label', 'Farbeimer');
+  button.setAttribute('aria-pressed', 'false');
+  button.setAttribute('aria-controls', 'bucketOptions');
+  button.innerHTML = '<svg class="tb-icon bucket-icon" viewBox="0 0 24 24" aria-hidden="true">' +
+    '<path class="af" d="M3.6 11.4 10.4 4.6l7.2 7.2-6.1 6.1a2 2 0 0 1-2.8 0l-5.1-5.1a1 1 0 0 1 0-1.4z"/>' +
+    '<path d="M3.8 11.2h13.6"/><path d="M10.4 4.6 8.2 2.4"/>' +
+    '<path class="bucket-drop" d="M20 14.2c.9 1.3 1.9 2.6 1.9 3.6a1.9 1.9 0 0 1-3.8 0c0-1 1-2.3 1.9-3.6z"/></svg>';
+  const separator = document.createElement('span');
+  separator.className = 'rail-sep rail-sep-keep';
+  separator.style.order = '11';
+  separator.setAttribute('aria-hidden', 'true');
+  rail.append(separator, button);
+  new MutationObserver(() => { if (rail.classList.contains('sidebar-collapsed')) button.inert = false; })
+    .observe(rail, { attributes: true, attributeFilter: ['class'] });
+
+  // Kleine Farbleiste neben dem Knopf (iPhone: über der Werkzeugleiste unten)
+  const options = document.createElement('div');
+  options.id = 'bucketOptions';
+  options.className = 'draw-pop bucket-options';
+  options.setAttribute('role', 'group');
+  options.setAttribute('aria-label', 'Farbeimer');
+  options.hidden = true;
+  const swatches = document.createElement('div');
+  swatches.className = 'bucket-swatches';
+  for (const color of designColors) {
+    const swatch = document.createElement('button');
+    swatch.type = 'button';
+    swatch.className = 'bucket-swatch';
+    swatch.dataset.color = color;
+    swatch.style.background = color;
+    swatch.title = color;
+    swatch.setAttribute('aria-label', 'Farbe ' + color);
+    swatch.onclick = () => setColor(color);
+    swatches.append(swatch);
+  }
+  const more = document.createElement('input');
+  more.type = 'color';
+  more.className = 'bucket-more';
+  more.title = 'Weitere Farben';
+  more.setAttribute('aria-label', 'Weitere Farben');
+  more.oninput = () => setColor(more.value);
+  swatches.append(more);
+  const modes = document.createElement('div');
+  modes.className = 'bucket-modes';
+  modes.setAttribute('role', 'group');
+  modes.setAttribute('aria-label', 'Was wird gefärbt?');
+  const modeButton = (mode, label, icon) => {
+    const item = document.createElement('button');
+    item.type = 'button';
+    item.className = 'corner-kind';
+    item.dataset.bucketMode = mode;
+    item.title = label;
+    item.setAttribute('aria-label', label);
+    item.innerHTML = '<svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true">' + icon + '</svg>';
+    item.onclick = () => { state.mode = mode; remember(); sync(); prompt(); };
+    return item;
+  };
+  modes.append(
+    modeButton('fill', 'Fläche färben', '<rect class="af" x="4" y="4" width="16" height="16" rx="2"/>'),
+    modeButton('stroke', 'Kontur färben', '<rect class="a" x="4" y="4" width="16" height="16" rx="2" style="stroke-width:2.4"/>'));
+  const gapLabel = document.createElement('label');
+  gapLabel.className = 'corner-measure-inline bucket-gap';
+  gapLabel.title = 'Lücken zwischen Linien bis zu diesem Maß gelten als geschlossen';
+  gapLabel.append('Lücke');
+  const gapSelect = document.createElement('select');
+  gapSelect.setAttribute('aria-label', 'Lücken schließen bis');
+  for (const value of [0, 0.5, 1, 2, 3, 5]) gapSelect.add(new Option(format(value) + ' mm', String(value)));
+  gapSelect.onchange = () => { state.gap = Number(gapSelect.value); remember(); };
+  gapLabel.append(gapSelect);
+  options.append(swatches, modes, gapLabel);
+  document.body.append(options);
+
+  function setColor(color) {
+    state.color = color.toLowerCase();
+    remember();
+    sync();
+  }
+  function sync() {
+    button.style.setProperty('--bucket-color', state.color);
+    options.style.setProperty('--bucket-color', state.color);
+    for (const swatch of swatches.querySelectorAll('.bucket-swatch')) {
+      swatch.setAttribute('aria-pressed', String(swatch.dataset.color.toLowerCase() === state.color));
+    }
+    more.value = state.color;
+    for (const item of modes.querySelectorAll('[data-bucket-mode]')) {
+      item.setAttribute('aria-pressed', String(item.dataset.bucketMode === state.mode));
+    }
+    gapSelect.value = String(state.gap);
+    gapLabel.hidden = state.mode !== 'fill';
+  }
+  sync();
+
+  const place = () => {
+    if (options.hidden) return;
+    if (document.body.classList.contains('phone')) {
+      // iPhone: direkt über der Werkzeugleiste unten (über ihrer ganzen Höhe, auch den Punkten).
+      const bars = [...document.querySelectorAll('.phone-dock, .phone-pager')].map(bar => bar.getBoundingClientRect())
+        .filter(box => box.height > 0 && box.bottom >= innerHeight - 120);
+      const top = bars.length ? Math.min(...bars.map(box => box.top)) : innerHeight - 80;
+      options.style.setProperty('bottom', Math.max(8, innerHeight - top + 8) + 'px', 'important');
+      return;
+    }
+    options.style.removeProperty('bottom');
+    const box = button.getBoundingClientRect();
+    options.style.left = box.right + 8 + 'px';
+    options.style.top = Math.max(4, Math.min(box.top + box.height / 2 - options.offsetHeight / 2, innerHeight - options.offsetHeight - 4)) + 'px';
+  };
+  addEventListener('resize', place);
+  new ResizeObserver(place).observe(document.body);
+  addEventListener('scroll', place, true);
+
+  let armed = false;
+  let press = null;
+  const prompt = () => {
+    if (!armed) return;
+    status.textContent = state.mode === 'stroke' ? 'Farbeimer: eine Linie oder Formkante antippen, um sie zu färben.' :
+      'Farbeimer: in eine geschlossene Fläche tippen, um sie zu füllen.' + (touchUi() ? '' : ' Esc beendet.');
+  };
+  function disarm() {
+    press = null;
+    if (!armed) return;
+    armed = false;
+    button.setAttribute('aria-pressed', 'false');
+    options.hidden = true;
+    paper.classList.remove('bucket-tool-active', 'line-tool-active');
+  }
+  function arm() {
+    const layer = layers[activeLayer];
+    if (gridSelected || !layer?.visible) {
+      status.textContent = 'Farbeimer: zuerst eine sichtbare Ebene wählen.';
+      return;
+    }
+    window.stopLineDraw?.();
+    window.stopChordArcDraw?.();
+    window.stopShapeDraw?.();
+    if (freehandArmed) stopFreehandTool();
+    setCornerTool(false);
+    showShapePalette(false);
+    armed = true;
+    button.setAttribute('aria-pressed', 'true');
+    options.hidden = false;
+    paper.classList.add('bucket-tool-active', 'line-tool-active');
+    place();
+    prompt();
+  }
+  window.stopBucketTool = disarm;
+  window.bucketToolArmed = () => armed;
+  const lineArmed = window.lineDrawArmed;
+  window.lineDrawArmed = () => armed || Boolean(lineArmed?.());
+  button.addEventListener('click', () => {
+    if (armed) { disarm(); status.textContent = 'Farbeimer beendet.'; }
+    else arm();
+  });
+  // Ein anderes Werkzeug beendet den Farbeimer.
+  rail.addEventListener('click', event => {
+    const target = event.target.closest('button');
+    if (target && target !== button && !target.closest('.sidebar-toggle')) disarm();
+  }, true);
+  get('addShape')?.addEventListener('click', () => disarm());
+  get('pointerTool')?.addEventListener('click', () => disarm(), true);
+  for (const name of ['startLineDraw', 'startChordArcDraw', 'startFreehandTool', 'startShapeDraw']) {
+    const original = window[name];
+    if (typeof original !== 'function') continue;
+    window[name] = function (...args) {
+      disarm();
+      return original.apply(this, args);
+    };
+  }
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !armed) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    disarm();
+    status.textContent = 'Farbeimer beendet.';
+  }, true);
+
+  const pagePoint = (x, y, box) => ({ x: (x - box.left) * page.width / box.width, y: (y - box.top) * page.height / box.height });
+
+  // Alle sichtbaren Linien und Konturen als Punktfolgen in Millimetern auf dem Blatt.
+  function collectOutlines(step) {
+    const box = paper.getBoundingClientRect();
+    const result = [];
+    for (const element of layerStage.querySelectorAll('.layout-object.layout-shape')) {
+      const layerIndex = Number(element.dataset.layer), objectIndex = Number(element.dataset.object);
+      const layer = layers[layerIndex];
+      const object = layer?.objects[objectIndex];
+      if (!object || object.type !== 'shape' || !layer.visible) continue;
+      const strokeWidth = Math.max(0.1, object.stroke ?? 0.7);
+      const parts = [];
+      for (const geometry of element.querySelectorAll('path, line, polyline, polygon, rect, circle, ellipse')) {
+        if (geometry.closest('defs, clipPath, mask, marker, pattern, symbol')) continue;
+        const style = getComputedStyle(geometry);
+        if (style.display === 'none' || style.visibility === 'hidden') continue;
+        const hasStroke = style.stroke !== 'none' && !/rgba\([^)]*,\s*0\)$/.test(style.stroke) && style.strokeOpacity !== '0' &&
+          parseFloat(style.strokeWidth) > 0;
+        const filled = style.fill !== 'none' && !/rgba\([^)]*,\s*0\)$/.test(style.fill) && style.fillOpacity !== '0';
+        if (!hasStroke && !filled) continue;
+        let length;
+        try { length = geometry.getTotalLength(); } catch { continue; }
+        const matrix = geometry.getScreenCTM();
+        if (!(length > 0) || !matrix) continue;
+        const at = distance => {
+          const point = geometry.getPointAtLength(distance);
+          const client = new DOMPoint(point.x, point.y).matrixTransform(matrix);
+          return pagePoint(client.x, client.y, box);
+        };
+        // Länge in mm abschätzen, dann fein abtasten.
+        let estimate = 0, previous = at(0);
+        for (let index = 1; index <= 32; index++) {
+          const next = at(length * index / 32);
+          estimate += Math.hypot(next.x - previous.x, next.y - previous.y);
+          previous = next;
+        }
+        const count = Math.max(8, Math.min(40000, Math.ceil(estimate / step)));
+        const points = [];
+        for (let index = 0; index <= count; index++) points.push(at(length * index / count));
+        parts.push({ points, jump: 3 * estimate / count + step, element: geometry });
+      }
+      if (parts.length) result.push({ layerIndex, objectIndex, object, element, stroke: stroked(strokeWidth, object), parts });
+    }
+    return result;
+  }
+  const stroked = (width, object) => object.bucketFill ? 0 : width;
+
+  // Raster des Blattes: Linien eintragen, Fläche um den Tippunkt suchen, Umriss wieder als Vektor.
+  function findRegion(point, outlines, gap) {
+    const cell = Math.max(0.2, Math.max(page.width, page.height) / 1600);
+    const W = Math.ceil(page.width / cell), H = Math.ceil(page.height / cell);
+    const size = W * H;
+    const wall = new Uint8Array(size);      // Linien wie gezeichnet
+    const closed = new Uint8Array(size);    // Linien mit überbrückten Lücken
+    const owner = new Int32Array(size).fill(-1);
+    const stamp = (cx, cy, radius, grid, id) => {
+      const r = radius / cell;
+      const gx = cx / cell - 0.5, gy = cy / cell - 0.5;
+      const x0 = Math.max(0, Math.floor(gx - r)), x1 = Math.min(W - 1, Math.ceil(gx + r));
+      const y0 = Math.max(0, Math.floor(gy - r)), y1 = Math.min(H - 1, Math.ceil(gy + r));
+      const rr = r * r + 0.25;
+      for (let y = y0; y <= y1; y++) {
+        const dy = y - gy;
+        for (let x = x0; x <= x1; x++) {
+          const dx = x - gx;
+          if (dx * dx + dy * dy > rr) continue;
+          const index = y * W + x;
+          grid[index] = 1;
+          if (id !== undefined) owner[index] = id;
+        }
+      }
+    };
+    outlines.forEach((outline, id) => {
+      if (!outline.stroke) return;
+      const half = Math.max(cell * 0.75, outline.stroke / 2);
+      const bridged = half + gap / 2;
+      for (const part of outline.parts) {
+        const points = part.points;
+        for (let index = 0; index < points.length; index++) {
+          const a = points[index], b = points[index + 1];
+          stamp(a.x, a.y, half, wall, id);
+          stamp(a.x, a.y, bridged, closed);
+          if (!b) continue;
+          const distance = Math.hypot(b.x - a.x, b.y - a.y);
+          if (distance > part.jump) continue;
+          const steps = Math.ceil(distance / (cell * 0.5));
+          for (let k = 1; k < steps; k++) {
+            const x = a.x + (b.x - a.x) * k / steps, y = a.y + (b.y - a.y) * k / steps;
+            stamp(x, y, half, wall, id);
+            stamp(x, y, bridged, closed);
+          }
+        }
+      }
+    });
+    let start = Math.floor(point.y / cell) * W + Math.floor(point.x / cell);
+    if (point.x < 0 || point.y < 0 || point.x >= page.width || point.y >= page.height) return { error: 'outside' };
+    if (closed[start]) {
+      // Knapp neben einer Linie getippt: nächste freie Stelle in der Nähe nehmen.
+      const reach = Math.ceil((gap / 2 + 1.5) / cell);
+      const sx = start % W, sy = Math.floor(start / W);
+      let best = -1, bestDistance = Infinity;
+      for (let y = Math.max(0, sy - reach); y <= Math.min(H - 1, sy + reach); y++) {
+        for (let x = Math.max(0, sx - reach); x <= Math.min(W - 1, sx + reach); x++) {
+          const index = y * W + x;
+          if (closed[index]) continue;
+          const distance = (x - sx) ** 2 + (y - sy) ** 2;
+          if (distance < bestDistance) { bestDistance = distance; best = index; }
+        }
+      }
+      if (best < 0) return { error: 'line' };
+      start = best;
+    }
+    // 1. Fläche mit überbrückten Lücken: darf den Blattrand nicht erreichen.
+    const region = new Uint8Array(size);
+    const queue = new Int32Array(size);
+    let head = 0, tail = 0;
+    region[start] = 1;
+    queue[tail++] = start;
+    let open = false;
+    while (head < tail) {
+      const index = queue[head++];
+      const x = index % W, y = (index - x) / W;
+      if (x === 0 || y === 0 || x === W - 1 || y === H - 1) { open = true; break; }
+      for (const next of [index - 1, index + 1, index - W, index + W]) {
+        if (region[next] || closed[next]) continue;
+        region[next] = 1;
+        queue[tail++] = next;
+      }
+    }
+    if (open) return { error: 'open' };
+    // 2. Bis an die gezeichneten Linien heran erweitern (nur so weit, wie die Lücken überbrückt wurden).
+    const grow = (limit, passable) => {
+      let frontier = [];
+      for (let index = 0; index < size; index++) if (region[index]) frontier.push(index);
+      for (let round = 0; round < limit && frontier.length; round++) {
+        const next = [];
+        for (const index of frontier) {
+          const x = index % W;
+          for (const item of [x > 0 ? index - 1 : -1, x < W - 1 ? index + 1 : -1, index - W, index + W]) {
+            if (item < 0 || item >= size || region[item] || !passable(item)) continue;
+            region[item] = 1;
+            next.push(item);
+          }
+        }
+        frontier = next;
+      }
+    };
+    grow(Math.ceil(gap / 2 / cell) + 2, index => !wall[index]);
+    // Berührte Linien merken (für die Lage der Farbfläche: direkt hinter ihnen).
+    const touched = new Set();
+    for (let index = 0; index < size; index++) {
+      if (!region[index]) continue;
+      for (const item of [index - 1, index + 1, index - W, index + W]) {
+        if (item >= 0 && item < size && owner[item] >= 0) touched.add(owner[item]);
+      }
+    }
+    // 3. Unter die Linien bis zu ihrer Mitte, damit keine weißen Ränder bleiben.
+    const maxHalf = Math.max(0, ...[...touched].map(id => outlines[id].stroke / 2));
+    grow(Math.ceil(maxHalf / cell) + 1, index => wall[index]);
+    let area = 0;
+    for (let index = 0; index < size; index++) area += region[index];
+    return { region, W, H, cell, touched, area: area * cell * cell };
+  }
+
+  // Umriss der Rasterfläche (Marching Squares), vereinfacht, in mm.
+  const caseSegments = { 1: [['L', 'B']], 2: [['B', 'R']], 3: [['L', 'R']], 4: [['T', 'R']], 5: [['L', 'B'], ['T', 'R']],
+    6: [['T', 'B']], 7: [['L', 'T']], 8: [['L', 'T']], 9: [['T', 'B']], 10: [['L', 'T'], ['B', 'R']], 11: [['T', 'R']],
+    12: [['L', 'R']], 13: [['B', 'R']], 14: [['L', 'B']] };
+  const edgeMid = { T: [0.5, 0], R: [1, 0.5], B: [0.5, 1], L: [0, 0.5] };
+  const corners = [[0, 0, 8], [1, 0, 4], [1, 1, 2], [0, 1, 1]];
+  const orientedTable = {};
+  for (const [code, pairs] of Object.entries(caseSegments)) {
+    const value = Number(code);
+    const insideCount = corners.filter(([, , bit]) => value & bit).length;
+    orientedTable[value] = pairs.map(([p, q]) => {
+      const a = edgeMid[p], b = edgeMid[q];
+      const normal = [b[1] - a[1], -(b[0] - a[0])]; // links (y nach unten)
+      const middle = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      // Ecke, die dieses Segment abschneidet: die nächstgelegene zur Segmentmitte.
+      const nearest = corners.reduce((best, corner) => {
+        const distance = Math.hypot(corner[0] - middle[0], corner[1] - middle[1]);
+        return distance < best.distance ? { corner, distance } : best;
+      }, { distance: Infinity }).corner;
+      let towardInside;
+      if (insideCount === 2 && value !== 5 && value !== 10) {
+        const probe = [middle[0] + normal[0] * 0.3, middle[1] + normal[1] * 0.3];
+        const near = corners.reduce((best, corner) => {
+          const distance = Math.hypot(corner[0] - probe[0], corner[1] - probe[1]);
+          return distance < best.distance ? { corner, distance } : best;
+        }, { distance: Infinity }).corner;
+        towardInside = Boolean(value & near[2]);
+        return towardInside ? [p, q] : [q, p];
+      }
+      const leftTowardCorner = (nearest[0] - middle[0]) * normal[0] + (nearest[1] - middle[1]) * normal[1] > 0;
+      towardInside = (value & nearest[2]) ? leftTowardCorner : !leftTowardCorner;
+      return towardInside ? [p, q] : [q, p];
+    });
+  }
+  function traceRegion({ region, W, H, cell }) {
+    const at = (x, y) => x >= 0 && y >= 0 && x < W && y < H && region[y * W + x] ? 1 : 0;
+    const key = (x, y, edge) => {
+      // Gemeinsame Kanten benachbarter Blöcke bekommen denselben Schlüssel.
+      if (edge === 'B') { y += 1; edge = 'T'; }
+      if (edge === 'R') { x += 1; edge = 'L'; }
+      return ((y + 1) * (W + 2) + (x + 1)) * 2 + (edge === 'L' ? 1 : 0);
+    };
+    const coordinate = (x, y, edge) => {
+      const [u, v] = edgeMid[edge];
+      return [(x + 0.5 + u) * cell, (y + 0.5 + v) * cell];
+    };
+    const next = new Map(), place = new Map();
+    let minX = W, minY = H, maxX = -1, maxY = -1;
+    for (let index = 0; index < W * H; index++) {
+      if (!region[index]) continue;
+      const x = index % W, y = (index - x) / W;
+      minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+    }
+    for (let y = minY - 1; y <= maxY; y++) {
+      for (let x = minX - 1; x <= maxX; x++) {
+        const value = at(x, y) * 8 + at(x + 1, y) * 4 + at(x + 1, y + 1) * 2 + at(x, y + 1);
+        const segments = orientedTable[value];
+        if (!segments) continue;
+        for (const [p, q] of segments) {
+          const from = key(x, y, p), to = key(x, y, q);
+          next.set(from, to);
+          if (!place.has(from)) place.set(from, coordinate(x, y, p));
+          if (!place.has(to)) place.set(to, coordinate(x, y, q));
+        }
+      }
+    }
+    const loops = [];
+    const seen = new Set();
+    for (const first of next.keys()) {
+      if (seen.has(first)) continue;
+      const loop = [];
+      let current = first;
+      while (current !== undefined && !seen.has(current)) {
+        seen.add(current);
+        loop.push(place.get(current));
+        current = next.get(current);
+      }
+      if (loop.length >= 4) loops.push(loop);
+    }
+    return loops;
+  }
+  function simplifyLoop(points, tolerance) {
+    const keep = new Uint8Array(points.length);
+    const distanceTo = (p, a, b) => {
+      const dx = b[0] - a[0], dy = b[1] - a[1];
+      const length = Math.hypot(dx, dy);
+      if (length < 1e-12) return Math.hypot(p[0] - a[0], p[1] - a[1]);
+      return Math.abs(dx * (a[1] - p[1]) - dy * (a[0] - p[0])) / length;
+    };
+    let far = 0, farDistance = -1;
+    for (let index = 1; index < points.length; index++) {
+      const distance = Math.hypot(points[index][0] - points[0][0], points[index][1] - points[0][1]);
+      if (distance > farDistance) { farDistance = distance; far = index; }
+    }
+    keep[0] = keep[far] = 1;
+    const stack = [[0, far], [far, points.length]];
+    while (stack.length) {
+      const [from, to] = stack.pop();
+      const a = points[from], b = points[to % points.length];
+      let worst = -1, worstDistance = tolerance;
+      for (let index = from + 1; index < to; index++) {
+        const distance = distanceTo(points[index], a, b);
+        if (distance > worstDistance) { worstDistance = distance; worst = index; }
+      }
+      if (worst >= 0) {
+        keep[worst] = 1;
+        stack.push([from, worst], [worst, to]);
+      }
+    }
+    return points.filter((_, index) => keep[index]);
+  }
+  const polygonArea = points => {
+    let sum = 0;
+    for (let index = 0; index < points.length; index++) {
+      const a = points[index], b = points[(index + 1) % points.length];
+      sum += a[0] * b[1] - b[0] * a[1];
+    }
+    return Math.abs(sum) / 2;
+  };
+
+  function fillObjectFromRegion(found) {
+    let tolerance = found.cell * 0.7;
+    let loops;
+    for (let attempt = 0; attempt < 6; attempt++) {
+      loops = traceRegion(found).map(loop => simplifyLoop(loop, tolerance))
+        .filter(loop => loop.length >= 3 && polygonArea(loop) > found.cell * found.cell * 4);
+      const total = loops.reduce((sum, loop) => sum + loop.length, 0);
+      if (total <= freeformNodeLimit && loops.length < freeformSubpathLimit) break;
+      tolerance *= 2;
+    }
+    if (!loops?.length) return null;
+    loops.sort((a, b) => polygonArea(b) - polygonArea(a));
+    const all = loops.flat();
+    const minX = Math.max(0, Math.min(...all.map(p => p[0]))), maxX = Math.min(page.width, Math.max(...all.map(p => p[0])));
+    const minY = Math.max(0, Math.min(...all.map(p => p[1]))), maxY = Math.min(page.height, Math.max(...all.map(p => p[1])));
+    const width = Math.max(0.01, maxX - minX), height = Math.max(0.01, maxY - minY);
+    const round = value => Math.round(Math.max(0, Math.min(100, value)) * 10000) / 10000;
+    const toNodes = loop => loop.map(([x, y]) => {
+      const u = round((x - minX) / width * 100), v = round((y - minY) / height * 100);
+      return [u, v, u, v, u, v];
+    });
+    const [outer, ...holes] = loops;
+    return { ...shapePreset('freeform'), color: state.color, fillColor: state.color, stroke: 0, outline: false,
+      x: minX, y: minY, width, height, rotation: 0, bucketFill: true,
+      pathClosed: true, pathNodes: toNodes(outer),
+      pathSubpaths: holes.length ? holes.map(loop => ({ closed: true, nodes: toNodes(loop) })) : undefined,
+      fillRule: holes.length ? 'evenodd' : undefined };
+  }
+
+  // Oberste geschlossene Form unter dem Tippunkt (sichtbare Ebenen, von oben nach unten).
+  function closedShapeAt(clientX, clientY, outlines) {
+    for (const outline of [...outlines].reverse()) {
+      const { object } = outline;
+      if (!shapes.get(object.shape)?.closed && !(object.shape === 'freeform' && object.pathClosed)) continue;
+      for (const part of outline.parts) {
+        const geometry = part.element;
+        if (typeof geometry.isPointInFill !== 'function') continue;
+        const matrix = geometry.getScreenCTM();
+        if (!matrix) continue;
+        const local = new DOMPoint(clientX, clientY).matrixTransform(matrix.inverse());
+        let inside = false;
+        try { inside = geometry.isPointInFill(local); } catch {
+          try { inside = geometry.isPointInFill(new DOMPoint(local.x, local.y)); } catch {}
+        }
+        if (inside) {
+          const area = polygonArea(part.points.map(p => [p.x, p.y]));
+          return { outline, area };
+        }
+      }
+    }
+    return null;
+  }
+
+  function nearestStroke(point, outlines, tolerance) {
+    let best = null, bestDistance = tolerance;
+    for (const outline of outlines) {
+      if (!outline.stroke) continue;
+      for (const part of outline.parts) {
+        const points = part.points;
+        for (let index = 0; index < points.length - 1; index++) {
+          const a = points[index], b = points[index + 1];
+          const dx = b.x - a.x, dy = b.y - a.y;
+          const lengthSquared = dx * dx + dy * dy;
+          if (Math.sqrt(lengthSquared) > part.jump) continue;
+          const t = lengthSquared > 0 ? Math.max(0, Math.min(1, ((point.x - a.x) * dx + (point.y - a.y) * dy) / lengthSquared)) : 0;
+          const distance = Math.hypot(point.x - a.x - t * dx, point.y - a.y - t * dy) - outline.stroke / 2;
+          if (distance < bestDistance) { bestDistance = distance; best = outline; }
+        }
+      }
+    }
+    return best;
+  }
+
+  function applyAt(clientX, clientY) {
+    const layer = layers[activeLayer];
+    if (gridSelected || !layer?.visible) { status.textContent = 'Farbeimer: zuerst eine sichtbare Ebene wählen.'; return; }
+    const box = paper.getBoundingClientRect();
+    const point = pagePoint(clientX, clientY, box);
+    const pxToMm = page.width / box.width;
+    if (state.mode === 'stroke') {
+      const outlines = collectOutlines(0.5);
+      const hit = nearestStroke(point, outlines, Math.max(1.2, 12 * pxToMm));
+      if (!hit || hit.object.bucketFill) { status.textContent = 'Farbeimer: hier ist keine Linie – direkt auf eine Linie oder Formkante tippen.'; return; }
+      recordDocumentHistory();
+      hit.object.color = state.color;
+      renderDesignLayers();
+      recordDocumentHistory();
+      status.textContent = 'Kontur gefärbt.';
+      return;
+    }
+    const cell = Math.max(0.2, Math.max(page.width, page.height) / 1600);
+    const outlines = collectOutlines(cell * 0.7);
+    const shape = closedShapeAt(clientX, clientY, outlines);
+    const found = findRegion(point, outlines, state.gap);
+    // Geschlossene Form, die nicht von anderen Linien unterteilt wird: ihre eigene Füllung färben.
+    if (shape && (found.error || found.area > shape.area * 0.85)) {
+      const object = shape.outline.object;
+      recordDocumentHistory();
+      object.outline = false;
+      object.fillColor = state.color;
+      if (object.bucketFill) object.color = state.color;
+      if (object.noArrowFill) object.noArrowFill = false;
+      renderDesignLayers();
+      recordDocumentHistory();
+      status.textContent = object.bucketFill ? 'Farbfläche umgefärbt.' : 'Form gefüllt.';
+      return;
+    }
+    if (found.error) {
+      status.textContent = found.error === 'open' ? 'Fläche nicht geschlossen – Linien verbinden oder unter „Lücke“ ein größeres Maß wählen.' :
+        found.error === 'line' ? 'Farbeimer: bitte in die Fläche tippen, nicht auf die Linie.' : 'Farbeimer: bitte auf das Blatt tippen.';
+      return;
+    }
+    const fill = fillObjectFromRegion(found);
+    if (!fill) { status.textContent = 'Fläche zu klein zum Füllen.'; return; }
+    // Hinter die Linien dieser Ebene legen, die die Fläche begrenzen.
+    const indices = [...found.touched].map(id => outlines[id]).filter(outline => outline.layerIndex === activeLayer && !outline.object.bucketFill)
+      .map(outline => outline.objectIndex);
+    const index = indices.length ? Math.min(...indices) : 0;
+    const names = new Set(layer.objects.map((object, itemIndex) => layerNameKey(objectName(object, itemIndex))));
+    fill.customName = uniqueLayerName('Farbfläche', names);
+    recordDocumentHistory();
+    selectOnlyObject(-1);
+    layer.objects.splice(index, 0, fill);
+    renderDesignLayers();
+    recordDocumentHistory();
+    status.textContent = 'Fläche gefüllt (' + format(found.area) + ' mm²). Nächste Fläche antippen – Esc oder Mauszeiger beendet.';
+  }
+
+  // Antippen auf dem Blatt (vor dem Auswahlrahmen und dem Verschieben von Objekten).
+  document.addEventListener('pointerdown', event => {
+    if (!armed || event.button !== 0 || !paper.contains(event.target) || event.target.closest('input, select, textarea')) return;
+    if (press && press.pointer !== event.pointerId) { press = null; return; } // zweiter Finger: Zoomen
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    press = { pointer: event.pointerId, x: event.clientX, y: event.clientY };
+  }, true);
+  document.addEventListener('pointerup', event => {
+    if (!armed || press?.pointer !== event.pointerId) return;
+    const { x, y } = press;
+    press = null;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (Math.hypot(event.clientX - x, event.clientY - y) > 12) return;
+    try { applyAt(x, y); } catch (error) {
+      console.warn('Farbeimer', error);
+      status.textContent = 'Farbeimer: Diese Fläche konnte nicht gefüllt werden.';
+    }
+  }, true);
+  document.addEventListener('pointercancel', event => { if (press?.pointer === event.pointerId) press = null; }, true);
+})();
+
 // Stutzen, Verlängern und Kante brechen: in der Zeichenleiste (aus- und eingeklappt, unten) und zusätzlich oben im
 // Menü „Objekte bearbeiten“. Die oberen Knöpfe lösen die Knöpfe der Leiste aus und zeigen denselben Zustand.
 (() => {
@@ -15279,7 +15937,7 @@ window.addEventListener('error', event => {
     run: () => get('pointerTool')?.click(), pressed: () => get('pointerTool')?.getAttribute('aria-pressed') !== 'false', source: get('pointerTool') }];
   for (const [key, name] of [['freehandQuick', 'Freihand'], ['lineTool', 'Linie'], ['arrowTool', 'Pfeil'], ['doubleArrowTool', 'Doppelpfeil'],
     ['triangle', 'Dreieck'], ['rect', 'Rechteck'], ['polygon', 'Vieleck'], ['ellipse', 'Ellipse'], ['ellipseArc', 'Bogen'],
-    ['chordArc', 'Kreisbogen'], ['trimTool', 'Stutzen'], ['extendTool', 'Verlängern'], ['cornerTool', 'Kante brechen']]) {
+    ['chordArc', 'Kreisbogen'], ['trimTool', 'Stutzen'], ['extendTool', 'Verlängern'], ['cornerTool', 'Kante brechen'], ['bucketTool', 'Farbeimer']]) {
     const source = railTool(key);
     if (!source) continue;
     tools.push({ name, title: source.title, icon: source.querySelector('svg')?.cloneNode(true), source, tool: true,
