@@ -1126,12 +1126,19 @@ body.phone:not(.phone-menu-open):not(.phone-text-active) #format { display: none
 body.phone .app-toolbar #format { background: #f4f6fa; }
 body.phone .phone-bar button { background: #fff; color: #1d2433; }
 body.phone .phone-bar button[aria-expanded="true"], body.phone .phone-bar button[aria-pressed="true"] { background: var(--phone-accent); border-color: var(--phone-accent); color: #fff; }
-/* Untere Werkzeugleiste */
-body.phone .phone-dock { display: flex; position: fixed; z-index: 1060; left: 0; right: 0; bottom: 0; justify-content: space-around; gap: 4px; padding: 6px 8px max(6px, env(safe-area-inset-bottom)); background: var(--phone-dark); }
-body.phone .phone-dock button { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0; height: 56px; padding: 4px 2px; color: #fff; background: transparent; border: 0; border-radius: 14px; font: 500 12px/1.1 system-ui, -apple-system, sans-serif; }
-body.phone .phone-dock button svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-body.phone .phone-dock button[aria-pressed="true"] { background: var(--phone-accent); }
-body.phone .phone-dock button:disabled { opacity: .4; }
+/* Untere Werkzeugleiste: eine Zeile, seitlich wischbar, läuft im Kreis */
+body.phone .phone-dock { display: flex; gap: 4px; position: fixed; z-index: 1060; left: 0; right: 0; bottom: 0; padding: 6px 6px max(6px, env(safe-area-inset-bottom)); background: var(--phone-dark); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+body.phone .phone-dock::-webkit-scrollbar { display: none; }
+body.phone .phone-dock button { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 66px; height: 58px; padding: 4px 2px; color: #fff; background: transparent; border: 0; border-radius: 13px; font: 500 11px/1.1 system-ui, -apple-system, sans-serif; white-space: nowrap; }
+body.phone .phone-dock button span { max-width: 64px; overflow: hidden; text-overflow: ellipsis; }
+body.phone .phone-dock > button > svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+body.phone .phone-dock-tool svg :is(path, circle, rect, polygon, ellipse, line, polyline) { stroke: #fff; }
+body.phone .phone-dock-tool svg [fill="currentColor"], body.phone .phone-dock-tool svg .af { fill: #ffffff33; }
+body.phone .phone-dock button[aria-pressed="true"] { background: var(--phone-accent) !important; }
+body.phone .phone-dock button:disabled { opacity: .35; }
+body.phone { --phone-dock: var(--phone-dock-h, 70px); }
+/* Einstellungen von Freihand und Kante brechen erscheinen über der Werkzeugleiste. */
+body.phone .draw-pop:not([hidden]) { left: 8px !important; right: auto; top: auto !important; bottom: calc(var(--phone-dock) + 8px) !important; z-index: 1070; max-width: calc(100vw - 16px); flex-wrap: wrap; }
 /* Maße des gewählten Objekts */
 body.phone .phone-props:not([hidden]) { display: block; position: fixed; z-index: 1055; left: 0; right: 0; bottom: var(--phone-dock); color: #fff; background: var(--phone-dark); border-radius: 16px 16px 0 0; box-shadow: 0 -6px 18px #0003; border-bottom: 1px solid #ffffff1f; }
 body.phone .phone-props-head { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 10px 16px; color: #fff; background: transparent; border: 0; font: 700 16px/1.2 system-ui, -apple-system, sans-serif; text-align: left; }
@@ -1146,15 +1153,7 @@ body.phone .phone-props-more { display: block; margin: 6px 4px 2px auto; padding
 /* Im Menü kein zweites Rückgängig (steht in der Kopfzeile) und keine Formenauswahl: Formen kommen aus der Werkzeugleiste unten. */
 body.phone.phone-tools-collapsed:not(.phone-text-active) #format > :has(#undo) { display: none !important; }
 body.phone #addShape { display: none !important; }
-/* Formen als Blatt von unten: nur die Werkzeuge der Zeichenleiste am Computer (Freihand, Linie, Pfeil, Doppelpfeil,
-   Dreieck, Rechteck, Vieleck, Ellipse, Bogen, Kreisbogen, Stutzen, Verlängern, Kante brechen). */
-body.phone.phone-shapes-open .draw-rail > :not(.rail-quick):not(.rail-quick-group):not(.freehand-toolbar) { display: none !important; }
-body.phone.phone-shapes-open .draw-rail .rail-quick-group { display: contents !important; }
-body.phone.phone-shapes-open .draw-rail .rail-quick-group > :not(.rail-quick) { display: none !important; }
-body.phone.phone-shapes-open .draw-rail .rail-quick-group > .rail-quick { order: var(--quick-order, 9); }
-body.phone.phone-shapes-open .draw-rail { flex-direction: row !important; flex-wrap: wrap !important; justify-content: flex-start; gap: 6px; }
-body.phone.phone-shapes-open .draw-rail button { width: 48px; height: 48px; }
-body.phone.phone-shapes-open .draw-rail { display: flex !important; position: fixed !important; z-index: 1058; left: 0; right: 0; bottom: var(--phone-dock); max-height: 46dvh; overflow-y: auto; margin: 0; padding: 10px 8px; background: #fff; border-radius: 16px 16px 0 0; box-shadow: 0 -6px 18px #0003; }
+
 /* Platz für die Leisten; Meldungen direkt unter der Kopfzeile; Mehrfachauswahl über der Werkzeugleiste. */
 body.phone .surface { padding-bottom: calc(var(--phone-dock) + 170px) !important; }
 body.phone #status { top: var(--touch-toolbar-height, 48px) !important; bottom: auto !important; border-top: 0 !important; border-bottom: 1px solid #cdd7e4 !important; padding-bottom: 4px !important; }
@@ -13952,8 +13951,8 @@ get('pageTextFrame').onchange = event => {
     insertLayoutObject(layer, line);
     recordDocumentHistory();
     // Werkzeug bleibt aktiv: die nächste Linie gleich ziehen. Der Mauszeiger (oder Esc) beendet es.
-    // iPhone: dort ist der Mauszeiger nicht in der Leiste – wie bisher endet die Linie nach dem Zeichnen.
-    if (document.body.classList.contains('phone')) {
+    // (Auch am iPhone: dort beendet „Auswahl“ in der Werkzeugleiste unten das Werkzeug.)
+    if (false) {
       disarm();
       renderLayerSettings();
       status.textContent = toolName() + ' ' + format(length) + ' mm eingefügt. Für ' + (arrowMode() ? 'einen neuen ' : 'eine neue ') +
@@ -14160,8 +14159,7 @@ get('pageTextFrame').onchange = event => {
     insertLayoutObject(layer, object);
     recordDocumentHistory();
     // Werkzeug bleibt aktiv: der nächste Bogen beginnt mit dem nächsten Startpunkt. Der Mauszeiger beendet es.
-    // iPhone: wie bisher endet der Kreisbogen nach dem Einfügen.
-    if (document.body.classList.contains('phone')) disarm();
+    // (Auch am iPhone: „Auswahl“ unten beendet ihn.)
     renderLayerSettings();
     const radius = chordArcRadius(object.arcChord, object.arcHeight);
     status.textContent = 'Kreisbogen eingefügt: Sehne ' + format(object.arcChord) + ' mm, Pfeilhöhe ' + format(object.arcHeight) +
@@ -14425,11 +14423,6 @@ get('pageTextFrame').onchange = event => {
     recordDocumentHistory();
     renderLayerSettings();
     const text = nameOf(shape) + ' ' + format(box.width) + ' × ' + format(box.height) + ' mm eingefügt.';
-    if (phone()) {
-      disarm();
-      status.textContent = text + ' Für eine neue Form das Symbol wieder antippen.';
-      return;
-    }
     status.textContent = text + ' Nächste Form aufziehen – der Mauszeiger beendet das Werkzeug' + (touchUi() ? '.' : ' (oder Esc).');
   };
   paper.addEventListener('pointerup', finish, true);
@@ -14905,42 +14898,63 @@ window.addEventListener('error', event => {
         !document.body.classList.contains('phone-text-active')) setTimeout(() => setMenu(false), 0);
   });
 
-  // Werkzeugleiste unten
+  // Werkzeugleiste unten: eine Zeile mit Auswahl, allen Werkzeugen der Zeichenleiste vom Computer (sie arbeiten genau
+  // wie dort) und Text. Seitlich wischen; sie läuft im Kreis – nach dem letzten Werkzeug kommt wieder das erste.
   const dock = document.createElement('nav');
   dock.className = 'phone-dock';
   dock.setAttribute('aria-label', 'Werkzeuge');
-  const label = text => '<span>' + text + '</span>';
-  const select = make('Auswahl', '<path d="M5.5 3 18.5 13l-5.6.9 3.2 6.4-2.6 1.3-3.2-6.4L6.2 19z"/>', label('Auswahl'));
-  const line = make('Linie', '<path d="M5 19 19 5"/>', label('Linie'));
-  const arc = make('Bogen', '<path d="M4 17a8 8 0 0 1 16 0"/>', label('Bogen'));
-  const text = make('Text', '<path d="M5 20 12 4l7 16M7.6 14h8.8"/>', label('Text'));
-  const shapes = make('Formen', '<rect x="3" y="3" width="8" height="8" rx="1.5"/><circle cx="17" cy="7" r="4"/><path d="m12 13.5 5 7.5H7z"/>', label('Formen'));
-  dock.append(select, line, arc, text, shapes);
+  const railTool = key => document.querySelector('.draw-rail [data-rail-shape="' + key + '"]') || get(key);
+  const svgNode = path => { const box = document.createElement('div'); box.innerHTML = svg(path); return box.firstChild; };
+  const tools = [{ name: 'Auswahl', icon: svgNode('<path d="M5.5 3 18.5 13l-5.6.9 3.2 6.4-2.6 1.3-3.2-6.4L6.2 19z"/>'),
+    run: () => get('pointerTool')?.click(), pressed: () => get('pointerTool')?.getAttribute('aria-pressed') !== 'false', source: get('pointerTool') }];
+  for (const [key, name] of [['freehandQuick', 'Freihand'], ['lineTool', 'Linie'], ['arrowTool', 'Pfeil'], ['doubleArrowTool', 'Doppelpfeil'],
+    ['triangle', 'Dreieck'], ['rect', 'Rechteck'], ['polygon', 'Vieleck'], ['ellipse', 'Ellipse'], ['ellipseArc', 'Bogen'],
+    ['chordArc', 'Kreisbogen'], ['trimTool', 'Stutzen'], ['extendTool', 'Verlängern'], ['cornerTool', 'Kante brechen']]) {
+    const source = railTool(key);
+    if (!source) continue;
+    tools.push({ name, title: source.title, icon: source.querySelector('svg')?.cloneNode(true), source, tool: true,
+      run: () => source.click(), pressed: () => source.getAttribute('aria-pressed') === 'true', disabled: () => source.disabled });
+  }
+  tools.push({ name: 'Text', icon: svgNode('<path d="M5 20 12 4l7 16M7.6 14h8.8"/>'), run: () => get('addTextBox').click(),
+    pressed: () => false, disabled: () => get('addTextBox').disabled, source: get('addTextBox') });
+  const copies = [];
+  for (let round = 0; round < 3; round++) {
+    for (const entry of tools) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = entry.tool ? 'phone-dock-tool' : '';
+      button.title = entry.title || entry.name;
+      button.setAttribute('aria-label', entry.name);
+      if (round !== 1) { button.tabIndex = -1; button.setAttribute('aria-hidden', 'true'); }
+      if (entry.icon) button.append(entry.icon.cloneNode(true));
+      const caption = document.createElement('span');
+      caption.textContent = entry.name;
+      button.append(caption);
+      button.onclick = () => entry.run();
+      copies.push([button, entry]);
+      dock.append(button);
+    }
+  }
   document.body.append(dock);
-  const arcSource = () => document.querySelector('.draw-rail [data-rail-shape="chordArc"]');
-  const setShapes = open => {
-    document.body.classList.toggle('phone-shapes-open', open);
-    if (open) document.body.classList.add('phone-tools-collapsed');
-    syncDock();
-  };
-  select.onclick = () => { setShapes(false); get('pointerTool')?.click(); };
-  line.onclick = () => { setShapes(false); get('lineTool')?.click(); };
-  arc.onclick = () => { setShapes(false); arcSource()?.click(); };
-  text.onclick = () => { setShapes(false); get('addTextBox').click(); };
-  shapes.onclick = () => setShapes(!document.body.classList.contains('phone-shapes-open'));
-  // Eine Form gewählt: das Formenblatt schließt sich.
-  document.addEventListener('click', event => {
-    if (phone() && event.target.closest?.('.draw-rail button[data-rail-shape], .draw-rail .rail-quick:not(.freehand-toolbar)')) setTimeout(() => setShapes(false), 0);
-  });
+  for (const entry of tools) {
+    if (entry.source) new MutationObserver(syncDock).observe(entry.source, { attributes: true, attributeFilter: ['aria-pressed', 'disabled', 'class'] });
+  }
+  new ResizeObserver(() => document.body.style.setProperty('--phone-dock-h', dock.offsetHeight + 'px')).observe(dock);
+  // Im Kreis: die Leiste steht immer in der mittleren von drei gleichen Reihen; am Rand springt sie unsichtbar um eine Reihe.
+  const roundWidth = () => dock.scrollWidth / 3;
+  const center = () => { if (roundWidth() > 0 && dock.scrollLeft < 1) dock.scrollLeft = roundWidth(); };
+  dock.addEventListener('scroll', () => {
+    const width = roundWidth();
+    if (!(width > 0)) return;
+    if (dock.scrollLeft < width * 0.5) dock.scrollLeft += width;
+    else if (dock.scrollLeft > width * 1.5) dock.scrollLeft -= width;
+  }, { passive: true });
+  new ResizeObserver(center).observe(dock);
   function syncDock() {
-    const has = name => paper.classList.contains(name);
-    line.setAttribute('aria-pressed', String(has('line-tool-active')));
-    arc.setAttribute('aria-pressed', String(has('chord-arc-tool-active')));
-    shapes.setAttribute('aria-pressed', String(document.body.classList.contains('phone-shapes-open')));
-    const drawing = ['line-tool-active', 'chord-arc-tool-active', 'freehand-active', 'corner-tool-active'].some(has) ||
-      document.body.classList.contains('phone-shapes-open');
-    select.setAttribute('aria-pressed', String(!drawing));
-    text.disabled = get('addTextBox').disabled;
+    for (const [button, entry] of copies) {
+      button.setAttribute('aria-pressed', String(entry.pressed()));
+      button.disabled = entry.disabled?.() ?? false;
+    }
   }
   new MutationObserver(syncDock).observe(paper, { attributes: true, attributeFilter: ['class'] });
   syncDock();
@@ -14979,7 +14993,7 @@ window.addEventListener('error', event => {
     const layer = layers[activeLayer];
     const object = !gridSelected && layer?.objects?.[activeObject];
     const usable = phone() && object && !document.body.classList.contains('phone-text-active') &&
-      !document.body.classList.contains('phone-shapes-open') && get('objectWidth') && !get('objectWidth').disabled;
+      get('objectWidth') && !get('objectWidth').disabled;
     props.hidden = !usable;
     if (!usable) { shownKey = ''; return; }
     propsTitle.textContent = object.shape === 'chordArc' ? 'Kreisbogen' : (objectList.selectedOptions[0]?.textContent || 'Objekt');
