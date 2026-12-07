@@ -1127,12 +1127,13 @@ body.phone .app-toolbar #format { background: #f4f6fa; }
 body.phone .phone-bar button { background: #fff; color: #1d2433; }
 body.phone .phone-bar button[aria-expanded="true"], body.phone .phone-bar button[aria-pressed="true"] { background: var(--phone-accent); border-color: var(--phone-accent); color: #fff; }
 /* Untere Werkzeugleiste: eine Zeile, seitlich wischbar, läuft im Kreis */
-body.phone .phone-dock { display: flex; gap: 4px; position: fixed; z-index: 1060; left: 0; right: 0; bottom: 0; padding: 6px 6px max(6px, env(safe-area-inset-bottom)); background: var(--phone-dark); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+body.phone .phone-dock-track { display: flex; gap: 4px; width: max-content; will-change: transform; }
+body.phone .phone-dock { display: block; touch-action: none; user-select: none; -webkit-user-select: none; position: fixed; z-index: 1060; left: 0; right: 0; bottom: 0; padding: 6px 6px max(6px, env(safe-area-inset-bottom)); background: var(--phone-dark); overflow: hidden; }
 body.phone .phone-dock::-webkit-scrollbar { display: none; }
 body.phone .phone-dock-seam { flex: 0 0 1px; align-self: center; width: 1px; height: 36px; margin: 0 5px; background: #ffffff40; border-radius: 1px; }
 body.phone .phone-dock button { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 66px; height: 58px; padding: 4px 2px; color: #fff; background: transparent; border: 0; border-radius: 13px; font: 500 11px/1.1 system-ui, -apple-system, sans-serif; white-space: nowrap; }
 body.phone .phone-dock button span { max-width: 64px; overflow: hidden; text-overflow: ellipsis; }
-body.phone .phone-dock > button > svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+body.phone .phone-dock button > svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 body.phone .phone-dock-tool svg :is(path, circle, rect, polygon, ellipse, line, polyline) { stroke: #fff; }
 body.phone .phone-dock-tool svg [fill="currentColor"], body.phone .phone-dock-tool svg .af { fill: #ffffff33; }
 body.phone .phone-dock button[aria-pressed="true"] { background: var(--phone-accent) !important; }
@@ -15090,6 +15091,11 @@ window.addEventListener('error', event => {
   tools.push({ name: 'Text', icon: svgNode('<path d="M5 20 12 4l7 16M7.6 14h8.8"/>'), run: () => get('addTextBox').click(),
     pressed: () => false, disabled: () => get('addTextBox').disabled, source: get('addTextBox') });
   const copies = [];
+  // Die Knöpfe liegen auf einer Schiene, die ORIGO selbst verschiebt (kein natives Scrollen): Safari am iPhone
+  // ließ die Symbole verschwinden, wenn die Scrollposition während des Nachschwingens zurückgesetzt wurde.
+  const track = document.createElement('div');
+  track.className = 'phone-dock-track';
+  dock.append(track);
   for (let round = 0; round < 3; round++) {
     for (const entry of tools) {
       const button = document.createElement('button');
@@ -15104,30 +15110,91 @@ window.addEventListener('error', event => {
       button.append(caption);
       button.onclick = () => entry.run();
       copies.push([button, entry]);
-      dock.append(button);
+      track.append(button);
     }
     // Dezente Trennlinie zwischen dem letzten und dem ersten Werkzeug: einmal pro Umlauf.
     const seam = document.createElement('span');
     seam.className = 'phone-dock-seam';
     seam.setAttribute('aria-hidden', 'true');
-    dock.append(seam);
+    track.append(seam);
   }
   document.body.append(dock);
   for (const entry of tools) {
     if (entry.source) new MutationObserver(syncDock).observe(entry.source, { attributes: true, attributeFilter: ['aria-pressed', 'disabled', 'class'] });
   }
   new ResizeObserver(() => document.body.style.setProperty('--phone-dock-h', dock.offsetHeight + 'px')).observe(dock);
-  // Im Kreis: die Leiste steht immer in der mittleren von drei gleichen Reihen; am Rand springt sie unsichtbar um eine Reihe.
-  const roundWidth = () => dock.scrollWidth / 3;
-  // Start: die Trennlinie liegt knapp links außerhalb, „Auswahl“ steht ganz links.
-  const center = () => { if (roundWidth() > 0 && dock.scrollLeft < 1) dock.scrollLeft = roundWidth(); };
-  dock.addEventListener('scroll', () => {
+  // Im Kreis: drei gleiche Reihen; die Verschiebung bleibt immer in der mittleren (Modulo einer Reihe), daher ohne Ende
+  // in beide Richtungen. Start: „Auswahl“ ganz links.
+  const roundWidth = () => track.scrollWidth / 3;
+  let offset = NaN;
+  const show = value => {
     const width = roundWidth();
     if (!(width > 0)) return;
-    if (dock.scrollLeft < width * 0.5) dock.scrollLeft += width;
-    else if (dock.scrollLeft > width * 1.5) dock.scrollLeft -= width;
-  }, { passive: true });
-  new ResizeObserver(center).observe(dock);
+    offset = ((value - width) % width + width) % width + width;
+    track.style.transform = 'translate3d(' + (-offset) + 'px, 0, 0)';
+  };
+  new ResizeObserver(() => show(Number.isFinite(offset) ? offset : roundWidth())).observe(track);
+  let swipe = null;
+  let glide = 0;
+  let suppressClick = false;
+  dock.addEventListener('pointerdown', event => {
+    if (event.button !== 0 && event.pointerType === 'mouse') return;
+    cancelAnimationFrame(glide);
+    swipe = { id: event.pointerId, x: event.clientX, start: offset, moved: false, last: event.clientX, time: performance.now(), speed: 0 };
+  });
+  dock.addEventListener('pointermove', event => {
+    if (swipe?.id !== event.pointerId) return;
+    const dx = event.clientX - swipe.x;
+    if (!swipe.moved && Math.abs(dx) < 8) return;
+    if (!swipe.moved) {
+      swipe.moved = true;
+      try { dock.setPointerCapture(event.pointerId); } catch {}
+    }
+    const now = performance.now();
+    const step = Math.max(1, now - swipe.time);
+    swipe.speed = 0.8 * ((event.clientX - swipe.last) / step) + 0.2 * swipe.speed;
+    swipe.last = event.clientX;
+    swipe.time = now;
+    show(swipe.start - dx);
+    event.preventDefault();
+  });
+  const release = event => {
+    if (swipe?.id !== event.pointerId) return;
+    const { moved } = swipe;
+    let speed = performance.now() - swipe.time > 80 ? 0 : swipe.speed; // px pro ms
+    swipe = null;
+    if (!moved) {
+      // Antippen ohne Wischen: das Werkzeug gleich hier wählen (verlässlicher als der Klick, den der Browser
+      // nach einer Wischbewegung manchmal verschluckt), den folgenden Klick dann nicht noch einmal ausführen.
+      const hit = event.type === 'pointerup' && copies.find(([button]) => button.contains(event.target));
+      if (!hit || hit[0].disabled) return;
+      hit[1].run();
+      suppressClick = true;
+      clearTimeout(release.timer);
+      release.timer = setTimeout(() => { suppressClick = false; }, 500);
+      return;
+    }
+    suppressClick = true;
+    clearTimeout(release.timer);
+    release.timer = setTimeout(() => { suppressClick = false; }, 60);
+    // Nachschwingen
+    let before = performance.now();
+    const run = now => {
+      const step = now - before;
+      before = now;
+      show(offset - speed * step);
+      speed *= Math.pow(0.994, step);
+      if (Math.abs(speed) > 0.02) glide = requestAnimationFrame(run);
+    };
+    if (Math.abs(speed) > 0.05) glide = requestAnimationFrame(run);
+  };
+  dock.addEventListener('pointerup', release);
+  dock.addEventListener('pointercancel', release);
+  dock.addEventListener('click', event => {
+    if (!suppressClick) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, true);
   function syncDock() {
     for (const [button, entry] of copies) {
       button.setAttribute('aria-pressed', String(entry.pressed()));
