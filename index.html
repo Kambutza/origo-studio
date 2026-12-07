@@ -7643,6 +7643,37 @@ get('lineColorMenu').addEventListener('keydown', event => {
 document.addEventListener('pointerdown', event => {
   if (!event.target.closest('.line-color-field')) showLineColorMenu(false);
 });
+// Farbauswahl ganz sichtbar halten: das Menü liegt fest über allem, unter dem Farbknopf oder – wenn unten
+// zu wenig Platz ist (z. B. „Füllung“ unten in den Eigenschaften) – darüber, und immer innerhalb des Fensters.
+function placeLineColorMenu() {
+  const menu = get('lineColorMenu');
+  if (menu.hidden) return;
+  const trigger = colorControls[activeColorProperty]?.button;
+  if (!trigger) return;
+  const box = trigger.getBoundingClientRect();
+  menu.style.position = 'fixed';
+  menu.style.right = 'auto';
+  menu.style.maxHeight = (innerHeight - 8) + 'px';
+  menu.style.overflowY = 'auto';
+  const width = menu.offsetWidth, height = menu.offsetHeight;
+  const left = Math.max(4, Math.min(box.right - width, innerWidth - width - 4));
+  const below = box.bottom + 3, above = box.top - 3 - height;
+  const top = below + height <= innerHeight - 4 ? below : above >= 4 ? above : Math.max(4, innerHeight - height - 4);
+  menu.style.left = left + 'px';
+  menu.style.top = top + 'px';
+}
+{
+  const originalShow = showLineColorMenu;
+  showLineColorMenu = function (open, ...rest) {
+    const menu = get('lineColorMenu');
+    if (open) { menu.style.position = 'fixed'; menu.style.top = '-9999px'; menu.style.left = '0px'; }
+    const result = originalShow.call(this, open, ...rest);
+    if (open) placeLineColorMenu();
+    return result;
+  };
+  addEventListener('resize', placeLineColorMenu);
+  addEventListener('scroll', placeLineColorMenu, true);
+}
 const lineStyleTrigger = get('objectLineStyle');
 const lineStyleOptions = get('lineStyleOptions');
 
@@ -12807,6 +12838,90 @@ get('pageTextFrame').onchange = event => {
   status.textContent = textFrameOn ? 'Schreibblatt: Textfeld eingeblendet.' : 'Zeichenblatt: Textfeld ausgeblendet.';
 };
 
+// Standardtextfeld löschen: Rechtsklick auf das Feld (ohne markierten Text) → „Textfeld löschen“, oder der Knopf
+// in den Eigenschaften, oder Entf, solange das Feld gewählt ist und man nicht darin schreibt. Der Text wird geleert,
+// das Feld ausgeblendet (wie „Textfeld anzeigen“ aus). Strg+Z holt beides zurück.
+(() => {
+  const standardSelected = () => textFrameOn && !gridSelected && layers[activeLayer]?.isBase && activeObject === standardObject;
+  function deleteStandardTextFrame() {
+    if (!textFrameOn) return false;
+    recordDocumentHistory();
+    editor.innerHTML = '';
+    editor.dispatchEvent(new Event('input', { bubbles: true }));
+    editor.blur();
+    textFrameOn = false;
+    applyTextFrame();
+    if (activeObject === standardObject) selectOnlyObject(-1);
+    renderLayerSettings();
+    highlightObject();
+    recordDocumentHistory();
+    status.textContent = 'Standardtextfeld gelöscht. Strg+Z holt es zurück; neu: Seite & Raster → „Textfeld anzeigen“.';
+    return true;
+  }
+  window.deleteStandardTextFrame = deleteStandardTextFrame;
+
+  const menu = document.createElement('div');
+  menu.id = 'standardTextContext';
+  menu.className = 'table-context';
+  menu.setAttribute('role', 'menu');
+  menu.setAttribute('aria-label', 'Standardtextfeld');
+  menu.hidden = true;
+  const remove = document.createElement('button');
+  remove.type = 'button';
+  remove.setAttribute('role', 'menuitem');
+  remove.textContent = 'Textfeld löschen';
+  remove.style.color = 'var(--o-danger)';
+  menu.append(remove);
+  document.body.append(menu);
+  remove.onclick = () => { menu.hidden = true; deleteStandardTextFrame(); };
+  paper.addEventListener('contextmenu', event => {
+    if (event.defaultPrevented || !textFrameOn || gridSelected || !layers[activeLayer]?.isBase ||
+        !event.target.closest('#editor') || (rightClickMarked ?? textMarked())) return;
+    event.preventDefault();
+    if (activeObject !== standardObject) {
+      selectOnlyObject(standardObject);
+      renderLayerSettings();
+      highlightObject();
+    }
+    menu.hidden = false;
+    menu.style.left = Math.max(0, Math.min(event.clientX, innerWidth - menu.offsetWidth)) + 'px';
+    menu.style.top = Math.max(0, Math.min(event.clientY, innerHeight - menu.offsetHeight)) + 'px';
+    remove.focus({ preventScroll: true });
+  });
+  document.addEventListener('pointerdown', event => { if (!menu.contains(event.target)) menu.hidden = true; }, true);
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !menu.hidden) { menu.hidden = true; event.preventDefault(); event.stopImmediatePropagation(); }
+  }, true);
+  addEventListener('scroll', () => { menu.hidden = true; }, true);
+
+  // Knopf in den Eigenschaften, solange das Standardtextfeld gewählt ist.
+  const row = document.createElement('div');
+  row.className = 'actions';
+  row.id = 'standardRemoveRow';
+  row.hidden = true;
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.id = 'standardRemove';
+  button.textContent = 'Textfeld löschen';
+  button.style.cssText = 'color: var(--o-danger); border-color: #e7c2c7; background: #fff7f8;';
+  button.onclick = deleteStandardTextFrame;
+  row.append(button);
+  get('textProperties').after(row);
+  const originalContext = updatePropertiesContext;
+  updatePropertiesContext = function (...args) {
+    const result = originalContext.apply(this, args);
+    row.hidden = !standardSelected() || get('textProperties').hidden;
+    return result;
+  };
+
+  // Entf: nur wenn das Feld gewählt ist, aber nicht gerade darin geschrieben wird.
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Delete' || event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey ||
+        !standardSelected() || event.target.closest?.('dialog, input, textarea, select, [contenteditable="true"]')) return;
+    if (deleteStandardTextFrame()) event.preventDefault();
+  });
+})();
+
 (() => {
   const storageKey = 'origo.templates';
   const defaultKey = 'origo.defaultTemplate';
@@ -13409,7 +13524,18 @@ get('pageTextFrame').onchange = event => {
   arrowButton.setAttribute('aria-pressed', 'false');
   arrowButton.innerHTML = '<svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20 9.5 9.5"/>' +
     '<path d="M4 4 12.6 6.9 6.9 12.6Z" fill="currentColor"/></svg>';
-  box.append(button, arrowButton);
+  // Doppelpfeil: Form „Doppelpfeil“; Drücken setzt die erste Spitze, Loslassen die zweite.
+  const doubleArrowButton = document.createElement('button');
+  doubleArrowButton.type = 'button';
+  doubleArrowButton.id = 'doubleArrowTool';
+  doubleArrowButton.className = 'rail-quick';
+  doubleArrowButton.style.setProperty('--quick-order', '1');
+  doubleArrowButton.title = 'Doppelpfeil: an der ersten Spitze drücken, ziehen, an der zweiten Spitze loslassen. Bleibt aktiv bis Esc oder Mauszeiger.';
+  doubleArrowButton.setAttribute('aria-label', 'Doppelpfeil');
+  doubleArrowButton.setAttribute('aria-pressed', 'false');
+  doubleArrowButton.innerHTML = '<svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 9.5 14.5 14.5"/>' +
+    '<path d="M4 4 12.6 6.9 6.9 12.6Z M20 20 11.4 17.1 17.1 11.4Z" fill="currentColor"/></svg>';
+  box.append(button, arrowButton, doubleArrowButton);
   const separator = document.createElement('span');
   separator.className = 'rail-sep';
   separator.setAttribute('aria-hidden', 'true');
@@ -13424,10 +13550,12 @@ get('pageTextFrame').onchange = event => {
   const doubleGap = 8;
   const arrowHead = 4;
   const arrowHalfBase = arrowHead * Math.tan(Math.PI / 12);
-  const toolName = () => mode === 'doubleLine' ? 'Doppellinie' : mode === 'arrow' ? 'Pfeil' : 'Linie';
-  const nextName = () => mode === 'line' ? 'Nächste Linie' : mode === 'arrow' ? 'Nächsten Pfeil' : 'Nächste Doppellinie';
+  const arrowMode = () => mode === 'arrow' || mode === 'arrowBoth';
+  const toolName = () => mode === 'doubleLine' ? 'Doppellinie' : mode === 'arrow' ? 'Pfeil' : mode === 'arrowBoth' ? 'Doppelpfeil' : 'Linie';
+  const nextName = () => mode === 'line' ? 'Nächste Linie' : mode === 'arrow' ? 'Nächsten Pfeil' :
+    mode === 'arrowBoth' ? 'Nächsten Doppelpfeil' : 'Nächste Doppellinie';
   window.startLineDraw = kind => {
-    mode = kind === 'doubleLine' || kind === 'arrow' ? kind : 'line';
+    mode = ['doubleLine', 'arrow', 'arrowBoth'].includes(kind) ? kind : 'line';
     arm();
   };
   window.stopLineDraw = () => { disarm(); repeat = false; };
@@ -13445,6 +13573,7 @@ get('pageTextFrame').onchange = event => {
     paper.classList.remove('line-tool-active');
     button.setAttribute('aria-pressed', 'false');
     arrowButton.setAttribute('aria-pressed', 'false');
+    doubleArrowButton.setAttribute('aria-pressed', 'false');
   }
   function arm() {
     const layer = layers[activeLayer];
@@ -13461,7 +13590,9 @@ get('pageTextFrame').onchange = event => {
     paper.classList.add('line-tool-active');
     button.setAttribute('aria-pressed', String(mode === 'line'));
     arrowButton.setAttribute('aria-pressed', String(mode === 'arrow'));
+    doubleArrowButton.setAttribute('aria-pressed', String(mode === 'arrowBoth'));
     status.textContent = (mode === 'arrow' ? 'Pfeil: an der Pfeilspitze drücken, den Schaft ziehen und loslassen.' :
+      mode === 'arrowBoth' ? 'Doppelpfeil: an der ersten Spitze drücken, ziehen und an der zweiten Spitze loslassen.' :
       toolName() + ': am Startpunkt drücken, zum Endpunkt ziehen und loslassen.') +
       (touchUi() ? '' : ' Shift = 0°/45°/90°, Esc bricht ab.');
   }
@@ -13469,9 +13600,11 @@ get('pageTextFrame').onchange = event => {
     (mode = 'line', arm())));
   arrowButton.addEventListener('click', () => (armed && mode === 'arrow' ? (disarm(), status.textContent = 'Pfeil abgebrochen.') :
     (mode = 'arrow', arm())));
+  doubleArrowButton.addEventListener('click', () => (armed && mode === 'arrowBoth' ?
+    (disarm(), status.textContent = 'Doppelpfeil abgebrochen.') : (mode = 'arrowBoth', arm())));
   // Ein anderes Werkzeug beendet die Linie (und das Wiederholen per Rechtsklick).
   rail.addEventListener('click', event => {
-    if (event.target.closest('button') && !event.target.closest('#lineTool, #arrowTool, .sidebar-toggle')) { disarm(); repeat = false; }
+    if (event.target.closest('button') && !event.target.closest('#lineTool, #arrowTool, #doubleArrowTool, .sidebar-toggle')) { disarm(); repeat = false; }
   }, true);
   get('addShape')?.addEventListener('click', () => { disarm(); repeat = false; });
   const originalStartFreehand = window.startFreehandTool;
@@ -13500,17 +13633,24 @@ get('pageTextFrame').onchange = event => {
   };
   const format = value => formatMillimeters.format(Math.round(value * 100) / 100);
   // Vorschau beim Ziehen: eine Linie, bei der Doppellinie zwei parallele im Abstand doubleGap.
-  function drawGhost({ start, end, line, twin, tip }) {
+  function drawGhost({ start, end, line, twin, tip, tip2 }) {
     const length = Math.hypot(end.x - start.x, end.y - start.y);
-    if (mode === 'arrow') {
+    if (arrowMode()) {
       // Spitze am Startpunkt, zeigt vom Schaftende weg; der Schaft endet an der Basis der Spitze.
+      // Doppelpfeil: dazu eine zweite Spitze am Endpunkt.
       const dx = length > 0 ? (start.x - end.x) / length : 1, dy = length > 0 ? (start.y - end.y) / length : 0;
-      const baseX = start.x - arrowHead * dx, baseY = start.y - arrowHead * dy;
-      tip.setAttribute('points', [[start.x, start.y], [baseX - dy * arrowHalfBase, baseY + dx * arrowHalfBase],
-        [baseX + dy * arrowHalfBase, baseY - dx * arrowHalfBase]].map(point => point.join(',')).join(' '));
-      const shaftEnd = length > arrowHead ? end : { x: baseX, y: baseY };
-      line.setAttribute('x1', baseX);
-      line.setAttribute('y1', baseY);
+      const head = (point, sx, sy, element) => {
+        const baseX = point.x - arrowHead * sx, baseY = point.y - arrowHead * sy;
+        element.setAttribute('points', [[point.x, point.y], [baseX - sy * arrowHalfBase, baseY + sx * arrowHalfBase],
+          [baseX + sy * arrowHalfBase, baseY - sx * arrowHalfBase]].map(item => item.join(',')).join(' '));
+        return { x: baseX, y: baseY };
+      };
+      const base = head(start, dx, dy, tip);
+      const both = mode === 'arrowBoth';
+      const otherBase = both ? head(end, -dx, -dy, tip2) : end;
+      const shaftEnd = length > arrowHead * (both ? 2 : 1) ? otherBase : base;
+      line.setAttribute('x1', base.x);
+      line.setAttribute('y1', base.y);
       line.setAttribute('x2', shaftEnd.x);
       line.setAttribute('y2', shaftEnd.y);
       return;
@@ -13539,10 +13679,10 @@ get('pageTextFrame').onchange = event => {
     ghost.setAttribute('viewBox', `0 0 ${page.width} ${page.height}`);
     ghost.setAttribute('preserveAspectRatio', 'none');
     const line = document.createElementNS(ns, 'line');
-    const preset = shapePreset(mode === 'arrow' ? 'arrowRight' : 'line');
+    const preset = shapePreset(mode === 'arrow' ? 'arrowRight' : mode === 'arrowBoth' ? 'arrowBoth' : 'line');
     line.setAttribute('stroke', preset.color);
     line.setAttribute('stroke-width', String(preset.stroke));
-    line.setAttribute('stroke-linecap', mode === 'arrow' ? 'butt' : 'round');
+    line.setAttribute('stroke-linecap', arrowMode() ? 'butt' : 'round');
     const label = document.createElementNS(ns, 'text');
     label.classList.add('line-len');
     const twin = line.cloneNode();
@@ -13550,10 +13690,12 @@ get('pageTextFrame').onchange = event => {
     tip.setAttribute('fill', preset.color);
     ghost.append(line, label);
     if (mode === 'doubleLine') ghost.append(twin);
-    if (mode === 'arrow') ghost.append(tip);
+    const tip2 = tip.cloneNode();
+    if (arrowMode()) ghost.append(tip);
+    if (mode === 'arrowBoth') ghost.append(tip2);
     paper.append(ghost);
     const start = snapPoint(pagePoint(event));
-    stroke = { pointer: event.pointerId, layer, start, end: start, ghost, line, twin, tip, label };
+    stroke = { pointer: event.pointerId, layer, start, end: start, ghost, line, twin, tip, tip2, label };
     drawGhost(stroke);
     try { paper.setPointerCapture(event.pointerId); } catch {}
   }, true);
@@ -13577,17 +13719,17 @@ get('pageTextFrame').onchange = event => {
     const end = event.type === 'pointerup' ? endPoint(event, start) : stroke.end;
     clearStroke();
     const length = Math.hypot(end.x - start.x, end.y - start.y);
-    const minimum = mode === 'arrow' ? arrowMinimumLength('arrowRight') : 0.5;
+    const minimum = mode === 'arrow' ? arrowMinimumLength('arrowRight') : mode === 'arrowBoth' ? arrowMinimumLength('arrowBoth') : 0.5;
     if (event.type !== 'pointerup' || length < minimum || layer !== layers[activeLayer]) {
-      status.textContent = mode === 'arrow' ?
-        'Kein Pfeil eingefügt – an der Pfeilspitze drücken und den Schaft mindestens ' + format(minimum) + ' mm ziehen.' :
+      status.textContent = arrowMode() ?
+        'Kein ' + toolName() + ' eingefügt – an der Pfeilspitze drücken und mindestens ' + format(minimum) + ' mm ziehen.' :
         'Keine ' + toolName() + ' eingefügt – am Startpunkt drücken und zum Endpunkt ziehen.';
       return;
     }
     const rounded = Math.round(length * 1000) / 1000;
     // Pfeil: Form „Pfeil nach rechts“, so gedreht, dass die Spitze (rechts) am Startpunkt liegt.
-    const line = mode === 'arrow' ?
-      { ...shapePreset('arrowRight'), width: rounded, height: 4,
+    const line = arrowMode() ?
+      { ...shapePreset(mode === 'arrowBoth' ? 'arrowBoth' : 'arrowRight'), width: rounded, height: 4,
         x: (start.x + end.x - length) / 2, y: (start.y + end.y) / 2 - 2,
         rotation: normalizeRotation(Math.atan2(start.y - end.y, start.x - end.x) * 180 / Math.PI) } :
       mode === 'doubleLine' ?
@@ -13605,7 +13747,7 @@ get('pageTextFrame').onchange = event => {
     if (document.body.classList.contains('phone')) {
       disarm();
       renderLayerSettings();
-      status.textContent = toolName() + ' ' + format(length) + ' mm eingefügt. Für ' + (mode === 'arrow' ? 'einen neuen ' : 'eine neue ') +
+      status.textContent = toolName() + ' ' + format(length) + ' mm eingefügt. Für ' + (arrowMode() ? 'einen neuen ' : 'eine neue ') +
         toolName() + ' das Symbol wieder antippen.';
       return;
     }
@@ -13638,7 +13780,7 @@ get('pageTextFrame').onchange = event => {
     status.textContent = name + ' beendet.';
   }, true);
   // Seitenleiste eingeklappt/ausgeklappt: Knopf bleibt benutzbar.
-  new MutationObserver(() => { if (rail.classList.contains('sidebar-collapsed')) { box.inert = false; button.inert = false; arrowButton.inert = false; } })
+  new MutationObserver(() => { if (rail.classList.contains('sidebar-collapsed')) { box.inert = false; button.inert = false; arrowButton.inert = false; doubleArrowButton.inert = false; } })
     .observe(rail, { attributes: true, attributeFilter: ['class'] });
 })();
 
