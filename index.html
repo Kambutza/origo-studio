@@ -13309,7 +13309,8 @@ get('pageTextFrame').onchange = event => {
   };
   const all = () => [...builtIn, ...readOwn()];
   const store = (action, ...args) => { try { return localStorage[action](...args); } catch { return null; } };
-  const defaultId = () => store('getItem', defaultKey) || 'write-portrait';
+  // Standardvorlage (Computer, iPad, iPhone): Zeichenblatt hochkant ohne Textfeld, solange keine andere gewählt ist.
+  const defaultId = () => store('getItem', defaultKey) || 'draw-portrait';
   // Beim nächsten Start: zuletzt gewählte Vorlage, mit dem zuletzt genutzten Raster, Fang und Nullpunkt.
   const lastKey = 'origo.lastTemplate';
   const lastSetupKey = 'origo.lastPageSetup';
@@ -13600,9 +13601,9 @@ get('pageTextFrame').onchange = event => {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') rememberPageSetup(); });
   window.addEventListener('pagehide', rememberPageSetup);
 
-  // Start: leeres Blatt durch die zuletzt genutzte Vorlage ersetzen.
+  // Start: leeres Blatt durch die Standardvorlage ersetzen – Zeichenblatt hochkant ohne Textfeld.
   try {
-    const template = lastTemplateId && all().find(entry => entry.id === lastTemplateId);
+    const template = all().find(entry => entry.id === 'draw-portrait');
     const empty = !documentHasContent(JSON.parse(serializeDocument()));
     if (template && empty && pages.length === 1) {
       let setup = null;
@@ -13616,7 +13617,7 @@ get('pageTextFrame').onchange = event => {
       const remembered = setup;
       if (!loadTemplate({ ...template, data }) && data !== template.data) loadTemplate(template);
       else if (remembered) store('setItem', lastSetupKey, JSON.stringify(remembered));
-      status.textContent = 'Zuletzt genutzte Vorlage geöffnet: ' + template.name + '.';
+      status.textContent = 'Vorlage geöffnet: ' + template.name + '.';
     }
   } catch {}
 })();
