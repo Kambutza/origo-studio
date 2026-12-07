@@ -12754,8 +12754,10 @@ const touchUi = (() => {
   function scaled(object, factor, cx, cy) {
     const width = object.width * factor;
     const height = object.shape === 'line' ? object.height : object.height * factor;
+    // Linien werden beim Ziehen an den Griffen immer proportional mitskaliert (wie bei einem Foto).
+    const stroke = object.stroke ?? 0.7;
     return { ...object, width, height,
-      ...(object.stroke !== undefined ? { stroke: scaledStroke(object.stroke, factor) } : {}),
+      stroke: Number(Math.min(50, Math.max(stroke * factor, Math.min(stroke, minimumScaledStroke))).toFixed(4)),
       x: cx + (object.x + object.width / 2 - cx) * factor - width / 2,
       y: cy + (object.y + object.height / 2 - cy) * factor - height / 2,
       ...(object.shape === 'circleSegment' ? { segmentDiameter: object.segmentDiameter * factor } : {}),
