@@ -15813,6 +15813,83 @@ get('pageTextFrame').onchange = event => {
   document.fonts?.ready.then(check);
 })();
 
+// Doppelklick (Maus) bzw. Doppeltipp (Finger, Stift) in ein Textfeld markiert den ganzen Text des Feldes –
+// in Tabellen den ganzen Text der Zelle. Formeln öffnen beim Doppelklick weiter ihren Editor.
+(() => {
+  const fieldOf = target => {
+    if (!(target instanceof Element) || target.closest('.formula')) return null;
+    const field = target.closest('#editor, #objectText');
+    if (!field || field.getAttribute('contenteditable') !== 'true') return null;
+    const cell = target.closest('td, th');
+    return cell && field.contains(cell) ? cell : field;
+  };
+  function selectAllIn(element) {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const selection = getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+  }
+  // iPad/iPhone melden einen Doppeltipp nicht immer als Doppelklick: zwei kurze Tipps nah beieinander. Der erste
+  // Tipp auf ein noch nicht gewähltes Textfeld wählt es erst aus; daher zählt das Textfeld-Objekt als Ziel.
+  // Ziel eines Tipps: 'editor' (Standardtextfeld) oder 'Ebene:Objekt' eines Textfelds. Auf dem iPhone liegt nach dem
+  // ersten Tipp ein Griff über dem gewählten Feld – der zählt als dasselbe Textfeld.
+  const tapKey = target => {
+    if (!(target instanceof Element) || target.closest('.formula')) return null;
+    if (target.closest('#editor')) return 'editor';
+    const object = target.closest('.layout-object');
+    if (object) {
+      const data = layers[Number(object.dataset.layer)]?.objects[Number(object.dataset.object)];
+      return data?.type === 'text' ? object.dataset.layer + ':' + object.dataset.object : null;
+    }
+    if (target.closest('.touch-handle') && layers[activeLayer]?.objects[activeObject]?.type === 'text') {
+      return activeLayer + ':' + activeObject;
+    }
+    return null;
+  };
+  let lastTap = null;
+  document.addEventListener('pointerup', event => {
+    if (event.pointerType === 'mouse') return;
+    const key = tapKey(event.target);
+    if (!key) { lastTap = null; return; }
+    const now = Date.now();
+    if (lastTap && lastTap.key === key && now - lastTap.time < 450 &&
+        Math.hypot(event.clientX - lastTap.x, event.clientY - lastTap.y) < 30) {
+      lastTap = null;
+      // Nach dem Setzen des Cursors durch das System markieren.
+      setTimeout(() => selectAt(key, event.clientX, event.clientY), 0);
+      setTimeout(() => selectAt(key, event.clientX, event.clientY), 150);
+      return;
+    }
+    lastTap = { key, time: now, x: event.clientX, y: event.clientY };
+  }, true);
+  // Textfeld (falls nötig erst auswählen und zum Schreiben öffnen), dann alles darin markieren.
+  function selectAt(key, x, y) {
+    let field = editor;
+    if (key !== 'editor') {
+      const [layer, index] = key.split(':').map(Number);
+      if (layer !== activeLayer || !layers[layer]?.objects[index]) return;
+      if (activeObject !== index || !objectTextBox.isConnected) {
+        selectOnlyObject(index);
+        renderLayerSettings();
+        highlightObject();
+      }
+      if (!objectTextBox.isConnected) return;
+      field = objectTextBox;
+    }
+    if (document.activeElement !== field) field.focus({ preventScroll: true });
+    const under = fieldOf(document.elementFromPoint(x, y));
+    selectAllIn(under && field.contains(under) ? under : field);
+  }
+  document.addEventListener('dblclick', event => {
+    if (event.target instanceof Element && event.target.closest('.formula')) return;
+    const key = tapKey(event.target);
+    if (!key) return;
+    event.preventDefault();
+    selectAt(key, event.clientX, event.clientY);
+  });
+})();
+
 // Gewählter Kreisbogen: Griffe A und B (gelb) verschieben die Enden, die Pfeilhöhe bleibt; der Griff S (blau)
 // verschiebt den Scheitel auf der Mittelsenkrechten, A und B bleiben fest. Die Pfeilhöhe ist auch als Zahl eingebbar.
 (() => {
