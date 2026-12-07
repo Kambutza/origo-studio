@@ -409,6 +409,10 @@ body.marquee-active .text { user-select: none; }
     linear-gradient(#c62533, #c62533) center / 2px 100% no-repeat;
   pointer-events: none;
 }
+/* Freihandlinien: kein rotes Verschiebe-Kreuz. Sie werden mit dem Auswahlrahmen markiert (ein Klick in ihren Rahmen
+   startet den Auswahlrahmen) und erst markiert lassen sie sich ziehen – nur sie werden bewegt. */
+.design .layout-shape.layout-freehand.selected::after { display: none; }
+.design .layout-freehand:not(.selected), .design .layout-freehand:not(.selected) * { pointer-events: none !important; }
 .design .layout-shape.selected.layout-circle-segment::after { left: var(--segment-reference-x); top: var(--segment-reference-y); }
 [hidden] { display: none !important; }
 /* iPad / Touch / Apple Pencil: touch-action only affects fingers and pens, never the mouse. */
@@ -3675,6 +3679,7 @@ function renderLayerObjects() {
           element.classList.add('layout-extended-shape');
         }
         if (object.shape === 'positionBalloon') element.classList.add('layout-position-balloon');
+        if (object.shape === 'freehand') element.classList.add('layout-freehand');
         const drawing = drawShape(object);
         applyDrawingLineStyle(drawing, object.lineStyle);
         element.append(drawing);
