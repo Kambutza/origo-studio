@@ -972,6 +972,10 @@ body:not(.phone) .draw-rail.sidebar-collapsed::after { content: attr(data-rail-l
 .draw-rail button[aria-pressed=true] .tb-icon .a, .draw-rail button[aria-pressed=true] .tb-icon .g { stroke: #fff; }
 .draw-rail svg.shape-icon { width: 22px; height: 22px; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .draw-rail .rail-shapes button:hover { background: var(--tone-tint, #fff); border-color: var(--tone, #1d5fd1); }
+.draw-rail #railDeleteSelected { color: #d32020; }
+.draw-rail #railDeleteSelected:hover:not(:disabled) { background: #fdecec; border-color: #e7a3a3; }
+.draw-rail #railDeleteSelected svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
+body.phone .draw-rail #railDeleteSelected, body.phone .draw-rail #railDeleteSep { display: none !important; }
 .draw-rail .ctx-off { display: none !important; }
 .touch-ui .draw-rail button { width: 38px; min-width: 38px; height: 38px; }
 .touch-ui .draw-rail .rail-shapes { grid-template-columns: repeat(2, 38px); }
@@ -17000,6 +17004,35 @@ try { focusEditorAt(); } catch (error) { console.warn(error); }
 renderPages();
 savedDocument = serializeDocument();
 resetDocumentHistory();
+// Rotes ✘ als letztes Icon der Zeichenleiste: löscht alle ausgewählten Objekte (wie die Entf-Taste).
+(() => {
+  const rail = document.querySelector('.draw-rail');
+  if (!rail) return;
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.id = 'railDeleteSelected';
+  button.className = 'rail-quick';
+  button.style.order = '9999';
+  button.style.setProperty('--quick-order', '9999');
+  button.title = 'Ausgewählte Objekte löschen (Entf)';
+  button.setAttribute('aria-label', 'Ausgewählte Objekte löschen');
+  button.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 4.5l11 11M15.5 4.5l-11 11"/></svg>';
+  const separator = document.createElement('span');
+  separator.id = 'railDeleteSep';
+  separator.className = 'rail-sep rail-sep-keep';
+  separator.style.order = '9998';
+  separator.setAttribute('aria-hidden', 'true');
+  const keepLast = () => {
+    if (rail.lastElementChild !== button) rail.append(separator, button);
+    if (rail.classList.contains('sidebar-collapsed')) button.inert = false;
+  };
+  keepLast();
+  new MutationObserver(keepLast).observe(rail, { childList: true, attributes: true, attributeFilter: ['class'] });
+  button.addEventListener('pointerdown', event => event.stopPropagation());
+  button.addEventListener('click', () => {
+    if (!removeSelectedObjects()) status.textContent = 'Kein Objekt ausgewählt.';
+  });
+})();
 </script>
 </body>
 </html>
