@@ -8027,6 +8027,17 @@ function jointArmAsLine(pick) {
     x: (start.x + end.x - width) / 2, y: (start.y + end.y) / 2 - 2,
     rotation: Math.atan2(end.y - start.y, end.x - start.x) * 180 / Math.PI };
 }
+// Sind zwei Arme schon über eine gebrochene Ecke verbunden? Gibt deren Index zurück, sonst -1.
+function sharedJointConnector(object, first, second) {
+  const pieces = object.joint.pieces;
+  const ends = index => [[pieces[index].points[0], pieces[index].points[1]], [pieces[index].points[2], pieces[index].points[3]]];
+  const touches = (point, index) => ends(index).some(([x, y]) => Math.hypot(x - point[0], y - point[1]) < 1e-3);
+  return pieces.findIndex(piece => {
+    if (!piece.connector) return false;
+    const a = [piece.points[0], piece.points[1]], b = [piece.points[2], piece.points[3]];
+    return (touches(a, first) && touches(b, second)) || (touches(b, first) && touches(a, second));
+  });
+}
 function closeJointCorner(first, second, kind, size) {
   if (first.object === second.object && first.jointPiece === second.jointPiece) return false;
   const corner = makeCornerJoint({ object: jointArmAsLine(first), point: first.start },
@@ -8800,6 +8811,16 @@ function pickDrawingEdge(event) {
   if (kind === 'inner' && (attached || closest.object !== cornerPick.object || closest.edge < 0)) {
     status.textContent = 'Radius innen geht an Ecken von Formen: Klicke nacheinander auf die beiden Kanten einer Ecke.';
     return;
+  }
+  if (cornerPick.jointPiece !== undefined && closest.jointPiece !== undefined && cornerPick.object === closest.object &&
+      window.loadEditCorner) {
+    // Beide Arme gehören schon zu einer gebrochenen Ecke: diese Ecke zum Ändern öffnen statt neu zu schließen.
+    const shared = sharedJointConnector(closest.object, cornerPick.jointPiece, closest.jointPiece);
+    if (shared >= 0) {
+      cornerPick = undefined;
+      window.loadEditCorner({ object: closest.object, connector: shared });
+      return;
+    }
   }
   if (cornerPick.jointPiece !== undefined && closest.jointPiece !== undefined) {
     const removed = validCornerSize(size) && closeJointCorner(cornerPick, closest, kind, size);
