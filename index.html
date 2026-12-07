@@ -268,27 +268,29 @@ label { display: grid; gap: 4px; font-size: .875rem; }
 .wand-preview canvas { display: block; max-width: 100%; max-height: 48vh; object-fit: contain; cursor: crosshair; background: repeating-conic-gradient(#fff 0% 25%, #dbe2eb 0% 50%) 0 0 / 16px 16px; }
 .wand-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
 .wand-controls input[type=color] { height: 34px; padding: 3px; }
-.crop-dialog { width: min(720px, calc(100% - 24px)); }
-.crop-dialog > p:first-of-type { margin-top: 0; font-size: .875rem; }
-.crop-stage { display: grid; place-items: center; min-height: 120px; padding: 18px; border: 1px solid #aab8cb; border-radius: 6px; background: #f2f5fa; touch-action: none; user-select: none; -webkit-user-select: none; }
-.crop-box { position: relative; display: inline-block; line-height: 0; max-width: 100%; background: repeating-conic-gradient(#fff 0% 25%, #dbe2eb 0% 50%) 0 0 / 16px 16px; }
-.crop-box > img { display: block; max-width: 100%; max-height: min(54vh, 520px); width: auto; height: auto; pointer-events: none; -webkit-user-drag: none; }
-.crop-frame { position: absolute; box-sizing: border-box; border: 2px solid #fff; outline: 1px solid #1d5fd1; cursor: move; touch-action: none; }
-.crop-frame::before, .crop-frame::after { content: ''; position: absolute; pointer-events: none; border: 0 solid #ffffffb0; }
-.crop-frame::before { left: 33.333%; right: 33.333%; top: 0; bottom: 0; border-left-width: 1px; border-right-width: 1px; }
-.crop-frame::after { top: 33.333%; bottom: 33.333%; left: 0; right: 0; border-top-width: 1px; border-bottom-width: 1px; }
-.crop-clip { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.crop-shade { position: absolute; box-shadow: 0 0 0 100vmax #10203a8c; }
-.crop-handle { position: absolute; z-index: 1; width: 16px; height: 16px; margin: -8px 0 0 -8px; padding: 0; background: #fff; border: 2px solid #1d5fd1; border-radius: 3px; touch-action: none; }
-.crop-handle::before { content: ''; position: absolute; inset: -12px; }
-.crop-handle[data-crop=n], .crop-handle[data-crop=s] { width: 26px; height: 10px; margin: -5px 0 0 -13px; cursor: ns-resize; }
-.crop-handle[data-crop=e], .crop-handle[data-crop=w] { width: 10px; height: 26px; margin: -13px 0 0 -5px; cursor: ew-resize; }
-.crop-handle[data-crop=nw], .crop-handle[data-crop=se] { cursor: nwse-resize; }
-.crop-handle[data-crop=ne], .crop-handle[data-crop=sw] { cursor: nesw-resize; }
-@media (pointer: coarse) { .crop-handle { width: 24px; height: 24px; margin: -12px 0 0 -12px; } .crop-handle[data-crop=n], .crop-handle[data-crop=s] { width: 36px; height: 14px; margin: -7px 0 0 -18px; } .crop-handle[data-crop=e], .crop-handle[data-crop=w] { width: 14px; height: 36px; margin: -18px 0 0 -7px; } }
-.crop-dialog .actions { display: flex; gap: 8px; flex-wrap: wrap; }
-.crop-dialog #cropReset { margin-right: auto; }
-.crop-dialog [role=status] { min-height: 1.2em; margin: 8px 0; font-size: .875rem; }
+.crop-overlay { position: absolute; z-index: 46; box-sizing: border-box; outline: calc(1px / var(--paper-zoom, 1)) dashed #1d1d1d; cursor: move; touch-action: none; user-select: none; -webkit-user-select: none; --grip: 14px; --grip-long: 18px; --grip-w: 4px; }
+.touch-ui .crop-overlay { --grip: 22px; --grip-long: 28px; --grip-w: 6px; }
+.crop-overlay[hidden] { display: none; }
+.crop-overlay img { position: absolute; display: block; max-width: none; max-height: none; pointer-events: none; -webkit-user-drag: none; }
+.crop-ghost { opacity: .4; filter: grayscale(.35); }
+.crop-window { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.crop-grip { position: absolute; box-sizing: border-box; touch-action: none; }
+.crop-grip::before { content: ''; position: absolute; inset: calc(-12px / var(--paper-zoom, 1)); }
+.crop-grip::after { content: ''; position: absolute; inset: 0; box-sizing: border-box; }
+.crop-grip[data-crop=nw], .crop-grip[data-crop=ne], .crop-grip[data-crop=se], .crop-grip[data-crop=sw] { width: calc(var(--grip) / var(--paper-zoom, 1)); height: calc(var(--grip) / var(--paper-zoom, 1)); }
+.crop-grip[data-crop=nw]::after, .crop-grip[data-crop=ne]::after, .crop-grip[data-crop=se]::after, .crop-grip[data-crop=sw]::after { border: 0 solid #111; filter: drop-shadow(0 0 calc(1px / var(--paper-zoom, 1)) #fff); }
+.crop-grip[data-crop=nw] { left: 0; top: 0; cursor: nwse-resize; } .crop-grip[data-crop=nw]::after { border-left-width: calc(var(--grip-w) / var(--paper-zoom, 1)); border-top-width: calc(var(--grip-w) / var(--paper-zoom, 1)); }
+.crop-grip[data-crop=ne] { right: 0; top: 0; cursor: nesw-resize; } .crop-grip[data-crop=ne]::after { border-right-width: calc(var(--grip-w) / var(--paper-zoom, 1)); border-top-width: calc(var(--grip-w) / var(--paper-zoom, 1)); }
+.crop-grip[data-crop=se] { right: 0; bottom: 0; cursor: nwse-resize; } .crop-grip[data-crop=se]::after { border-right-width: calc(var(--grip-w) / var(--paper-zoom, 1)); border-bottom-width: calc(var(--grip-w) / var(--paper-zoom, 1)); }
+.crop-grip[data-crop=sw] { left: 0; bottom: 0; cursor: nesw-resize; } .crop-grip[data-crop=sw]::after { border-left-width: calc(var(--grip-w) / var(--paper-zoom, 1)); border-bottom-width: calc(var(--grip-w) / var(--paper-zoom, 1)); }
+.crop-grip[data-crop=n], .crop-grip[data-crop=s] { left: 50%; width: calc(var(--grip-long) / var(--paper-zoom, 1)); height: calc(var(--grip-w) / var(--paper-zoom, 1)); transform: translateX(-50%); cursor: ns-resize; }
+.crop-grip[data-crop=n] { top: 0; } .crop-grip[data-crop=s] { bottom: 0; }
+.crop-grip[data-crop=e], .crop-grip[data-crop=w] { top: 50%; width: calc(var(--grip-w) / var(--paper-zoom, 1)); height: calc(var(--grip-long) / var(--paper-zoom, 1)); transform: translateY(-50%); cursor: ew-resize; }
+.crop-grip[data-crop=e] { right: 0; } .crop-grip[data-crop=w] { left: 0; }
+.crop-grip[data-crop=n]::after, .crop-grip[data-crop=s]::after, .crop-grip[data-crop=e]::after, .crop-grip[data-crop=w]::after { background: #111; box-shadow: 0 0 0 calc(1px / var(--paper-zoom, 1)) #fff; }
+body.image-cropping .touch-handles { display: none !important; }
+#cropImageTool[aria-pressed=true] { background: #dbe7fb; }
+@media print { .crop-overlay { display: none !important; } }
 .wand-dialog [role=status] { min-height: 1.2em; margin: 8px 0; font-size: .875rem; }
 #formulaSave { background: #244c87; border-color: #244c87; color: white; }
 .text :is(div, p) { tab-size: var(--paragraph-tab-width, var(--tab-width, 10mm)); }
@@ -1296,7 +1298,7 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
     <button id="explodeTool" type="button" aria-label="In einzelne Konturteile zerlegen" title="In einzelne Konturteile zerlegen" disabled><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5V3h5.5M15.5 3H21v5.5M21 15.5V21h-5.5M8.5 21H3v-5.5"/><path class="a" d="M12 8v2M12 14v2M8 12h2M14 12h2"/></svg></button><span class="tb-sep" aria-hidden="true"></span>
     <button id="cornerTool" type="button" class="corner-shortcut" aria-label="Kante brechen (Fase, Radius, Radius innen)" title="Kante brechen: Fase, Radius oder Radius innen – an der Ecke ziehen" aria-pressed="false"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-8.5M12.5 4H21"/><path class="a" d="M4 12.5A8.5 8.5 0 0 1 12.5 4"/><path class="d" d="M4 12.5V4h8.5"/></svg></button><span id="cornerOptions" class="corner-options" role="group" aria-label="Art der Kante und Maß" hidden><button type="button" class="corner-kind" data-corner-kind="chamfer" aria-label="Fase" title="Fase" aria-pressed="false"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V10.5M10.5 4H21"/><path class="a" d="M4 10.5 10.5 4"/><path class="d" d="M4 10.5V4h6.5"/></svg></button><button type="button" class="corner-kind" data-corner-kind="radius" aria-label="Radius" title="Radius" aria-pressed="false"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-8.5M12.5 4H21"/><path class="a" d="M4 12.5A8.5 8.5 0 0 1 12.5 4"/><path class="d" d="M4 12.5V4h8.5"/></svg></button><button type="button" class="corner-kind" data-corner-kind="inner" aria-label="Radius innen" title="Radius innen (Ecke nach innen runden)" aria-pressed="false"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-8.5M12.5 4H21"/><path class="a" d="M4 12.5A8.5 8.5 0 0 0 12.5 4"/><path class="d" d="M4 12.5V4h8.5"/></svg></button><label id="cornerMeasure" class="corner-measure-inline" title="Maß für Antippen der Ecke oder zweier Kanten"><span id="cornerMeasureLabel">Radius (mm)</span><input id="cornerSize" type="number" min="0" max="100" step="any" value="3"></label></span><span class="tb-sep" aria-hidden="true"></span>
     <button id="openImageWand" type="button" aria-label="Zauberstab für Bilder" title="Zauberstab für Bilder" disabled><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 20.5 11-11"/><path class="af" d="m13 8 2.5-2.5 3 3L16 11z"/><path class="k" d="M8 2.4l0.78 1.82 1.82 0.78-1.82 0.78-0.78 1.82-0.78-1.82-1.82-0.78 1.82-0.78z"/><path class="k" d="M19.5 12.4l0.78 1.82 1.82 0.78-1.82 0.78-0.78 1.82-0.78-1.82-1.82-0.78 1.82-0.78z"/></svg></button>
-    <button id="cropImageTool" type="button" aria-label="Bild zuschneiden" title="Bild zuschneiden" aria-haspopup="dialog" disabled><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2v16h16"/><path d="M2 6h16v16"/><path class="a" d="M10 10h4v4h-4z"/></svg></button>
+    <button id="cropImageTool" type="button" aria-label="Bild zuschneiden" title="Bild zuschneiden – Ränder am Bild nach innen ziehen" aria-pressed="false" disabled><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2v16h16"/><path d="M2 6h16v16"/><path class="a" d="M10 10h4v4h-4z"/></svg></button>
   </div>
   <div class="format-group object-tools" role="group" aria-label="Einfügen">
     <button id="formulaOpen" type="button" aria-label="Formel einfügen" title="Formel einfügen"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 13H5l3 7 5-16h8.5"/><path class="a" d="m14 10.5 6 6.5m0-6.5-6 6.5"/></svg></button>
@@ -1645,7 +1647,7 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
           <div class="property-card-body controls">
             <label id="objectAspectRow" class="layer-visibility wide" hidden><input id="objectAspect" type="checkbox">Proportionen sperren</label>
             <label class="layer-visibility wide"><input id="objectNoPrint" type="checkbox">Im Druck ausblenden</label>
-            <div id="imageCropRow" class="wide" hidden><button id="objectCropImage" type="button">Bild zuschneiden …</button></div>
+            <div id="imageCropRow" class="wide" hidden><button id="objectCropImage" type="button">Bild zuschneiden</button></div>
             <label id="imageTransparencyRow" class="wide" hidden><span>Transparenz <output id="imageTransparencyValue" for="imageTransparency">0 %</output></span><input id="imageTransparency" type="range" min="0" max="100" value="0"></label>
           </div>
         </details>
@@ -1758,7 +1760,7 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
     </div>
   </div>
   <button id="contextImageWand" type="button" role="menuitem" hidden>Zauberstab …</button>
-  <button id="contextCropImage" type="button" role="menuitem" hidden>Zuschneiden …</button>
+  <button id="contextCropImage" type="button" role="menuitem" hidden>Zuschneiden</button>
   <button id="saveImageAs" type="button" role="menuitem" hidden>Grafik speichern unter …</button>
   <hr class="context-sep">
   <button id="contextGroup" type="button" role="menuitem">Gruppieren</button>
@@ -1822,13 +1824,6 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
   </div>
   <p id="wandStatus" role="status"></p>
   <div class="actions"><button id="wandCancel" type="button">Abbrechen</button><button id="wandApply" type="button" disabled>Anwenden</button></div>
-</dialog>
-<dialog id="imageCropDialog" class="formula-dialog crop-dialog" aria-labelledby="imageCropTitle">
-  <h2 id="imageCropTitle">Bild zuschneiden</h2>
-  <p>Ziehe die Ecken oder Kanten des Rahmens nach innen oder verschiebe den Rahmen. Der weggeschnittene Teil bleibt erhalten und lässt sich jederzeit wieder zurückholen.</p>
-  <div class="crop-stage" id="cropStage"><div class="crop-box" id="cropBox"><img id="cropImage" alt="Bild zum Zuschneiden" draggable="false"><div class="crop-frame" id="cropFrame"></div></div></div>
-  <p id="cropStatus" role="status"></p>
-  <div class="actions"><button id="cropReset" type="button">Ganzes Bild</button><button id="cropCancel" type="button">Abbrechen</button><button id="cropApply" type="button">Zuschneiden</button></div>
 </dialog>
 <dialog id="webImageDialog" class="formula-dialog web-image-dialog" aria-labelledby="webImageTitle">
   <h2 id="webImageTitle">Bild aus dem Internet</h2>
@@ -4211,7 +4206,7 @@ editor.addEventListener('pointerdown', event => {
 });
 document.addEventListener('keydown', event => {
   if (event.key !== 'Escape' || event.defaultPrevented || formulaDialog.open || textWidthDialog.open ||
-      tableDialog.open || get('imageWandDialog').open || get('imageCropDialog').open || !shapePalette.hidden) return;
+      tableDialog.open || get('imageWandDialog').open || document.body.classList.contains('image-cropping') || !shapePalette.hidden) return;
   deselectLayoutObject();
 });
 const objectNudges = new Map([
@@ -4221,7 +4216,7 @@ const objectNudges = new Map([
 document.addEventListener('keydown', event => {
   const delta = objectNudges.get(event.key);
   if (!delta || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
-      !document.body.classList.contains('design') || formulaDialog.open || get('imageWandDialog').open || get('imageCropDialog').open || !shapePalette.hidden ||
+      !document.body.classList.contains('design') || formulaDialog.open || get('imageWandDialog').open || document.body.classList.contains('image-cropping') || !shapePalette.hidden ||
       event.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
   const object = layers[activeLayer].objects[activeObject];
   if (!object) return;
@@ -7040,6 +7035,7 @@ function readImageCrop(crop) {
 }
 function applyImageCrop(image, value) {
   const crop = readImageCrop(value);
+  for (const key of ['position', 'maxWidth', 'maxHeight', 'objectFit', 'left', 'top', 'width', 'height']) image.style[key] = '';
   if (!crop) return;
   const width = 1 - crop.l - crop.r, height = 1 - crop.t - crop.b;
   Object.assign(image.style, {
@@ -7048,138 +7044,182 @@ function applyImageCrop(image, value) {
     width: 100 / width + '%', height: 100 / height + '%'
   });
 }
-(() => {
-  const dialog = get('imageCropDialog');
-  const box = get('cropBox'), frame = get('cropFrame'), picture = get('cropImage');
-  const clip = document.createElement('div'), shade = document.createElement('div');
-  clip.className = 'crop-clip';
-  shade.className = 'crop-shade';
-  clip.append(shade);
-  frame.before(clip);
-  const minimum = 0.02;
-  let session, drag;
-  const handles = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'].map(side => {
+// Neuer Rahmen für einen neuen Ausschnitt: das ganze Bild bleibt auf dem Blatt an seiner Stelle (auch gedreht).
+function imageCropBox(box, start, next, rotation = 0) {
+  const fullWidth = box.width / (1 - start.l - start.r), fullHeight = box.height / (1 - start.t - start.b);
+  const left = box.x - start.l * fullWidth, top = box.y - start.t * fullHeight;
+  const result = { x: left + next.l * fullWidth, y: top + next.t * fullHeight,
+    width: fullWidth * (1 - next.l - next.r), height: fullHeight * (1 - next.t - next.b) };
+  const angle = rotation * Math.PI / 180;
+  if (angle) {
+    const ex = box.x + box.width / 2 - (result.x + result.width / 2);
+    const ey = box.y + box.height / 2 - (result.y + result.height / 2);
+    const cos = Math.cos(angle), sin = Math.sin(angle);
+    result.x += ex - (cos * ex - sin * ey);
+    result.y += ey - (sin * ex + cos * ey);
+  }
+  return result;
+}
+// Zuschneiden wie in Word, direkt auf dem Blatt: schwarze Zuschneidegriffe an Ecken und Kanten nach innen ziehen,
+// der weggeschnittene Teil ist blass zu sehen, das Bild lässt sich im Rahmen verschieben.
+// Esc, Enter, ein Klick daneben oder nochmal der Knopf übernimmt den Zuschnitt.
+const imageCrop = (() => {
+  const tool = get('cropImageTool');
+  const overlay = document.createElement('div');
+  overlay.className = 'crop-overlay';
+  overlay.hidden = true;
+  const ghost = document.createElement('img');
+  ghost.className = 'crop-ghost';
+  ghost.alt = '';
+  ghost.draggable = false;
+  const view = document.createElement('div');
+  view.className = 'crop-window';
+  const inner = document.createElement('img');
+  inner.alt = '';
+  inner.draggable = false;
+  view.append(inner);
+  overlay.append(ghost, view);
+  for (const side of ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w']) {
     const handle = document.createElement('span');
-    handle.className = 'crop-handle';
+    handle.className = 'crop-grip';
     handle.dataset.crop = side;
-    frame.append(handle);
-    return handle;
-  });
-  const place = () => {
-    const { l, t, r, b } = session.crop;
-    const area = { left: l * 100 + '%', top: t * 100 + '%', width: (1 - l - r) * 100 + '%', height: (1 - t - b) * 100 + '%' };
-    Object.assign(frame.style, area);
-    Object.assign(shade.style, area);
-    for (const handle of handles) {
-      const side = handle.dataset.crop;
-      handle.style.left = side.includes('w') ? '0' : side.includes('e') ? '100%' : '50%';
-      handle.style.top = side.includes('n') ? '0' : side.includes('s') ? '100%' : '50%';
+    handle.title = 'Ziehen schneidet das Bild zu';
+    overlay.append(handle);
+  }
+  paper.append(overlay);
+  let session, drag;
+  const minimum = 0.02;
+  const element = () => session && layerStage.querySelector(
+    `.layout-object[data-layer="${layers.indexOf(session.layer)}"][data-object="${session.layer.objects.indexOf(session.object)}"]`);
+  function show() {
+    const { object } = session;
+    const crop = readImageCrop(object.crop) ?? { l: 0, t: 0, r: 0, b: 0 };
+    Object.assign(overlay.style, { left: object.x + 'mm', top: object.y + 'mm', width: object.width + 'mm',
+      height: object.height + 'mm', transform: object.rotation ? `rotate(${object.rotation}deg)` : '' });
+    const width = 1 - crop.l - crop.r, height = 1 - crop.t - crop.b;
+    const place = { left: -crop.l / width * 100 + '%', top: -crop.t / height * 100 + '%',
+      width: 100 / width + '%', height: 100 / height + '%' };
+    Object.assign(ghost.style, place);
+    Object.assign(inner.style, place);
+    inner.style.opacity = object.transparency ? 1 - object.transparency / 100 : '';
+    const target = element();
+    if (target) {
+      setObjectBox(target, object);
+      const image = target.querySelector(':scope > img');
+      if (image) applyImageCrop(image, object.crop);
     }
-    const changed = Object.values(session.crop).some(value => value > 1e-6);
-    get('cropReset').disabled = !changed;
-    get('cropStatus').textContent = changed && session.naturalWidth
-      ? 'Ausschnitt: ' + Math.round((1 - l - r) * session.naturalWidth) + ' × ' + Math.round((1 - t - b) * session.naturalHeight) + ' Pixel'
-      : 'Ganzes Bild';
-  };
-  get('cropImageTool').onclick = async () => {
+  }
+  function start(object = layers[activeLayer]?.objects[activeObject]) {
     const layer = layers[activeLayer];
-    const object = layer?.objects[activeObject];
-    if (object?.type !== 'image' || dialog.open) return;
+    if (object?.type !== 'image' || !layer?.objects.includes(object) || tool.disabled) return false;
+    if (session) finish();
     if (cornerToolEnabled) setCornerTool(false);
-    const start = readImageCrop(object.crop) ?? { l: 0, t: 0, r: 0, b: 0 };
-    session = { layer, object, src: object.src, start, crop: { ...start } };
-    picture.src = object.src;
-    picture.style.opacity = object.transparency ? 1 - object.transparency / 100 : '';
-    get('cropApply').disabled = true;
-    get('cropStatus').textContent = 'Bild wird geladen…';
-    dialog.showModal();
-    const current = session;
-    try {
-      await picture.decode();
-      if (session !== current || !dialog.open) return;
-      current.naturalWidth = picture.naturalWidth;
-      current.naturalHeight = picture.naturalHeight;
-      get('cropApply').disabled = false;
-      place();
-    } catch {
-      if (session === current) get('cropStatus').textContent = 'Das Bild konnte nicht geladen werden.';
-    }
-  };
-  frame.addEventListener('pointerdown', event => {
-    if (!session?.naturalWidth || (event.pointerType === 'mouse' && event.button !== 0)) return;
-    event.preventDefault();
-    const side = event.target.closest('.crop-handle')?.dataset.crop ?? 'move';
-    const bounds = box.getBoundingClientRect();
-    drag = { id: event.pointerId, side, x: event.clientX, y: event.clientY, bounds, crop: { ...session.crop } };
-    frame.setPointerCapture?.(event.pointerId);
-  });
-  frame.addEventListener('pointermove', event => {
-    if (!drag || drag.id !== event.pointerId) return;
-    event.preventDefault();
-    const dx = (event.clientX - drag.x) / drag.bounds.width, dy = (event.clientY - drag.y) / drag.bounds.height;
-    const c = { ...drag.crop };
-    const clamp = (value, max) => Math.min(Math.max(value, 0), max);
-    if (drag.side === 'move') {
-      const width = 1 - c.l - c.r, height = 1 - c.t - c.b;
-      c.l = clamp(c.l + dx, 1 - width); c.r = 1 - width - c.l;
-      c.t = clamp(c.t + dy, 1 - height); c.b = 1 - height - c.t;
-    } else {
-      if (drag.side.includes('w')) c.l = clamp(c.l + dx, 1 - c.r - minimum);
-      if (drag.side.includes('e')) c.r = clamp(c.r - dx, 1 - c.l - minimum);
-      if (drag.side.includes('n')) c.t = clamp(c.t + dy, 1 - c.b - minimum);
-      if (drag.side.includes('s')) c.b = clamp(c.b - dy, 1 - c.t - minimum);
-    }
-    session.crop = c;
-    place();
-  });
-  const endDrag = event => {
-    if (drag?.id === event.pointerId) drag = undefined;
-  };
-  frame.addEventListener('pointerup', endDrag);
-  frame.addEventListener('pointercancel', endDrag);
-  frame.addEventListener('lostpointercapture', endDrag);
-  get('cropReset').onclick = () => {
+    session = { layer, object };
+    ghost.src = inner.src = object.src;
+    overlay.hidden = false;
+    document.body.classList.add('image-cropping');
+    tool.setAttribute('aria-pressed', 'true');
+    show();
+    status.textContent = 'Zuschneiden: schwarze Griffe nach innen ziehen, Bild im Rahmen verschieben. Esc, Enter oder Klick daneben übernimmt.';
+    return true;
+  }
+  function finish() {
     if (!session) return;
-    session.crop = { l: 0, t: 0, r: 0, b: 0 };
-    place();
-  };
-  get('cropCancel').onclick = () => dialog.close();
-  dialog.addEventListener('close', () => {
+    const { object } = session;
     session = drag = undefined;
-    picture.removeAttribute('src');
-  });
-  get('cropApply').onclick = () => {
-    const current = session;
-    if (!current?.naturalWidth) return;
-    const { layer, object, start } = current;
-    if (!layers.includes(layer) || !layer.objects.includes(object) || object.src !== current.src) {
-      dialog.close();
-      return;
-    }
-    const round = value => Math.round(value * 1e6) / 1e6;
-    const next = Object.fromEntries(Object.entries(current.crop).map(([key, value]) => [key, round(value)]));
-    // Ganzes Bild in mm (aus dem bisherigen Ausschnitt zurückgerechnet), dann den neuen Ausschnitt darauf legen.
-    const fullWidth = object.width / (1 - start.l - start.r), fullHeight = object.height / (1 - start.t - start.b);
-    const left = object.x - start.l * fullWidth, top = object.y - start.t * fullHeight;
-    const box = { x: left + next.l * fullWidth, y: top + next.t * fullHeight,
-      width: fullWidth * (1 - next.l - next.r), height: fullHeight * (1 - next.t - next.b) };
-    // Gedrehte Bilder: so verschieben, dass das Bild an seiner Stelle bleibt (Drehung um die Rahmenmitte).
-    const angle = (object.rotation ?? 0) * Math.PI / 180;
-    if (angle) {
-      const ex = object.x + object.width / 2 - (box.x + box.width / 2);
-      const ey = object.y + object.height / 2 - (box.y + box.height / 2);
-      const cos = Math.cos(angle), sin = Math.sin(angle);
-      box.x += ex - (cos * ex - sin * ey);
-      box.y += ey - (sin * ex + cos * ey);
-    }
-    Object.assign(object, box);
-    if (readImageCrop(next)) object.crop = next;
-    else delete object.crop;
-    dialog.close();
+    overlay.hidden = true;
+    ghost.removeAttribute('src');
+    inner.removeAttribute('src');
+    document.body.classList.remove('image-cropping');
+    tool.setAttribute('aria-pressed', 'false');
     renderLayerObjects();
     renderLayerSettings();
-    status.textContent = object.crop ? 'Bild zugeschnitten.' : 'Ganzes Bild wiederhergestellt.';
+    status.textContent = object.crop ? 'Bild zugeschnitten.' : 'Bild nicht zugeschnitten (ganzes Bild).';
+  }
+  tool.onclick = () => {
+    if (session) finish();
+    else start();
   };
+  const begin = event => {
+    const grip = event.target.closest?.('.crop-grip');
+    const { object } = session;
+    drag = { id: event.pointerId, side: grip?.dataset.crop ?? 'move', x: event.clientX, y: event.clientY,
+      scale: paper.getBoundingClientRect().width / page.width,
+      box: { x: object.x, y: object.y, width: object.width, height: object.height },
+      crop: readImageCrop(object.crop) ?? { l: 0, t: 0, r: 0, b: 0 } };
+    try { overlay.setPointerCapture(event.pointerId); } catch {}
+  };
+  const move = event => {
+    if (!drag || drag.id !== event.pointerId || !session) return;
+    event.preventDefault();
+    const { object } = session;
+    // Bildschirm-Verschiebung in mm, im gedrehten Bild gemessen.
+    const angle = (object.rotation ?? 0) * Math.PI / 180, cos = Math.cos(angle), sin = Math.sin(angle);
+    const sx = (event.clientX - drag.x) / drag.scale, sy = (event.clientY - drag.y) / drag.scale;
+    const dx = cos * sx + sin * sy, dy = -sin * sx + cos * sy;
+    const c = { ...drag.crop };
+    const fullWidth = drag.box.width / (1 - c.l - c.r), fullHeight = drag.box.height / (1 - c.t - c.b);
+    const fx = dx / fullWidth, fy = dy / fullHeight;
+    const clamp = (value, max) => Math.min(Math.max(value, 0), max);
+    if (drag.side === 'move') {
+      // Bild unter dem festen Rahmen verschieben.
+      const spanX = c.l + c.r, spanY = c.t + c.b;
+      c.l = clamp(c.l - fx, spanX); c.r = spanX - c.l;
+      c.t = clamp(c.t - fy, spanY); c.b = spanY - c.t;
+    } else {
+      if (drag.side.includes('w')) c.l = clamp(c.l + fx, 1 - c.r - minimum);
+      if (drag.side.includes('e')) c.r = clamp(c.r - fx, 1 - c.l - minimum);
+      if (drag.side.includes('n')) c.t = clamp(c.t + fy, 1 - c.b - minimum);
+      if (drag.side.includes('s')) c.b = clamp(c.b - fy, 1 - c.t - minimum);
+      Object.assign(object, imageCropBox(drag.box, drag.crop, c, object.rotation ?? 0));
+    }
+    const round = value => Math.round(value * 1e6) / 1e6;
+    const next = { l: round(c.l), t: round(c.t), r: round(c.r), b: round(c.b) };
+    if (readImageCrop(next)) object.crop = next;
+    else delete object.crop;
+    show();
+  };
+  const end = event => {
+    if (drag?.id === event.pointerId) drag = undefined;
+  };
+  overlay.addEventListener('pointermove', move);
+  overlay.addEventListener('pointerup', end);
+  overlay.addEventListener('pointercancel', end);
+  overlay.addEventListener('lostpointercapture', end);
+  // Vor allen anderen Zeichenblatt-Funktionen: im Rahmen wird zugeschnitten, ein Klick daneben übernimmt.
+  window.addEventListener('pointerdown', event => {
+    if (!session) return;
+    if (overlay.contains(event.target)) {
+      event.stopPropagation();
+      event.preventDefault();
+      if (event.pointerType !== 'mouse' || event.button === 0) begin(event);
+    } else if (!tool.contains(event.target)) finish();
+  }, true);
+  for (const type of ['mousedown', 'touchstart', 'click', 'dblclick', 'contextmenu']) {
+    window.addEventListener(type, event => {
+      if (!session || !overlay.contains(event.target)) return;
+      event.stopPropagation();
+      if (type !== 'touchstart') event.preventDefault();
+    }, { capture: true, passive: type === 'touchstart' });
+  }
+  window.addEventListener('keydown', event => {
+    if (!session || (event.key !== 'Escape' && event.key !== 'Enter')) return;
+    event.preventDefault();
+    event.stopPropagation();
+    finish();
+  }, true);
+  // Andere Auswahl, Seite oder Ansicht: Zuschnitt übernehmen.
+  for (const name of ['renderLayerSettings', 'highlightObject']) {
+    const original = window[name];
+    if (typeof original !== 'function') continue;
+    window[name] = function (...args) {
+      const result = original.apply(this, args);
+      if (session && (layers[activeLayer] !== session.layer || layers[activeLayer].objects[activeObject] !== session.object ||
+          !document.body.classList.contains('design'))) finish();
+      return result;
+    };
+  }
+  return { start, finish, active: () => Boolean(session) };
 })();
 
 function objectCoordinates(object) {
@@ -16343,7 +16383,7 @@ window.addEventListener('error', event => {
   const cropMore = document.createElement('button');
   cropMore.type = 'button';
   cropMore.className = 'phone-props-more';
-  cropMore.textContent = 'Zuschneiden …';
+  cropMore.textContent = 'Zuschneiden';
   cropMore.onclick = () => get('cropImageTool')?.click();
   const moreRow = document.createElement('div');
   moreRow.className = 'phone-props-actions';
