@@ -368,6 +368,12 @@ body.marquee-active .text { user-select: none; }
 #arrangeContext .context-swatches { gap: 4px; padding: 2px 6px 4px; }
 #arrangeContext .context-swatches button { flex: 0 0 auto; width: 22px; height: 22px; min-width: 0; min-height: 0; padding: 0;
   border: 1px solid #b8c3d2; border-radius: 4px; background: var(--swatch); }
+.text-fill-swatches { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.text-fill-swatches button { width: 26px; height: 26px; min-width: 0; min-height: 0; padding: 0; border: 1px solid #b8c3d2; border-radius: 4px; background: var(--swatch); }
+.text-fill-swatches button.swatch-none { background: linear-gradient(to top right, transparent 44%, #d33 44% 56%, transparent 56%), #fff; }
+.text-fill-swatches button[aria-pressed=true] { outline: 2px solid #2864bc; outline-offset: 1px; }
+.text-fill-custom { display: inline-grid; width: 26px; height: 26px; }
+.text-fill-custom input { width: 26px; height: 26px; padding: 0; border: 1px solid #b8c3d2; border-radius: 4px; }
 #arrangeContext .context-swatches button.swatch-none { background: linear-gradient(to top right, transparent 44%, #d33 44% 56%, transparent 56%), #fff; }
 #arrangeContext .context-swatches button[aria-pressed=true] { outline: 2px solid #2864bc; outline-offset: 1px; }
 #arrangeContext .context-strokes button { padding: 5px 2px; min-width: 0; font-size: 13px; }
@@ -1617,6 +1623,12 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
           </div>
           </div>
         </details>
+        <details id="textFillSection" open hidden>
+          <summary><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m3 10 6-6 6 6-5 5a2 2 0 0 1-2 0ZM4 10h10M8 2l4 4m4 7 2 3a2 2 0 0 1-4 0z"/></svg>Hintergrund</summary>
+          <div class="property-card-body">
+            <div class="text-fill-swatches" role="group" aria-label="Hintergrundfarbe"><button type="button" data-panel-text-fill="" title="Kein Hintergrund" aria-label="Kein Hintergrund" style="--swatch: #ffffff" class="swatch-none"></button><button type="button" data-panel-text-fill="#ffffff" title="Weiß" aria-label="Weiß" style="--swatch: #ffffff"></button><button type="button" data-panel-text-fill="#fff2cc" title="Hellgelb" aria-label="Hellgelb" style="--swatch: #fff2cc"></button><button type="button" data-panel-text-fill="#e2efda" title="Hellgrün" aria-label="Hellgrün" style="--swatch: #e2efda"></button><button type="button" data-panel-text-fill="#ddebf7" title="Hellblau" aria-label="Hellblau" style="--swatch: #ddebf7"></button><button type="button" data-panel-text-fill="#fce4d6" title="Hellorange" aria-label="Hellorange" style="--swatch: #fce4d6"></button><button type="button" data-panel-text-fill="#ededed" title="Hellgrau" aria-label="Hellgrau" style="--swatch: #ededed"></button><button type="button" data-panel-text-fill="#ffff00" title="Gelb" aria-label="Gelb" style="--swatch: #ffff00"></button><label class="text-fill-custom" title="Weitere Farben"><input id="textFillColor" type="color" aria-label="Weitere Hintergrundfarben" value="#ffffff"></label></div>
+          </div>
+        </details>
         <details id="objectFillSection" open>
           <summary><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m3 10 6-6 6 6-5 5a2 2 0 0 1-2 0ZM4 10h10M8 2l4 4m4 7 2 3a2 2 0 0 1-4 0z"/></svg>Füllung</summary>
           <div class="property-card-body object-fill-settings">
@@ -2808,6 +2820,87 @@ arrangeContext.addEventListener('click', event => {
     if (!(object.stroke > 0)) object.stroke = 0.25;
   });
 });
+// Textfeld: Hintergrund, Linienstärke und Linienfarbe auch im Eigenschaftenfeld – gleiche Werte wie im Objekt-Menü.
+(() => {
+  const textObject = () => {
+    const object = layers[activeLayer]?.objects[activeObject];
+    return object?.type === 'text' && !gridSelected ? object : null;
+  };
+  const textStroke = object => object.noContour ? 0 : object.stroke ?? (object.color ? 0.25 : 0);
+  const syncTextPanel = () => {
+    const object = textObject();
+    get('textFillSection').hidden = !object;
+    if (!object) return;
+    for (const button of document.querySelectorAll('[data-panel-text-fill]')) {
+      button.setAttribute('aria-pressed', String(button.dataset.panelTextFill === (object.fillColor ?? '')));
+    }
+    if (object.fillColor) get('textFillColor').value = object.fillColor;
+    const stroke = textStroke(object);
+    const select = get('objectStroke');
+    if ([...select.options].some(option => Number(option.value) === stroke)) select.value = String(stroke);
+    get('objectContour').checked = stroke > 0;
+    const color = object.color ?? '#000000';
+    get('objectColor').value = color;
+    get('lineColorSample').style.backgroundColor = color;
+    if (!get('contextTextStyle').hidden) markTextStyle(object);
+  };
+  const baseRender = renderLayerSettings;
+  renderLayerSettings = function () {
+    const result = baseRender.apply(this, arguments);
+    syncTextPanel();
+    return result;
+  };
+  const setFill = color => styleTextObject(object => {
+    if (color) object.fillColor = color;
+    else delete object.fillColor;
+  });
+  document.addEventListener('click', event => {
+    const button = event.target.closest('[data-panel-text-fill]');
+    if (button) setFill(button.dataset.panelTextFill);
+  });
+  get('textFillColor').addEventListener('input', event => {
+    const object = textObject();
+    if (!object) return;
+    object.fillColor = event.target.value;
+    renderLayerObjects();
+    for (const button of document.querySelectorAll('[data-panel-text-fill]')) button.setAttribute('aria-pressed', 'false');
+  });
+  get('textFillColor').addEventListener('change', event => setFill(event.target.value));
+  // Linienstärke und Kontur für Textfelder: 0 heißt kein Rahmen, eine Stärke > 0 schaltet ihn ein.
+  get('objectStroke').addEventListener('change', event => {
+    const object = textObject();
+    if (!object) return;
+    const value = Number(event.target.value);
+    object.stroke = value;
+    object.noContour = false;
+    renderLayerObjects();
+    renderLayerSettings();
+  }, true);
+  get('objectContour').addEventListener('change', event => {
+    const object = textObject();
+    if (!object) return;
+    event.stopImmediatePropagation();
+    if (event.target.checked) {
+      object.noContour = false;
+      if (!(object.stroke > 0)) object.stroke = 0.25;
+    } else object.noContour = true;
+    renderLayerObjects();
+    renderLayerSettings();
+  }, true);
+  const baseColor = setObjectColor;
+  setObjectColor = function (property, color) {
+    const object = textObject();
+    if (object && property === 'fillColor') return false;
+    const result = baseColor.apply(this, arguments);
+    if (result && object && property === 'color') {
+      object.noContour = false;
+      if (!(object.stroke > 0)) object.stroke = 0.25;
+      renderLayerObjects();
+      syncTextPanel();
+    }
+    return result;
+  };
+})();
 // Textausrichtung aus dem Objekt-Menü: gilt für den ganzen Text des Textfelds.
 function alignObjectText(command) {
   if (!objectTextBox.isConnected) return;
