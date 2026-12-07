@@ -5071,11 +5071,23 @@ get('addImage').onclick = () => get('imageFile').click();
     try {
       {
         const api = 'https://api.iconify.design';
-        const response = await fetch(api + '/search?query=' + encodeURIComponent(query) + '&limit=64', { credentials: 'omit' });
-        const data = await response.json();
-        if (run !== searchRun) return;
-        if (!response.ok || !Array.isArray(data.icons)) throw new Error();
-        const icons = data.icons.filter(icon => /^[a-z0-9-]+:[a-z0-9-]+$/.test(icon));
+        // Mehrere Wörter (z. B. „cute kawaii star“): Iconify findet nur Symbole, die alle Wörter enthalten.
+        // Ohne Treffer wird darum kürzer weitergesucht – erst ohne die vorderen Wörter, dann Wort für Wort (das letzte zuerst).
+        const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+        const attempts = [...new Set([query, ...words.slice(1).map((_, index) => words.slice(index + 1).join(' ')),
+          ...[...words].reverse().filter(word => word.length > 2)])].slice(0, 8);
+        let data, icons = [], used = query;
+        for (const attempt of attempts) {
+          const response = await fetch(api + '/search?query=' + encodeURIComponent(attempt) + '&limit=64', { credentials: 'omit' });
+          const answer = await response.json();
+          if (run !== searchRun) return;
+          if (!response.ok || !Array.isArray(answer.icons)) throw new Error();
+          data = answer;
+          used = attempt;
+          icons = answer.icons.filter(icon => /^[a-z0-9-]+:[a-z0-9-]+$/.test(icon));
+          if (icons.length) break;
+        }
+        const shorter = icons.length && used !== query ? 'Für „' + query + '“ gibt es kein Symbol, gezeigt werden Treffer für „' + used + '“. ' : '';
         grid.replaceChildren(...icons.map(icon => {
           const [prefix, name] = icon.split(':');
           const set = data.collections?.[prefix];
@@ -5084,7 +5096,7 @@ get('addImage').onclick = () => get('imageFile').click();
           return resultButton(name.replace(/-/g, ' '), svg, () => insertFetched(svg + '?height=96&color=%23000000',
             'Iconify – ' + (set?.name ?? prefix) + ': ' + name + (license ? ' (' + license + ')' : ''), name + '.svg'));
         }));
-        info.textContent = note + (icons.length ? icons.length + ' Symbole von Iconify (freie Lizenzen, z. B. MIT, Apache 2.0, CC BY – steht im Bildnamen).' :
+        info.textContent = note + shorter + (icons.length ? icons.length + ' Symbole von Iconify (freie Lizenzen, z. B. MIT, Apache 2.0, CC BY – steht im Bildnamen).' :
           'Nichts gefunden. Bitte einen anderen Begriff versuchen.');
         // SvgDraw-Bilder kann der Browser nicht direkt durchsuchen (die Seite erlaubt das nicht):
         // ein Knopf öffnet die SvgDraw-Galerie gleich mit diesem Suchbegriff.
