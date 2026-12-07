@@ -12169,7 +12169,42 @@ const touchUi = (() => {
     gesture = null;
     suppressClickUntil = 0;
   }
-  return { modifiers, reset };
+  return { modifiers, reset, pinching: () => gesture?.pointers.size === 2 && gesture.region === paper };
+})();
+// iPhone/iPad: Zwei Finger auseinander vergrößern das Blatt, zueinander verkleinern. Normalerweise erledigt das die
+// Fingererkennung oben. Safari meldet die Geste zusätzlich als eigenes Ereignis (mit Maßstab); kommt der zweite Finger
+// dort nicht als eigener Zeiger an, zoomt dieses Ereignis das Blatt (und nie die ganze Seite) – um die Fingermitte.
+(() => {
+  let pinch = null;
+  const onSheet = target => paper.contains(target) || surface.contains(target);
+  const pageZoomed = () => (window.visualViewport?.scale ?? 1) > 1.01;
+  const apply = (zoom, x, y) => {
+    zoom = Math.max(0.4, Math.min(3, Math.round(zoom * 100) / 100));
+    const before = paper.getBoundingClientRect();
+    const fx = (x - before.left) / before.width, fy = (y - before.top) / before.height;
+    if (zoom !== paperZoom) {
+      paperZoom = zoom;
+      paper.style.setProperty('--paper-zoom', zoom);
+      scheduleGlyphGaps();
+    }
+    const after = paper.getBoundingClientRect();
+    const dx = after.left + fx * after.width - x, dy = after.top + fy * after.height - y;
+    const left = surface.scrollLeft, top = surface.scrollTop;
+    surface.scrollLeft += dx;
+    surface.scrollTop += dy;
+    window.scrollBy(dx - (surface.scrollLeft - left), dy - (surface.scrollTop - top));
+  };
+  document.addEventListener('gesturestart', event => {
+    pinch = document.body.classList.contains('touch-ui') && !pageZoomed() && onSheet(event.target) ?
+      { zoom: paperZoom, x: event.clientX, y: event.clientY } : null;
+  });
+  document.addEventListener('gesturechange', event => {
+    if (!pinch || !(event.scale > 0)) return;
+    // Zoomt die Fingererkennung schon mit zwei Fingern, nichts doppelt tun.
+    if (touchUi.pinching?.()) return;
+    apply(pinch.zoom * event.scale, pinch.x, pinch.y);
+  });
+  document.addEventListener('gestureend', () => { pinch = null; });
 })();
 // Mehrfachauswahl am Touch-Bildschirm: über das Langdruck-Menü statt einer festen Leiste.
 // Solange sie an ist, zeigt ein kleiner Knopf unten rechts das an und beendet sie mit einem Tipp.
