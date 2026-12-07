@@ -1183,6 +1183,14 @@ body.phone .phone-props-row input { color: #fff; -webkit-text-fill-color: #fff; 
 body.phone .phone-props-row input[readonly] { color: #c3c9d6; -webkit-text-fill-color: #c3c9d6; background: #2f3545; }
 /* „Aktive Ebene“ und „Objekt in dieser Ebene“ nur in der Ansicht Ebenen (sonst stünden sie in jeder Ansicht doppelt). */
 body.phone #propertiesPanel:not([data-phone-view="layers"]) .layer-picker { display: none !important; }
+/* Kopfzeile des Blatts: Titel der Ansicht (statt „Eigenschaften“), bleibt oben stehen und ist zugleich Wischfläche. */
+body.phone #propertiesPanel .properties-head { position: sticky; top: -10px; z-index: 20; min-height: 44px; margin: -10px -2px 4px !important; padding: 10px 0 6px 2px; background: var(--phone-dark); touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+body.phone #propertiesPanel .properties-head .sidebar-toggle { display: none !important; }
+body.phone #propertiesPanel .properties-head .phone-sheet-close { position: static; float: none; flex: 0 0 auto; margin: 0 0 0 auto !important; }
+body.phone #propertiesPanel #propertiesHeading { font-size: 17px !important; font-weight: 700; letter-spacing: 0; text-transform: none; color: #fff !important; margin: 0 !important; }
+body.phone .phone-props-head { touch-action: pan-y; }
+/* Pro Ansicht nur eine Hauptüberschrift: die bisherige zweite Überschrift entfällt am iPhone. */
+body.phone #selectedPropertiesTitle, body.phone #pageProperties > h3:first-child, body.phone #standardObjectSettings > h3:first-child { display: none !important; }
 body.phone .phone-pager button { display: grid; place-items: center; width: 44px; height: 30px; min-height: 0; padding: 0; margin: 0; background: transparent; border: 0; border-radius: 0; box-shadow: none; }
 body.phone .phone-pager button::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #9aa3b5; opacity: .75; transition: background .15s, transform .15s; }
 body.phone .phone-pager button[aria-current="true"]::before { background: var(--phone-accent); opacity: 1; transform: scale(1.25); }
@@ -15324,7 +15332,7 @@ window.addEventListener('error', event => {
   let lastObject = null;
   const objectShown = () => !props.hidden;
   const views = [
-    { key: 'object', name: 'Objekt', open: () => {
+    { key: 'object', name: 'Objekteigenschaften', open: () => {
       if (!objectShown()) {
         const layerIndex = lastObject ? layers.indexOf(lastObject.layer) : -1;
         const objectIndex = layerIndex >= 0 ? layers[layerIndex].objects.indexOf(lastObject.object) : -1;
@@ -15339,10 +15347,11 @@ window.addEventListener('error', event => {
       }
       showPropertiesPanel(false);
     } },
-    { key: 'page', name: 'Seite & Raster', button: 'showPageProperties' },
+    { key: 'page', name: 'Blatteigenschaften', button: 'showPageProperties' },
     { key: 'origin', name: 'Nullpunkt', button: 'showOriginProperties' },
-    { key: 'layers', name: 'Ebenen', button: 'showLayerProperties' },
+    { key: 'layers', name: 'Ebenen & Text', button: 'showLayerProperties' },
   ];
+  const heading = get('propertiesHeading');
   for (const view of views) {
     const dot = document.createElement('button');
     dot.type = 'button';
@@ -15377,6 +15386,8 @@ window.addEventListener('error', event => {
     pager.hidden = !active;
     pager.classList.toggle('on-sheet', !!active && propertiesPanelOpen());
     get('propertiesPanel').dataset.phoneView = active || '';
+    const title = active && propertiesPanelOpen() ? views.find(view => view.key === active).name : 'Eigenschaften';
+    if (heading.textContent !== title) heading.textContent = title;
     document.body.classList.toggle('phone-pager-on', !!active);
     if (!active) return;
     const objectAvailable = objectShown() || (lastObject && layers.includes(lastObject.layer) && lastObject.layer.objects.includes(lastObject.object));
@@ -15397,6 +15408,41 @@ window.addEventListener('error', event => {
     if (view.button) new MutationObserver(schedule).observe(get(view.button), { attributes: true, attributeFilter: ['aria-pressed'] });
   }
   new MutationObserver(schedule).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  // Wischen auf der Kopfzeile (Titel oder freie Fläche daneben): nach links die nächste, nach rechts die vorherige
+  // Ansicht. Felder, Auswahllisten, Regler und das × lösen keinen Wechsel aus.
+  function go(step) {
+    let index = views.findIndex(view => view.key === current());
+    if (index < 0) return;
+    do index += step; while (views[index] && views[index].dot.getAttribute('aria-disabled') === 'true');
+    if (views[index]) views[index].dot.click();
+  }
+  // Das × gehört zur Kopfzeile (bleibt beim Scrollen oben rechts sichtbar), ist aber eine eigene Schaltfläche.
+  const sheetHead = get('propertiesPanel').querySelector('.properties-head');
+  const sheetClose = get('propertiesPanel').querySelector(':scope > .phone-sheet-close');
+  if (sheetHead && sheetClose) sheetHead.append(sheetClose);
+  let swipeUntil = 0;
+  for (const head of [get('propertiesPanel').querySelector('.properties-head'), props.querySelector('.phone-props-head')]) {
+    if (!head) continue;
+    let start = null;
+    head.addEventListener('pointerdown', event => {
+      start = document.body.classList.contains('phone') && event.isPrimary &&
+        !event.target.closest('input, select, textarea, label, .phone-sheet-close') ? { id: event.pointerId, x: event.clientX, y: event.clientY } : null;
+    });
+    const finish = event => {
+      if (start?.id !== event.pointerId) return;
+      const dx = event.clientX - start.x, dy = event.clientY - start.y;
+      start = null;
+      if (event.type !== 'pointerup' || Math.abs(dx) < 40 || Math.abs(dx) < 1.5 * Math.abs(dy)) return;
+      swipeUntil = Date.now() + 400;
+      go(dx < 0 ? 1 : -1);
+    };
+    head.addEventListener('pointerup', finish);
+    head.addEventListener('pointercancel', finish);
+    // Nach einem Wisch nicht noch die Maße ein- oder ausklappen.
+    head.addEventListener('click', event => {
+      if (Date.now() < swipeUntil) { event.preventDefault(); event.stopImmediatePropagation(); }
+    }, true);
+  }
   for (const name of ['renderLayerSettings', 'highlightObject']) {
     const original = window[name];
     if (typeof original !== 'function') continue;
