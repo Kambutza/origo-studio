@@ -1013,6 +1013,18 @@ body.phone.phone-tools-collapsed .draw-rail { display: none; }
 .bucket-options .bucket-gap[hidden] { display: none; }
 body.phone .bucket-options .bucket-swatches { grid-template-columns: repeat(6, 28px); }
 body.phone .bucket-options .bucket-swatch, body.phone .bucket-options .bucket-more { width: 28px; height: 28px; }
+/* Pinsel und Radierer */
+.draw-rail #brushTool .brush-tip { fill: var(--brush-color, #ffc000); stroke: #2a3950; stroke-width: 1.2; }
+.draw-rail #eraserTool .eraser-band { fill: #f2a7b4; }
+.draw-rail #brushTool[aria-pressed=true] .brush-tip { stroke: #fff; }
+.paper.brush-tool-active, .paper.brush-tool-active * { cursor: crosshair; touch-action: none; }
+.paper.eraser-tool-active, .paper.eraser-tool-active * { cursor: var(--eraser-cursor, crosshair); touch-action: none; }
+.brush-options .brush-part { display: flex; align-items: center; gap: 8px; }
+.brush-options .brush-part[hidden], .brush-options label[hidden] { display: none !important; }
+.brush-options select { height: 32px; border: 1px solid var(--o-border-strong, #b9c6d6); border-radius: 6px; font-size: 13px; }
+.brush-options .brush-sample { flex: none; width: 30px; height: var(--brush-sample-h, 6px); border-radius: 99px; background: var(--brush-color, #ffc000); }
+body.phone .brush-options .brush-part { flex-wrap: wrap; }
+.phone-dock #brushTool .brush-tip, .phone-dock .brush-tip { fill: currentColor; }
 @media print { .draw-rail, .draw-pop { display: none !important; } }
 .sides-frame { position: absolute; z-index: 46; pointer-events: none; box-sizing: border-box; }
 .sides-handle { position: absolute; left: 100%; top: 0; transform: translate(calc(6px / var(--paper-zoom, 1)), -50%); pointer-events: auto; touch-action: none;
@@ -3301,7 +3313,7 @@ function readDesignLayers(data) {
           Number.isFinite(item.webLength) ? width - item.webLength - stroke / 2 : undefined;
         return fitShapeBox({ ...base, ...appearance, shape: item.shape, color: item.color, outline: item.outline === true,
           ...(item.shape === 'freeform' ? readFreeform(item) : {}),
-          ...(item.shape === 'freehand' ? { strokePoints: readFreehandPoints(item.strokePoints) } : {}),
+          ...(item.shape === 'freehand' ? { strokePoints: readFreehandPoints(item.strokePoints), ...(item.brush === true ? { brush: true } : {}) } : {}),
           groupId: typeof item.groupId === 'string' && /^[a-z0-9-]{1,64}$/i.test(item.groupId) ? item.groupId : undefined,
           stroke, rotation: normalizeRotation(item.rotation),
           ...(item.shape === 'symmetricWeb' ? { webSpan, webGap: item.webGap } : {}),
@@ -15842,6 +15854,447 @@ get('pageTextFrame').onchange = event => {
   document.addEventListener('pointercancel', event => { if (press?.pointer === event.pointerId) press = null; }, true);
 })();
 
+// Pinsel und Radierer (ganz oben in der Zeichenleiste, iPhone: Werkzeugleiste unten, gleich nach „Auswahl“).
+// Pinsel: Freihand mit breiter, runder Spitze zum Bemalen von Flächen – Farbe, Breite und Deckkraft einstellbar.
+//   Jeder Strich wird ein eigener Pinselstrich (Freihandstrich mit brush: true), überlappt sich in sich nicht dunkler.
+// Radierer: wischt über Pinselstriche der aktiven Ebene und nimmt dort Farbe weg (der Strich wird an der Stelle
+//   geteilt). Andere Objekte (Linien, Formen, Text, Freihandlinien) bleiben unberührt.
+// Beide bleiben aktiv bis Esc, Mauszeiger/Auswahl oder ein anderes Werkzeug.
+(() => {
+  const rail = document.querySelector('.draw-rail');
+  if (!rail || get('brushTool')) return;
+  const ns = 'http://www.w3.org/2000/svg';
+  const storeKey = 'origo.brush';
+  const brushWidths = [1, 2, 3, 5, 8, 12, 20];
+  const brushOpacities = [100, 80, 60, 40, 20];
+  const eraserSizes = [2, 4, 8, 15, 25];
+  const saved = (() => { try { return JSON.parse(localStorage.getItem(storeKey) || '{}') || {}; } catch { return {}; } })();
+  const state = {
+    color: /^#[0-9a-f]{6}$/i.test(saved.color) ? saved.color : '#ffc000',
+    width: brushWidths.includes(saved.width) ? saved.width : 5,
+    opacity: brushOpacities.includes(saved.opacity) ? saved.opacity : 60,
+    eraser: eraserSizes.includes(saved.eraser) ? saved.eraser : 8
+  };
+  const remember = () => { try { localStorage.setItem(storeKey, JSON.stringify(state)); } catch {} };
+  const touchUi = () => document.body.classList.contains('touch-ui');
+  const format = value => formatMillimeters.format(value);
+
+  // Knöpfe ganz oben in der Zeichenleiste (aus- und eingeklappt sichtbar)
+  const makeButton = (id, label, title, icon, order) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.id = id;
+    button.className = 'rail-quick';
+    button.style.setProperty('--quick-order', String(order));
+    button.title = title;
+    button.setAttribute('aria-label', label);
+    button.setAttribute('aria-pressed', 'false');
+    button.innerHTML = '<svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true">' + icon + '</svg>';
+    return button;
+  };
+  const brushButton = makeButton('brushTool', 'Pinsel',
+    'Pinsel: Flächen von Hand bemalen (Farbe, Breite, Deckkraft). Bleibt aktiv bis Esc oder Mauszeiger.',
+    '<path d="M20.5 3.5c-1.2-.9-6.7 4-9.4 7.3l2.1 2.1c3.3-2.7 8.2-8.2 7.3-9.4z"/>' +
+    '<path class="brush-tip" d="M10.4 11.6c-2.3-.4-4.2 1.3-4.4 3.6-.1 1.5-.9 2.9-2.5 3.6 2.6 1.6 6.4 1.4 8.1-.8 1.1-1.4 1-3.6-1.2-6.4z"/>', -3);
+  const eraserButton = makeButton('eraserTool', 'Radierer',
+    'Radierer: über Pinselstriche wischen, um Farbe wegzunehmen. Bleibt aktiv bis Esc oder Mauszeiger.',
+    '<path d="M8.6 20 3.8 15.2a1.5 1.5 0 0 1 0-2.1L13 3.9a1.5 1.5 0 0 1 2.1 0l5 5a1.5 1.5 0 0 1 0 2.1L11 20z"/>' +
+    '<path class="eraser-band" d="m8.4 8.5 7.1 7.1-4.5 4.4H8.6l-4.8-4.8a1.5 1.5 0 0 1 0-2.1z"/><path d="M11 20h9"/>', -2);
+  const box = document.createElement('div');
+  box.className = 'rail-shapes rail-quick-group rail-paint-tools';
+  box.setAttribute('role', 'group');
+  box.setAttribute('aria-label', 'Pinsel und Radierer');
+  box.style.order = '-3';
+  box.append(brushButton, eraserButton);
+  const separator = document.createElement('span');
+  separator.className = 'rail-sep rail-sep-keep rail-paint-sep';
+  separator.style.order = '-1';
+  separator.setAttribute('aria-hidden', 'true');
+  const toggle = rail.querySelector(':scope > .sidebar-toggle');
+  if (toggle) toggle.after(box, separator); else rail.prepend(box, separator);
+  new MutationObserver(() => {
+    if (rail.classList.contains('sidebar-collapsed')) { box.inert = false; brushButton.inert = false; eraserButton.inert = false; }
+  }).observe(rail, { attributes: true, attributeFilter: ['class'] });
+
+  // Einstellungen neben dem Knopf (iPhone: über der Werkzeugleiste unten)
+  const options = document.createElement('div');
+  options.id = 'brushOptions';
+  options.className = 'draw-pop bucket-options brush-options';
+  options.setAttribute('role', 'group');
+  options.hidden = true;
+  const swatches = document.createElement('div');
+  swatches.className = 'bucket-swatches';
+  for (const color of designColors) {
+    const swatch = document.createElement('button');
+    swatch.type = 'button';
+    swatch.className = 'bucket-swatch';
+    swatch.dataset.color = color;
+    swatch.style.background = color;
+    swatch.title = color;
+    swatch.setAttribute('aria-label', 'Farbe ' + color);
+    swatch.onclick = () => { state.color = color.toLowerCase(); remember(); sync(); };
+    swatches.append(swatch);
+  }
+  const more = document.createElement('input');
+  more.type = 'color';
+  more.className = 'bucket-more';
+  more.title = 'Weitere Farben';
+  more.setAttribute('aria-label', 'Weitere Farben');
+  more.oninput = () => { state.color = more.value.toLowerCase(); remember(); sync(); };
+  swatches.append(more);
+  const choice = (text, title, values, show, key) => {
+    const label = document.createElement('label');
+    label.className = 'corner-measure-inline';
+    label.title = title;
+    label.append(text);
+    const select = document.createElement('select');
+    select.setAttribute('aria-label', title);
+    for (const value of values) select.add(new Option(show(value), String(value)));
+    select.onchange = () => { state[key] = Number(select.value); remember(); sync(); };
+    label.append(select);
+    return [label, select];
+  };
+  const sample = document.createElement('span');
+  sample.className = 'brush-sample';
+  sample.setAttribute('aria-hidden', 'true');
+  const [widthLabel, widthSelect] = choice('Breite', 'Pinselbreite', brushWidths, value => format(value) + ' mm', 'width');
+  const [opacityLabel, opacitySelect] = choice('Deckkraft', 'Deckkraft', brushOpacities, value => value + ' %', 'opacity');
+  const [eraserLabel, eraserSelect] = choice('Größe', 'Größe des Radierers', eraserSizes, value => format(value) + ' mm', 'eraser');
+  const brushPart = document.createElement('div');
+  brushPart.className = 'brush-part';
+  brushPart.append(swatches, sample, widthLabel, opacityLabel);
+  options.append(brushPart, eraserLabel);
+  document.body.append(options);
+
+  function sync() {
+    brushButton.style.setProperty('--brush-color', state.color);
+    options.style.setProperty('--brush-color', state.color);
+    for (const swatch of swatches.querySelectorAll('.bucket-swatch')) {
+      swatch.setAttribute('aria-pressed', String(swatch.dataset.color.toLowerCase() === state.color));
+    }
+    more.value = state.color;
+    widthSelect.value = String(state.width);
+    opacitySelect.value = String(state.opacity);
+    eraserSelect.value = String(state.eraser);
+    sample.style.setProperty('--brush-sample-h', Math.max(2, Math.min(18, state.width * 1.4)) + 'px');
+    sample.style.opacity = state.opacity / 100;
+    paper.style.setProperty('--eraser-cursor', eraserCursor());
+  }
+  // Kreis als Mauszeiger des Radierers in seiner Größe auf dem Blatt (begrenzt auf 64 px).
+  function eraserCursor() {
+    const box = paper.getBoundingClientRect();
+    const scale = box.width > 0 ? box.width / page.width : 3.78;
+    const d = Math.round(Math.max(8, Math.min(64, state.eraser * scale)));
+    const r = d / 2 - 1;
+    const svgText = `<svg xmlns='http://www.w3.org/2000/svg' width='${d}' height='${d}' viewBox='0 0 ${d} ${d}'>` +
+      `<circle cx='${d / 2}' cy='${d / 2}' r='${r}' fill='rgba(255,255,255,.35)' stroke='%23000' stroke-width='1'/>` +
+      `<circle cx='${d / 2}' cy='${d / 2}' r='${Math.max(0, r - 1)}' fill='none' stroke='%23fff' stroke-width='1'/></svg>`;
+    return `url("data:image/svg+xml,${svgText.replace(/</g, '%3C').replace(/>/g, '%3E').replace(/"/g, "'")}") ${Math.round(d / 2)} ${Math.round(d / 2)}, crosshair`;
+  }
+
+  let mode = null; // 'brush' | 'eraser'
+  const activeButton = () => mode === 'eraser' ? eraserButton : brushButton;
+  const place = () => {
+    if (options.hidden) return;
+    if (document.body.classList.contains('phone')) {
+      const bars = [...document.querySelectorAll('.phone-dock, .phone-pager')].map(bar => bar.getBoundingClientRect())
+        .filter(rect => rect.height > 0 && rect.bottom >= innerHeight - 120);
+      const top = bars.length ? Math.min(...bars.map(rect => rect.top)) : innerHeight - 80;
+      options.style.setProperty('bottom', Math.max(8, innerHeight - top + 8) + 'px', 'important');
+      return;
+    }
+    options.style.removeProperty('bottom');
+    const rect = activeButton().getBoundingClientRect();
+    options.style.left = rect.right + 8 + 'px';
+    options.style.top = Math.max(4, Math.min(rect.top + rect.height / 2 - options.offsetHeight / 2, innerHeight - options.offsetHeight - 4)) + 'px';
+  };
+  addEventListener('resize', place);
+  new ResizeObserver(place).observe(document.body);
+  addEventListener('scroll', place, true);
+
+  let stroke = null;
+  const prompt = () => {
+    if (!mode) return;
+    status.textContent = mode === 'brush' ? 'Pinsel: über das Blatt malen.' + (touchUi() ? '' : ' Esc beendet.') :
+      'Radierer: über Pinselstriche wischen, um Farbe wegzunehmen.' + (touchUi() ? '' : ' Esc beendet.');
+  };
+  function disarm() {
+    cancelStroke();
+    if (!mode) return;
+    mode = null;
+    brushButton.setAttribute('aria-pressed', 'false');
+    eraserButton.setAttribute('aria-pressed', 'false');
+    options.hidden = true;
+    paper.classList.remove('brush-tool-active', 'eraser-tool-active', 'line-tool-active');
+  }
+  function arm(next) {
+    const layer = layers[activeLayer];
+    if (gridSelected || !layer?.visible) {
+      status.textContent = (next === 'brush' ? 'Pinsel' : 'Radierer') + ': zuerst eine sichtbare Ebene wählen.';
+      return;
+    }
+    window.stopLineDraw?.();
+    window.stopChordArcDraw?.();
+    window.stopShapeDraw?.();
+    window.stopBucketTool?.();
+    if (freehandArmed) stopFreehandTool();
+    setCornerTool(false);
+    showShapePalette(false);
+    cancelStroke();
+    mode = next;
+    brushButton.setAttribute('aria-pressed', String(mode === 'brush'));
+    eraserButton.setAttribute('aria-pressed', String(mode === 'eraser'));
+    options.setAttribute('aria-label', mode === 'brush' ? 'Pinsel' : 'Radierer');
+    brushPart.hidden = mode !== 'brush';
+    eraserLabel.hidden = mode !== 'eraser';
+    options.hidden = false;
+    paper.classList.remove('brush-tool-active', 'eraser-tool-active');
+    paper.classList.add(mode + '-tool-active', 'line-tool-active');
+    sync();
+    place();
+    prompt();
+  }
+  // Ein anderes Werkzeug kann „line-tool-active“ beim Beenden wegnehmen: solange Pinsel/Radierer aktiv sind, bleibt es.
+  new MutationObserver(() => {
+    if (mode && !paper.classList.contains('line-tool-active')) paper.classList.add('line-tool-active');
+  }).observe(paper, { attributes: true, attributeFilter: ['class'] });
+  window.stopBrushTool = disarm;
+  window.brushToolArmed = () => Boolean(mode);
+  const lineArmed = window.lineDrawArmed;
+  window.lineDrawArmed = () => Boolean(mode) || Boolean(lineArmed?.());
+  brushButton.addEventListener('click', () => {
+    if (mode === 'brush') { disarm(); status.textContent = 'Pinsel beendet.'; } else arm('brush');
+  });
+  eraserButton.addEventListener('click', () => {
+    if (mode === 'eraser') { disarm(); status.textContent = 'Radierer beendet.'; } else arm('eraser');
+  });
+  // Ein anderes Werkzeug beendet Pinsel und Radierer.
+  rail.addEventListener('click', event => {
+    const target = event.target.closest('button');
+    if (target && target !== brushButton && target !== eraserButton && !target.closest('.sidebar-toggle')) disarm();
+  }, true);
+  get('addShape')?.addEventListener('click', () => disarm());
+  get('pointerTool')?.addEventListener('click', () => disarm(), true);
+  for (const name of ['startLineDraw', 'startChordArcDraw', 'startFreehandTool', 'startShapeDraw']) {
+    const original = window[name];
+    if (typeof original !== 'function') continue;
+    window[name] = function (...args) {
+      disarm();
+      return original.apply(this, args);
+    };
+  }
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !mode) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const name = mode === 'brush' ? 'Pinsel' : 'Radierer';
+    disarm();
+    status.textContent = name + ' beendet.';
+  }, true);
+
+  // ---- Malen und Radieren ----
+  const pointLimit = freehandPointLimit;
+  const pagePoint = (event, rect) => [
+    Math.max(0, Math.min(page.width, (event.clientX - rect.left) * page.width / rect.width)),
+    Math.max(0, Math.min(page.height, (event.clientY - rect.top) * page.height / rect.height))];
+  const round3 = value => Math.max(0, Math.min(100, Math.round(value * 1000) / 1000));
+  function thin(points) {
+    let list = points;
+    while (list.length > pointLimit) list = list.filter((_, index) => index % 2 === 0 || index === list.length - 1);
+    return list;
+  }
+  // Pinselstrich aus Punkten auf dem Blatt (mm).
+  function brushObject(points, source) {
+    if (points.length === 1) points = [points[0], [points[0][0] + 0.01, points[0][1]]];
+    points = thin(points);
+    const xs = points.map(point => point[0]), ys = points.map(point => point[1]);
+    const left = Math.min(...xs), top = Math.min(...ys);
+    const width = Math.max(1, Math.max(...xs) - left);
+    const height = Math.max(1, Math.max(...ys) - top);
+    const x = Math.max(0, Math.min(left, page.width - width));
+    const y = Math.max(0, Math.min(top, page.height - height));
+    const strokePoints = points.map(([px, py]) => [round3((px - x) / width * 100), round3((py - y) / height * 100)]);
+    const object = { ...shapePreset('freehand'), ...(source ?? {}), x, y, width, height, strokePoints, brush: true };
+    delete object.rotation;
+    if (!source) {
+      object.color = state.color;
+      object.stroke = state.width;
+      if (state.opacity < 100) object.opacity = state.opacity; else delete object.opacity;
+    }
+    return object;
+  }
+  // Punkte eines Pinselstrichs auf dem Blatt (mm), auch gedreht oder gespiegelt.
+  function strokePagePoints(object) {
+    return object.strokePoints.map(([px, py]) => {
+      const point = objectPointToPage(object, { x: px / 100 * object.width, y: py / 100 * object.height });
+      return [point.x, point.y];
+    });
+  }
+  // Feiner unterteilen, damit der Radierer genau dort trennt, wo er wischt.
+  function densify(points, step) {
+    const result = [points[0]];
+    for (let index = 1; index < points.length; index++) {
+      const [ax, ay] = points[index - 1], [bx, by] = points[index];
+      const count = Math.min(200, Math.ceil(Math.hypot(bx - ax, by - ay) / step));
+      for (let part = 1; part <= count; part++) result.push([ax + (bx - ax) * part / count, ay + (by - ay) * part / count]);
+    }
+    return result;
+  }
+  const segmentDistance = ([px, py], [ax, ay], [bx, by]) => {
+    const dx = bx - ax, dy = by - ay;
+    const length = dx * dx + dy * dy;
+    const t = length > 0 ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / length)) : 0;
+    return Math.hypot(px - ax - t * dx, py - ay - t * dy);
+  };
+  // Radiert entlang a→b auf der aktiven Ebene; gibt true zurück, wenn sich etwas geändert hat.
+  function eraseAlong(a, b) {
+    const layer = layers[activeLayer];
+    if (!layer?.visible) return false;
+    const radius = state.eraser / 2;
+    let changed = false;
+    const next = [];
+    for (const object of layer.objects) {
+      if (object.type !== 'shape' || object.shape !== 'freehand' || object.brush !== true || !object.strokePoints) {
+        next.push(object);
+        continue;
+      }
+      const reach = radius + (object.stroke ?? 1) * 0.35;
+      const pagePoints = strokePagePoints(object);
+      const xs = pagePoints.map(point => point[0]), ys = pagePoints.map(point => point[1]);
+      const margin = reach + (object.stroke ?? 1) / 2;
+      if (Math.max(a[0], b[0]) < Math.min(...xs) - margin || Math.min(a[0], b[0]) > Math.max(...xs) + margin ||
+          Math.max(a[1], b[1]) < Math.min(...ys) - margin || Math.min(a[1], b[1]) > Math.max(...ys) + margin) {
+        next.push(object);
+        continue;
+      }
+      const fine = densify(pagePoints, Math.min(1, Math.max(0.25, radius / 3)));
+      const hit = fine.map(point => segmentDistance(point, a, b) <= reach);
+      if (!hit.some(Boolean)) { next.push(object); continue; }
+      changed = true;
+      const runs = [];
+      let run = [];
+      fine.forEach((point, index) => {
+        if (hit[index]) { if (run.length) runs.push(run); run = []; } else run.push(point);
+      });
+      if (run.length) runs.push(run);
+      for (const part of runs) {
+        // Sehr kleine Reste (kürzer als ein Viertel der Pinselbreite) verschwinden ganz.
+        let length = 0;
+        for (let index = 1; index < part.length; index++) length += Math.hypot(part[index][0] - part[index - 1][0], part[index][1] - part[index - 1][1]);
+        if (part.length < 2 || length < (object.stroke ?? 1) * 0.25) continue;
+        const { x, y, width, height, strokePoints, rotation, ...keep } = object;
+        next.push(brushObject(part, keep));
+      }
+    }
+    if (changed) layer.objects.splice(0, layer.objects.length, ...next);
+    return changed;
+  }
+  function cancelStroke() {
+    if (!stroke) return;
+    stroke.preview?.remove();
+    try { if (paper.hasPointerCapture(stroke.pointer)) paper.releasePointerCapture(stroke.pointer); } catch {}
+    if (stroke.erased) {
+      renderDesignLayers();
+      recordDocumentHistory();
+    }
+    stroke = null;
+  }
+  function addPoint(event) {
+    const point = pagePoint(event, stroke.rect);
+    const previous = stroke.points.at(-1);
+    if (previous && Math.hypot(previous[0] - point[0], previous[1] - point[1]) < 0.18) return;
+    stroke.points.push(point);
+    if (stroke.points.length > pointLimit * 2) stroke.points = thin(stroke.points);
+  }
+  let pending = 0;
+  function eraseTo(point) {
+    const last = stroke.last ?? point;
+    stroke.last = point;
+    if (!stroke.erased) recordDocumentHistory();
+    if (eraseAlong(last, point)) {
+      stroke.erased = true;
+      selectOnlyObject(-1);
+      if (!pending) pending = requestAnimationFrame(() => { pending = 0; renderDesignLayers(); });
+    }
+  }
+
+  document.addEventListener('pointerdown', event => {
+    if (!mode || event.button !== 0 || !paper.contains(event.target) || event.target.closest('input, select, textarea, button')) return;
+    if (stroke && stroke.pointer !== event.pointerId) { cancelStroke(); return; } // zweiter Finger: Zoomen
+    const layer = layers[activeLayer];
+    if (gridSelected || !layer?.visible) { disarm(); return; }
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    stroke = { pointer: event.pointerId, rect: paper.getBoundingClientRect(), layer, points: [] };
+    try { paper.setPointerCapture(event.pointerId); } catch {}
+    if (mode === 'brush') {
+      const preview = document.createElementNS(ns, 'svg');
+      preview.classList.add('freehand-ghost');
+      preview.setAttribute('viewBox', `0 0 ${page.width} ${page.height}`);
+      preview.style.opacity = state.opacity / 100;
+      const path = document.createElementNS(ns, 'path');
+      path.setAttribute('fill', 'none');
+      path.setAttribute('stroke', state.color);
+      path.setAttribute('stroke-width', String(state.width));
+      path.setAttribute('stroke-linecap', 'round');
+      path.setAttribute('stroke-linejoin', 'round');
+      preview.append(path);
+      paper.append(preview);
+      Object.assign(stroke, { preview, path });
+      addPoint(event);
+      const [x, y] = stroke.points[0];
+      path.setAttribute('d', `M${x} ${y} L${x + 0.01} ${y}`);
+    } else {
+      eraseTo(pagePoint(event, stroke.rect));
+    }
+  }, true);
+  document.addEventListener('pointermove', event => {
+    if (!mode || stroke?.pointer !== event.pointerId) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const samples = event.getCoalescedEvents?.();
+    if (mode === 'brush') {
+      for (const sampleEvent of samples?.length ? samples : [event]) addPoint(sampleEvent);
+      const points = stroke.points;
+      if (points.length > 1) stroke.path.setAttribute('d', freehandPath(points));
+    } else {
+      for (const sampleEvent of samples?.length ? samples : [event]) eraseTo(pagePoint(sampleEvent, stroke.rect));
+    }
+  }, true);
+  document.addEventListener('pointerup', event => {
+    if (!mode || stroke?.pointer !== event.pointerId) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (mode === 'eraser') {
+      eraseTo(pagePoint(event, stroke.rect));
+      const erased = stroke.erased;
+      cancelStroke();
+      status.textContent = erased ? 'Radiert. Weiter wischen' + (touchUi() ? '.' : ' – Esc oder Mauszeiger beendet.') : 'Radierer: hier ist kein Pinselstrich.';
+      return;
+    }
+    addPoint(event);
+    const { points, layer } = stroke;
+    cancelStroke();
+    if (layer !== layers[activeLayer] || gridSelected || !layer.visible) {
+      status.textContent = 'Kein Pinselstrich eingefügt.';
+      return;
+    }
+    const object = brushObject(points);
+    const names = new Set(layer.objects.map((item, index) => layerNameKey(objectName(item, index))));
+    object.customName = uniqueLayerName('Pinselstrich', names);
+    recordDocumentHistory();
+    selectOnlyObject(-1);
+    layer.objects.push(fitShapeBox(object));
+    renderDesignLayers();
+    recordDocumentHistory();
+    status.textContent = 'Pinselstrich eingefügt. Weiter malen' + (touchUi() ? '.' : ' – Esc oder Mauszeiger beendet.');
+  }, true);
+  document.addEventListener('pointercancel', event => {
+    if (stroke?.pointer === event.pointerId) cancelStroke();
+  }, true);
+  sync();
+})();
+
 // Stutzen, Verlängern und Kante brechen: in der Zeichenleiste (aus- und eingeklappt, unten) und zusätzlich oben im
 // Menü „Objekte bearbeiten“. Die oberen Knöpfe lösen die Knöpfe der Leiste aus und zeigen denselben Zustand.
 (() => {
@@ -16611,7 +17064,7 @@ window.addEventListener('error', event => {
   const svgNode = path => { const box = document.createElement('div'); box.innerHTML = svg(path); return box.firstChild; };
   const tools = [{ name: 'Auswahl', icon: svgNode('<path d="M5.5 3 18.5 13l-5.6.9 3.2 6.4-2.6 1.3-3.2-6.4L6.2 19z"/>'),
     run: () => get('pointerTool')?.click(), pressed: () => get('pointerTool')?.getAttribute('aria-pressed') !== 'false', source: get('pointerTool') }];
-  for (const [key, name] of [['freehandQuick', 'Freihand'], ['lineTool', 'Linie'], ['arrowTool', 'Pfeil'], ['doubleArrowTool', 'Doppelpfeil'],
+  for (const [key, name] of [['brushTool', 'Pinsel'], ['eraserTool', 'Radierer'], ['freehandQuick', 'Freihand'], ['lineTool', 'Linie'], ['arrowTool', 'Pfeil'], ['doubleArrowTool', 'Doppelpfeil'],
     ['triangle', 'Dreieck'], ['rect', 'Rechteck'], ['polygon', 'Vieleck'], ['ellipse', 'Ellipse'], ['ellipseArc', 'Bogen'],
     ['chordArc', 'Kreisbogen'], ['trimTool', 'Stutzen'], ['extendTool', 'Verlängern'], ['cornerTool', 'Kante brechen'], ['bucketTool', 'Farbeimer']]) {
     const source = railTool(key);
