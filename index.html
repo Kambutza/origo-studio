@@ -1914,6 +1914,51 @@ function handleTextTab(event) {
 }
 editor.addEventListener('keydown', handleTextTab);
 let paperZoom = 1;
+// Zoomen mit zwei Fingern: während der Geste nur eine Vorschau per CSS-Transform (flüssig, ohne Neuaufbau des
+// Blatts); erst beim Loslassen wird der echte Zoom gesetzt und das Blatt einmal neu aufgebaut.
+let liveZoomState = null;
+function liveZoomStart(fx, fy) {
+  if (liveZoomState) return;
+  const box = paper.getBoundingClientRect();
+  paper.style.transformOrigin = '0 0';
+  // Verschiebungen im Transform zählen bei CSS-zoom je nach Browser mit dem Zoom mal: einmal nachmessen.
+  paper.style.transform = 'translate(100px, 0)';
+  const unit = (paper.getBoundingClientRect().left - box.left) / 100 || 1;
+  paper.style.transform = '';
+  paper.style.willChange = 'transform';
+  liveZoomState = { base: paperZoom, zoom: paperZoom, left: box.left, top: box.top, width: box.width, height: box.height,
+    fx, fy, unit, x: box.left + fx * box.width, y: box.top + fy * box.height };
+}
+function liveZoomMove(zoom, x, y) {
+  const state = liveZoomState;
+  if (!state) return;
+  state.zoom = Math.max(0.4, Math.min(3, Math.round(zoom * 100) / 100));
+  state.x = x;
+  state.y = y;
+  const scale = state.zoom / state.base;
+  const tx = (x - state.left - scale * state.fx * state.width) / state.unit;
+  const ty = (y - state.top - scale * state.fy * state.height) / state.unit;
+  paper.style.transform = 'translate(' + tx + 'px, ' + ty + 'px) scale(' + scale + ')';
+}
+function liveZoomEnd() {
+  const state = liveZoomState;
+  if (!state) return;
+  liveZoomState = null;
+  paper.style.transform = '';
+  paper.style.willChange = '';
+  paper.style.transformOrigin = '';
+  if (state.zoom !== paperZoom) {
+    paperZoom = state.zoom;
+    paper.style.setProperty('--paper-zoom', paperZoom);
+    scheduleGlyphGaps();
+  }
+  const box = paper.getBoundingClientRect();
+  const dx = box.left + state.fx * box.width - state.x, dy = box.top + state.fy * box.height - state.y;
+  const left = surface.scrollLeft, top = surface.scrollTop;
+  surface.scrollLeft += dx;
+  surface.scrollTop += dy;
+  window.scrollBy(dx - (surface.scrollLeft - left), dy - (surface.scrollTop - top));
+}
 paper.addEventListener('wheel', event => {
   if (!event.ctrlKey || !event.deltaY) return;
   event.preventDefault();
@@ -11939,6 +11984,8 @@ const touchUi = (() => {
         const box = paper.getBoundingClientRect();
         Object.assign(gesture, { zoom: paperZoom, distance: mid.distance,
           fx: (mid.x - box.left) / box.width, fy: (mid.y - box.top) / box.height });
+        liveZoomStart(gesture.fx, gesture.fy);
+        if (liveZoomState) Object.assign(gesture, { zoom: liveZoomState.zoom, fx: liveZoomState.fx, fy: liveZoomState.fy });
       }
     } else {
       const only = touches.get(ids[0]);
@@ -11955,14 +12002,7 @@ const touchUi = (() => {
     }
     const mid = middle();
     if (gesture.region === paper) {
-      const zoom = Math.max(0.4, Math.min(3, Math.round(gesture.zoom * mid.distance / gesture.distance * 100) / 100));
-      if (zoom !== paperZoom) {
-        paperZoom = zoom;
-        paper.style.setProperty('--paper-zoom', zoom);
-        scheduleGlyphGaps();
-      }
-      const box = paper.getBoundingClientRect();
-      scrollBy(box.left + gesture.fx * box.width - mid.x, box.top + gesture.fy * box.height - mid.y);
+      liveZoomMove(gesture.zoom * mid.distance / gesture.distance, mid.x, mid.y);
     } else if (gesture.region === pathCanvas && pathEditing) {
       const point = new DOMPoint(mid.x, mid.y).matrixTransform(pathCanvas.getScreenCTM().inverse());
       zoomPathView(gesture.last.distance / mid.distance, [point.x, point.y]);
@@ -12048,6 +12088,7 @@ const touchUi = (() => {
     // The first finger on the screen: forget fingers whose release the phone never reported, so an old
     // two-finger gesture cannot keep blocking taps on shapes.
     if (event.isPrimary) {
+      liveZoomEnd();
       touches.clear();
       owned.clear();
       gesture = null;
@@ -12117,6 +12158,7 @@ const touchUi = (() => {
       event.stopImmediatePropagation();
       if (gesture?.pointers.has(event.pointerId)) {
         gesture.pointers.delete(event.pointerId);
+        if (gesture.pointers.size < 2) liveZoomEnd();
         // The remaining finger keeps panning until it is lifted.
         if (gesture.pointers.size) {
           const rest = touches.get([...gesture.pointers][0]);
@@ -12163,6 +12205,7 @@ const touchUi = (() => {
       .observe(toolbar);
   }
   function reset() {
+    liveZoomEnd();
     clearPress();
     touches.clear();
     owned.clear();
@@ -12178,22 +12221,7 @@ const touchUi = (() => {
   let pinch = null;
   const onSheet = target => paper.contains(target) || surface.contains(target);
   const pageZoomed = () => (window.visualViewport?.scale ?? 1) > 1.01;
-  const apply = (zoom, x, y) => {
-    zoom = Math.max(0.4, Math.min(3, Math.round(zoom * 100) / 100));
-    const before = paper.getBoundingClientRect();
-    const fx = (x - before.left) / before.width, fy = (y - before.top) / before.height;
-    if (zoom !== paperZoom) {
-      paperZoom = zoom;
-      paper.style.setProperty('--paper-zoom', zoom);
-      scheduleGlyphGaps();
-    }
-    const after = paper.getBoundingClientRect();
-    const dx = after.left + fx * after.width - x, dy = after.top + fy * after.height - y;
-    const left = surface.scrollLeft, top = surface.scrollTop;
-    surface.scrollLeft += dx;
-    surface.scrollTop += dy;
-    window.scrollBy(dx - (surface.scrollLeft - left), dy - (surface.scrollTop - top));
-  };
+
   document.addEventListener('gesturestart', event => {
     pinch = document.body.classList.contains('touch-ui') && !pageZoomed() && onSheet(event.target) ?
       { zoom: paperZoom, x: event.clientX, y: event.clientY } : null;
@@ -12202,9 +12230,17 @@ const touchUi = (() => {
     if (!pinch || !(event.scale > 0)) return;
     // Zoomt die Fingererkennung schon mit zwei Fingern, nichts doppelt tun.
     if (touchUi.pinching?.()) return;
-    apply(pinch.zoom * event.scale, pinch.x, pinch.y);
+    if (!liveZoomState) {
+      const box = paper.getBoundingClientRect();
+      liveZoomStart((pinch.x - box.left) / box.width, (pinch.y - box.top) / box.height);
+      pinch.zoom = liveZoomState.base;
+    }
+    liveZoomMove(pinch.zoom * event.scale, pinch.x, pinch.y);
   });
-  document.addEventListener('gestureend', () => { pinch = null; });
+  document.addEventListener('gestureend', () => {
+    if (pinch && !touchUi.pinching?.()) liveZoomEnd();
+    pinch = null;
+  });
 })();
 // Mehrfachauswahl am Touch-Bildschirm: über das Langdruck-Menü statt einer festen Leiste.
 // Solange sie an ist, zeigt ein kleiner Knopf unten rechts das an und beendet sie mit einem Tipp.
