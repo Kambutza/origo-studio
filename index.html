@@ -1191,6 +1191,22 @@ body.phone #propertiesPanel #propertiesHeading { font-size: 17px !important; fon
 body.phone .phone-props-head { touch-action: pan-y; }
 /* Pro Ansicht nur eine Hauptüberschrift: die bisherige zweite Überschrift entfällt am iPhone. */
 body.phone #selectedPropertiesTitle, body.phone #pageProperties > h3:first-child, body.phone #standardObjectSettings > h3:first-child { display: none !important; }
+/* Seiten als Ansicht des unteren Blatts: dunkel, über der Werkzeugleiste, Kopfzeile mit Titel, ⋯, × und Wischfläche. */
+body.phone .workspace > .page-sidebar { bottom: var(--phone-dock); max-height: calc(100dvh - var(--phone-dock) - 120px); padding-top: 10px; background: var(--phone-dark) !important; color: #eef1f7; border-color: #ffffff1f !important; }
+body.phone.phone-pager-on .workspace > .page-sidebar { padding-bottom: 34px !important; }
+body.phone.phone-pages-open .phone-props { display: none !important; }
+body.phone #pageActions { z-index: 1200 !important; }
+/* Oben im Menü keine Bereichs-Symbole mehr (Seiten, Seite & Raster, Nullpunkt, Ebenen, Ganzes Blatt): die Ansichten
+   wechseln jetzt über die Punkte und das Wischen unten. */
+body.phone .phone-bar > button:is([aria-label="Seiten"], [aria-label="Seite & Raster"], [aria-label="Nullpunkt"], [aria-label="Ebenen"], [aria-label="Ganzes Blatt"]) { display: none !important; }
+body.phone .page-sidebar-header { position: sticky; top: -10px; z-index: 20; min-height: 44px; margin: -10px -2px 6px !important; padding: 10px 0 6px 2px; background: var(--phone-dark); touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+body.phone .page-sidebar-header .sidebar-toggle { display: none !important; }
+body.phone .page-sidebar-header #pagesHeading { font-size: 17px !important; font-weight: 700; letter-spacing: 0; text-transform: none; color: #fff !important; margin: 0 !important; }
+body.phone .page-sidebar-header #pageMenuOpen { width: 40px; height: 34px; margin-inline-start: auto; color: #fff; background: #ffffff1a; border: 1px solid #ffffff33; border-radius: 8px; }
+body.phone .page-sidebar-header .phone-sheet-close { position: static; float: none; flex: 0 0 auto; margin: 0 0 0 6px !important; width: 34px; height: 34px; font-size: 16px; color: #fff; background: #ffffff1a; border-color: #ffffff33; }
+body.phone .page-sidebar .page-item { color: #eef1f7; background: #323848; border-color: #ffffff1f; }
+body.phone .page-sidebar .page-item[aria-current="page"] { color: #fff; background: #3a2f5c; border-color: var(--phone-accent); box-shadow: 0 0 0 2px #7b2ff740; }
+body.phone .page-sidebar .page-caption, body.phone .page-sidebar .page-item[aria-current="page"] .page-caption { color: inherit; }
 body.phone .phone-pager button { display: grid; place-items: center; width: 44px; height: 30px; min-height: 0; padding: 0; margin: 0; background: transparent; border: 0; border-radius: 0; box-shadow: none; }
 body.phone .phone-pager button::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #9aa3b5; opacity: .75; transition: background .15s, transform .15s; }
 body.phone .phone-pager button[aria-current="true"]::before { background: var(--phone-accent); opacity: 1; transform: scale(1.25); }
@@ -15331,6 +15347,8 @@ window.addEventListener('error', event => {
   pager.hidden = true;
   let lastObject = null;
   const objectShown = () => !props.hidden;
+  const pagesOpen = () => document.body.classList.contains('phone-pages-open');
+  const pagesButton = () => document.querySelector('.phone-bar button[aria-label="Seiten"]');
   const views = [
     { key: 'object', name: 'Objekteigenschaften', open: () => {
       if (!objectShown()) {
@@ -15347,6 +15365,11 @@ window.addEventListener('error', event => {
       }
       showPropertiesPanel(false);
     } },
+    { key: 'pages', name: 'Seiten', open: () => {
+      showPropertiesPanel(false);
+      document.body.classList.add('phone-pages-open');
+      pagesButton()?.setAttribute('aria-pressed', 'true');
+    } },
     { key: 'page', name: 'Blatteigenschaften', button: 'showPageProperties' },
     { key: 'origin', name: 'Nullpunkt', button: 'showOriginProperties' },
     { key: 'layers', name: 'Ebenen & Text', button: 'showLayerProperties' },
@@ -15360,6 +15383,7 @@ window.addEventListener('error', event => {
     dot.onclick = () => {
       if (dot.getAttribute('aria-disabled') === 'true' || dot.getAttribute('aria-current') === 'true') return;
       document.body.classList.remove('phone-pages-open');
+      pagesButton()?.setAttribute('aria-pressed', 'false');
       if (view.open) view.open();
       else get(view.button).click();
       update();
@@ -15369,6 +15393,7 @@ window.addEventListener('error', event => {
   }
   document.body.append(pager);
   function current() {
+    if (pagesOpen()) return 'pages';
     if (propertiesPanelOpen()) {
       const section = views.find(view => view.button && get(view.button).getAttribute('aria-pressed') === 'true');
       return section ? section.key : 'object';
@@ -15381,15 +15406,16 @@ window.addEventListener('error', event => {
       const layer = layers[activeLayer];
       lastObject = { layer, object: layer?.objects?.[activeObject] };
     }
-    const active = phone && !document.body.classList.contains('phone-text-active') &&
-      !document.body.classList.contains('phone-pages-open') ? current() : null;
-    pager.hidden = !active;
-    pager.classList.toggle('on-sheet', !!active && propertiesPanelOpen());
+    const shown = phone && !document.body.classList.contains('phone-text-active');
+    const active = shown ? current() : null;
+    // Die Punkte stehen immer über der Werkzeugleiste, damit jede Ansicht erreichbar ist (oben gibt es keine Symbole mehr).
+    pager.hidden = !shown;
+    pager.classList.toggle('on-sheet', !!active && (propertiesPanelOpen() || pagesOpen()));
     get('propertiesPanel').dataset.phoneView = active || '';
     const title = active && propertiesPanelOpen() ? views.find(view => view.key === active).name : 'Eigenschaften';
     if (heading.textContent !== title) heading.textContent = title;
-    document.body.classList.toggle('phone-pager-on', !!active);
-    if (!active) return;
+    document.body.classList.toggle('phone-pager-on', shown);
+    if (!shown) return;
     const objectAvailable = objectShown() || (lastObject && layers.includes(lastObject.layer) && lastObject.layer.objects.includes(lastObject.object));
     for (const view of views) {
       view.dot.setAttribute('aria-current', String(view.key === active));
@@ -15420,8 +15446,22 @@ window.addEventListener('error', event => {
   const sheetHead = get('propertiesPanel').querySelector('.properties-head');
   const sheetClose = get('propertiesPanel').querySelector(':scope > .phone-sheet-close');
   if (sheetHead && sheetClose) sheetHead.append(sheetClose);
+  const pagesHead = document.querySelector('.workspace > .page-sidebar .page-sidebar-header');
+  if (pagesHead) {
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'phone-sheet-close';
+    close.setAttribute('aria-label', 'Schließen');
+    close.title = 'Schließen';
+    close.textContent = '✕';
+    close.onclick = () => {
+      document.body.classList.remove('phone-pages-open');
+      pagesButton()?.setAttribute('aria-pressed', 'false');
+    };
+    pagesHead.append(close);
+  }
   let swipeUntil = 0;
-  for (const head of [get('propertiesPanel').querySelector('.properties-head'), props.querySelector('.phone-props-head')]) {
+  for (const head of [get('propertiesPanel').querySelector('.properties-head'), props.querySelector('.phone-props-head'), pagesHead]) {
     if (!head) continue;
     let start = null;
     head.addEventListener('pointerdown', event => {
