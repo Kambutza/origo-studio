@@ -547,6 +547,13 @@ body.page-zoomed .paper .touch-handles .touch-handle { touch-action: none !impor
 .group-aspect-lock.free { background: #fff; color: #2864bc; }
 .group-size-handles.lock-below .group-aspect-lock { top: 100%; transform: translate(calc(10px / var(--paper-zoom, 1)), calc(10px / var(--paper-zoom, 1))); }
 @media print { .touch-handles { display: none !important; } }
+/* Nullpunkt eines Textfelds: rotes Kreuz mit Kreis, liegt über den blauen Anfasspunkten. */
+.text-origin-mark { position: absolute; z-index: 3; width: calc(26px / var(--paper-zoom, 1)); height: calc(26px / var(--paper-zoom, 1)); transform: translate(-50%, -50%); pointer-events: none; }
+.touch-ui .text-origin-mark { width: calc(36px / var(--paper-zoom, 1)); height: calc(36px / var(--paper-zoom, 1)); }
+.text-origin-mark svg { display: block; width: 100%; height: 100%; overflow: visible; fill: none; stroke: #c62533; stroke-width: 2.2; stroke-linecap: round; }
+.text-origin-mark .halo { stroke: #fff; stroke-width: 4.6; }
+/* Das alte kleine Kreuz am Textfeld bleibt als Greiffläche zum Verschieben, wird aber nicht doppelt gezeigt. */
+.paper.text-origin-shown .layout-object-text.selected:not(.layout-table) > .text-move-handle { color: transparent; }
 #showOriginProperties { display: none !important; }
 .paper.no-text-frame #editor, body.no-text-frame #standardMoveHandle, body.no-text-frame #origin { display: none !important; }
 .templates-menu { min-width: 290px; }
@@ -13672,6 +13679,13 @@ const touchUi = (() => {
   frame.append(moveStem);
   const moveHandle = make('touch-handle touch-move', 'Textfeld verschieben');
   moveHandle.title = 'Ziehen verschiebt das Textfeld';
+  // Textfeld: deutliches rotes Kreuz mit Kreis genau auf dem Nullpunkt, über den Anfasspunkten (wird nicht gedruckt).
+  const originMark = document.createElement('span');
+  originMark.className = 'text-origin-mark';
+  originMark.setAttribute('aria-hidden', 'true');
+  originMark.innerHTML = '<svg viewBox="-12 -12 24 24"><path class="halo" d="M-10 0H10M0-10V10"/><circle class="halo" r="4.2"/>' +
+    '<path d="M-10 0H10M0-10V10"/><circle r="4.2"/></svg>';
+  frame.append(originMark);
   paper.append(frame);
   let drag = null;
 
@@ -13699,6 +13713,13 @@ const touchUi = (() => {
   function update() {
     const object = drag?.object ?? target();
     frame.hidden = !object;
+    const textField = object?.type === 'text' && !/<table/i.test(object.markup ?? '');
+    paper.classList.toggle('text-origin-shown', textField);
+    originMark.hidden = !textField;
+    if (textField) {
+      const reference = Number.isInteger(object.reference) ? object.reference : 0;
+      Object.assign(originMark.style, { left: (reference % 3) * 50 + '%', top: Math.floor(reference / 3) * 50 + '%' });
+    }
     if (!object) return;
     Object.assign(frame.style, { left: object.x + 'mm', top: object.y + 'mm', width: object.width + 'mm',
       height: object.height + 'mm', transform: object.rotation ? `rotate(${object.rotation}deg)` : '' });
@@ -19633,7 +19654,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
 
     <details><summary>🖼️ Einfügen: Text, Tabelle, Bild, Formel</summary><div>
       <dl>
-        <dt>Textfeld</dt><dd>Neues Textfeld; Doppelklick auf ein Objekt fügt dort Text ein. An den Punkten am Rand die Größe ändern, am Griff verschieben. Es gibt nur diese eine Art Textfeld: Das „Schreibblatt“ hat einfach ein großes Textfeld über die ganze Seite. Ältere Dokumente mit dem früheren festen Standardtextfeld werden beim Öffnen automatisch in so ein Textfeld umgewandelt.</dd>
+        <dt>Textfeld</dt><dd>Neues Textfeld; Doppelklick auf ein Objekt fügt dort Text ein. An den Punkten am Rand die Größe ändern, am Griff verschieben. Das rote Kreuz mit Kreis zeigt den Nullpunkt des Textfelds; welche Ecke oder Mitte das ist, wählst du in den Eigenschaften unter „Position &amp; Größe“ (die neun kleinen Kästchen). Es gibt nur diese eine Art Textfeld: Das „Schreibblatt“ hat einfach ein großes Textfeld über die ganze Seite. Ältere Dokumente mit dem früheren festen Standardtextfeld werden beim Öffnen automatisch in so ein Textfeld umgewandelt.</dd>
         <dt>Tabelle</dt><dd>Zeilen und Spalten wählen; am Griff verschieben, Zellen direkt beschreiben (<kbd>Tab</kbd> springt weiter).</dd>
         <dt>Bild</dt><dd>Foto oder Grafik (PNG, JPG, SVG …) von deinem Gerät einfügen.</dd>
         <dt>Bild aus dem Internet</dt><dd>Grafiken aus der SvgDraw-Galerie suchen und einfügen.</dd>
