@@ -1,16 +1,112 @@
-# ORIGO Studio
+<p align="center">
+  <a href="https://kambutza.github.io/origo-studio/">
+    <img src="bilder/hero.jpg" alt="ORIGO Studio: Zeichnen, bemaßen, gestalten. Direkt im Browser, ohne Installation." width="100%">
+  </a>
+</p>
 
-ORIGO Studio ist ein Zeichen- und Gestaltungsprogramm, das komplett im Browser läuft: Formen, Linien, Bögen, Text und Bilder frei anordnen und als SVG oder PNG speichern.
+<h3 align="center">Die Zeichenwerkstatt, die in jeden Browser passt.</h3>
 
-![Werkzeugleiste](vorschau.png)
+<p align="center">
+  Werkstattzeichnung, Skizze, Brief oder Plakat: ORIGO Studio macht aus einem leeren Blatt in Minuten ein sauberes Ergebnis.<br>
+  Ein Link genügt, und du zeichnest los. Am Computer, auf dem iPad und sogar auf dem iPhone.
+</p>
 
-## App öffnen
+<p align="center">
+  <a href="https://kambutza.github.io/origo-studio/"><b>▶&nbsp;&nbsp;Jetzt ORIGO Studio öffnen</b></a>
+</p>
 
-**https://kambutza.github.io/origo-studio/**
+---
 
-Einfach den Link öffnen, es muss nichts installiert werden.
+<p align="center">
+  <img src="bilder/devices.jpg" alt="ORIGO Studio am Computer, auf dem iPad und auf dem iPhone" width="100%">
+</p>
 
-Diese Online-Version enthält keine KI-Funktionen.
+## Warum ORIGO Studio?
+
+|   |   |
+|---|---|
+| ⚡ **Sofort startklar** | Kein Download, kein Konto, keine Installation. Link öffnen, loslegen. |
+| 📐 **Präzise wie ein CAD** | Raster, Einrasten, frei setzbarer Nullpunkt und Maße in Millimetern. Bemaßungspfeile, Kleinmaß, Mittellinien und Gewinde sind eingebaut. |
+| ✏️ **Frei wie ein Skizzenblock** | Freihand, Pinsel, Radierer und Farbeimer. Mit Formerkennung werden gezeichnete Striche zu sauberen Formen. |
+| 📱 **Überall zu Hause** | Maus und Tastatur am Computer, Finger und Apple Pencil auf dem iPad, eine eigene Werkzeugleiste auf dem iPhone. |
+| 📄 **Speichert, was du brauchst** | ORIGO-Dokument zum Weiterarbeiten, Word, PDF, PNG oder SVG. |
+| 🔒 **Deine Daten bleiben bei dir** | Alles läuft im Browser. Deine Dokumente speicherst du dort, wo du willst. |
+
+## Vom Strich zur fertigen Werkstattzeichnung
+
+Platte zeichnen, Bohrung setzen, Maße anbringen, fertig. Bemaßungen mit Pfeilen, Durchmesser-Hinweise mit Bezugslinie, Strichpunkt-Mittellinien: ORIGO Studio spricht die Sprache der Werkstatt.
+
+<p align="center">
+  <img src="bilder/desktop.png" alt="Werkstattzeichnung: Platte 80 × 50 mit Lochkreis und 8 Gewinden M6" width="100%">
+</p>
+
+Die Konstruktionswerkzeuge, die man sonst nur aus teurer Software kennt:
+
+- **Linie stutzen** und **Linie verlängern** bis genau an die nächste Kante
+- **Kante brechen** für Fasen und Rundungen an Ecken
+- **Offset**: Linien, Konturen und Kanten parallel versetzen
+- **Kleinmaß** mit Pfeilen von außen, wenn der Platz für das Maß knapp ist
+- **Ebenen**, **Gruppieren**, **Spiegeln** und **Anordnen** für komplexe Zeichnungen
+
+## Formen in Hülle und Fülle
+
+Rechtecke, Dreiecke, Vielecke, Bögen, Kreisbögen, gebogene Bänder, Pfeile in allen Varianten und sogar Gewinde. Mit gedrückter Maustaste aufziehen, Griffe anfassen, Maße direkt eintippen.
+
+<p align="center">
+  <img src="bilder/formen.png" alt="Formenmenü mit Flächen, Pfeilen, Linien, Bögen und Gewinde" width="100%">
+</p>
+
+## Nicht nur Zeichnungen: auch Briefe und Dokumente
+
+Textfelder mit Schriftart, Farbe, Ausrichtung und Zeichenabstand, dazu Tabellen, Formeln und Bilder. Mit der Vorlage **„Brief für Fensterumschlag“** sitzt die Anschrift genau im Fenster. Eigene Blätter speicherst du mit einem Klick als neue Vorlage.
+
+<p align="center">
+  <img src="bilder/vorlagen.png" alt="Vorlagenmenü und Brief für Fensterumschlag mit Beispieladresse Max Mustermann" width="100%">
+</p>
+
+Bilder fügst du von deinem Gerät ein oder suchst sie direkt in der Galerie im Internet. Zuschneiden, skalieren und anordnen geht gleich auf dem Blatt.
+
+## Speichern, wie du willst
+
+Ein Dokument, fünf Formate. Arbeite im eigenen ORIGO-Format weiter oder gib das Ergebnis als Word-Datei, PDF, PNG oder SVG weiter. Drucken geht natürlich auch.
+
+<p align="center">
+  <img src="bilder/export.jpg" alt="Dialog Speichern unter mit ORIGO, Word, PDF, PNG und SVG" width="80%">
+</p>
+
+## Auf dem iPhone? Na klar.
+
+<table>
+  <tr>
+    <td width="38%" align="center"><img src="bilder/iphone.png" alt="ORIGO Studio auf dem iPhone" width="260"></td>
+    <td>
+      Auf dem kleinen Bildschirm ordnet sich ORIGO Studio neu: oben ein Menü für Datei, Einfügen und Schrift, unten eine Werkzeugleiste zum Wischen.<br><br>
+      Auf dem iPad wählt <b>Antippen</b> aus, <b>langes Drücken</b> öffnet das Menü, mit <b>zwei Fingern</b> zoomst und verschiebst du. Der <b>Apple Pencil</b> zeichnet.<br><br>
+      Tipp: Über „Zum Home-Bildschirm“ landet ORIGO Studio wie eine App mit eigenem Symbol auf deinem Gerät.
+    </td>
+  </tr>
+</table>
+
+## Hilfe, wenn du sie brauchst
+
+Jede Funktion ist in der App erklärt, mit Suchfeld und Beispielen. Ein Klick auf das **?** oben rechts genügt.
+
+<p align="center">
+  <img src="bilder/hilfe.jpg" alt="Hilfe mit allen Funktionen und Suchfeld" width="100%">
+</p>
+
+---
+
+<p align="center">
+  <img src="icon-192.png" alt="ORIGO Studio Symbol" width="96"><br>
+  <b>Neugierig geworden?</b><br>
+  <a href="https://kambutza.github.io/origo-studio/"><b>▶&nbsp;&nbsp;https://kambutza.github.io/origo-studio/</b></a><br>
+  <sub>Einfach öffnen, es muss nichts installiert werden.</sub>
+</p>
+
+---
+
+**Hinweis:** Diese Online-Version enthält keine KI-Funktionen.
 
 ## Bildnachweis
 
