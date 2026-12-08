@@ -907,8 +907,9 @@ body.page-zoomed .paper .touch-handles .touch-handle { touch-action: none !impor
   .freehand-toolbar { gap: 2px; }
   .freehand-settings input[type=color], .freehand-weight summary { height: 32px; }
 }
-/* Werkzeuge, die zur Auswahl passen, erscheinen erst, wenn etwas Passendes ausgewählt ist. */
+/* Werkzeuge, die gerade nicht passen, bleiben sichtbar und sind ausgegraut (nicht anklickbar). */
 #format .ctx-off { display: none !important; }
+#format button:disabled, .draw-rail button:disabled { cursor: not-allowed; }
 /* Kantenwerkzeug: ein Knopf, Umschalter Fase / Radius / Radius innen und Maß erscheinen nur, solange es aktiv ist. */
 #format .corner-options { display: flex; align-items: center; gap: 2px; padding-inline-start: 4px; margin-inline-start: 2px; border-inline-start: 1px solid var(--o-border-strong); }
 #format .corner-options[hidden] { display: none !important; }
@@ -8839,7 +8840,8 @@ function updateContextTools() {
   try {
     for (const id of contextToolIds) {
       const button = get(id);
-      if (button) button.classList.toggle('ctx-off', button.disabled);
+      // Nicht passende Knöpfe bleiben an ihrem Platz und sind nur ausgegraut (sonst springt das Blatt).
+      if (button) button.classList.remove('ctx-off');
     }
     const layer = layers[activeLayer];
     const cornerTarget = !gridSelected && layer?.visible &&
@@ -8853,7 +8855,8 @@ function updateContextTools() {
       items.forEach((item, index) => {
         if (!item.matches('.tb-sep')) return;
         const shown = child => !child.classList.contains('tb-sep') && !child.classList.contains('ctx-off');
-        item.classList.toggle('ctx-off', !items.slice(0, index).some(shown) || !items.slice(index + 1).some(shown));
+        const previous = items.slice(0, index).reverse().find(child => !child.classList.contains('ctx-off'));
+        item.classList.toggle('ctx-off', !items.slice(0, index).some(shown) || !items.slice(index + 1).some(shown) || Boolean(previous?.classList.contains('tb-sep')));
       });
     }
   } catch (error) { console.warn('Kontextwerkzeuge', error); }
@@ -19692,6 +19695,42 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
     });
     get('helpEmpty').hidden = found > 0;
   });
+})();
+
+// Ausgegraute Knöpfe: beim Darüberfahren kurz sagen, warum sie gerade nicht gehen.
+(() => {
+  const reasons = {
+    undo: 'es gibt nichts rückgängig zu machen',
+    redo: 'es gibt nichts zum Wiederholen',
+    selectAllShapes: 'auf der aktiven Ebene liegen keine Formen',
+    groupShapes: 'zuerst mindestens zwei Objekte auswählen',
+    ungroupShapes: 'zuerst eine Gruppe auswählen',
+    mirrorShapesH: 'zuerst eine Form auswählen',
+    mirrorShapesV: 'zuerst eine Form auswählen',
+    arrangeFront: 'zuerst ein Objekt auswählen (oder es liegt schon ganz vorne)',
+    arrangeForward: 'zuerst ein Objekt auswählen (oder es liegt schon ganz vorne)',
+    arrangeBackward: 'zuerst ein Objekt auswählen (oder es liegt schon ganz hinten)',
+    arrangeBack: 'zuerst ein Objekt auswählen (oder es liegt schon ganz hinten)',
+    explodeTool: 'zuerst eine Form auswählen, die sich zerlegen lässt',
+    openImageWand: 'zuerst ein Bild auswählen',
+    cropImageTool: 'zuerst ein Bild auswählen'
+  };
+  const base = new Map();
+  const update = button => {
+    const reason = reasons[button.id];
+    if (!reason) return;
+    const current = button.title || '';
+    if (!base.has(button) || (!current.includes(' – geht gerade nicht') && current !== base.get(button))) base.set(button, current);
+    const title = button.disabled ? base.get(button) + ' – geht gerade nicht: ' + reason : base.get(button);
+    if (button.title !== title) button.title = title;
+  };
+  for (const id of Object.keys(reasons)) {
+    const button = document.getElementById(id);
+    if (!button) continue;
+    update(button);
+    new MutationObserver(() => update(button)).observe(button, { attributes: true, attributeFilter: ['disabled'] });
+  }
+  try { updateContextTools(); } catch (error) {}
 })();
 </script>
 </body>
