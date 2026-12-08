@@ -16720,7 +16720,7 @@ get('pageTextFrame').onchange = event => {
   if (!rail || get('brushTool')) return;
   const ns = 'http://www.w3.org/2000/svg';
   const storeKey = 'origo.brush';
-  const brushWidths = [1, 2, 3, 5, 8, 12, 20];
+  const brushWidths = [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 5, 8, 12, 20];
   const brushOpacities = [100, 80, 60, 40, 20];
   const eraserSizes = [2, 4, 8, 15, 25];
   const saved = (() => { try { return JSON.parse(localStorage.getItem(storeKey) || '{}') || {}; } catch { return {}; } })();
@@ -16917,12 +16917,35 @@ get('pageTextFrame').onchange = event => {
   window.brushToolArmed = () => Boolean(mode);
   const lineArmed = window.lineDrawArmed;
   window.lineDrawArmed = () => Boolean(mode) || Boolean(lineArmed?.());
-  brushButton.addEventListener('click', () => {
-    if (mode === 'brush') { disarm(); status.textContent = 'Pinsel beendet.'; } else arm('brush');
-  });
-  eraserButton.addEventListener('click', () => {
-    if (mode === 'eraser') { disarm(); status.textContent = 'Radierer beendet.'; } else arm('eraser');
-  });
+  // Einstellungen klappen nach ein paar Sekunden ohne Benutzung ein (das Werkzeug bleibt aktiv);
+  // erneutes Antippen des aktiven Knopfs oder Darüberfahren mit der Maus holt sie zurück.
+  let hideTimer;
+  let insideOptions = false;
+  const scheduleHide = () => {
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => {
+      if (!mode) return;
+      if (insideOptions || options.contains(document.activeElement)) return scheduleHide();
+      options.hidden = true;
+    }, 3000);
+  };
+  const showOptions = () => {
+    if (!mode) return;
+    options.hidden = false;
+    place();
+    scheduleHide();
+  };
+  options.addEventListener('pointerenter', () => { insideOptions = true; clearTimeout(hideTimer); });
+  options.addEventListener('pointerleave', () => { insideOptions = false; scheduleHide(); });
+  for (const type of ['input', 'change', 'pointerdown']) options.addEventListener(type, scheduleHide);
+  options.addEventListener('focusout', () => setTimeout(scheduleHide, 0));
+  for (const [button, kind] of [[brushButton, 'brush'], [eraserButton, 'eraser']]) {
+    button.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse' && mode === kind) showOptions(); });
+    button.addEventListener('click', () => {
+      if (mode !== kind) { arm(kind); if (mode === kind) scheduleHide(); }
+      else showOptions();
+    });
+  }
   // Ein anderes Werkzeug beendet Pinsel und Radierer.
   rail.addEventListener('click', event => {
     const target = event.target.closest('button');
