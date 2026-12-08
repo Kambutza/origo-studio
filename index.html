@@ -1384,7 +1384,7 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
   <div class="format-group view-tools" role="group" aria-label="Ansicht">
     <button id="viewFitWidth" type="button" aria-label="Seitenbreite" title="Seitenbreite: das Blatt füllt die Fensterbreite"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 4.5v15M21.5 4.5v15"/><rect class="af" x="5.5" y="4" width="13" height="16" rx="1.5"/><path class="a" d="M8.5 12h7M10.5 10l-2 2 2 2M13.5 10l2 2-2 2"/></svg></button>
     <button id="viewFitPage" type="button" aria-label="Ganze Seite" title="Ganze Seite: das komplette Blatt zeigen"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/><rect class="af" x="7.5" y="6" width="9" height="12" rx="1.2"/><path class="a" d="M10 9.5h4M10 12h4M10 14.5h2.5"/></svg></button>
-    <button id="viewZoomLock" type="button" aria-label="Zoom sperren" title="Zoom sperren: aktuelle Ansicht festhalten" aria-pressed="false"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path class="lock-open" d="M8 11V7.5a4 4 0 0 1 7.7-1.6"/><path class="lock-closed" d="M8 11V7.5a4 4 0 0 1 8 0V11"/><rect class="af" x="5" y="11" width="14" height="10" rx="2"/><path class="a" d="M12 14.8v2.6"/></svg></button>
+    <button id="viewZoomLock" type="button" aria-label="Ansicht sperren" title="Ansicht sperren: Blatt bleibt stehen (kein Zoomen, kein Verschieben)" aria-pressed="false"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path class="lock-open" d="M8 11V7.5a4 4 0 0 1 7.7-1.6"/><path class="lock-closed" d="M8 11V7.5a4 4 0 0 1 8 0V11"/><rect class="af" x="5" y="11" width="14" height="10" rx="2"/><path class="a" d="M12 14.8v2.6"/></svg></button>
   </div>
   <div class="format-group" role="group" aria-label="Formengruppen">
     <button id="selectAllShapes" type="button" aria-label="Alle Formen der aktiven Ebene auswählen" title="Alle Formen der aktiven Ebene auswählen" disabled><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><rect class="d" x="3" y="3" width="18" height="18" rx="2"/><path class="af" d="m9.5 8.5 7 3-3 1.2-1.2 3z"/></svg></button>
@@ -2091,7 +2091,7 @@ function handleTextTab(event) {
 }
 editor.addEventListener('keydown', handleTextTab);
 let paperZoom = 1;
-// „Zoom sperren“ (Ansicht): solange an, zoomt weder Mausrad noch zwei Finger das Blatt; Verschieben geht weiter.
+// „Ansicht sperren“ (Schloss): solange an, bewegt sich das Blatt gar nicht – kein Zoomen und kein Verschieben.
 let zoomLocked = false;
 // Zoomen mit zwei Fingern: während der Geste nur eine Vorschau per CSS-Transform (flüssig, ohne Neuaufbau des
 // Blatts); erst beim Loslassen wird der echte Zoom gesetzt und das Blatt einmal neu aufgebaut.
@@ -2159,7 +2159,7 @@ let zoomLockedNoticeAt = 0;
 function zoomLockedNotice() {
   if (Date.now() - zoomLockedNoticeAt < 2500) return;
   zoomLockedNoticeAt = Date.now();
-  status.textContent = 'Zoom ist gesperrt. Zum Entsperren das Schloss in der Leiste (Ansicht) antippen.';
+  status.textContent = 'Ansicht ist gesperrt. Zum Entsperren das Schloss in der Leiste (Ansicht) antippen.';
 }
 // Verschiebt die Ansicht um Bildschirmpixel: zuerst die Fläche um das Blatt, dann das Fenster.
 function scrollViewBy(dx, dy) {
@@ -2205,29 +2205,47 @@ function fitPaperView(mode) {
   }
   const after = paper.getBoundingClientRect();
   scrollViewBy(after.left - (area.left + area.padLeft), after.top + fy * after.height - (area.top + area.padTop));
+  rememberLockedView();
   status.textContent = (mode === 'page' ? 'Ganze Seite' : 'Seitenbreite') + ': Zoom ' + Math.round(zoom * 100) + ' %' +
-    (zoomLocked ? ' (Zoom bleibt gesperrt).' : '.');
+    (zoomLocked ? ' (Ansicht bleibt gesperrt).' : '.');
 }
+// Gesperrt: die Scrollstellen von Fläche und Fenster festhalten; jede Verschiebung wird sofort zurückgesetzt.
+let lockedView = null;
+function rememberLockedView() {
+  lockedView = zoomLocked ? { left: surface.scrollLeft, top: surface.scrollTop, x: window.scrollX, y: window.scrollY } : null;
+}
+function holdLockedView() {
+  if (!lockedView) return;
+  if (surface.scrollLeft !== lockedView.left) surface.scrollLeft = lockedView.left;
+  if (surface.scrollTop !== lockedView.top) surface.scrollTop = lockedView.top;
+  if (window.scrollX !== lockedView.x || window.scrollY !== lockedView.y) window.scrollTo(lockedView.x, lockedView.y);
+}
+surface.addEventListener('scroll', holdLockedView);
+window.addEventListener('scroll', holdLockedView);
 function setZoomLocked(on) {
   zoomLocked = Boolean(on);
   if (zoomLocked) liveZoomEnd();
   const button = get('viewZoomLock');
   button.setAttribute('aria-pressed', String(zoomLocked));
-  button.setAttribute('aria-label', zoomLocked ? 'Zoom entsperren' : 'Zoom sperren');
-  button.title = zoomLocked ? 'Zoom ist gesperrt – antippen zum Entsperren' : 'Zoom sperren: aktuelle Ansicht festhalten';
+  button.setAttribute('aria-label', zoomLocked ? 'Ansicht entsperren' : 'Ansicht sperren');
+  button.title = zoomLocked ? 'Ansicht ist gesperrt – antippen zum Entsperren' : 'Ansicht sperren: Blatt bleibt stehen (kein Zoomen, kein Verschieben)';
   document.body.classList.toggle('zoom-locked', zoomLocked);
-  status.textContent = zoomLocked ? 'Zoom gesperrt: Die Ansicht bleibt bei ' + Math.round(paperZoom * 100) + ' %. Verschieben geht weiter.' : 'Zoom wieder frei.';
+  rememberLockedView();
+  status.textContent = zoomLocked ? 'Ansicht gesperrt: Das Blatt bleibt stehen (' + Math.round(paperZoom * 100) + ' %). Zeichnen und Bearbeiten gehen weiter.' : 'Ansicht wieder frei.';
 }
 // Kurz warten, bis z. B. das iPhone-Menü zugeklappt ist, dann den freien Platz messen.
 const afterLayout = run => requestAnimationFrame(() => requestAnimationFrame(run));
 get('viewFitWidth').onclick = () => afterLayout(() => fitPaperView('width'));
 get('viewFitPage').onclick = () => afterLayout(() => fitPaperView('page'));
 get('viewZoomLock').onclick = () => setZoomLocked(!zoomLocked);
-// Gesperrt: auch Strg+Mausrad neben dem Blatt und Strg + / − / 0 zoomen nichts (sonst würde die ganze Seite zoomen).
+// Gesperrt: Mausrad (auch mit Strg) und Wischen über dem Blatt bewegen nichts; Strg + / − / 0 zoomen nichts.
 surface.addEventListener('wheel', event => {
-  if (!zoomLocked || !event.ctrlKey) return;
+  if (!zoomLocked) return;
   event.preventDefault();
   zoomLockedNotice();
+}, { passive: false });
+surface.addEventListener('touchmove', event => {
+  if (zoomLocked && event.cancelable) event.preventDefault();
 }, { passive: false });
 document.addEventListener('keydown', event => {
   if (!zoomLocked || !(event.ctrlKey || event.metaKey) || event.altKey) return;
@@ -13184,15 +13202,16 @@ const touchUi = (() => {
   function moveGesture() {
     if (gesture.pointers.size === 1) {
       const only = touches.get([...gesture.pointers][0]);
-      if (gesture.region === paper) scrollBy(gesture.last.x - only.x, gesture.last.y - only.y);
+      if (gesture.region === paper && zoomLocked) {
+        if (Math.hypot(gesture.last.x - only.x, gesture.last.y - only.y) > 2) zoomLockedNotice();
+      } else if (gesture.region === paper) scrollBy(gesture.last.x - only.x, gesture.last.y - only.y);
       gesture.last = { x: only.x, y: only.y };
       return;
     }
     const mid = middle();
     if (gesture.region === paper && zoomLocked) {
-      // Zoom gesperrt: zwei Finger verschieben nur die Ansicht.
-      scrollBy(gesture.last.x - mid.x, gesture.last.y - mid.y);
-      if (Math.abs(mid.distance / gesture.last.distance - 1) > 0.04 && Math.abs(mid.distance / (gesture.distance || mid.distance) - 1) > 0.2) zoomLockedNotice();
+      // Ansicht gesperrt: zwei Finger bewegen das Blatt nicht (weder zoomen noch verschieben).
+      if (Math.hypot(gesture.last.x - mid.x, gesture.last.y - mid.y) > 2 || Math.abs(mid.distance / gesture.last.distance - 1) > 0.02) zoomLockedNotice();
     } else if (gesture.region === paper) {
       liveZoomMove(gesture.zoom * mid.distance / gesture.distance, mid.x, mid.y);
     } else if (gesture.region === pathCanvas && pathEditing) {
@@ -20160,12 +20179,12 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
       </dl>
     </div></details>
 
-    <details><summary>🔍 Ansicht: Seitenbreite, Ganze Seite, Zoom sperren</summary><div>
+    <details><summary>🔍 Ansicht: Seitenbreite, Ganze Seite, Ansicht sperren</summary><div>
       <p>Die drei Knöpfe stehen in der Leiste gleich neben Rückgängig/Wiederholen (am iPhone im <strong>☰ Menü</strong>).</p>
       <dl>
         <dt>Seitenbreite</dt><dd>Zoomt das Blatt so, dass es die ganze Fensterbreite füllt. Die Stelle, die oben zu sehen war, bleibt oben.</dd>
         <dt>Ganze Seite</dt><dd>Zoomt so, dass das komplette Blatt zu sehen ist – von oben bis unten.</dd>
-        <dt>Zoom sperren (Schloss)</dt><dd>Hält die aktuelle Ansicht fest: <kbd>Strg</kbd> + Mausrad, zwei Finger und Doppeltipp zoomen nicht mehr. Verschieben geht weiter (am iPad mit zwei Fingern). Ist das Schloss <strong>blau und zu</strong>, ist der Zoom gesperrt; nochmals antippen gibt ihn wieder frei. Seitenbreite und Ganze Seite funktionieren auch gesperrt.</dd>
+        <dt>Ansicht sperren (Schloss)</dt><dd>Das Blatt bleibt genau so stehen: kein Zoomen und kein Verschieben – weder mit Mausrad, <kbd>Strg</kbd> + Mausrad, Wischen noch zwei Fingern. Zeichnen, Schreiben und Objekte bearbeiten gehen ganz normal weiter. Ist das Schloss <strong>blau und zu</strong>, ist die Ansicht gesperrt; nochmals antippen gibt sie wieder frei. Seitenbreite und Ganze Seite funktionieren auch gesperrt und halten dann die neue Ansicht fest.</dd>
       </dl>
     </div></details>
 
