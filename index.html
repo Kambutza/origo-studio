@@ -1217,6 +1217,9 @@ body.phone .phone-props-head { display: flex; align-items: center; justify-conte
 body.phone .phone-props-head svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; transition: transform .15s; }
 body.phone .phone-props.folded .phone-props-head svg { transform: rotate(180deg); }
 body.phone .phone-props.folded .phone-props-rows { display: none; }
+body.phone .phone-props-stroke { display: flex; align-items: center; gap: 8px; padding: 2px 16px 8px; color: #eef1f7; font-size: 14px; }
+body.phone .phone-props-stroke[hidden], body.phone .phone-props.folded .phone-props-stroke { display: none; }
+body.phone .phone-props-stroke input { width: 20px; height: 20px; margin: 0; accent-color: var(--phone-accent); }
 body.phone .phone-props-rows { padding: 0 12px 8px; }
 body.phone .phone-props-row { color: #fff !important; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 5px 4px; border-top: 1px solid #ffffff1a; font-size: 15px; }
 body.phone .phone-props-row input { width: 46%; height: 34px; padding: 2px 10px; font-size: 16px; color: #1d2433; background: #fff; border: 0; border-radius: 8px; }
@@ -17661,6 +17664,90 @@ window.addEventListener('error', event => {
     };
   }
   update();
+})();
+
+// Alle Geräte: Beim Vergrößern oder Verkleinern eines Objekts (Griffe oder Maße) wächst bzw. schrumpft die Strichbreite
+// proportional mit (wie bei Gruppen, höchstens bis 0,05 mm herunter). Abschaltbar mit „Linienstärke mitskalieren“
+// (Eigenschaften › Position & Größe, am iPhone auch im Maß-Feld unten); dann bleibt die eigene Linienstärke fest.
+(() => {
+  const props = document.querySelector('.phone-props');
+  const option = get('groupScaleStroke');
+  let bases = new Map();
+  const chosen = () => {
+    const layer = layers[activeLayer];
+    if (gridSelected || !layer) return [];
+    const shapes = selectedShapes();
+    const list = shapes.length ? shapes : [layer.objects[activeObject]];
+    return list.filter(object => object?.type === 'shape' && Number.isFinite(object.stroke) && object.stroke > 0);
+  };
+  // Ausgangsgröße und -stärke merken, sobald ein Finger aufs Blatt geht oder ein Maßfeld bearbeitet wird.
+  const remember = () => {
+    bases = new Map();
+    for (const object of chosen()) bases.set(object, { width: object.width, height: object.height, stroke: object.stroke });
+  };
+  document.addEventListener('pointerdown', event => { if (paper.contains(event.target)) remember(); }, true);
+  document.addEventListener('focusin', event => {
+    if (event.target.matches?.('.phone-props-row input, #objectWidth, #objectHeight, #chordArcChord, #chordArcHeight, #chordArcRadius')) remember();
+  }, true);
+  const adjust = () => {
+    if (!option.checked || !bases.size) return;
+    for (const [object, base] of bases) {
+      const fx = base.width > 1e-6 ? object.width / base.width : NaN;
+      const fy = base.height > 1e-6 ? object.height / base.height : NaN;
+      const factor = Number.isFinite(fx) && Number.isFinite(fy) ? Math.sqrt(fx * fy) : Number.isFinite(fx) ? fx : fy;
+      if (!Number.isFinite(factor) || factor <= 0 || Math.abs(factor - 1) < 1e-6) continue;
+      const stroke = Math.min(50, Number(Math.max(base.stroke * factor, Math.min(base.stroke, 0.05)).toFixed(4)));
+      if (object.stroke !== stroke) object.stroke = stroke;
+    }
+  };
+  for (const name of ['renderLayerObjects', 'renderDesignLayers']) {
+    const original = window[name];
+    if (typeof original !== 'function') continue;
+    window[name] = function (...args) {
+      adjust();
+      return original.apply(this, args);
+    };
+  }
+  // Schalter in den Eigenschaften (Position & Größe) und am iPhone im Maß-Feld unten; gleiche Einstellung wie
+  // „Linienstärke mitskalieren“ bei Gruppen, standardmäßig an.
+  const panelRow = document.createElement('label');
+  panelRow.className = 'wide object-scale-stroke';
+  const panelBox = document.createElement('input');
+  panelBox.type = 'checkbox';
+  panelRow.append(panelBox, ' Linienstärke mitskalieren');
+  panelRow.title = 'An: Strichbreite wächst und schrumpft mit der Größe. Aus: die gewählte Linienstärke bleibt fest.';
+  get('objectWidth').closest('.property-card-body')?.querySelector('.object-position-grid')?.after(panelRow);
+  const row = document.createElement('label');
+  row.className = 'phone-props-stroke';
+  const box = document.createElement('input');
+  box.type = 'checkbox';
+  row.append(box, ' Linienstärke mitskalieren');
+  row.title = 'An: Strichbreite wächst und schrumpft mit der Größe. Aus: die gewählte Linienstärke bleibt fest.';
+  props?.append(row);
+  const sync = () => {
+    box.checked = panelBox.checked = option.checked;
+    row.hidden = panelRow.hidden = !chosen().length;
+  };
+  for (const input of [box, panelBox]) {
+    input.onchange = () => {
+      option.checked = input.checked;
+      option.dispatchEvent(new Event('change', { bubbles: true }));
+      sync();
+      remember();
+    };
+  }
+  option.addEventListener('change', sync);
+  if (props) new MutationObserver(sync).observe(props, { attributes: true, attributeFilter: ['hidden'] });
+  for (const name of ['highlightObject', 'renderLayerSettings']) {
+    const original = window[name];
+    if (typeof original !== 'function') continue;
+    window[name] = function (...args) {
+      const result = original.apply(this, args);
+      sync();
+      return result;
+    };
+  }
+  sync();
 })();
 
 // A finger or pen whose release the phone never reported must not leave a drag, a stroke or a selection
