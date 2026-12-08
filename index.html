@@ -524,6 +524,13 @@ body.page-zoomed .paper .touch-handles .touch-handle { touch-action: none !impor
 .touch-handles.move-below .touch-move { top: calc(100% + 48px / var(--paper-zoom, 1)); }
 .touch-handles.move-below .touch-move-stem { top: 100%; }
 .touch-rotate-stem { position: absolute; left: 50%; top: calc(0px - var(--handle-reach) / var(--paper-zoom, 1)); height: calc(var(--handle-reach) / var(--paper-zoom, 1)); border-left: calc(1px / var(--paper-zoom, 1)) solid #2864bc; pointer-events: none; }
+/* Gruppen: gestrichelter Rahmen um die ganze Gruppe und ein Schloss für das Seitenverhältnis. */
+.group-size-handles { outline: calc(1px / var(--paper-zoom, 1)) dashed #2864bc; outline-offset: 0; --lock-size: 24px; }
+.touch-ui .group-size-handles { --lock-size: 40px; }
+.group-aspect-lock { position: absolute; left: 100%; top: 0; width: calc(var(--lock-size) / var(--paper-zoom, 1)); height: calc(var(--lock-size) / var(--paper-zoom, 1)); margin: 0; padding: calc(4px / var(--paper-zoom, 1)); border: calc(1.5px / var(--paper-zoom, 1)) solid #2864bc; border-radius: 50%; background: #2864bc; color: #fff; transform: translate(calc(10px / var(--paper-zoom, 1)), calc(-100% - 10px / var(--paper-zoom, 1))); pointer-events: auto; touch-action: none; cursor: pointer; box-sizing: border-box; display: grid; place-items: center; -webkit-tap-highlight-color: transparent; }
+.group-aspect-lock svg { pointer-events: none; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.group-aspect-lock.free { background: #fff; color: #2864bc; }
+.group-size-handles.lock-below .group-aspect-lock { top: 100%; transform: translate(calc(10px / var(--paper-zoom, 1)), calc(10px / var(--paper-zoom, 1))); }
 @media print { .touch-handles { display: none !important; } }
 .paper.no-text-frame #editor, body.no-text-frame #standardMoveHandle, body.no-text-frame #origin { display: none !important; }
 .templates-menu { min-width: 290px; }
@@ -13074,8 +13081,9 @@ const touchUi = (() => {
   };
 })();
 
-// Gruppen (z. B. SVG-Bilder aus der Galerie): Griffe am umgebenden Rechteck der ganzen Gruppe. Ziehen an Ecke oder
-// Kante ändert die Größe proportional wie bei Fotos; die gegenüberliegende Ecke bzw. Kante bleibt stehen.
+// Gruppen: Wer eine Gruppe auswählt, bekommt einen Rahmen mit 8 Griffen um die ganze Gruppe (auch mit Texten, Bildern,
+// Tabellen, Pfeilen). Standard: Seitenverhältnis gesperrt (Schloss-Knopf am Rahmen oder Shift beim Ziehen schaltet um).
+// Die gegenüberliegende Ecke bzw. Kante bleibt stehen. Maus, Finger und Pencil.
 (() => {
   const frame = document.createElement('div');
   frame.className = 'touch-handles group-size-handles';
@@ -13087,7 +13095,7 @@ const touchUi = (() => {
     handle.tabIndex = -1;
     handle.className = 'touch-handle';
     handle.setAttribute('aria-label', 'Ziehen ändert die Größe der ganzen Gruppe');
-    handle.title = 'Ziehen ändert die Größe der ganzen Gruppe';
+    handle.title = 'Ziehen ändert die Größe der ganzen Gruppe (Shift: Seitenverhältnis umschalten)';
     Object.assign(handle.style, { left: fx * 100 + '%', top: fy * 100 + '%',
       cursor: fx === 0.5 ? 'ns-resize' : fy === 0.5 ? 'ew-resize' : fx === fy ? 'nwse-resize' : 'nesw-resize' });
     handle.dataset.fx = fx;
@@ -13095,31 +13103,132 @@ const touchUi = (() => {
     frame.append(handle);
     return handle;
   });
+  // Schloss: gesperrt = proportional (Standard), offen = Breite und Höhe frei.
+  const aspectKey = 'origo-group-aspect';
+  let aspectLocked = localStorage.getItem(aspectKey) !== 'free';
+  const lock = document.createElement('button');
+  lock.type = 'button';
+  lock.tabIndex = -1;
+  lock.className = 'group-aspect-lock';
+  const lockIcon = locked => '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/>' +
+    (locked ? '<path d="M8 11V7a4 4 0 0 1 8 0v4"/>' : '<path d="M8 11V7a4 4 0 0 1 7.6-1.7"/>') + '</svg>';
+  function showLock() {
+    lock.innerHTML = lockIcon(aspectLocked);
+    lock.classList.toggle('free', !aspectLocked);
+    lock.setAttribute('aria-pressed', String(aspectLocked));
+    const text = aspectLocked ? 'Seitenverhältnis gesperrt (tippen zum Entsperren)' : 'Seitenverhältnis frei (tippen zum Sperren)';
+    lock.title = text;
+    lock.setAttribute('aria-label', text);
+  }
+  showLock();
+  // Umschalten schon beim Antippen (Maus, Finger, Pencil), damit das Blatt den Druck nicht als Abwählen versteht.
+  lock.addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); });
+  lock.addEventListener('pointerdown', event => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    try { lock.setPointerCapture(event.pointerId); } catch {}
+    aspectLocked = !aspectLocked;
+    localStorage.setItem(aspectKey, aspectLocked ? 'locked' : 'free');
+    showLock();
+    status.textContent = aspectLocked ? 'Gruppe: Seitenverhältnis gesperrt – die Größe ändert sich proportional.' :
+      'Gruppe: Seitenverhältnis frei – Breite und Höhe lassen sich einzeln ziehen.';
+  });
+  frame.append(lock);
   paper.append(frame);
   let drag = null;
+
+  // Diese Formen behalten ihre Größe und wandern nur mit (Gewinde-Norm, Positionsnummer).
+  const fixedSize = object => object.type === 'shape' && ['metricThread', 'positionBalloon', 'arrowArc'].includes(object.shape);
+  // Linienartig: Länge folgt dem Rahmen, die Dicke des Rahmens (Pfeilspitze, Doppellinie) bleibt.
+  const lineLike = object => object.type === 'shape' && object.shape !== 'arrowArc' &&
+    (object.shape === 'line' || object.shape === 'doubleLine' || Boolean(shapes.get(object.shape)?.arrow));
+  // Formen mit festen Verhältnissen (Kreis, Quadrat, Fasen, Radien …) werden bei freiem Seitenverhältnis gleichmäßig skaliert.
+  const rigid = object => object.type === 'shape' && (hasEqualSides(object) ||
+    ['circleSegment', 'chordArc', 'symmetricWeb', 'cornerJoint'].includes(object.shape) ||
+    Number.isFinite(object.bandRadius) || object.cornerCuts?.length > 0 || Boolean(object.joint));
 
   function group() {
     if (!document.body.classList.contains('design') || document.body.classList.contains('image-cropping') ||
         gridSelected || freehandArmed || livePath || cornerToolEnabled || edgeToolBoundaries || !layers[activeLayer]?.visible) return [];
-    return scalableGroup();
+    const items = selectedShapes();
+    return items.length > 1 && items.every(object => object.groupId) &&
+      items.some(object => !fixedSize(object)) ? items : [];
   }
-  function place(bounds) {
-    Object.assign(frame.style, { left: bounds.left + 'mm', top: bounds.top + 'mm',
-      width: Math.max(0, bounds.right - bounds.left) + 'mm', height: Math.max(0, bounds.bottom - bounds.top) + 'mm' });
+  function bounds(items) {
+    const points = items.flatMap(object => {
+      if (object.shape === 'line') {
+        const { start, end } = lineGeometry(object);
+        return [start, end];
+      }
+      return [[0, 0], [object.width, 0], [object.width, object.height], [0, object.height]]
+        .map(([x, y]) => objectPointToPage(object, { x, y }));
+    });
+    return { left: Math.min(...points.map(point => point.x)), right: Math.max(...points.map(point => point.x)),
+      top: Math.min(...points.map(point => point.y)), bottom: Math.max(...points.map(point => point.y)) };
+  }
+  function place(box) {
+    Object.assign(frame.style, { left: box.left + 'mm', top: box.top + 'mm',
+      width: Math.max(0, box.right - box.left) + 'mm', height: Math.max(0, box.bottom - box.top) + 'mm' });
   }
   function update() {
     if (drag) return;
     const items = group();
     frame.hidden = !items.length;
-    if (items.length) place(resizeGroupBounds(items));
+    if (items.length) {
+      const box = bounds(items);
+      place(box);
+      frame.classList.toggle('lock-below', box.top < 12);
+    }
   }
+  // Schriftgrößen im Text mitskalieren (11 pt ist die Grundschrift der Textfelder), gerundet auf die Schriftliste.
+  function scaledMarkup(markup, factor) {
+    if (typeof markup !== 'string' || Math.abs(factor - 1) < 1e-6) return markup;
+    const box = document.createElement('div');
+    box.innerHTML = markup;
+    // Nur die Größen der Schriftliste (8 … 72 pt) bleiben beim Speichern erhalten.
+    const size = value => nearestFontSize(value * factor) + 'pt';
+    for (const element of box.querySelectorAll('[style]')) {
+      const match = /^([\d.]+)(pt|px)$/.exec(element.style.fontSize || '');
+      if (match) element.style.fontSize = size(Number(match[1]) * (match[2] === 'px' ? 0.75 : 1));
+    }
+    const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+    const loose = [];
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (!node.nodeValue.trim()) continue;
+      let parent = node.parentElement, sized = false;
+      while (parent && parent !== box) {
+        if (parent.style?.fontSize) { sized = true; break; }
+        parent = parent.parentElement;
+      }
+      if (!sized) loose.push(node);
+    }
+    for (const node of loose) {
+      const span = document.createElement('span');
+      span.style.fontSize = size(11);
+      node.replaceWith(span);
+      span.append(node);
+    }
+    return box.innerHTML;
+  }
+  const strokeOf = (stroke, factor) =>
+    Number(Math.min(50, Math.max(stroke * factor, Math.min(stroke, minimumScaledStroke))).toFixed(4));
+  // Proportional: alles mit einem Faktor um den festen Punkt (cx, cy).
   function scaled(object, factor, cx, cy) {
+    const originY = object.shape === 'circleSegment' ? segmentCenterY(object) : object.height / 2;
+    if (fixedSize(object)) {
+      return { ...object, x: cx + (object.x + object.width / 2 - cx) * factor - object.width / 2,
+        y: cy + (object.y + originY - cy) * factor - originY };
+    }
     const width = object.width * factor;
-    const height = object.shape === 'line' ? object.height : object.height * factor;
+    const height = lineLike(object) ? object.height : object.height * factor;
+    const text = object.type === 'text';
     // Linien werden beim Ziehen an den Griffen immer proportional mitskaliert (wie bei einem Foto).
-    const stroke = object.stroke ?? 0.7;
+    const stroke = object.stroke ?? (object.type === 'shape' ? 0.7 : undefined);
     return { ...object, width, height,
-      stroke: Number(Math.min(50, Math.max(stroke * factor, Math.min(stroke, minimumScaledStroke))).toFixed(4)),
+      ...(stroke !== undefined ? { stroke: strokeOf(stroke, factor) } : {}),
+      ...(text ? { markup: scaledMarkup(object.markup, factor) } : {}),
+      ...(text && validTabWidth(object.tabWidth * factor) ? { tabWidth: Number((object.tabWidth * factor).toFixed(4)) } : {}),
       x: cx + (object.x + object.width / 2 - cx) * factor - width / 2,
       y: cy + (object.y + object.height / 2 - cy) * factor - height / 2,
       ...(object.shape === 'circleSegment' ? { segmentDiameter: object.segmentDiameter * factor } : {}),
@@ -13131,30 +13240,61 @@ const touchUi = (() => {
         pieces: object.joint.pieces.map(piece => ({ ...piece, points: piece.points.map(value => value * factor),
           radius: piece.radius === undefined ? undefined : piece.radius * factor })) } } : {}) };
   }
+  // Frei: Breite mit sx, Höhe mit sy. Gedrehte Teile folgen der Verzerrung so gut es mit Breite, Höhe und Winkel geht.
+  function stretched(object, sx, sy, ax, ay) {
+    const mean = Math.sqrt(sx * sy);
+    const originY = object.shape === 'circleSegment' ? segmentCenterY(object) : object.height / 2;
+    const cx = object.x + object.width / 2, cy = object.y + originY;
+    const nx = ax + (cx - ax) * sx, ny = ay + (cy - ay) * sy;
+    if (fixedSize(object)) return { ...object, x: nx - object.width / 2, y: ny - originY };
+    if (rigid(object)) {
+      const next = scaled(object, mean, cx, cy);
+      return { ...next, x: next.x + nx - cx, y: next.y + ny - cy };
+    }
+    const stroke = object.stroke ?? (object.type === 'shape' ? 0.7 : undefined);
+    const common = stroke !== undefined ? { stroke: strokeOf(stroke, mean) } : {};
+    if (lineLike(object)) {
+      const { start, end } = lineGeometry(object);
+      const a = { x: ax + (start.x - ax) * sx, y: ay + (start.y - ay) * sy };
+      const b = { x: ax + (end.x - ax) * sx, y: ay + (end.y - ay) * sy };
+      const length = Math.hypot(b.x - a.x, b.y - a.y);
+      return { ...object, ...common, width: length, rotation: normalizeRotation(Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI),
+        x: (a.x + b.x) / 2 - length / 2, y: (a.y + b.y) / 2 - object.height / 2 };
+    }
+    const angle = (object.rotation ?? 0) * Math.PI / 180;
+    const cos = Math.cos(angle), sin = Math.sin(angle);
+    const width = object.width * Math.hypot(sx * cos, sy * sin);
+    const height = object.height * Math.hypot(sx * sin, sy * cos);
+    const turned = Math.abs(sin) > 1e-9 && Math.abs(cos) > 1e-9;
+    return { ...object, ...common, width, height,
+      ...(turned ? { rotation: normalizeRotation(Math.atan2(sy * sin, sx * cos) * 180 / Math.PI) } : {}),
+      ...(object.type === 'text' ? { markup: scaledMarkup(object.markup, Math.min(sx, sy)) } : {}),
+      x: nx - width / 2, y: ny - height / 2 };
+  }
   const elementOf = object => layerStage.querySelector('[data-layer="' + activeLayer + '"][data-object="' +
     layers[activeLayer].objects.indexOf(object) + '"]');
   function pagePoint(event) {
     const box = paper.getBoundingClientRect();
     return { x: (event.clientX - box.left) * page.width / box.width, y: (event.clientY - box.top) * page.height / box.height };
   }
+  // Größter Faktor, bei dem die Gruppe in dieser Richtung noch aufs Blatt passt.
+  const limit = (low, high, fixed, size) => Math.min(
+    low < fixed - 1e-9 ? fixed / (fixed - low) : Infinity,
+    high > fixed + 1e-9 ? (size - fixed) / (high - fixed) : Infinity);
   function start(event, handle) {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     const items = group();
     if (!items.length) return;
     event.preventDefault();
     event.stopPropagation();
-    const bounds = resizeGroupBounds(items);
+    const box = bounds(items);
     const fx = Number(handle.dataset.fx), fy = Number(handle.dataset.fy);
-    const width = bounds.right - bounds.left, height = bounds.bottom - bounds.top;
+    const width = box.right - box.left, height = box.bottom - box.top;
     // Fester Punkt: gegenüberliegende Ecke, bei Kanten die Mitte der gegenüberliegenden Kante.
-    const anchor = { x: bounds.left + (1 - fx) * width, y: bounds.top + (1 - fy) * height };
-    // Größter Faktor, bei dem die Gruppe noch ganz aufs Blatt passt.
-    const limit = (low, high, fixed, size) => Math.min(
-      low < fixed - 1e-9 ? fixed / (fixed - low) : Infinity,
-      high > fixed + 1e-9 ? (size - fixed) / (high - fixed) : Infinity);
-    const maximum = Math.min(limit(bounds.left, bounds.right, anchor.x, page.width),
-      limit(bounds.top, bounds.bottom, anchor.y, page.height));
-    drag = { pointer: event.pointerId, items, bounds, fx, fy, width, height, anchor, maximum, factor: 1,
+    const anchor = { x: box.left + (1 - fx) * width, y: box.top + (1 - fy) * height };
+    const maxX = limit(box.left, box.right, anchor.x, page.width), maxY = limit(box.top, box.bottom, anchor.y, page.height);
+    drag = { pointer: event.pointerId, items, bounds: box, fx, fy, width, height, anchor, maxX, maxY,
+      maximum: Math.min(maxX, maxY), sx: 1, sy: 1, free: false,
       elements: items.map(object => [object, elementOf(object)]) };
     objectDrag = drag.guard = { pointer: NaN };
     try { handle.setPointerCapture(event.pointerId); } catch {}
@@ -13162,38 +13302,50 @@ const touchUi = (() => {
   function move(event) {
     if (drag?.pointer !== event.pointerId) return;
     event.preventDefault();
-    const { fx, fy, width, height, anchor, bounds } = drag;
+    const { fx, fy, width, height, anchor, bounds: box } = drag;
     const point = pagePoint(event);
-    const sx = fx === 0.5 ? null : Math.abs(point.x - anchor.x) / (width || 1);
-    const sy = fy === 0.5 ? null : Math.abs(point.y - anchor.y) / (height || 1);
-    let factor = sx === null ? sy : sy === null ? sx : Math.max(sx, sy);
-    const minimum = Math.max(0.01, 2 / Math.max(width, height, 1e-6));
-    factor = Math.min(drag.maximum * (1 - 1e-9), Math.max(minimum, factor || 1));
-    drag.factor = factor;
-    place({ left: anchor.x + (bounds.left - anchor.x) * factor, right: anchor.x + (bounds.right - anchor.x) * factor,
-      top: anchor.y + (bounds.top - anchor.y) * factor, bottom: anchor.y + (bounds.bottom - anchor.y) * factor });
-    // Schnelle Vorschau: die Formen werden nur optisch skaliert, übernommen wird beim Loslassen.
+    const rawX = fx === 0.5 ? null : Math.abs(point.x - anchor.x) / (width || 1);
+    const rawY = fy === 0.5 ? null : Math.abs(point.y - anchor.y) / (height || 1);
+    const free = aspectLocked === event.shiftKey;
+    let sx, sy;
+    if (free) {
+      const minX = Math.max(0.01, 1 / Math.max(width, 1e-6)), minY = Math.max(0.01, 1 / Math.max(height, 1e-6));
+      sx = rawX === null ? 1 : Math.min(drag.maxX * (1 - 1e-9), Math.max(minX, rawX || 1e-6));
+      sy = rawY === null ? 1 : Math.min(drag.maxY * (1 - 1e-9), Math.max(minY, rawY || 1e-6));
+    } else {
+      let factor = rawX === null ? rawY : rawY === null ? rawX : Math.max(rawX, rawY);
+      const minimum = Math.max(0.01, 2 / Math.max(width, height, 1e-6));
+      factor = Math.min(drag.maximum * (1 - 1e-9), Math.max(minimum, factor || 1));
+      sx = sy = factor;
+    }
+    Object.assign(drag, { sx, sy, free });
+    place({ left: anchor.x + (box.left - anchor.x) * sx, right: anchor.x + (box.right - anchor.x) * sx,
+      top: anchor.y + (box.top - anchor.y) * sy, bottom: anchor.y + (box.bottom - anchor.y) * sy });
+    // Schnelle Vorschau: die Teile werden nur optisch skaliert, übernommen wird beim Loslassen.
     for (const [object, element] of drag.elements) {
       if (!element) continue;
       const originY = object.shape === 'circleSegment' ? segmentCenterY(object) : object.height / 2;
       const cx = object.x + object.width / 2, cy = object.y + originY;
-      const dx = (anchor.x + (cx - anchor.x) * factor) - cx, dy = (anchor.y + (cy - anchor.y) * factor) - cy;
-      element.style.transform = `translate(${dx}mm, ${dy}mm) scale(${factor})` +
-        (object.rotation ? ` rotate(${object.rotation}deg)` : '');
+      const dx = (anchor.x + (cx - anchor.x) * sx) - cx, dy = (anchor.y + (cy - anchor.y) * sy) - cy;
+      const scale = fixedSize(object) ? 'scale(1)' : rigid(object) && sx !== sy ? `scale(${Math.sqrt(sx * sy)})` : `scale(${sx}, ${sy})`;
+      element.style.transform = `translate(${dx}mm, ${dy}mm) ${scale}` + (object.rotation ? ` rotate(${object.rotation}deg)` : '');
     }
+    status.textContent = 'Gruppe: ' + Number(((box.right - box.left) * sx).toFixed(1)) + ' × ' +
+      Number(((box.bottom - box.top) * sy).toFixed(1)) + ' mm' + (free ? ' (frei)' : ' (proportional)');
   }
   function end(event) {
     if (drag?.pointer !== event.pointerId) return;
-    const { items, factor, anchor, guard } = drag;
+    const { items, sx, sy, anchor, guard } = drag;
     drag = null;
     if (objectDrag === guard) objectDrag = undefined;
-    if (Math.abs(factor - 1) < 1e-6) {
+    if (Math.abs(sx - 1) < 1e-6 && Math.abs(sy - 1) < 1e-6) {
       renderDesignLayers();
       update();
       return;
     }
-    const next = items.map(object => scaled(object, factor, anchor.x, anchor.y));
-    const fitted = resizeGroupBounds(next);
+    const next = items.map(object => Math.abs(sx - sy) < 1e-9 ? scaled(object, sx, anchor.x, anchor.y) :
+      stretched(object, sx, sy, anchor.x, anchor.y));
+    const fitted = bounds(next);
     const tolerance = 1e-6;
     const invalid = fitted.left < -tolerance || fitted.top < -tolerance || fitted.right > page.width + tolerance ||
       fitted.bottom > page.height + tolerance || next.some(object => !fitsPaper(object) || (object.cornerCuts?.length &&
