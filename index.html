@@ -17218,6 +17218,21 @@ window.addEventListener('error', event => {
   toolbar.prepend(head);
   undo.onclick = () => get('undo').click();
   redo.onclick = () => get('redo').click();
+  // Ein Tipp auf „ORIGO Studio“ wirkt wie Esc (bricht laufende Werkzeuge und Eingaben ab) und wählt das Werkzeug Auswahl.
+  title.setAttribute('role', 'button');
+  title.tabIndex = 0;
+  title.title = 'Wie Esc: Werkzeug beenden und Auswahl aktivieren';
+  title.setAttribute('aria-label', 'ORIGO Studio – wie Esc: Auswahl aktivieren');
+  title.style.cursor = 'pointer';
+  const escape = () => {
+    const target = document.activeElement && document.activeElement !== document.body ? document.activeElement : document;
+    target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true, cancelable: true }));
+    target.dispatchEvent(new KeyboardEvent('keyup', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true, cancelable: true }));
+    document.activeElement?.blur?.();
+    if (get('pointerTool')?.getAttribute('aria-pressed') !== 'true') get('pointerTool')?.click();
+  };
+  title.addEventListener('click', escape);
+  title.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); escape(); } });
   const syncHistory = () => { undo.disabled = get('undo').disabled; redo.disabled = get('redo').disabled; };
   for (const id of ['undo', 'redo']) new MutationObserver(syncHistory).observe(get(id), { attributes: true, attributeFilter: ['disabled'] });
   syncHistory();
