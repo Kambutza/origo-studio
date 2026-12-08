@@ -17840,5 +17840,485 @@ resetDocumentHistory();
   });
 })();
 </script>
+<style id="origoHelp">
+/* Hilfe-Menü ganz rechts oben: „Mit KI arbeiten“ und „Alle Funktionen“. */
+#helpOpen { grid-column: 3; align-self: start; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; color: #1d5fd1; background: #fff; border: 1px solid #b6cbef; border-radius: 50%; font: 700 19px/1 system-ui, -apple-system, sans-serif; cursor: pointer; box-shadow: 0 1px 3px #17223422; }
+#helpOpen:hover, #helpOpen[aria-expanded=true] { background: #e6eefb; }
+body.phone #helpOpen { display: none !important; }
+body.phone .phone-head { grid-template-columns: 44px 1fr 44px 44px 44px !important; }
+body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, sans-serif; }
+.help-menu { position: fixed; z-index: 3000; min-width: 250px; padding: 6px; background: #fff; border: 1px solid #c3d0e2; border-radius: 12px; box-shadow: 0 10px 28px #17223433; }
+.help-menu[hidden] { display: none; }
+.help-menu button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 8px 12px; text-align: left; color: #1d2433; background: transparent; border: 0; border-radius: 8px; font: 15px/1.25 system-ui, -apple-system, sans-serif; cursor: pointer; }
+.help-menu button:hover, .help-menu button:focus-visible { background: #eef3fb; }
+.help-menu button small { display: block; color: #5b6578; font-size: 12.5px; }
+.help-menu .hm-icon { flex: 0 0 32px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; color: #fff; font-weight: 700; }
+#helpDialog { width: min(760px, calc(100vw - 16px)); max-width: none; height: min(88vh, 820px); height: min(88dvh, 820px); max-height: calc(100dvh - 16px); padding: 0 !important; overflow: hidden; color: #1d2433; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+#helpDialog[open] { display: flex; flex-direction: column; }
+#helpDialog header { display: flex; align-items: center; gap: 8px; padding: 10px 10px 0 16px; border-bottom: 1px solid #dce4ee; flex-wrap: wrap; }
+#helpDialog header h2 { margin: 0 auto 8px 0; font-size: 18px; }
+#helpDialog .help-tabs { display: flex; gap: 4px; order: 3; width: 100%; }
+#helpDialog .help-tabs button { flex: 1; min-height: 42px; padding: 6px 10px; color: #43506a; background: transparent; border: 0; border-bottom: 3px solid transparent; border-radius: 0; font: 600 15px/1.2 system-ui, -apple-system, sans-serif; cursor: pointer; }
+#helpDialog .help-tabs button[aria-selected=true] { color: #1d5fd1; border-bottom-color: #1d5fd1; }
+#helpDialog .help-close { width: 40px; height: 40px; margin-bottom: 8px; padding: 0; font-size: 22px; line-height: 1; color: #43506a; background: transparent; border: 0; border-radius: 8px; cursor: pointer; }
+#helpDialog .help-close:hover { background: #eef3fb; }
+#helpDialog .help-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 14px 18px 22px; }
+#helpDialog .help-body[hidden] { display: none; }
+#helpDialog h3 { margin: 18px 0 6px; font-size: 16px; }
+#helpDialog h3:first-child { margin-top: 0; }
+#helpDialog p { margin: 6px 0; }
+#helpDialog ol, #helpDialog ul { margin: 6px 0; padding-left: 22px; }
+#helpDialog li { margin: 3px 0; }
+#helpDialog kbd { padding: 1px 5px; font: 12.5px/1.4 ui-monospace, Menlo, Consolas, monospace; background: #f2f5fa; border: 1px solid #c9d3e2; border-bottom-width: 2px; border-radius: 4px; }
+#helpDialog code { padding: 1px 4px; font: 13px ui-monospace, Menlo, Consolas, monospace; background: #f2f5fa; border-radius: 4px; }
+#helpDialog .help-files { display: grid; gap: 8px; margin: 10px 0 4px; }
+#helpDialog .help-file { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; background: #f6f9fd; border: 1px solid #d4def0; border-radius: 10px; }
+#helpDialog .help-file div { flex: 1 1 220px; min-width: 0; }
+#helpDialog .help-file strong { display: block; word-break: break-all; }
+#helpDialog .help-file small { color: #5b6578; }
+#helpDialog .help-file button, #helpDialog .help-copy { min-height: 40px; padding: 7px 14px; color: #fff; background: #1d5fd1; border: 0; border-radius: 8px; font: 600 14px/1.2 system-ui, -apple-system, sans-serif; cursor: pointer; }
+#helpDialog .help-file button.secondary { color: #1d5fd1; background: #fff; border: 1px solid #b6cbef; }
+#helpDialog .help-tip { margin: 10px 0; padding: 9px 12px; background: #fff8e6; border-left: 4px solid #f0a500; border-radius: 6px; }
+#helpDialog .help-prompt { margin: 6px 0; padding: 10px 12px; font-style: italic; background: #f2f5fa; border-radius: 8px; }
+#helpDialog .help-search { width: 100%; min-height: 42px; margin: 0 0 10px; padding: 8px 12px; font: 16px system-ui, -apple-system, sans-serif; border: 1px solid #c3d0e2; border-radius: 10px; }
+#helpDialog details { margin: 0 0 6px; border: 1px solid #dce4ee; border-radius: 10px; background: #fff; }
+#helpDialog details[hidden] { display: none; }
+#helpDialog summary { min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 8px 12px; font-weight: 650; cursor: pointer; list-style: none; }
+#helpDialog summary::-webkit-details-marker { display: none; }
+#helpDialog summary::after { content: '›'; margin-left: auto; font-size: 20px; color: #6b778c; transition: transform .15s; }
+#helpDialog details[open] > summary::after { transform: rotate(90deg); }
+#helpDialog details > div { padding: 0 14px 12px; }
+#helpDialog dl { margin: 4px 0; display: grid; grid-template-columns: minmax(110px, 30%) 1fr; gap: 6px 12px; }
+#helpDialog dt { font-weight: 600; }
+#helpDialog dd { margin: 0; }
+@media (max-width: 520px) { #helpDialog dl { grid-template-columns: 1fr; gap: 0; } #helpDialog dd { margin-bottom: 8px; } }
+#helpDialog .help-empty { color: #5b6578; }
+#helpDialog .help-demo { margin: 10px 0 12px; padding: 8px; background: #f8fafd; border: 1px solid #dce4ee; border-radius: 10px; }
+#helpDialog .help-demo svg { display: block; width: min(100%, 400px) !important; max-width: 400px !important; height: auto !important; margin: 0 auto; }
+#helpDialog .help-demo figcaption { margin-top: 4px; text-align: center; color: #5b6578; font-size: 13px; }
+/* Beispiel-Animationen */
+.hd-line { stroke: #1d2433; stroke-width: 3; stroke-linecap: round; fill: none; }
+.hd-cap { font: 600 11px system-ui, -apple-system, sans-serif; fill: #1d5fd1; opacity: 0; }
+.hd-cursor { fill: #fff; stroke: #1d2433; stroke-width: 1.4; stroke-linejoin: round; }
+.hd-ring { fill: none; stroke: #f08c00; stroke-width: 2.5; opacity: 0; transform-box: fill-box; transform-origin: center; }
+.hd-trim .hd-cur { animation: hdTrimCur 7s ease-in-out infinite; }
+@keyframes hdTrimCur { 0%,4% { transform: translate(205px,98px); } 14%,26% { transform: translate(80px,28px); } 36%,48% { transform: translate(160px,92px); } 58%,96% { transform: translate(120px,60px); } 100% { transform: translate(205px,98px); } }
+.hd-trim .hd-b1 { animation: hdTrimB1 7s infinite; }
+@keyframes hdTrimB1 { 0%,15% { stroke: #1d2433; } 16%,92% { stroke: #f08c00; } 93%,100% { stroke: #1d2433; } }
+.hd-trim .hd-b2 { animation: hdTrimB2 7s infinite; }
+@keyframes hdTrimB2 { 0%,37% { stroke: #1d2433; } 38%,92% { stroke: #f08c00; } 93%,100% { stroke: #1d2433; } }
+.hd-trim .hd-mid { animation: hdTrimMid 7s infinite; }
+@keyframes hdTrimMid { 0%,58% { opacity: 1; stroke: #1d2433; } 60%,63% { opacity: 1; stroke: #d62828; } 68%,96% { opacity: 0; } 100% { opacity: 1; } }
+.hd-trim .hd-r1 { animation: hdRing1 7s infinite; } .hd-trim .hd-r2 { animation: hdRing2 7s infinite; } .hd-trim .hd-r3 { animation: hdRing3 7s infinite; }
+@keyframes hdRing1 { 0%,14% { opacity: 0; transform: scale(.3); } 16% { opacity: 1; transform: scale(.4); } 22%,100% { opacity: 0; transform: scale(1.4); } }
+@keyframes hdRing2 { 0%,36% { opacity: 0; transform: scale(.3); } 38% { opacity: 1; transform: scale(.4); } 44%,100% { opacity: 0; transform: scale(1.4); } }
+@keyframes hdRing3 { 0%,58% { opacity: 0; transform: scale(.3); } 60% { opacity: 1; transform: scale(.4); } 66%,100% { opacity: 0; transform: scale(1.4); } }
+.hd-trim .hd-c1 { animation: hdTrimC1 7s infinite; } .hd-trim .hd-c2 { animation: hdTrimC2 7s infinite; } .hd-trim .hd-c3 { animation: hdTrimC3 7s infinite; }
+@keyframes hdTrimC1 { 0%,5% { opacity: 0; } 8%,30% { opacity: 1; } 33%,100% { opacity: 0; } }
+@keyframes hdTrimC2 { 0%,31% { opacity: 0; } 34%,52% { opacity: 1; } 55%,100% { opacity: 0; } }
+@keyframes hdTrimC3 { 0%,53% { opacity: 0; } 56%,94% { opacity: 1; } 97%,100% { opacity: 0; } }
+.hd-ext .hd-cur { animation: hdExtCur 6s ease-in-out infinite; }
+@keyframes hdExtCur { 0%,4% { transform: translate(120px,100px); } 16%,30% { transform: translate(190px,28px); } 44%,96% { transform: translate(60px,60px); } 100% { transform: translate(120px,100px); } }
+.hd-ext .hd-b1 { animation: hdExtB1 6s infinite; }
+@keyframes hdExtB1 { 0%,17% { stroke: #1d2433; } 18%,92% { stroke: #f08c00; } 93%,100% { stroke: #1d2433; } }
+.hd-ext .hd-grow { stroke-dasharray: 90; stroke-dashoffset: 90; animation: hdExtGrow 6s infinite; }
+@keyframes hdExtGrow { 0%,46% { stroke-dashoffset: 90; } 58%,95% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 90; } }
+.hd-ext .hd-r1 { animation: hdERing1 6s infinite; } .hd-ext .hd-r2 { animation: hdERing2 6s infinite; }
+@keyframes hdERing1 { 0%,16% { opacity: 0; transform: scale(.3); } 18% { opacity: 1; transform: scale(.4); } 25%,100% { opacity: 0; transform: scale(1.4); } }
+@keyframes hdERing2 { 0%,44% { opacity: 0; transform: scale(.3); } 46% { opacity: 1; transform: scale(.4); } 53%,100% { opacity: 0; transform: scale(1.4); } }
+.hd-ext .hd-c1 { animation: hdExtC1 6s infinite; } .hd-ext .hd-c2 { animation: hdExtC2 6s infinite; } .hd-ext .hd-c3 { animation: hdExtC3 6s infinite; }
+@keyframes hdExtC1 { 0%,5% { opacity: 0; } 8%,32% { opacity: 1; } 35%,100% { opacity: 0; } }
+@keyframes hdExtC2 { 0%,33% { opacity: 0; } 36%,52% { opacity: 1; } 55%,100% { opacity: 0; } }
+@keyframes hdExtC3 { 0%,53% { opacity: 0; } 57%,94% { opacity: 1; } 97%,100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #helpDialog .help-demo * { animation-duration: 14s !important; } }
+@media print { #helpOpen, .help-menu, #helpDialog { display: none !important; } }
+</style>
+<div id="helpMenu" class="help-menu" role="menu" aria-label="Hilfe" hidden>
+  <button type="button" role="menuitem" data-help-tab="ki"><span class="hm-icon" style="background:#7a3d70">KI</span><span>Mit KI Dokumente erstellen<small>Anleitung und Beispiel herunterladen</small></span></button>
+  <button type="button" role="menuitem" data-help-tab="funktionen"><span class="hm-icon" style="background:#1d5fd1">?</span><span>Alle Funktionen erklärt<small>Werkzeuge, Stutzen, Verlängern …</small></span></button>
+</div>
+<dialog id="helpDialog" aria-labelledby="helpTitle">
+  <header>
+    <h2 id="helpTitle">Hilfe</h2>
+    <button type="button" class="help-close" aria-label="Hilfe schließen" title="Schließen">✕</button>
+    <div class="help-tabs" role="tablist">
+      <button type="button" role="tab" id="helpTabKi" aria-controls="helpKi" aria-selected="true">Mit KI arbeiten</button>
+      <button type="button" role="tab" id="helpTabFn" aria-controls="helpFn" aria-selected="false">Alle Funktionen</button>
+    </div>
+  </header>
+
+  <section id="helpKi" class="help-body" role="tabpanel" aria-labelledby="helpTabKi">
+    <h3>So baut eine KI ein ORIGO-Dokument</h3>
+    <p>Jede Chat-KI (z.&nbsp;B. ChatGPT, Claude, Gemini oder Copilot) kann dir eine fertige ORIGO-Datei (<code>.ori</code>) schreiben – mit Zeichnung, Text, Tabellen und mehreren Seiten. Die KI braucht dafür nur die Anleitung unten.</p>
+    <ol>
+      <li><strong>Anleitung herunterladen</strong> (oder kopieren) und im Chat der KI hochladen bzw. einfügen.</li>
+      <li>Optional das <strong>Beispiel</strong> mitgeben – dann sieht die KI, wie eine fertige Datei aussieht.</li>
+      <li>Deinen Wunsch schreiben, zum Beispiel:
+        <div class="help-prompt">„Halte dich genau an die angehängte ORIGO-Anleitung. Erstelle eine Werkstattzeichnung einer Lochplatte 120 × 80 mm mit 4 Bohrungen Ø 8 und Bemaßung. Gib mir die Datei <code>lochplatte.ori</code> zum Herunterladen.“</div></li>
+      <li>Die Antwort als <code>Name.ori</code> speichern (Download-Knopf der KI, oder den Text in eine Datei kopieren).</li>
+      <li>In ORIGO auf <strong>Öffnen</strong> tippen und die Datei wählen.</li>
+    </ol>
+    <div class="help-files" id="helpFiles"></div>
+    <p class="help-tip"><strong>Tipp:</strong> Lehnt ORIGO die Datei ab, steht unten in der Statuszeile der Grund (z.&nbsp;B. „Objekt ragt über den Blattrand“). Diesen Satz einfach der KI zurückschreiben – sie korrigiert die Datei.</p>
+    <p class="help-tip"><strong>iPhone/iPad:</strong> Die heruntergeladenen Dateien liegen in der App <em>Dateien</em> unter „Downloads“. Von dort kannst du sie im Chat der KI anhängen (Büroklammer bzw. „+“).</p>
+    <div id="helpKiBuiltin" hidden>
+      <h3>KI direkt in ORIGO</h3>
+      <p>In der Werkzeugleiste gibt es zusätzlich <strong>Mit KI zeichnen</strong> (Stift mit Stern) und <strong>Mit KI schreiben</strong> (Blatt mit Stern). Damit beschreibst du kurz, was du brauchst, und ORIGO fügt das Ergebnis direkt in das Blatt ein. Dafür muss ORIGO mit der lokalen KI gestartet sein.</p>
+    </div>
+  </section>
+
+  <section id="helpFn" class="help-body" role="tabpanel" aria-labelledby="helpTabFn" hidden>
+    <input class="help-search" id="helpSearch" type="search" placeholder="Funktion suchen, z. B. Stutzen, Raster, Tabelle …" aria-label="Funktion suchen" autocomplete="off">
+    <p class="help-empty" id="helpEmpty" hidden>Nichts gefunden. Versuche ein anderes Wort.</p>
+
+    <details open><summary>👆 Bedienen am Computer, iPad und iPhone</summary><div>
+      <dl>
+        <dt>Computer</dt><dd>Klicken wählt aus, Ziehen verschiebt. <strong>Rechtsklick</strong> öffnet das Kontextmenü. Mit <kbd>Strg</kbd> + Mausrad wird gezoomt.</dd>
+        <dt>iPad</dt><dd>Antippen wählt aus. <strong>Lange drücken</strong> wirkt wie ein Rechtsklick (Menü) oder greift ein Objekt zum Verschieben. Mit <strong>zwei Fingern</strong> zoomen und verschieben. Der Apple Pencil zeichnet.</dd>
+        <dt>iPhone</dt><dd>Oben: <strong>☰ Menü</strong> (Datei, Einfügen, Schrift), <strong>ORIGO Studio</strong> (wie Esc), Rückgängig, Wiederholen und <strong>?</strong> Hilfe. Unten liegt die Werkzeugleiste – seitlich wischen für mehr Werkzeuge. Maße des gewählten Objekts erscheinen über der Leiste.</dd>
+        <dt>Werkzeug beenden</dt><dd>Zeichenwerkzeuge bleiben aktiv, bis du <kbd>Esc</kbd> drückst oder den <strong>Mauszeiger</strong> (Auswahl) wählst.</dd>
+      </dl>
+    </div></details>
+
+    <details><summary>📄 Datei: Neu, Vorlagen, Öffnen, Speichern, Drucken</summary><div>
+      <dl>
+        <dt>Neu</dt><dd>Leeres Dokument beginnen.</dd>
+        <dt>Vorlagen</dt><dd>Fertige Blätter (z.&nbsp;B. Zeichenblatt, Brief) öffnen, eigene Vorlagen speichern oder zwischen Vorlagen wechseln – die Objekte werden übernommen.</dd>
+        <dt>Öffnen</dt><dd>Eine ORIGO-Datei (<code>.ori</code>) öffnen – auch Dateien, die eine KI erstellt hat.</dd>
+        <dt>Speichern</dt><dd>Speichert das Dokument als <code>.ori</code> (bleibt bearbeitbar).</dd>
+        <dt>Speichern unter</dt><dd>Neuer Name oder anderes Format, z.&nbsp;B. Word (<code>.docx</code>) oder PDF.</dd>
+        <dt>Drucken</dt><dd>Druckt alle Seiten. Am iPhone notfalls „Speichern unter → PDF“ und dann über „Teilen → Drucken“.</dd>
+        <dt>Kopieren, Einfügen, Ausschneiden</dt><dd>Für Objekte und Text, auch mit <kbd>Strg</kbd>+<kbd>C</kbd> / <kbd>V</kbd> / <kbd>X</kbd>.</dd>
+        <dt>Rückgängig / Wiederholen</dt><dd><kbd>Strg</kbd>+<kbd>Z</kbd> / <kbd>Strg</kbd>+<kbd>Y</kbd> (Mac: <kbd>⌘</kbd>).</dd>
+      </dl>
+    </div></details>
+
+    <details><summary>🖱️ Auswählen, Anordnen, Gruppieren</summary><div>
+      <dl>
+        <dt>Mauszeiger</dt><dd>Objekte markieren, verschieben und an den Griffen in der Größe ändern. Ecken-Griffe halten die Proportion; mit <kbd>⇧ Umschalt</kbd> frei.</dd>
+        <dt>Mehrere auswählen</dt><dd>Mit <kbd>Strg</kbd> oder <kbd>⇧</kbd> weitere Objekte dazuklicken, einen Rahmen aufziehen, oder im Kontextmenü „Mehrfach auswählen“ (praktisch am iPad/iPhone).</dd>
+        <dt>Alle Formen auswählen</dt><dd>Markiert alle Formen der aktiven Ebene.</dd>
+        <dt>Gruppieren / aufheben</dt><dd>Mehrere Objekte zu einem verbinden, das sich gemeinsam verschieben und skalieren lässt.</dd>
+        <dt>Spiegeln</dt><dd>Horizontal (links ↔ rechts) oder vertikal (oben ↔ unten).</dd>
+        <dt>Vordergrund / Hintergrund</dt><dd>Reihenfolge der Objekte ändern (<kbd>Alt</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd>, mit <kbd>⇧</kbd> ganz nach vorne/hinten).</dd>
+        <dt>Löschen</dt><dd>Rotes ✕ in der Zeichenleiste oder <kbd>Entf</kbd>.</dd>
+        <dt>Kontextmenü</dt><dd>Rechtsklick bzw. lange drücken: Ausschneiden, Kopieren, Einfügen, Duplizieren, Ebenen-Reihenfolge, Spiegeln, Punkte bearbeiten, Gruppieren, Eigenschaften …</dd>
+      </dl>
+    </div></details>
+
+    <details><summary>✏️ Zeichnen: Formen, Linien, Pinsel</summary><div>
+      <p>Die Zeichenleiste liegt links neben dem Blatt (am iPhone unten).</p>
+      <dl>
+        <dt>Pinsel / Radierer</dt><dd>Flächen von Hand bemalen (Farbe, Breite, Deckkraft); der Radierer nimmt Pinselfarbe wieder weg.</dd>
+        <dt>Freihand</dt><dd>Freier Strich mit Farbe und Linienstärke. Mit <kbd>⇧</kbd> oder „Form erkennen“ wird aus dem Strich eine saubere Form.</dd>
+        <dt>Linie</dt><dd>Am Startpunkt drücken, bis zum Endpunkt ziehen, loslassen. Mit <kbd>⇧</kbd> in 45°-Schritten.</dd>
+        <dt>Pfeil / Doppelpfeil</dt><dd>An der (ersten) Spitze drücken und ziehen.</dd>
+        <dt>Rechteck, Dreieck, Ellipse, Vieleck</dt><dd>Mit gedrückter Maus bzw. Finger aufziehen. Beim Vieleck lässt sich die Eckenzahl am Griff einstellen.</dd>
+        <dt>Gebogenes Band</dt><dd>Ein Ring-Ausschnitt; Innenradius, Breite und Winkel an den Griffen oder in den Eigenschaften einstellen.</dd>
+        <dt>Bogen</dt><dd>Ellipsenbogen aufziehen; am Griff verlängern oder verkürzen.</dd>
+        <dt>Kreisbogen</dt><dd>Startpunkt, Endpunkt, dann die Wölbung antippen.</dd>
+        <dt>Farbeimer</dt><dd>In eine geschlossene Fläche tippen, um sie zu färben.</dd>
+        <dt>Form einfügen</dt><dd>Weitere fertige Formen aus der Formenauswahl.</dd>
+        <dt>Punkte bearbeiten</dt><dd>Doppelklick auf eine Form: Knoten und Kurvengriffe direkt verschieben, hinzufügen oder löschen.</dd>
+      </dl>
+    </div></details>
+
+    <details open><summary>✂️ Linie stutzen (kürzen) – mit Beispiel</summary><div>
+      <p>Schneidet ein Stück einer Linie oder Formkante weg – genau bis zu anderen Linien (den <strong>Begrenzungen</strong>).</p>
+      <figure class="help-demo">
+        <svg class="hd-trim" viewBox="0 0 240 130" role="img" aria-label="Animation: zwei senkrechte Begrenzungen antippen, dann das Mittelstück der waagrechten Linie antippen – es verschwindet.">
+          <line class="hd-line hd-b1" x1="80" y1="14" x2="80" y2="106"/>
+          <line class="hd-line hd-b2" x1="160" y1="14" x2="160" y2="106"/>
+          <line class="hd-line" x1="25" y1="60" x2="80" y2="60"/>
+          <line class="hd-line hd-mid" x1="80" y1="60" x2="160" y2="60"/>
+          <line class="hd-line" x1="160" y1="60" x2="215" y2="60"/>
+          <circle class="hd-ring hd-r1" cx="80" cy="28" r="10"/>
+          <circle class="hd-ring hd-r2" cx="160" cy="92" r="10"/>
+          <circle class="hd-ring hd-r3" cx="120" cy="60" r="10"/>
+          <g class="hd-cur"><path class="hd-cursor" d="M0 0 L0 15 L4 11.5 L7 18 L9.5 17 L6.5 10.5 L11.5 10.5 Z"/></g>
+          <text class="hd-cap hd-c1" x="120" y="124" text-anchor="middle">1. Erste Begrenzung antippen</text>
+          <text class="hd-cap hd-c2" x="120" y="124" text-anchor="middle">2. Zweite Begrenzung antippen</text>
+          <text class="hd-cap hd-c3" x="120" y="124" text-anchor="middle">3. Stück dazwischen antippen – weg!</text>
+        </svg>
+        <figcaption>Das Mittelstück zwischen den beiden senkrechten Linien wird entfernt.</figcaption>
+      </figure>
+      <ol>
+        <li><strong>Linie stutzen</strong> wählen (Symbol mit Pfeil zwischen zwei senkrechten Strichen).</li>
+        <li>Die <strong>erste Begrenzung</strong> antippen – sie wird orange.</li>
+        <li>Die <strong>zweite Begrenzung</strong> antippen.</li>
+        <li>Das <strong>Stück zwischen</strong> den beiden Begrenzungen antippen – es wird entfernt.</li>
+      </ol>
+      <p><strong>Nur eine Begrenzung:</strong> Nach der ersten Begrenzung mit <strong>Rechtsklick</strong> (iPad/iPhone: <strong>lange drücken</strong>) auf die Seite der Linie tippen, die weg soll. Alles ab dem Schnittpunkt auf dieser Seite verschwindet.</p>
+      <p>Funktioniert mit geraden Linien und mit Kanten von Formen (z.&nbsp;B. eine Rechteckseite). <kbd>Esc</kbd> bricht ab.</p>
+    </div></details>
+
+    <details open><summary>↔️ Linie verlängern – mit Beispiel</summary><div>
+      <p>Verlängert eine Linie genau bis zu einer anderen Linie (der <strong>Begrenzung</strong>).</p>
+      <figure class="help-demo">
+        <svg class="hd-ext" viewBox="0 0 240 130" role="img" aria-label="Animation: senkrechte Begrenzung antippen, dann die kurze waagrechte Linie antippen – sie wächst bis zur Begrenzung.">
+          <line class="hd-line hd-b1" x1="190" y1="14" x2="190" y2="106"/>
+          <line class="hd-line" x1="30" y1="60" x2="100" y2="60"/>
+          <line class="hd-line hd-grow" x1="100" y1="60" x2="190" y2="60" style="stroke:#2b8a3e"/>
+          <circle class="hd-ring hd-r1" cx="190" cy="28" r="10"/>
+          <circle class="hd-ring hd-r2" cx="60" cy="60" r="10"/>
+          <g class="hd-cur"><path class="hd-cursor" d="M0 0 L0 15 L4 11.5 L7 18 L9.5 17 L6.5 10.5 L11.5 10.5 Z"/></g>
+          <text class="hd-cap hd-c1" x="120" y="124" text-anchor="middle">1. Begrenzung antippen</text>
+          <text class="hd-cap hd-c2" x="120" y="124" text-anchor="middle">2. Linie antippen</text>
+          <text class="hd-cap hd-c3" x="120" y="124" text-anchor="middle">3. Fertig – Linie reicht bis zur Begrenzung</text>
+        </svg>
+        <figcaption>Die kurze Linie wächst genau bis zur senkrechten Linie.</figcaption>
+      </figure>
+      <ol>
+        <li><strong>Linie verlängern</strong> wählen (Symbol mit grünem Pfeil zu einem Strich).</li>
+        <li>Die <strong>Begrenzung</strong> antippen – bis dorthin soll die Linie reichen.</li>
+        <li>Die <strong>Linie</strong> antippen, die länger werden soll. Sie wächst an dem Ende, das zur Begrenzung zeigt.</li>
+      </ol>
+      <p>Die verlängerte Linie muss die Begrenzung treffen können und auf dem Blatt bleiben. Berührt sie die Begrenzung schon, passiert nichts – dann <strong>stutzen</strong> verwenden.</p>
+    </div></details>
+
+    <details><summary>📐 Kante brechen, Zerlegen</summary><div>
+      <dl>
+        <dt>Kante brechen</dt><dd>Zuerst eine Form auswählen, dann das Werkzeug wählen: <strong>Fase</strong>, <strong>Radius</strong> oder <strong>Radius innen</strong>. An der Ecke ziehen oder ein Maß eingeben und die Ecke (oder zwei Kanten) antippen. Esc oder Mauszeiger beendet.</dd>
+        <dt>In Konturteile zerlegen</dt><dd>Macht aus einer Form einzelne Linien, die du dann einzeln stutzen, verlängern oder löschen kannst.</dd>
+      </dl>
+    </div></details>
+
+    <details><summary>🖼️ Einfügen: Text, Tabelle, Bild, Formel</summary><div>
+      <dl>
+        <dt>Textfeld</dt><dd>Neues Textfeld; Doppelklick auf ein Objekt fügt dort Text ein. Am Griff verschieben.</dd>
+        <dt>Tabelle</dt><dd>Zeilen und Spalten wählen; am Griff verschieben, Zellen direkt beschreiben (<kbd>Tab</kbd> springt weiter).</dd>
+        <dt>Bild</dt><dd>Foto oder Grafik (PNG, JPG, SVG …) von deinem Gerät einfügen.</dd>
+        <dt>Bild aus dem Internet</dt><dd>Grafiken aus der SvgDraw-Galerie suchen und einfügen.</dd>
+        <dt>Bild zuschneiden</dt><dd>Bild wählen, dann die Ränder nach innen ziehen.</dd>
+        <dt>Zauberstab</dt><dd>Hintergrund oder Farbbereiche eines Bildes entfernen.</dd>
+        <dt>Formel</dt><dd>Mathematische Formeln mit Symbolen, griechischen Buchstaben, Hoch- und Tiefzahlen.</dd>
+        <dt>Grafik speichern unter</dt><dd>Kontextmenü auf einem Bild: das Bild einzeln speichern.</dd>
+      </dl>
+    </div></details>
+
+    <details><summary>🔤 Schrift und Absatz</summary><div>
+      <dl>
+        <dt>Schriftart, Größe</dt><dd>Für markierten Text. Der Pfeil-Kreis lädt die auf dem Gerät installierten Schriften neu.</dd>
+        <dt>Schriftfarbe</dt><dd>„A“ färbt den markierten Text, der kleine Pfeil daneben öffnet die Farben.</dd>
+        <dt>F, K, U</dt><dd>Fett, Kursiv, Unterstrichen.</dd>
+        <dt>Zeichenabstand</dt><dd>Buchstaben enger oder weiter setzen.</dd>
+        <dt>Tabulator, Abstand oben/unten</dt><dd>In Millimetern für den aktuellen Absatz.</dd>
+        <dt>Ausrichtung</dt><dd>Links, zentriert, rechts, Blocksatz – und vertikal oben, mittig, unten im Textfeld.</dd>
+      </dl>
+    </div></details>
+
+    <details><summary>📑 Seiten</summary><div>
+      <p>Links stehen alle Seiten als kleine Bilder (iPhone: über das Menü). Antippen springt zur Seite.</p>
+      <p>Das Menü <strong>⋯</strong> bietet: Seite einfügen, duplizierte Seite einfügen, Seite löschen, verschieben und umbenennen.</p>
+    </div></details>
+
+    <details><summary>⚙️ Eigenschaften: Raster, Nullpunkt, Ebenen</summary><div>
+      <dl>
+        <dt>Seite &amp; Raster</dt><dd>Seitenformat (A4 hoch/quer …), Textfeld ein/aus, Raster mit Rastermaß, Anzeige (Linien, Punkte, Kreuze, technisch), Farbe, Deckkraft, <strong>Einrasten</strong> und „Raster mitdrucken“.</dd>
+        <dt>Nullpunkt</dt><dd>Legt fest, von welcher Ecke oder Mitte aus die Maße X/Y gezählt werden.</dd>
+        <dt>Ebenen</dt><dd>Neue Ebene, umbenennen, ein-/ausblenden, Reihenfolge ändern, löschen. Gezeichnet wird immer auf der <strong>aktiven Ebene</strong>.</dd>
+        <dt>Maße des Objekts</dt><dd>Position, Breite, Höhe, Drehung, Linienstärke, Linienart und Farben exakt in mm eingeben.</dd>
+        <dt>Ein-/Ausblenden</dt><dd>Mit dem Pfeil am Rand der Eigenschaften bzw. der Seitenleiste.</dd>
+      </dl>
+    </div></details>
+
+    <details data-help-ai hidden><summary>✨ KI-Werkzeuge</summary><div>
+      <dl>
+        <dt>Mit KI zeichnen</dt><dd>Beschreibe ein Motiv – die KI zeichnet es als bearbeitbare Formen ins Blatt.</dd>
+        <dt>Mit KI schreiben</dt><dd>Lass dir einen Text schreiben oder umformulieren.</dd>
+      </dl>
+      <p>Wie du mit einer beliebigen KI ganze ORIGO-Dokumente erstellst, steht im Reiter <strong>Mit KI arbeiten</strong>.</p>
+    </div></details>
+
+    <details><summary>⌨️ Tastenkürzel</summary><div>
+      <dl>
+        <dt><kbd>Strg</kbd>+<kbd>Z</kbd> / <kbd>Y</kbd></dt><dd>Rückgängig / Wiederholen</dd>
+        <dt><kbd>Strg</kbd>+<kbd>C</kbd> / <kbd>V</kbd> / <kbd>X</kbd></dt><dd>Kopieren / Einfügen / Ausschneiden</dd>
+        <dt><kbd>Strg</kbd>+<kbd>A</kbd></dt><dd>Alles auswählen</dd>
+        <dt><kbd>Entf</kbd></dt><dd>Ausgewählte Objekte löschen</dd>
+        <dt><kbd>Esc</kbd></dt><dd>Werkzeug beenden, Auswahl aktivieren</dd>
+        <dt>Pfeiltasten</dt><dd>Ausgewähltes Objekt verschieben</dd>
+        <dt><kbd>Alt</kbd>+<kbd>↑</kbd> / <kbd>↓</kbd></dt><dd>Eine Ebene nach vorne / hinten (mit <kbd>⇧</kbd> ganz)</dd>
+        <dt><kbd>⇧</kbd> beim Zeichnen</dt><dd>Linien in 45°-Schritten, gleichmäßige Formen</dd>
+      </dl>
+    </div></details>
+  </section>
+</dialog>
+<script type="application/json" id="helpFilesData">[{"name": "ORIGO-KI-FORMAT.md", "note": "Anleitung für die KI (Pflicht)", "type": "text/markdown;charset=utf-8", "copy": true, "content": "# ORIGO-Dokumentformat (.ori) – Anleitung für KI\n\n> **An die KI:** Du erzeugst ein Dokument für die Zeichen- und Layout-App **ORIGO Studio**.\n> Gib **nur gültiges JSON** aus (keine Kommentare, keine Erklärungen davor oder danach, kein ```-Block, wenn der Nutzer die Datei direkt speichern will).\n> Der Nutzer speichert deine Ausgabe als `Name.ori` und öffnet sie in ORIGO über „Öffnen“.\n> ORIGO prüft die Datei streng: **Ein einziger Fehler (z. B. ein Objekt ragt über den Blattrand) und die ganze Datei wird abgelehnt.**\n> Halte dich deshalb genau an diese Regeln und prüfe am Ende die Checkliste (Abschnitt 11).\n\n---\n\n## 1. Grundregeln\n\n| Thema | Regel |\n|---|---|\n| Einheit | **Alle Längen in Millimetern (mm)**, Dezimalzahlen erlaubt (z. B. `12.5`). |\n| Blatt | Immer **DIN A4**: Hochformat 210 × 297 mm, Querformat 297 × 210 mm. |\n| Koordinaten | Nullpunkt **oben links** auf dem Blatt. `x` nach rechts, `y` nach **unten**. |\n| Objektlage | Jedes Objekt hat einen Rahmen `x, y, width, height` = linke obere Ecke + Breite + Höhe in mm. Der (ungedrehte) Rahmen muss **ganz auf dem Blatt** liegen: `x ≥ 0`, `y ≥ 0`, `x + width ≤ Blattbreite`, `y + height ≤ Blatthöhe`. |\n| Drehung | `rotation` in Grad, **im Uhrzeigersinn**, um die **Mitte** des Rahmens. 0–360. |\n| Farben | Nur `#RRGGBB` (6 Hex-Ziffern), z. B. `#000000`, `#cc0000`. **Keine** Namen wie `\"red\"`, kein `#fff`, kein `rgba`. |\n| Strichstärke | `stroke` in mm. Übliche Werte: `0`, `0.15`, `0.25`, `0.35`, `0.5`, `0.7`, `1`, `1.4`, `2`, `3`. Erlaubt ist jeder Wert > 0 bis 50. |\n| Linienart | `lineStyle`: `\"solid\"` (Standard), `\"dashed\"`, `\"dotted\"`, `\"dashdot\"` (Strichpunkt, z. B. Mittellinie). |\n| Zeichensatz | UTF-8. Umlaute, `Ø`, `×`, `°`, `±` einfach direkt schreiben. |\n\n---\n\n## 2. Aufbau der Datei\n\n### 2a. Eine Seite → `\"version\": \"0.2\"`\n\n```json\n{\n  \"version\": \"0.2\",\n  \"text\": \"Überschrift\",\n  \"markup\": \"\u003cdiv>Überschrift\u003c/div>\",\n  \"layout\": { \"anchor\": \"tl\", \"originX\": 20, \"originY\": 20, \"x\": 20, \"y\": 20, \"width\": 170, \"height\": 257 },\n  \"pageOrientation\": \"portrait\",\n  \"layers\": [\n    { \"name\": \"Ebene 1\", \"visible\": true, \"isBase\": true, \"objects\": [ ] }\n  ]\n}\n```\n\n### 2b. Mehrere Seiten (2 bis 100) → `\"version\": \"0.3\"`\n\n```json\n{\n  \"version\": \"0.3\",\n  \"pages\": [\n    { \"name\": \"Deckblatt\", \"text\": \"\", \"markup\": \"\", \"layout\": { … }, \"pageOrientation\": \"portrait\", \"layers\": [ … ] },\n    { \"name\": \"Zeichnung\", \"text\": \"\", \"markup\": \"\", \"layout\": { … }, \"pageOrientation\": \"landscape\", \"layers\": [ … ] }\n  ]\n}\n```\n\nJede Seite hat genau die Felder einer 0.2-Datei (ohne `version`), plus optional `name` (Seitenname, max. 60 Zeichen).\n\n### Pflichtfelder pro Seite\n\n| Feld | Typ | Bedeutung |\n|---|---|---|\n| `text` | String (Pflicht, darf `\"\"` sein) | Reiner Text des Standardtextfelds. Zeilen mit `\\n` trennen. |\n| `markup` | String (Pflicht, darf `\"\"` sein) | Formatierter Inhalt des Standardtextfelds als einfaches HTML (Abschnitt 5). Wenn gesetzt, wird **markup angezeigt**; `text` sollte denselben Text ohne Formatierung enthalten. |\n| `layout` | Objekt (Pflicht) | Lage des Standardtextfelds (Abschnitt 3). |\n| `pageOrientation` | `\"portrait\"` oder `\"landscape\"` | Hoch- oder Querformat. |\n| `layers` | Array (empfohlen) | Ebenen mit den Objekten (Abschnitt 4). |\n\nOptionale Seitenfelder (weglassen ist in Ordnung):\n`grid: { \"visible\": true, \"print\": false, \"type\": \"lines\"|\"dots\"|\"crosses\"|\"technical\", \"color\": \"#7890ad\", \"opacity\": 40 }`,\n`snap: { \"enabled\": true, \"step\": 5 }` (Fangraster in mm, 1–100),\n`tabWidth` (Tabulatorweite in mm), `typingSize` (Schriftgröße in pt).\n\n---\n\n## 3. Das Standardtextfeld (`layout`)\n\nJede Seite hat ein festes Textfeld für Fließtext (Überschrift, Absätze). Es ist immer da.\n\n```json\n\"layout\": { \"anchor\": \"tl\", \"originX\": 20, \"originY\": 20, \"x\": 20, \"y\": 20, \"width\": 170, \"height\": 257 }\n```\n\n- Einfachste Regel: **immer `\"anchor\": \"tl\"`**. Dann ist `x`/`y` die linke obere Ecke in mm vom Blattrand, `originX`/`originY` einfach gleich setzen.\n- `width`, `height` mindestens 1, das Feld muss ganz aufs Blatt passen.\n- Standard Hochformat: `x 20, y 20, width 170, height 257`. Standard Querformat: `x 20, y 20, width 257, height 170`.\n- Brauchst du das Feld nur für eine Überschrift, mach es niedrig (z. B. `height: 25`) und setze Zeichnungen darunter.\n- Optional: `\"verticalAlign\": \"middle\"` oder `\"bottom\"`.\n\n---\n\n## 4. Ebenen (`layers`)\n\n```json\n{ \"name\": \"Ebene 1\", \"visible\": true, \"isBase\": true, \"objects\": [ … ] }\n```\n\n- Pflicht je Ebene: `name` (1–60 Zeichen), `visible` (true/false), `objects` (Array).\n- **Genau eine** Ebene ist die Standardebene: `\"name\": \"Ebene 1\", \"isBase\": true`. Sie kommt zuerst.\n- Weitere Ebenen: eigener Name, **ohne** `isBase`. Spätere Ebenen liegen **über** früheren.\n- Innerhalb einer Ebene liegt ein späteres Objekt **über** einem früheren (Reihenfolge = Stapelreihenfolge).\n\n---\n\n## 5. Objekte – gemeinsame Felder\n\nJedes Objekt in `objects` hat:\n\n| Feld | Pflicht | Bedeutung |\n|---|---|---|\n| `type` | ja | `\"shape\"` (Form/Linie/Pfeil), `\"text\"` (Textfeld oder Tabelle), `\"image\"` (Bild) |\n| `x`, `y`, `width`, `height` | ja | Rahmen in mm. Formen: Breite/Höhe > 0. Text/Bild: mindestens 1 mm. |\n| `rotation` | nein | Grad im Uhrzeigersinn um die Rahmenmitte. |\n| `color` | bei `shape` **Pflicht** | Linien-/Randfarbe `#RRGGBB`. |\n| `stroke` | nein | Strichstärke in mm (Standard Formen 0.25). |\n| `lineStyle` | nein | `solid`, `dashed`, `dotted`, `dashdot`. |\n| `customName` | nein | Eigener Objektname (max. 60 Zeichen), erscheint in der Objektliste. |\n| `groupId` | nein | Gleiche ID = Objekte bilden eine Gruppe (nur `a-z`, `0-9`, `-`; z. B. `\"mass-1\"`). |\n| `noPrint` | nein | `true` = wird nicht gedruckt/exportiert (Hilfsobjekt). |\n| `lockAspect` | nein | `true` = Seitenverhältnis beim Ziehen festhalten. |\n\n### 5a. Formen (`\"type\": \"shape\"`)\n\n```json\n{ \"type\": \"shape\", \"shape\": \"rect\", \"x\": 20, \"y\": 70, \"width\": 60, \"height\": 40,\n  \"color\": \"#000000\", \"fillColor\": \"#ffe08a\", \"stroke\": 0.5 }\n```\n\n**Füllung:** Geschlossene Formen werden **gefüllt**, und zwar mit `fillColor`, sonst mit `color`.\n- Nur Umriss (typisch für technische Zeichnungen): `\"outline\": true`.\n- Andere Füllfarbe als Rand: `\"fillColor\": \"#RRGGBB\"`.\n- Füll-Deckkraft: `\"fillOpacity\": 0–100` (ganze Zahl). Gesamt-Deckkraft: `\"opacity\": 0–100`.\n- Linien und Pfeile: **kein** `fillColor` und kein `outline` setzen. Pfeilspitzen werden mit `fillColor` bzw. `color` gefüllt, also bekommt eine schwarze Pfeilspitze einfach `color: \"#000000\"`.\n\n**Formen-Liste (`shape`)** – die Form wird in den Rahmen gestreckt:\n\n| `shape` | Form | Hinweis |\n|---|---|---|\n| `rect` | Rechteck | |\n| `square` | Quadrat | Breite = Höhe setzen |\n| `ellipse` | Ellipse / Kreis | Kreis: Breite = Höhe = Durchmesser |\n| `triangle` | gleichschenkliges Dreieck, Spitze oben | `\"flipY\": true` = Spitze unten |\n| `triangleLeft` | rechtwinkliges Dreieck, rechter Winkel unten links | |\n| `triangleRight` | rechtwinkliges Dreieck, rechter Winkel unten rechts | |\n| `diamond` | Raute | |\n| `octagon` | Achteck | |\n| `polygon` | regelmäßiges Vieleck | `\"sides\": \"3\"` … `\"12\"` (als **String**), oder `\"round\"` |\n| `line` | gerade Linie | siehe 6a |\n| `verticalLine` | senkrechte Linie in Rahmenmitte | |\n| `doubleLine` | zwei senkrechte Linien am linken und rechten Rand | |\n| `arrowRight` / `arrowLeft` | Pfeil nach rechts / links | Höhe 4, siehe 6b |\n| `arrowBoth` | Doppelpfeil (Maßpfeil) | siehe 6c |\n| `arrowArc` | gebogener Doppelpfeil | optional `arcRadius` in mm |\n| `leaderArrow` | Beschriftungspfeil (Hinweislinie) | Spitze unten links, Knick, waagrechter Schenkel oben rechts; Höhe ≥ 2.4, Breite ≥ 12 |\n| `positionBalloon` | Positionsnummer im Kreis mit Hinweisstrich | Breite = Höhe = Kreisdurchmesser, **`balloonNumber`** (1–9999) und **`balloonAngle`** (0–360, z. B. 35) immer angeben |\n| `arcTopLeft`, `arcTopRight`, `arcBottomLeft`, `arcBottomRight` | Viertelkreisbogen-Ecke | |\n| `ellipseArc` | Bogen auf einer Ellipse | `arcStart` (Grad, 0 = rechts, im Uhrzeigersinn), `arcSweep` (Grad) |\n| `circleSector` | Kreissektor („Tortenstück“) | Breite = Höhe, `sectorAngle` 1–360 |\n| `curvedBand` | gebogenes Band (Ringausschnitt) | `bandRadius` (Innenradius), `bandThickness` (mm); Höhe wird berechnet |\n| `freeform` | freie Form aus Bézier-Knoten | siehe 6d |\n| `freehand` | Freihandstrich | `strokePoints`: 2–512 Punkte `[x, y]` in **Prozent des Rahmens (0–100)** |\n| `metricThread` | metrisches Außengewinde (Seitenansicht) | `threadSize` z. B. 8 für M8; Höhe = threadSize |\n| `symmetricWeb` | Bolzen mit Kopf | `webSpan`, `webGap` in mm |\n\nSeltene, schwierige Formen (`circleSegment`, `chordArc`, `cornerJoint`) **nicht verwenden** – sie haben strenge Zusatzbedingungen.\n\n### 5b. Textfelder (`\"type\": \"text\"`)\n\n```json\n{ \"type\": \"text\", \"x\": 20, \"y\": 200, \"width\": 80, \"height\": 20,\n  \"text\": \"Hinweis\",\n  \"markup\": \"\u003cdiv style=\\\"text-align: center;\\\">\u003cspan style=\\\"font-size: 14pt; color: rgb(0, 85, 170);\\\">Hinweis\u003c/span>\u003c/div>\",\n  \"color\": \"#0055aa\", \"stroke\": 0.35, \"fillColor\": \"#eef4ff\", \"verticalAlign\": \"middle\" }\n```\n\n- `text` (Pflicht): reiner Text. `markup` (empfohlen): formatierter Text (siehe unten). Ohne `markup` wird `text` in Calibri 11 pt gezeigt.\n- **Rahmen:** Nur wenn `color` gesetzt ist, bekommt das Textfeld einen sichtbaren Rand (`stroke`, Standard 0.25). Ohne `color` = kein Rand (für Beschriftungen, Maßzahlen).\n- `fillColor`: Hintergrundfarbe. `verticalAlign`: `\"middle\"` / `\"bottom\"`.\n- Mach das Feld groß genug für den Text (Faustregel: 11 pt ≈ 4.5 mm Zeilenhöhe, 9 pt ≈ 4 mm, 24 pt ≈ 10 mm).\n\n**Erlaubtes HTML in `markup`** (alles andere wird entfernt):\n- Absätze: `\u003cdiv>…\u003c/div>` (eine Zeile/ein Absatz je `div`), Zeilenumbruch `\u003cbr>`.\n- Fett `\u003cb>`, kursiv `\u003ci>`, unterstrichen `\u003cu>`.\n- `\u003cspan style=\"…\">` mit nur diesen Angaben:\n  - `font-size: 14pt` – **nur** 8, 9, 10, 11, 12, 14, 16, 18, 20, 22, 24, 26, 28, 32, 36, 48, 72 pt (andere Größen werden verworfen),\n  - `font-weight: bold`, `font-style: italic`, `text-decoration-line: underline`,\n  - `color: rgb(R, G, B)` (z. B. `rgb(204, 0, 0)`),\n  - `font-family: Arial` (Windows-Schriftname, ohne Anführungszeichen; Standard Calibri).\n- Ausrichtung am `div`: `style=\"text-align: left|center|right|justify;\"`.\n- Absatzabstand am `div`: `style=\"padding-top: 2mm; padding-bottom: 2mm;\"`.\n- Formel (Bruch, Wurzel, Hoch-/Tiefgestellt):\n  `\u003cspan data-formula='{\"type\":\"fraction\",\"display\":\"inline\",\"fields\":[\"a\",\"b\"]}'>\u003c/span>`\n  `type`: `fraction` (2 Felder), `root` (1), `power` (2: Basis, Exponent), `index` (2: Basis, Index); `display`: `inline` oder `block`.\n- Im JSON-String müssen `\"` als `\\\"` geschrieben werden.\n\n### 5c. Tabellen (`\"type\": \"text\"` mit Tabelle im `markup`)\n\n```json\n{ \"type\": \"text\", \"x\": 110, \"y\": 200, \"width\": 80, \"height\": 21, \"text\": \"\",\n  \"columnWidths\": [40, 40], \"rowHeights\": [7, 7, 7], \"stroke\": 0.35,\n  \"markup\": \"\u003ctable>\u003ctbody>\u003ctr>\u003ctd>\u003cb>Maß\u003c/b>\u003c/td>\u003ctd>\u003cb>Wert\u003c/b>\u003c/td>\u003c/tr>\u003ctr>\u003ctd>Länge\u003c/td>\u003ctd>60 mm\u003c/td>\u003c/tr>\u003ctr>\u003ctd>Breite\u003c/td>\u003ctd>40 mm\u003c/td>\u003c/tr>\u003c/tbody>\u003c/table>\" }\n```\n\n- `markup` beginnt **genau** mit `\u003ctable>` und enthält `\u003ctbody>`, `\u003ctr>`, `\u003ctd>`.\n- Max. 12 Spalten, 20 Zeilen. `columnWidths` (mm) summiert ≈ `width`, `rowHeights` (mm) summiert ≈ `height`.\n- `stroke` = Linienstärke der Tabelle (Standard 0.7).\n\n### 5d. Bilder (`\"type\": \"image\"`)\n\n```json\n{ \"type\": \"image\", \"name\": \"logo.png\", \"src\": \"data:image/png;base64,iVBORw0KGgo…\", \"x\": 20, \"y\": 235, \"width\": 30, \"height\": 30 }\n```\n\n- `src` **muss** ein Base64-Data-URL sein: `data:image/png|jpeg|webp|gif|bmp;base64,…` (kein SVG, keine Web-Adresse). Max. ca. 15 MB.\n- Optional: `transparency` 0–100, `crop: { \"l\": 0.1, \"t\": 0, \"r\": 0.1, \"b\": 0 }` (Anteile, die weggeschnitten werden).\n- Eine KI kann meist keine echten Bilder erzeugen – dann lieber Formen verwenden.\n\n---\n\n## 6. Rezepte (genau so rechnen)\n\n### 6a. Linie von Punkt A (x1, y1) nach Punkt B (x2, y2)\n\n```\nL        = √((x2−x1)² + (y2−y1)²)          Länge\nwidth    = L\nheight   = 4\nx        = (x1 + x2 − L) / 2\ny        = (y1 + y2) / 2 − 2\nrotation = atan2(y2−y1, x2−x1) in Grad (0–360)\n```\n\nWaagrechte Linie von (20, 130) nach (190, 130): `{\"type\":\"shape\",\"shape\":\"line\",\"x\":20,\"y\":128,\"width\":170,\"height\":4,\"color\":\"#000000\",\"stroke\":0.35}`\nSenkrechte Linie von (100, 50) nach (100, 90): `x = 80, y = 68, width = 40, height = 4, rotation = 90`.\n**Achtung:** Bei Linien zählen für die Blattprüfung nur die Endpunkte A und B – sie müssen auf dem Blatt liegen.\n\n### 6b. Pfeil\n\nWie eine Linie (6a), aber `shape: \"arrowRight\"`, `height: 4`. Die Spitze zeigt bei `rotation: 0` nach rechts, bei `90` nach unten, `180` nach links, `270` nach oben.\n**Achtung:** Bei Pfeilen muss der **ungedrehte** Rahmen auf dem Blatt liegen.\n\n### 6c. Bemaßung (Maßpfeil + Maßzahl)\n\nORIGO hat kein eigenes Bemaßungsobjekt. Man baut sie aus `arrowBoth` + Textfeld ohne Rand und fasst beides mit derselben `groupId` zusammen.\n\nWaagrechtes Maß von x1 bis x2 auf Höhe y (Maßzahl darüber):\n```json\n{ \"type\": \"shape\", \"shape\": \"arrowBoth\", \"x\": x1, \"y\": y-2, \"width\": x2-x1, \"height\": 4, \"color\": \"#000000\", \"stroke\": 0.25, \"groupId\": \"mass-1\" },\n{ \"type\": \"text\", \"x\": (x1+x2)/2-10, \"y\": y-7, \"width\": 20, \"height\": 5, \"text\": \"80\",\n  \"markup\": \"\u003cdiv style=\\\"text-align: center;\\\">\u003cspan style=\\\"font-size: 9pt;\\\">80\u003c/span>\u003c/div>\", \"groupId\": \"mass-1\" }\n```\n\nSenkrechtes Maß von y1 bis y2 auf x-Position X (Maßzahl links, gedreht):\n```\nPfeil:  x = X − L/2,  y = (y1+y2)/2 − 2,  width = L,  height = 4,  rotation = 90      (L = y2 − y1)\nText:   x = X − 17,   y = (y1+y2)/2 − 2.5, width = 20, height = 5,  rotation = 270\n```\n\nMaßzahlen ohne Einheit (Maße in mm), Durchmesser mit `Ø`. Maßlinien ca. 8 mm Abstand zum Bauteil. Mittellinien: `line` mit `lineStyle: \"dashdot\"`, `stroke: 0.25`. Sichtkanten: `stroke: 0.7`, `outline: true`.\n\n**Maßstab:** ORIGO zeichnet 1:1 in mm. Für einen anderen Maßstab rechnest du die Zeichnungsmaße um (z. B. 1:2 → alle Längen halbieren), die Maßzahlen bleiben die echten Maße.\n\n### 6d. Freiform (Bézier)\n\n```json\n{ \"type\": \"shape\", \"shape\": \"freeform\", \"x\": 100, \"y\": 140, \"width\": 50, \"height\": 40,\n  \"color\": \"#7a3fa0\", \"fillColor\": \"#e6d4f2\", \"stroke\": 0.5, \"pathClosed\": true,\n  \"pathNodes\": [[50, 0], [100, 100], [0, 100]] }\n```\n\n- Koordinaten der Knoten in **Prozent des Rahmens** (0–100), nicht in mm.\n- Knoten `[x, y]` = Ecke. Knoten `[x, y, inX, inY, outX, outY]` = Punkt mit eingehendem und ausgehendem Bézier-Anfasser.\n- `pathClosed` (Pflicht): `true` = geschlossen (gefüllt). Offene Formen: mindestens 2 Knoten.\n- Löcher/mehrere Teilpfade: `\"pathSubpaths\": [{ \"closed\": true, \"nodes\": [...] }]`, dazu `\"fillRule\": \"evenodd\"`.\n\n### 6e. Gruppe\n\nAlle Objekte mit gleicher `groupId` (z. B. `\"haus-1\"`) werden in ORIGO gemeinsam ausgewählt und verschoben.\n\n---\n\n## 7. Was zum Abbruch führt (häufige Fehler)\n\n- Objekt ragt über den Blattrand (auch nur 0,1 mm).\n- `color` fehlt bei einer Form oder ist kein `#RRGGBB`.\n- Unbekannter `shape`-Name oder unbekannter `type`.\n- `markup` oder `text` fehlt auf einer Seite (beide sind Pflicht, dürfen aber `\"\"` sein).\n- `version` ist nicht `\"0.2\"` oder `\"0.3\"`; bei 0.3 fehlt `pages` oder ist leer.\n- Mehr als eine Ebene mit `\"isBase\": true`; Ebene ohne `name`/`visible`/`objects`.\n- Freiform-Knoten außerhalb 0–100, Freihandpunkte außerhalb 0–100.\n- Bild-`src` ist kein Base64-Data-URL.\n- Ungültiges JSON (Kommas am Ende, Kommentare, einfache statt doppelte Anführungszeichen).\n\nLeise verworfen (Datei lädt, aber Angabe fehlt): Schriftgrößen außerhalb der Liste, unbekannte HTML-Tags, unbekannte Felder.\n\n---\n\n## 8. Seitenmaße – Merkzettel\n\n| | Breite | Höhe | Sinnvolle Ränder |\n|---|---|---|---|\n| Hochformat `portrait` | 210 | 297 | 20 mm rundum → Zeichenfläche x 20–190, y 20–277 |\n| Querformat `landscape` | 297 | 210 | 20 mm rundum → Zeichenfläche x 20–277, y 20–190 |\n\n---\n\n## 9. Vollständiges Beispiel (eine Seite, Werkstattzeichnung mit Bemaßung)\n\nPlatte 80 × 50 mm mit Bohrung Ø 20, Mittellinien, Maßen und Hinweislinie. Datei: `beispiel-werkstattzeichnung.ori`.\n\n```json\n{\n  \"version\": \"0.2\",\n  \"text\": \"Platte 80 × 50\\nMaßstab 1:1, Maße in mm\",\n  \"markup\": \"\u003cdiv>\u003cspan style=\\\"font-size: 18pt; font-weight: bold;\\\">Platte 80 × 50\u003c/span>\u003c/div>\u003cdiv>Maßstab 1:1, Maße in mm\u003c/div>\",\n  \"layout\": { \"anchor\": \"tl\", \"originX\": 20, \"originY\": 20, \"x\": 20, \"y\": 20, \"width\": 170, \"height\": 25 },\n  \"pageOrientation\": \"portrait\",\n  \"layers\": [\n    { \"name\": \"Ebene 1\", \"visible\": true, \"isBase\": true, \"objects\": [\n      { \"type\": \"shape\", \"shape\": \"rect\", \"x\": 60, \"y\": 80, \"width\": 80, \"height\": 50, \"color\": \"#000000\", \"outline\": true, \"stroke\": 0.7, \"customName\": \"Platte\" },\n      { \"type\": \"shape\", \"shape\": \"ellipse\", \"x\": 90, \"y\": 95, \"width\": 20, \"height\": 20, \"color\": \"#000000\", \"outline\": true, \"stroke\": 0.7, \"customName\": \"Bohrung Ø20\" },\n      { \"type\": \"shape\", \"shape\": \"line\", \"x\": 85, \"y\": 103, \"width\": 30, \"height\": 4, \"color\": \"#000000\", \"stroke\": 0.25, \"lineStyle\": \"dashdot\" },\n      { \"type\": \"shape\", \"shape\": \"line\", \"x\": 85, \"y\": 103, \"width\": 30, \"height\": 4, \"color\": \"#000000\", \"stroke\": 0.25, \"lineStyle\": \"dashdot\", \"rotation\": 90 },\n      { \"type\": \"shape\", \"shape\": \"arrowBoth\", \"x\": 60, \"y\": 70, \"width\": 80, \"height\": 4, \"color\": \"#000000\", \"stroke\": 0.25, \"groupId\": \"mass-breite\" },\n      { \"type\": \"text\", \"x\": 90, \"y\": 65, \"width\": 20, \"height\": 5, \"text\": \"80\", \"markup\": \"\u003cdiv style=\\\"text-align: center;\\\">\u003cspan style=\\\"font-size: 9pt;\\\">80\u003c/span>\u003c/div>\", \"groupId\": \"mass-breite\" },\n      { \"type\": \"shape\", \"shape\": \"arrowBoth\", \"x\": 27, \"y\": 103, \"width\": 50, \"height\": 4, \"color\": \"#000000\", \"stroke\": 0.25, \"rotation\": 90, \"groupId\": \"mass-hoehe\" },\n      { \"type\": \"text\", \"x\": 35, \"y\": 102.5, \"width\": 20, \"height\": 5, \"text\": \"50\", \"rotation\": 270, \"markup\": \"\u003cdiv style=\\\"text-align: center;\\\">\u003cspan style=\\\"font-size: 9pt;\\\">50\u003c/span>\u003c/div>\", \"groupId\": \"mass-hoehe\" },\n      { \"type\": \"shape\", \"shape\": \"leaderArrow\", \"x\": 106, \"y\": 86, \"width\": 34, \"height\": 12, \"color\": \"#000000\", \"stroke\": 0.25 },\n      { \"type\": \"text\", \"x\": 141, \"y\": 82, \"width\": 30, \"height\": 6, \"text\": \"Ø20\", \"markup\": \"\u003cdiv style=\\\"text-align: left;\\\">\u003cspan style=\\\"font-size: 10pt;\\\">Ø20\u003c/span>\u003c/div>\" }\n    ] }\n  ]\n}\n```\n\nEin zweites Beispiel mit **allen** gängigen Objektarten (mehrere Seiten, Querformat, Tabelle, Bild, Freiform, Vieleck, zweite Ebene, Formel) liegt in `beispiel-alle-objekte.ori`.\n\n---\n\n## 10. Vorgehen für die KI\n\n1. Hoch- oder Querformat wählen, Ränder 20 mm einplanen.\n2. Überschrift/Fließtext ins Standardtextfeld (`text` + `markup`), `layout.height` passend klein machen.\n3. Zeichnung auf Papier im Kopf in mm planen: jede Form mit Rahmen `x, y, width, height`.\n4. Linien und Pfeile mit den Formeln aus Abschnitt 6 rechnen (auf 2–4 Nachkommastellen runden).\n5. Bemaßung als Maßpfeil + Textfeld mit gleicher `groupId`.\n6. Checkliste prüfen, dann nur das JSON ausgeben.\n\n## 11. Checkliste vor der Ausgabe\n\n- [ ] `version` ist `\"0.2\"` (eine Seite) oder `\"0.3\"` mit `pages` (mehrere Seiten).\n- [ ] Jede Seite hat `text`, `markup`, `layout`, `pageOrientation`, `layers`.\n- [ ] Genau eine Ebene `\"name\": \"Ebene 1\", \"isBase\": true`.\n- [ ] Jede Form hat `type`, `shape`, `x`, `y`, `width`, `height`, `color` (`#RRGGBB`).\n- [ ] Jeder Rahmen liegt komplett auf dem Blatt (bei Linien: beide Endpunkte).\n- [ ] Schriftgrößen nur aus der erlaubten Liste, Textfarben als `rgb(R, G, B)`.\n- [ ] `polygon.sides` als String, `positionBalloon` mit `balloonNumber` und `balloonAngle`.\n- [ ] Gültiges JSON: doppelte Anführungszeichen, keine Kommentare, kein Komma am Ende.\n"}, {"name": "beispiel-werkstattzeichnung.ori", "note": "Beispiel: Werkstattzeichnung", "type": "application/json;charset=utf-8", "copy": false, "content": "{\n  \"version\": \"0.2\",\n  \"text\": \"Platte 80 × 50\\nMaßstab 1:1, Maße in mm\",\n  \"markup\": \"\u003cdiv>\u003cspan style=\\\"font-size: 18pt; font-weight: bold;\\\">Platte 80 × 50\u003c/span>\u003c/div>\u003cdiv>Maßstab 1:1, Maße in mm\u003c/div>\",\n  \"layout\": {\n    \"anchor\": \"tl\",\n    \"originX\": 20,\n    \"originY\": 20,\n    \"x\": 20,\n    \"y\": 20,\n    \"width\": 170,\n    \"height\": 25\n  },\n  \"pageOrientation\": \"portrait\",\n  \"layers\": [\n    {\n      \"name\": \"Ebene 1\",\n      \"visible\": true,\n      \"isBase\": true,\n      \"objects\": [\n        {\n          \"type\": \"shape\",\n          \"shape\": \"rect\",\n          \"x\": 60,\n          \"y\": 80,\n          \"width\": 80,\n          \"height\": 50,\n          \"color\": \"#000000\",\n          \"outline\": true,\n          \"stroke\": 0.7,\n          \"customName\": \"Platte\"\n        },\n        {\n          \"type\": \"shape\",\n          \"shape\": \"ellipse\",\n          \"x\": 90,\n          \"y\": 95,\n          \"width\": 20,\n          \"height\": 20,\n          \"color\": \"#000000\",\n          \"outline\": true,\n          \"stroke\": 0.7,\n          \"customName\": \"Bohrung Ø20\"\n        },\n        {\n          \"type\": \"shape\",\n          \"shape\": \"line\",\n          \"x\": 85,\n          \"y\": 103,\n          \"width\": 30,\n          \"height\": 4,\n          \"color\": \"#000000\",\n          \"stroke\": 0.25,\n          \"lineStyle\": \"dashdot\"\n        },\n        {\n          \"type\": \"shape\",\n          \"shape\": \"line\",\n          \"x\": 85,\n          \"y\": 103,\n          \"width\": 30,\n          \"height\": 4,\n          \"color\": \"#000000\",\n          \"stroke\": 0.25,\n          \"lineStyle\": \"dashdot\",\n          \"rotation\": 90\n        },\n        {\n          \"type\": \"shape\",\n          \"shape\": \"arrowBoth\",\n          \"x\": 60,\n          \"y\": 70,\n          \"width\": 80,\n          \"height\": 4,\n          \"color\": \"#000000\",\n          \"stroke\": 0.25,\n          \"groupId\": \"mass-breite\"\n        },\n        {\n          \"type\": \"text\",\n          \"x\": 90.0,\n          \"y\": 65,\n          \"width\": 20,\n          \"height\": 5,\n          \"text\": \"80\",\n          \"markup\": \"\u003cdiv style=\\\"text-align: center;\\\">\u003cspan style=\\\"font-size: 9pt;\\\">80\u003c/span>\u003c/div>\",\n          \"groupId\": \"mass-breite\"\n        },\n        {\n          \"type\": \"shape\",\n          \"shape\": \"arrowBoth\",\n          \"x\": 27.0,\n          \"y\": 103.0,\n          \"width\": 50,\n          \"height\": 4,\n          \"color\": \"#000000\",\n          \"stroke\": 0.25,\n          \"rotation\": 90,\n          \"groupId\": \"mass-hoehe\"\n        },\n        {\n          \"type\": \"text\",\n          \"x\": 35,\n          \"y\": 102.5,\n          \"width\": 20,\n          \"height\": 5,\n          \"text\": \"50\",\n          \"markup\": \"\u003cdiv style=\\\"text-align: center;\\\">\u003cspan style=\\\"font-size: 9pt;\\\">50\u003c/span>\u003c/div>\",\n          \"rotation\": 270,\n          \"groupId\": \"mass-hoehe\"\n        },\n        {\n          \"type\": \"shape\",\n          \"shape\": \"leaderArrow\",\n          \"x\": 106,\n          \"y\": 86,\n          \"width\": 34,\n          \"height\": 12,\n          \"color\": \"#000000\",\n          \"stroke\": 0.25\n        },\n        {\n          \"type\": \"text\",\n          \"x\": 141,\n          \"y\": 82,\n          \"width\": 30,\n          \"height\": 6,\n          \"text\": \"Ø20\",\n          \"markup\": \"\u003cdiv style=\\\"text-align: left;\\\">\u003cspan style=\\\"font-size: 10pt;\\\">Ø20\u003c/span>\u003c/div>\"\n        }\n      ]\n    }\n  ]\n}"}, {"name": "beispiel-alle-objekte.ori", "note": "Beispiel mit allen Objektarten", "type": "application/json;charset=utf-8", "copy": false, "content": "{\n \"version\": \"0.3\",\n \"pages\": [\n  {\n   \"name\": \"Titelblatt\",\n   \"text\": \"Prüfbericht\\nSeite mit Formen\",\n   \"markup\": \"\u003cdiv style=\\\"text-align: center;\\\">\u003cspan style=\\\"font-size: 24pt; font-weight: bold; color: rgb(0, 51, 153);\\\">Prüfbericht\u003c/span>\u003c/div>\u003cdiv>Seite mit \u003cb>Formen\u003c/b> und \u003ci>Text\u003c/i>, Formel \u003cspan data-formula='{\\\"type\\\":\\\"fraction\\\",\\\"display\\\":\\\"inline\\\",\\\"fields\\\":[\\\"a\\\",\\\"b\\\"]}'>\u003c/span>\u003c/div>\",\n   \"layout\": {\n    \"anchor\": \"tl\",\n    \"originX\": 20,\n    \"originY\": 20,\n    \"x\": 20,\n    \"y\": 20,\n    \"width\": 170,\n    \"height\": 40\n   },\n   \"pageOrientation\": \"portrait\",\n   \"layers\": [\n    {\n     \"name\": \"Ebene 1\",\n     \"visible\": true,\n     \"isBase\": true,\n     \"objects\": [\n      {\n       \"type\": \"shape\",\n       \"shape\": \"rect\",\n       \"x\": 20,\n       \"y\": 70,\n       \"width\": 60,\n       \"height\": 40,\n       \"color\": \"#000000\",\n       \"fillColor\": \"#ffe08a\",\n       \"stroke\": 0.5\n      },\n      {\n       \"type\": \"shape\",\n       \"shape\": \"ellipse\",\n       \"x\": 100,\n       \"y\": 70,\n       \"width\": 40,\n       \"height\": 40,\n       \"color\": \"#cc0000\",\n       \"outline\": true,\n       \"stroke\": 0.7\n      },\n      {\n       \"type\": \"shape\",\n       \"shape\": \"polygon\",\n       \"sides\": \"6\",\n       \"x\": 150,\n       \"y\": 70,\n       \"width\": 40,\n       \"height\": 40,\n       \"color\": \"#2a7a2a\",\n       \"fillColor\": \"#bfe6bf\",\n       \"stroke\": 0.35\n      },\n      {\n       \"type\": \"shape\",\n       \"shape\": \"line\",\n       \"x\": 20.0,\n       \"y\": 128.0,\n       \"width\": 170.0,\n       \"height\": 4,\n       \"rotation\": 0.0,\n       \"color\": \"#000000\",\n       \"stroke\": 0.35,\n       \"lineStyle\": \"dashed\"\n      },\n      {\n       \"type\": \"shape\",\n       \"shape\": \"line\",\n       \"x\": 10.9488,\n       \"y\": 163.0,\n       \"width\": 78.1025,\n       \"height\": 4,\n       \"rotation\": 39.8056,\n       \"color\": \"#0055aa\",\n       \"stroke\": 0.7\n      },\n      {\n       \"type\": \"shape\",\n       \"shape\": \"arrowBoth\",\n       \"x\": 20,\n       \"y\": 116,\n       \"width\": 60,\n       \"height\": 4,\n       \"color\": \"#000000\",\n       \"stroke\": 0.25,\n       \"groupId\": \"mass-1\"\n      },\n      {\n       \"type\": \"text\",\n       \"x\": 40,\n       \"y\": 111,\n       \"width\": 20,\n       \"height\": 6,\n       \"text\": \"60\",\n       \"markup\": \"\u003cdiv style=\\\"text-align: center;\\\">\u003cspan style=\\\"font-size: 9pt;\\\">60\u003c/span>\u003c/div>\",\n       \"groupId\": \"mass-1\"\n      },\n      {\n       \"type\": \"shape\",\n       \"shape\": \"freeform\",\n       \"x\": 100,\n       \"y\": 140,\n       \"width\": 50,\n       \"height\": 40,\n       \"color\": \"#7a3fa0\",\n       \"fillColor\": \"#e6d4f2\",\n       \"stroke\": 0.5,\n       \"pathClosed\": true,\n       \"pathNodes\": [\n        [\n         50,\n         0\n        ],\n        [\n         100,\n         100,\n         100,\n         40,\n         100,\n         100\n        ],\n        [\n         0,\n         100\n        ],\n        [\n         0,\n         100,\n         0,\n         100,\n         0,\n         40\n        ]\n       ]\n      },\n      {\n       \"type\": \"shape\",\n       \"shape\": \"triangle\",\n       \"x\": 160,\n       \"y\": 140,\n       \"width\": 30,\n       \"height\": 30,\n       \"color\": \"#000000\",\n       \"fillColor\": \"#a0c8ff\",\n       \"stroke\": 0.35,\n       \"rotation\": 15\n      },\n      {\n       \"type\": \"text\",\n       \"x\": 20,\n       \"y\": 200,\n       \"width\": 80,\n       \"height\": 20,\n       \"text\": \"Hinweis\",\n       \"color\": \"#0055aa\",\n       \"stroke\": 0.35,\n       \"fillColor\": \"#eef4ff\",\n       \"verticalAlign\": \"middle\",\n       \"markup\": \"\u003cdiv style=\\\"text-align: center;\\\">\u003cspan style=\\\"font-size: 14pt; color: rgb(0, 85, 170);\\\">Hinweis\u003c/span>\u003c/div>\"\n      },\n      {\n       \"type\": \"text\",\n       \"x\": 110,\n       \"y\": 200,\n       \"width\": 80,\n       \"height\": 21,\n       \"text\": \"\",\n       \"columnWidths\": [\n        40,\n        40\n       ],\n       \"rowHeights\": [\n        7,\n        7,\n        7\n       ],\n       \"stroke\": 0.35,\n       \"markup\": \"\u003ctable>\u003ctbody>\u003ctr>\u003ctd>\u003cb>Maß\u003c/b>\u003c/td>\u003ctd>\u003cb>Wert\u003c/b>\u003c/td>\u003c/tr>\u003ctr>\u003ctd>Länge\u003c/td>\u003ctd>60 mm\u003c/td>\u003c/tr>\u003ctr>\u003ctd>Breite\u003c/td>\u003ctd>40 mm\u003c/td>\u003c/tr>\u003c/tbody>\u003c/table>\"\n      },\n      {\n       \"type\": \"image\",\n       \"name\": \"blau.png\",\n       \"src\": \"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGPQqDiBFTEMLQkAAtVaAcSRe60AAAAASUVORK5CYII=\",\n       \"x\": 20,\n       \"y\": 235,\n       \"width\": 30,\n       \"height\": 30\n      }\n     ]\n    },\n    {\n     \"name\": \"Notizen\",\n     \"visible\": true,\n     \"objects\": [\n      {\n       \"type\": \"shape\",\n       \"shape\": \"positionBalloon\",\n       \"x\": 60,\n       \"y\": 60,\n       \"width\": 10,\n       \"height\": 10,\n       \"color\": \"#000000\",\n       \"fillColor\": \"#ffffff\",\n       \"stroke\": 0.35,\n       \"balloonNumber\": 1,\n       \"balloonAngle\": 35\n      }\n     ]\n    }\n   ]\n  },\n  {\n   \"name\": \"Quer\",\n   \"text\": \"Zweite Seite\",\n   \"markup\": \"\u003cdiv>Zweite Seite (Querformat)\u003c/div>\",\n   \"layout\": {\n    \"anchor\": \"tl\",\n    \"originX\": 20,\n    \"originY\": 20,\n    \"x\": 20,\n    \"y\": 20,\n    \"width\": 257,\n    \"height\": 170\n   },\n   \"pageOrientation\": \"landscape\",\n   \"layers\": [\n    {\n     \"name\": \"Ebene 1\",\n     \"visible\": true,\n     \"isBase\": true,\n     \"objects\": [\n      {\n       \"type\": \"shape\",\n       \"shape\": \"rect\",\n       \"x\": 200,\n       \"y\": 120,\n       \"width\": 80,\n       \"height\": 70,\n       \"color\": \"#333333\",\n       \"outline\": true,\n       \"stroke\": 1,\n       \"lineStyle\": \"dashdot\"\n      },\n      {\n       \"type\": \"shape\",\n       \"shape\": \"arrowRight\",\n       \"x\": 30,\n       \"y\": 100,\n       \"width\": 100,\n       \"height\": 4,\n       \"color\": \"#cc0000\",\n       \"stroke\": 0.5\n      }\n     ]\n    }\n   ]\n  }\n ]\n}"}]</script>
+<script>
+// ---- Hilfe-Menü ganz rechts oben ---------------------------------------------------------------
+(() => {
+  const toolbar = document.querySelector('.app-toolbar');
+  const dialog = document.getElementById('helpDialog');
+  const menu = document.getElementById('helpMenu');
+  if (!toolbar || !dialog || !menu) return;
+  let files = [];
+  try { files = JSON.parse(document.getElementById('helpFilesData').textContent); } catch (error) { console.warn('Hilfe-Dateien', error); }
+
+  // Knopf in der Kopfzeile (Computer, iPad) …
+  const open = document.createElement('button');
+  open.id = 'helpOpen';
+  open.type = 'button';
+  open.textContent = '?';
+  open.title = 'Hilfe';
+  open.setAttribute('aria-label', 'Hilfe');
+  open.setAttribute('aria-haspopup', 'menu');
+  open.setAttribute('aria-expanded', 'false');
+  toolbar.append(open);
+  // … und in der iPhone-Kopfzeile.
+  const phoneHead = toolbar.querySelector('.phone-head');
+  let phoneOpen = null;
+  if (phoneHead) {
+    phoneOpen = document.createElement('button');
+    phoneOpen.type = 'button';
+    phoneOpen.className = 'phone-help';
+    phoneOpen.textContent = '?';
+    phoneOpen.title = 'Hilfe';
+    phoneOpen.setAttribute('aria-label', 'Hilfe');
+    phoneOpen.setAttribute('aria-haspopup', 'menu');
+    phoneOpen.setAttribute('aria-expanded', 'false');
+    phoneHead.append(phoneOpen);
+  }
+
+  let anchor = null;
+  const closeMenu = () => {
+    menu.hidden = true;
+    open.setAttribute('aria-expanded', 'false');
+    phoneOpen?.setAttribute('aria-expanded', 'false');
+    anchor = null;
+  };
+  const showMenu = button => {
+    if (!menu.hidden && anchor === button) return closeMenu();
+    anchor = button;
+    menu.hidden = false;
+    button.setAttribute('aria-expanded', 'true');
+    const box = button.getBoundingClientRect();
+    const width = menu.offsetWidth;
+    menu.style.top = Math.round(box.bottom + 6) + 'px';
+    menu.style.left = Math.round(Math.max(8, Math.min(box.right - width, innerWidth - width - 8))) + 'px';
+    menu.querySelector('button')?.focus({ preventScroll: true });
+  };
+  for (const button of [open, phoneOpen]) {
+    if (!button) continue;
+    button.addEventListener('click', event => { event.stopPropagation(); showMenu(button); });
+  }
+  document.addEventListener('pointerdown', event => {
+    if (!menu.hidden && !menu.contains(event.target) && event.target !== anchor) closeMenu();
+  }, true);
+  // Esc schließt zuerst das Hilfe-Menü bzw. das Hilfefenster (vor den Esc-Tasten des Blatts).
+  addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    if (!menu.hidden) closeMenu();
+    else if (dialog.open) dialog.close();
+    else return;
+    event.stopPropagation();
+    event.preventDefault();
+  }, true);
+  addEventListener('resize', closeMenu);
+
+  // Reiter
+  const tabs = { ki: [get('helpTabKi'), get('helpKi')], funktionen: [get('helpTabFn'), get('helpFn')] };
+  function get(id) { return document.getElementById(id); }
+  const showTab = name => {
+    for (const [key, [tab, panel]] of Object.entries(tabs)) {
+      tab.setAttribute('aria-selected', String(key === name));
+      panel.hidden = key !== name;
+    }
+  };
+  tabs.ki[0].onclick = () => showTab('ki');
+  tabs.funktionen[0].onclick = () => showTab('funktionen');
+  const openHelp = name => {
+    closeMenu();
+    showTab(name);
+    if (!dialog.open) dialog.showModal();
+    tabs[name][1].scrollTop = 0;
+    dialog.querySelector('.help-close').focus({ preventScroll: true });
+  };
+  for (const item of menu.querySelectorAll('[data-help-tab]')) item.onclick = () => openHelp(item.dataset.helpTab);
+  dialog.querySelector('.help-close').onclick = () => dialog.close();
+  dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+  // Tasten im Hilfefenster nicht an das Blatt weitergeben (z. B. Entf, Strg+A beim Suchen).
+  for (const type of ['keydown', 'keyup', 'keypress']) dialog.addEventListener(type, event => {
+    if (event.key !== 'Escape') event.stopPropagation();
+  });
+
+  // KI-Werkzeuge nur erwähnen, wenn es sie in dieser Ausgabe gibt.
+  if (document.getElementById('aiDrawingOpen') || document.getElementById('aiWritingOpen')) {
+    get('helpKiBuiltin').hidden = false;
+    dialog.querySelector('[data-help-ai]').hidden = false;
+  }
+
+  // Dateien zum Herunterladen
+  const download = file => {
+    const blob = new Blob([file.content], { type: file.type });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = file.name;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  };
+  const copyText = async (file, button) => {
+    let done = false;
+    try { await navigator.clipboard.writeText(file.content); done = true; } catch {
+      const area = document.createElement('textarea');
+      area.value = file.content;
+      area.setAttribute('readonly', '');
+      area.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
+      dialog.append(area);
+      area.select();
+      try { done = document.execCommand('copy'); } catch {}
+      area.remove();
+    }
+    const label = button.textContent;
+    button.textContent = done ? 'Kopiert ✓' : 'Nicht möglich';
+    setTimeout(() => { button.textContent = label; }, 1800);
+  };
+  const list = get('helpFiles');
+  for (const file of files) {
+    const row = document.createElement('div');
+    row.className = 'help-file';
+    const text = document.createElement('div');
+    const name = document.createElement('strong');
+    name.textContent = file.name;
+    const note = document.createElement('small');
+    note.textContent = file.note + ' · ' + Math.max(1, Math.round(new Blob([file.content]).size / 1024)) + ' KB';
+    text.append(name, note);
+    const save = document.createElement('button');
+    save.type = 'button';
+    save.textContent = 'Herunterladen';
+    save.onclick = () => download(file);
+    row.append(text, save);
+    if (file.copy) {
+      const copy = document.createElement('button');
+      copy.type = 'button';
+      copy.className = 'secondary';
+      copy.textContent = 'Text kopieren';
+      copy.onclick = () => copyText(file, copy);
+      row.append(copy);
+    }
+    list.append(row);
+  }
+
+  // Suche in „Alle Funktionen“
+  const search = get('helpSearch');
+  const sections = [...get('helpFn').querySelectorAll('details')];
+  const defaults = sections.map(section => section.open);
+  search.addEventListener('input', () => {
+    const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+    let found = 0;
+    sections.forEach((section, index) => {
+      if (section.hasAttribute('data-help-ai') && !document.getElementById('aiDrawingOpen') && !document.getElementById('aiWritingOpen')) return;
+      const hit = words.every(word => section.textContent.toLowerCase().includes(word));
+      section.hidden = !hit;
+      section.open = words.length ? hit : defaults[index];
+      if (hit) found++;
+    });
+    get('helpEmpty').hidden = found > 0;
+  });
+})();
+</script>
 </body>
 </html>
