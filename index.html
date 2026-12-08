@@ -8781,7 +8781,7 @@ function setEdgeTool(tool) {
   for (const element of layerStage.querySelectorAll('.trim-boundary')) element.classList.remove('trim-boundary');
 }
 
-for (const [id, tool, prompt] of [['trimTool', 'trim', 'Stutzen: Klicke auf die erste Begrenzungslinie.'],
+for (const [id, tool, prompt] of [['trimTool', 'trim', 'Stutzen: Tippe zuerst die Begrenzungslinie an.'],
   ['extendTool', 'extend', 'Verlängern: Klicke auf die Begrenzung.']]) {
   get(id).onclick = () => {
     if (gridSelected || !layers[activeLayer].visible) {
@@ -8866,11 +8866,15 @@ function extendLineAtPick(layer, candidate) {
   status.textContent = 'Linie bis zur Begrenzung verlängert.';
 }
 
-function trimLineAtPick(layer, candidate, point, oneBoundary) {
+function trimLineAtPick(layer, candidate, point, oneBoundary, forceBoundary = false) {
+  // Nach der ersten Begrenzung: Schneidet die angetippte Linie die Begrenzung, wird sie gleich gestutzt
+  // (Maus, Finger und Stift gleich). Linien ohne Schnittpunkt – oder mit Umschalt angeklickt – werden zweite Begrenzung.
+  if (!oneBoundary && !forceBoundary && edgeToolBoundaries.length === 1 &&
+      lineCrossingDistance(trimSegmentGeometry(candidate), edgeToolBoundaries[0]) !== null) oneBoundary = true;
   if (!oneBoundary && edgeToolBoundaries.length < 2) {
     markEdgeBoundary(layer, candidate);
-    status.textContent = edgeToolBoundaries.length === 1 ? 'Stutzen: Zweite Begrenzung links anklicken oder den zu entfernenden Abschnitt rechts anklicken.' :
-      'Stutzen: Klicke links oder rechts auf den Abschnitt zwischen den beiden Begrenzungslinien.';
+    status.textContent = edgeToolBoundaries.length === 1 ? 'Stutzen: Tippe auf das Stück der Linie, das bis zur Begrenzung weg soll. Eine Linie ohne Schnittpunkt (oder Umschalt+Klick) wird zweite Begrenzung.' :
+      'Stutzen: Tippe auf den Abschnitt zwischen den beiden Begrenzungslinien.';
     return;
   }
   const line = trimSegmentGeometry(candidate);
@@ -8885,7 +8889,7 @@ function trimLineAtPick(layer, candidate, point, oneBoundary) {
     ? (hit < cuts[0] ? [0, cuts[0]] : [cuts[0], line.length])
     : cuts.sort((a, b) => a - b);
   if (second - first < 1e-7 || (oneBoundary ? Math.abs(hit - cuts[0]) < 1e-7 : hit <= first || hit >= second)) {
-    status.textContent = oneBoundary ? 'Klicke neben den Schnittpunkt auf die Seite, die entfernt werden soll.' :
+    status.textContent = oneBoundary ? 'Tippe neben den Schnittpunkt auf die Seite, die entfernt werden soll.' :
       'Klicke auf den Linienabschnitt zwischen den beiden Schnittpunkten.';
     return;
   }
@@ -9328,7 +9332,7 @@ function pickDrawingEdge(event) {
   }
   if (edgeToolBoundaries) {
     if (edgeTool === 'extend') extendLineAtPick(layer, closest);
-    else trimLineAtPick(layer, closest, point, rightClick && edgeToolBoundaries.length === 1);
+    else trimLineAtPick(layer, closest, point, rightClick && edgeToolBoundaries.length === 1, event.shiftKey);
     return;
   }
   if (!cornerPick || !layer.objects.includes(cornerPick.object)) {
@@ -18810,7 +18814,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
     <details open><summary>✂️ Linie stutzen (kürzen) – mit Beispiel</summary><div>
       <p>Schneidet ein Stück einer Linie oder Formkante weg – genau bis zu anderen Linien (den <strong>Begrenzungen</strong>).</p>
       <figure class="help-demo">
-        <svg class="hd-trim" viewBox="0 0 240 130" role="img" aria-label="Animation: zwei senkrechte Begrenzungen antippen, dann das Mittelstück der waagrechten Linie antippen – es verschwindet.">
+        <svg class="hd-trim" viewBox="0 0 240 130" role="img" aria-label="Animation: zwei senkrechte Begrenzungen antippen, dann das Mittelstück der waagrechten Linie antippen – es verschwindet (Beispiel mit zwei Begrenzungen).">
           <line class="hd-line hd-b1" x1="80" y1="14" x2="80" y2="106"/>
           <line class="hd-line hd-b2" x1="160" y1="14" x2="160" y2="106"/>
           <line class="hd-line" x1="25" y1="60" x2="80" y2="60"/>
@@ -18828,11 +18832,10 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
       </figure>
       <ol>
         <li><strong>Linie stutzen</strong> wählen (Symbol mit Pfeil zwischen zwei senkrechten Strichen).</li>
-        <li>Die <strong>erste Begrenzung</strong> antippen – sie wird orange.</li>
-        <li>Die <strong>zweite Begrenzung</strong> antippen.</li>
-        <li>Das <strong>Stück zwischen</strong> den beiden Begrenzungen antippen – es wird entfernt.</li>
+        <li>Die <strong>Begrenzung</strong> antippen – sie wird orange.</li>
+        <li>Die <strong>Linie, die gestutzt wird</strong>, auf dem Stück antippen, das weg soll. Alles ab dem Schnittpunkt auf dieser Seite verschwindet.</li>
       </ol>
-      <p><strong>Nur eine Begrenzung:</strong> Nach der ersten Begrenzung mit <strong>Rechtsklick</strong> (iPad/iPhone: <strong>lange drücken</strong>) auf die Seite der Linie tippen, die weg soll. Alles ab dem Schnittpunkt auf dieser Seite verschwindet.</p>
+      <p><strong>Zwei Begrenzungen (Stück dazwischen weg):</strong> Nach der ersten Begrenzung eine Linie antippen, die sie <strong>nicht schneidet</strong> – sie wird automatisch zweite Begrenzung (am Computer geht auch <strong>Umschalt+Klick</strong>). Dann das <strong>Stück zwischen</strong> den beiden Begrenzungen antippen. Das gilt für Maus, Finger und Apple Pencil.</p>
       <p>Funktioniert mit geraden Linien und mit Kanten von Formen (z.&nbsp;B. eine Rechteckseite). <kbd>Esc</kbd> bricht ab.</p>
     </div></details>
 
