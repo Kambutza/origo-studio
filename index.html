@@ -1210,8 +1210,9 @@ body.phone .phone-dock .phone-dock-delete svg { stroke: #ff4d4f; stroke-width: 2
 body.phone .phone-dock .phone-dock-delete span { color: #ff8587; }
 body.phone .phone-dock button:disabled { opacity: .35; }
 body.phone { --phone-dock: var(--phone-dock-h, 70px); }
-/* Einstellungen von Freihand und Kante brechen erscheinen über der Werkzeugleiste. */
-body.phone .draw-pop:not([hidden]) { left: 8px !important; right: auto; top: auto !important; bottom: calc(var(--phone-dock) + 8px) !important; z-index: 1070; max-width: calc(100vw - 16px); flex-wrap: wrap; }
+/* Einstellungen von Freihand und Kante brechen erscheinen über der Werkzeugleiste, den Seitenpunkten und den Maßen
+   des gewählten Objekts (--phone-pop-bottom wird per Skript gesetzt), damit nichts davon sie verdeckt. */
+body.phone .draw-pop:not([hidden]) { left: 8px !important; right: auto; top: auto !important; bottom: var(--phone-pop-bottom, calc(var(--phone-dock) + 38px)) !important; z-index: 1070; max-width: calc(100vw - 16px); flex-wrap: wrap; }
 /* Maße des gewählten Objekts */
 body.phone .phone-props:not([hidden]) { display: block; position: fixed; z-index: 1055; left: 0; right: 0; bottom: var(--phone-dock); color: #fff; background: var(--phone-dark); border-radius: 16px 16px 0 0; box-shadow: 0 -6px 18px #0003; border-bottom: 1px solid #ffffff1f; }
 body.phone .phone-props-head { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 10px 16px; color: #fff; background: transparent; border: 0; font: 700 16px/1.2 system-ui, -apple-system, sans-serif; text-align: left; }
@@ -15558,7 +15559,7 @@ get('pageTextFrame').onchange = event => {
     if (options.hidden) return;
     if (document.body.classList.contains('phone')) {
       // iPhone: direkt über der Werkzeugleiste unten (über ihrer ganzen Höhe, auch den Punkten).
-      const bars = [...document.querySelectorAll('.phone-dock, .phone-pager')].map(bar => bar.getBoundingClientRect())
+      const bars = [...document.querySelectorAll('.phone-dock, .phone-pager, .phone-props')].map(bar => bar.getBoundingClientRect())
         .filter(box => box.height > 0 && box.bottom >= innerHeight - 120);
       const top = bars.length ? Math.min(...bars.map(box => box.top)) : innerHeight - 80;
       options.style.setProperty('bottom', Math.max(8, innerHeight - top + 8) + 'px', 'important');
@@ -16264,7 +16265,7 @@ get('pageTextFrame').onchange = event => {
   const place = () => {
     if (options.hidden) return;
     if (document.body.classList.contains('phone')) {
-      const bars = [...document.querySelectorAll('.phone-dock, .phone-pager')].map(bar => bar.getBoundingClientRect())
+      const bars = [...document.querySelectorAll('.phone-dock, .phone-pager, .phone-props')].map(bar => bar.getBoundingClientRect())
         .filter(rect => rect.height > 0 && rect.bottom >= innerHeight - 120);
       const top = bars.length ? Math.min(...bars.map(rect => rect.top)) : innerHeight - 80;
       options.style.setProperty('bottom', Math.max(8, innerHeight - top + 8) + 'px', 'important');
@@ -17180,7 +17181,7 @@ body.phone .offset-options .offset-confirm { order: 3; }
     if (options.hidden) return;
     if (document.body.classList.contains('phone')) {
       // iPhone: direkt über der Werkzeugleiste unten (über ihrer ganzen Höhe, auch den Punkten).
-      const bars = [...document.querySelectorAll('.phone-dock, .phone-pager')].map(bar => bar.getBoundingClientRect())
+      const bars = [...document.querySelectorAll('.phone-dock, .phone-pager, .phone-props')].map(bar => bar.getBoundingClientRect())
         .filter(box => box.height > 0 && box.bottom >= innerHeight - 120);
       const top = bars.length ? Math.min(...bars.map(box => box.top)) : innerHeight - 80;
       options.style.setProperty('bottom', Math.max(8, innerHeight - top + 8) + 'px', 'important');
@@ -18592,6 +18593,34 @@ resetDocumentHistory();
   button.addEventListener('click', () => {
     if (!removeSelectedObjects()) status.textContent = 'Kein Objekt ausgewählt.';
   });
+})();
+// iPhone: Werkzeug-Einstellungen (Kante brechen, Freihand) stehen über allem, was unten fest liegt: Werkzeugleiste,
+// Seitenpunkte und Maße des gewählten Objekts. Vorher deckten die Punkte die untere Hälfte ab.
+(() => {
+  const selector = '.phone-dock, .phone-pager, .phone-props';
+  const update = () => {
+    if (!document.body.classList.contains('phone')) return;
+    const bars = [...document.querySelectorAll(selector)].map(bar => bar.getBoundingClientRect())
+      .filter(box => box.height > 0 && box.bottom >= innerHeight - 120);
+    const top = bars.length ? Math.min(...bars.map(box => box.top)) : innerHeight - 80;
+    const value = Math.max(8, Math.round(innerHeight - top + 8)) + 'px';
+    if (document.body.style.getPropertyValue('--phone-pop-bottom') !== value) document.body.style.setProperty('--phone-pop-bottom', value);
+  };
+  const sizes = new ResizeObserver(update);
+  const watched = new WeakSet();
+  const watch = () => {
+    for (const bar of document.querySelectorAll(selector)) {
+      if (watched.has(bar)) continue;
+      watched.add(bar);
+      sizes.observe(bar);
+    }
+    update();
+  };
+  sizes.observe(document.body);
+  new MutationObserver(watch).observe(document.body, { childList: true, attributes: true, attributeFilter: ['class'] });
+  addEventListener('resize', update);
+  visualViewport?.addEventListener('resize', update);
+  watch();
 })();
 </script>
 <style id="origoHelp">
