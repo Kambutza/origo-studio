@@ -3517,7 +3517,7 @@ function readDesignLayers(data) {
           Number.isFinite(item.webLength) ? width - item.webLength - stroke / 2 : undefined;
         return fitShapeBox({ ...base, ...appearance, shape: item.shape, color: item.color, outline: item.outline === true,
           ...(item.shape === 'freeform' ? readFreeform(item) : {}),
-          ...(item.shape === 'freehand' ? { strokePoints: readFreehandPoints(item.strokePoints), ...(item.brush === true ? { brush: true } : {}) } : {}),
+          ...(item.shape === 'freehand' ? { strokePoints: readFreehandPoints(item.strokePoints, item.brush === true ? brushPointLimit : freehandPointLimit), ...(item.brush === true ? { brush: true } : {}) } : {}),
           groupId: typeof item.groupId === 'string' && /^[a-z0-9-]{1,64}$/i.test(item.groupId) ? item.groupId : undefined,
           stroke, rotation: normalizeRotation(item.rotation),
           ...(item.shape === 'symmetricWeb' ? { webSpan, webGap: item.webGap } : {}),
@@ -3869,7 +3869,8 @@ function drawShapeBase(object) {
   svg.setAttribute('aria-hidden', 'true');
   if (object.shape === 'freehand') {
     const path = document.createElementNS(ns, 'path');
-    path.setAttribute('d', freehandPath(object.strokePoints ?? [[4, 67], [25, 30], [49, 73], [71, 23], [96, 47]]));
+    path.setAttribute('d', object.brush && object.strokePoints ? brushStrokePath(object.strokePoints) :
+      freehandPath(object.strokePoints ?? [[4, 67], [25, 30], [49, 73], [71, 23], [96, 47]]));
     path.setAttribute('fill', 'none');
     path.setAttribute('stroke', object.color);
     path.setAttribute('stroke-width', preview ? '6' : String((object.stroke ?? 0.7) * 96 / 25.4));
@@ -5544,8 +5545,14 @@ function withDrawStyle(object) {
   return Object.assign(object, { color: drawStyle.color, stroke: drawStyle.stroke });
 }
 
-function readFreehandPoints(value) {
-  if (!Array.isArray(value) || value.length < 2 || value.length > freehandPointLimit ||
+// Pinselstriche dürfen viel mehr Punkte haben: sie werden nie ausgedünnt, sondern nur genau vereinfacht.
+const brushPointLimit = 20000;
+function brushStrokePath(points) {
+  return 'M' + points.map(point => point.join(' ')).join(' L');
+}
+
+function readFreehandPoints(value, limit = freehandPointLimit) {
+  if (!Array.isArray(value) || value.length < 2 || value.length > limit ||
       value.some(point => !Array.isArray(point) || point.length !== 2 ||
         !point.every(axis => Number.isFinite(axis) && axis >= 0 && axis <= 100))) throw new Error('Freihandstrich');
   return value.map(point => point.slice());
@@ -17129,11 +17136,29 @@ get('pageTextFrame').onchange = event => {
   }, true);
 
   // ---- Malen und Radieren ----
-  const pointLimit = freehandPointLimit;
+  const pointLimit = brushPointLimit;
   const pagePoint = (event, rect) => [
     Math.max(0, Math.min(page.width, (event.clientX - rect.left) * page.width / rect.width)),
     Math.max(0, Math.min(page.height, (event.clientY - rect.top) * page.height / rect.height))];
   const round3 = value => Math.max(0, Math.min(100, Math.round(value * 1000) / 1000));
+  // Punkte, die (bis auf 0,03 mm) auf einer Geraden liegen, zusammenfassen (Douglas-Peucker). Die Form bleibt gleich,
+  // weil Pinselstriche mit geraden Stücken zwischen den Punkten gezeichnet werden.
+  function simplifyPoints(points, tolerance) {
+    if (points.length < 3) return points;
+    const keep = new Uint8Array(points.length);
+    keep[0] = keep[points.length - 1] = 1;
+    const stack = [[0, points.length - 1]];
+    while (stack.length) {
+      const [first, last] = stack.pop();
+      let index = -1, max = 0;
+      for (let i = first + 1; i < last; i++) {
+        const distance = segmentDistance(points[i], points[first], points[last]);
+        if (distance > max) { max = distance; index = i; }
+      }
+      if (index > 0 && max > tolerance) { keep[index] = 1; stack.push([first, index], [index, last]); }
+    }
+    return points.filter((_, index) => keep[index]);
+  }
   function thin(points) {
     let list = points;
     while (list.length > pointLimit) list = list.filter((_, index) => index % 2 === 0 || index === list.length - 1);
@@ -17142,7 +17167,7 @@ get('pageTextFrame').onchange = event => {
   // Pinselstrich aus Punkten auf dem Blatt (mm).
   function brushObject(points, source) {
     if (points.length === 1) points = [points[0], [points[0][0] + 0.01, points[0][1]]];
-    points = thin(points);
+    points = thin(simplifyPoints(points, 0.03));
     const xs = points.map(point => point[0]), ys = points.map(point => point[1]);
     const left = Math.min(...xs), top = Math.min(...ys);
     const width = Math.max(1, Math.max(...xs) - left);
@@ -17240,7 +17265,7 @@ get('pageTextFrame').onchange = event => {
     const previous = stroke.points.at(-1);
     if (previous && Math.hypot(previous[0] - point[0], previous[1] - point[1]) < 0.18) return;
     stroke.points.push(point);
-    if (stroke.points.length > pointLimit * 2) stroke.points = thin(stroke.points);
+    if (stroke.points.length > pointLimit * 4) stroke.points = simplifyPoints(stroke.points, 0.03);
   }
   let pending = 0;
   function eraseTo(point) {
@@ -17292,7 +17317,7 @@ get('pageTextFrame').onchange = event => {
     if (mode === 'brush') {
       for (const sampleEvent of samples?.length ? samples : [event]) addPoint(sampleEvent);
       const points = stroke.points;
-      if (points.length > 1) stroke.path.setAttribute('d', freehandPath(points));
+      if (points.length > 1) stroke.path.setAttribute('d', brushStrokePath(points));
     } else {
       for (const sampleEvent of samples?.length ? samples : [event]) eraseTo(pagePoint(sampleEvent, stroke.rect));
     }
