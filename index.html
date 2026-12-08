@@ -15259,7 +15259,15 @@ get('pageTextFrame').onchange = event => {
     return 'M' + points.join('L') + 'Z';
   };
   function paint(event) {
-    const box = drag.box = boxOf(drag.start, snapPoint(pagePoint(event)), event.shiftKey);
+    const end = snapPoint(pagePoint(event));
+    const box = drag.box = boxOf(drag.start, end, event.shiftKey);
+    // Nach oben bzw. nach links aufgezogen: die Form wird entlang dieser Achse gespiegelt (wie beim Ziehen am Griff).
+    drag.flipH = end.x < drag.start.x;
+    drag.flipV = end.y < drag.start.y;
+    const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
+    if (drag.flipH || drag.flipV) {
+      drag.path.setAttribute('transform', `translate(${cx} ${cy}) scale(${drag.flipH ? -1 : 1} ${drag.flipV ? -1 : 1}) translate(${-cx} ${-cy})`);
+    } else drag.path.removeAttribute('transform');
     drag.frame.setAttribute('x', box.x);
     drag.frame.setAttribute('y', box.y);
     drag.frame.setAttribute('width', box.width);
@@ -15312,7 +15320,7 @@ get('pageTextFrame').onchange = event => {
     event.preventDefault();
     event.stopImmediatePropagation();
     if (event.type === 'pointerup') paint(event);
-    const { box, layer, shape } = drag;
+    const { box, layer, shape, flipH, flipV } = drag;
     clear();
     if (event.type !== 'pointerup' || !box || box.width < 1 || box.height < 1 || layer !== layers[activeLayer]) {
       status.textContent = 'Keine Form eingefügt – an einer Ecke drücken und mindestens 1 mm aufziehen.';
@@ -15322,6 +15330,12 @@ get('pageTextFrame').onchange = event => {
     const object = { ...shapePreset(shape), x: round(box.x), y: round(box.y), width: round(box.width), height: round(box.height),
       ...(shape === 'polygon' ? { sidesHandle: true } : {}) };
     if (shape === 'curvedBand') { const band = bandFor(object.width, object.height); Object.assign(object, band, { height: round(band.height) }); }
+    for (const [axis, on] of [['h', flipH], ['v', flipV]]) {
+      if (!on) continue;
+      const mirrored = mirroredShape(object, axis);
+      if (mirrored) Object.assign(object, mirrored);
+    }
+    if (!object.rotation) delete object.rotation;
     recordDocumentHistory();
     insertLayoutObject(layer, object);
     recordDocumentHistory();
