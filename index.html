@@ -1205,6 +1205,8 @@ body.phone .phone-dock button > svg { width: 26px; height: 26px; fill: none; str
 body.phone .phone-dock-tool svg :is(path, circle, rect, polygon, ellipse, line, polyline) { stroke: #fff; }
 body.phone .phone-dock-tool svg [fill="currentColor"], body.phone .phone-dock-tool svg .af { fill: #ffffff33; }
 body.phone .phone-dock button[aria-pressed="true"] { background: var(--phone-accent) !important; }
+body.phone .phone-dock .phone-dock-delete svg { stroke: #ff4d4f; stroke-width: 2.6; }
+body.phone .phone-dock .phone-dock-delete span { color: #ff8587; }
 body.phone .phone-dock button:disabled { opacity: .35; }
 body.phone { --phone-dock: var(--phone-dock-h, 70px); }
 /* Einstellungen von Freihand und Kante brechen erscheinen über der Werkzeugleiste. */
@@ -17238,7 +17240,11 @@ window.addEventListener('error', event => {
   const railTool = key => document.querySelector('.draw-rail [data-rail-shape="' + key + '"]') || get(key);
   const svgNode = path => { const box = document.createElement('div'); box.innerHTML = svg(path); return box.firstChild; };
   const tools = [{ name: 'Auswahl', icon: svgNode('<path d="M5.5 3 18.5 13l-5.6.9 3.2 6.4-2.6 1.3-3.2-6.4L6.2 19z"/>'),
-    run: () => get('pointerTool')?.click(), pressed: () => get('pointerTool')?.getAttribute('aria-pressed') !== 'false', source: get('pointerTool') }];
+    run: () => get('pointerTool')?.click(), pressed: () => get('pointerTool')?.getAttribute('aria-pressed') !== 'false', source: get('pointerTool') },
+    // Rotes ✘ direkt neben Auswahl: löscht die ausgewählten Objekte (wie das ✘ der Zeichenleiste und die Entf-Taste).
+    { name: 'Löschen', title: 'Ausgewählte Objekte löschen', kind: 'phone-dock-delete',
+      icon: svgNode('<path d="M6 6l12 12M18 6 6 18"/>'),
+      run: () => { if (!removeSelectedObjects()) status.textContent = 'Kein Objekt ausgewählt.'; }, pressed: () => false }];
   for (const [key, name] of [['brushTool', 'Pinsel'], ['eraserTool', 'Radierer'], ['freehandQuick', 'Freihand'], ['lineTool', 'Linie'], ['arrowTool', 'Pfeil'], ['doubleArrowTool', 'Doppelpfeil'],
     ['triangle', 'Dreieck'], ['rect', 'Rechteck'], ['polygon', 'Vieleck'], ['ellipse', 'Ellipse'], ['ellipseArc', 'Bogen'],
     ['chordArc', 'Kreisbogen'], ['trimTool', 'Stutzen'], ['extendTool', 'Verlängern'], ['cornerTool', 'Kante brechen'], ['bucketTool', 'Farbeimer']]) {
@@ -17259,7 +17265,7 @@ window.addEventListener('error', event => {
     for (const entry of tools) {
       const button = document.createElement('button');
       button.type = 'button';
-      button.className = entry.tool ? 'phone-dock-tool' : '';
+      button.className = entry.kind || (entry.tool ? 'phone-dock-tool' : '');
       button.title = entry.title || entry.name;
       button.setAttribute('aria-label', entry.name);
       if (round !== 1) { button.tabIndex = -1; button.setAttribute('aria-hidden', 'true'); }
