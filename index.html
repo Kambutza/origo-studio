@@ -428,6 +428,8 @@ body.marquee-active .text { user-select: none; }
 .layout-object-text[data-line-grid] :not(div, p, table, table *, .formula, .formula *, .text-move-handle) { line-height: 0; }
 .design .layout-object { outline: 1px dotted #7186a1; }
 .design .layout-object.on-active-layer { pointer-events: auto; cursor: move; touch-action: none; }
+/* Ist „Seite & Raster“ gewählt, lassen sich die Objekte der Zeichenebene trotzdem antippen (wechselt zurück auf die Ebene). */
+.design .layout-object.page-tap-target { pointer-events: auto; cursor: pointer; touch-action: none; }
 .design .layout-object.on-active-layer[data-lock-position] { cursor: default; }
 .design .layout-object[data-lock-position] > .text-move-handle { cursor: default; }
 .design .layout-object.selected, .design .text.standard-selected { outline: 2px solid #2864bc; outline-offset: 1px; }
@@ -4132,6 +4134,8 @@ function highlightObject() {
     const onActiveLayer = !gridSelected && Number(element.dataset.layer) === activeLayer;
     const index = Number(element.dataset.object);
     element.classList.toggle('on-active-layer', onActiveLayer);
+    element.classList.toggle('page-tap-target', gridSelected && Number(element.dataset.layer) === activeLayer &&
+      layers[activeLayer]?.visible === true);
     element.classList.toggle('selected', onActiveLayer && (index === activeObject ||
       selected.has(layers[activeLayer].objects[index])));
     const table = element.firstElementChild;
@@ -4605,8 +4609,8 @@ function renderLayerSettings() {
     index, false, !gridSelected && index === activeLayer)).reverse(),
     new Option(gridLayerName, -1, false, gridSelected));
   get('layerTools').hidden = gridSelected;
-  for (const id of ['addTextBox', 'addTable', 'addImage', 'addShape']) get(id).disabled = gridSelected;
-  get('freehandQuick').disabled = gridSelected || !layer.visible;
+  for (const id of ['addTextBox', 'addTable', 'addImage', 'addShape']) get(id).disabled = false;
+  get('freehandQuick').disabled = !layer.visible;
   if (gridSelected && !shapePalette.hidden) showShapePalette(false);
   const editable = !gridSelected && layer.isBase === true;
   objectList.replaceChildren(new Option('Objekt auswählen', -1, false, activeObject === -1),
@@ -5043,6 +5047,23 @@ function moveLayer(next) {
   renderDesignLayers();
 }
 
+// Ist „Seite & Raster“ gewählt (das Blatt selbst, Ebene 0 – Raster), geht Zeichnen und Anwählen nicht. Nimmt man ein
+// Werkzeug oder tippt ein Objekt an, wechselt ORIGO deshalb von selbst zurück auf die Zeichenebene: die zuletzt
+// benutzte, sonst die erste sichtbare. Gilt am Computer, iPad und iPhone.
+function leavePageForDrawing(layerIndex) {
+  if (!gridSelected) return;
+  let index = layerIndex ?? activeLayer;
+  if (!layers[index]?.visible) index = layers.findIndex(layer => layer.visible && !layer.isBase);
+  if (index < 0) index = layers.findIndex(layer => layer.visible);
+  if (index < 0) return;
+  // iPhone: die Blatteigenschaften liegen als Blatt über der Zeichnung; sie gehen zu, damit man gleich zeichnen kann.
+  if (document.body.classList.contains('phone') && get('showPageProperties').getAttribute('aria-pressed') === 'true')
+    showPropertiesPanel(false);
+  layerList.value = String(index);
+  layerList.onchange();
+}
+window.leavePageForDrawing = leavePageForDrawing;
+
 layerList.onchange = () => {
   setCornerTool(false);
   const index = Number(layerList.value);
@@ -5158,11 +5179,13 @@ get('layerVisible').onchange = event => {
   renderDesignLayers();
 };
 get('addTextBox').onclick = () => {
+  leavePageForDrawing();
   newLayoutObject(layers[activeLayer], { type: 'text', text: '' });
   objectTextBox.focus();
 };
 const tableDialog = get('tableDialog');
 get('addTable').onclick = () => {
+  leavePageForDrawing();
   tableDialog.showModal();
   get('tableRows').select();
 };
@@ -5187,6 +5210,7 @@ get('tableForm').onsubmit = event => {
   if (cell) getSelection().collapse(cell, 0);
 };
 shapeButton.onclick = () => {
+  leavePageForDrawing();
   showShapePalette(shapePalette.hidden);
   if (!shapePalette.hidden) shapePalette.querySelector('button')?.focus({ preventScroll: true });
 };
@@ -5203,7 +5227,7 @@ document.addEventListener('keydown', event => {
   showShapePalette(false);
   shapeButton.focus();
 });
-get('addImage').onclick = () => get('imageFile').click();
+get('addImage').onclick = () => { leavePageForDrawing(); get('imageFile').click(); };
 // Bild aus dem Internet (SvgDraw-Galerie): Galerie im eigenen Fenster öffnen, dann Link einfügen,
 // heruntergeladene Datei wählen oder das Bild aufs Blatt ziehen.
 {
@@ -5548,6 +5572,7 @@ function stopFreehandTool() {
 }
 
 function startFreehandTool() {
+  leavePageForDrawing();
   if (gridSelected || !layers[activeLayer].visible) return;
   setCornerTool(false);
   showShapePalette(false);
@@ -8973,6 +8998,7 @@ function setEdgeTool(tool) {
 for (const [id, tool, prompt] of [['trimTool', 'trim', 'Stutzen: Tippe zuerst die Begrenzungslinie an.'],
   ['extendTool', 'extend', 'Verlängern: Klicke auf die Begrenzung.']]) {
   get(id).onclick = () => {
+    leavePageForDrawing();
     if (gridSelected || !layers[activeLayer].visible) {
       status.textContent = 'Wähle eine sichtbare Zeichenebene.';
       return;
@@ -9545,6 +9571,7 @@ try {
 } catch {}
 showCornerKind();
 get('cornerTool').onclick = () => {
+  leavePageForDrawing();
   if (gridSelected || !layers[activeLayer].visible) {
     status.textContent = 'Wähle eine sichtbare Zeichenebene.';
     return;
@@ -9555,6 +9582,7 @@ get('cornerTool').onclick = () => {
 };
 for (const button of document.querySelectorAll('[data-corner-kind]')) {
   button.onclick = () => {
+    leavePageForDrawing();
     if (gridSelected || !layers[activeLayer].visible) {
       status.textContent = 'Wähle eine sichtbare Zeichenebene.';
       return;
@@ -9753,6 +9781,12 @@ document.addEventListener('keydown', event => {
   if (removeSelectedObjects()) event.preventDefault();
 });
 
+// Objekt angetippt, während „Seite & Raster“ gewählt ist: zuerst auf seine Ebene wechseln, dann normal auswählen.
+layerStage.addEventListener('pointerdown', event => {
+  if (!gridSelected || (event.button !== 0 && event.pointerType === 'mouse')) return;
+  const element = event.target.closest('.layout-object.page-tap-target');
+  if (element) leavePageForDrawing(Number(element.dataset.layer));
+}, true);
 layerStage.addEventListener('pointerdown', event => {
   const element = event.target.closest('.layout-object');
   if (!element || gridSelected || Number(element.dataset.layer) !== activeLayer || event.button !== 0 ||
@@ -15283,6 +15317,7 @@ get('pageTextFrame').onchange = event => {
     smallDimButton.setAttribute('aria-pressed', 'false');
   }
   function arm() {
+    leavePageForDrawing();
     const layer = layers[activeLayer];
     if (gridSelected || !layer?.visible) {
       status.textContent = toolName() + ': zuerst eine sichtbare Ebene wählen.';
@@ -15547,6 +15582,7 @@ get('pageTextFrame').onchange = event => {
     railButton()?.setAttribute('aria-pressed', 'false');
   }
   function arm() {
+    leavePageForDrawing();
     const layer = layers[activeLayer];
     if (gridSelected || !layer?.visible) {
       status.textContent = 'Kreisbogen: zuerst eine sichtbare Ebene wählen.';
@@ -15812,6 +15848,7 @@ get('pageTextFrame').onchange = event => {
     paper.classList.remove('line-tool-active');
   }
   function arm(shape) {
+    leavePageForDrawing();
     const layer = layers[activeLayer];
     if (gridSelected || !layer?.visible) {
       status.textContent = nameOf(shape) + ': zuerst eine sichtbare Ebene wählen.';
@@ -16275,6 +16312,7 @@ get('pageTextFrame').onchange = event => {
     paper.classList.remove('bucket-tool-active', 'line-tool-active');
   }
   function arm() {
+    leavePageForDrawing();
     const layer = layers[activeLayer];
     if (gridSelected || !layer?.visible) {
       status.textContent = 'Farbeimer: zuerst eine sichtbare Ebene wählen.';
@@ -16981,6 +17019,7 @@ get('pageTextFrame').onchange = event => {
     paper.classList.remove('brush-tool-active', 'eraser-tool-active', 'line-tool-active');
   }
   function arm(next) {
+    leavePageForDrawing();
     const layer = layers[activeLayer];
     if (gridSelected || !layer?.visible) {
       status.textContent = (next === 'brush' ? 'Pinsel' : 'Radierer') + ': zuerst eine sichtbare Ebene wählen.';
@@ -18306,6 +18345,7 @@ body.phone .offset-options .offset-confirm { order: 3; }
     return cornerToolSwitch.apply(this, args);
   };
   function arm() {
+    leavePageForDrawing();
     const layer = layers[activeLayer];
     if (gridSelected || !layer?.visible) {
       status.textContent = 'Offset: zuerst eine sichtbare Ebene wählen.';
