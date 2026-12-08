@@ -1624,6 +1624,7 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
           <summary><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m3 14-1 4 4-1L17 6l-3-3ZM12 5l3 3"/></svg>Linie (Kontur)</summary>
           <div class="property-card-body">
             <label class="layer-visibility"><input id="objectContour" class="raster-switch" type="checkbox" role="switch">Kontur anzeigen</label>
+            <label id="arrowsOutsideRow" class="layer-visibility" title="Für kleine Maße: Pfeile stehen außen und zeigen nach innen (DIN 406)." hidden><input id="objectArrowsOutside" class="raster-switch" type="checkbox" role="switch">Maßpfeile außen (kleine Maße)</label>
             <div class="object-coordinates object-line-settings">
             <label>Linienstärke<select id="objectStroke"><option value="0">0</option><option value="0.15">0,15</option><option value="0.25">0,25</option><option value="0.35">0,35</option><option value="0.5">0,5</option><option value="0.7">0,7</option><option value="1">1</option><option value="1.4">1,4</option><option value="2">2</option><option value="3">3</option></select></label>
             <div class="line-style-field">
@@ -3251,9 +3252,24 @@ function scaledChordArc(object, factor, centerX, centerY) {
     y: centerY + (object.y + object.height / 2 - centerY) * factor - height / 2 };
 }
 
-function arrowMinimumLength(shape) {
+// Kleinmaß (DIN 406): Maßpfeile stehen außen an den Maßhilfslinien und zeigen nach innen; die Maßlinie läuft je
+// outsideArrowReach mm über die Spitzen hinaus. Der Rahmen umfasst die ganze Maßlinie, das Maß selbst ist
+// Breite − 2 · outsideArrowReach.
+var outsideArrowReach = 7;
+function arrowMinimumLength(shape, object) {
+  if (shape === 'arrowBoth' && object?.arrowsOutside) return 2 * outsideArrowReach + 0.5;
   if (shape === 'leaderArrow') return 12;
   return shape === 'arrowArc' || shape === 'arrowBoth' ? 8 : 4;
+}
+
+function setArrowsOutside(object, on) {
+  if (object?.shape !== 'arrowBoth' || (object.arrowsOutside === true) === on) return;
+  const width = on ? object.width + 2 * outsideArrowReach :
+    Math.max(arrowMinimumLength('arrowBoth'), object.width - 2 * outsideArrowReach);
+  object.x += (object.width - width) / 2;
+  object.width = width;
+  if (on) object.arrowsOutside = true;
+  else delete object.arrowsOutside;
 }
 
 const leaderClearance = 1.2;
@@ -3301,7 +3317,7 @@ function fitShapeBox(object) {
       ...(object.shape === 'positionBalloon' ? { balloonAngle: balloonAngleValue(object.balloonAngle) } : {}) };
   }
   if (!shapes.get(object.shape).arrow) return object;
-  const width = Math.max(object.width, arrowMinimumLength(object.shape));
+  const width = Math.max(object.width, arrowMinimumLength(object.shape, object));
   let { height, arcRadius } = object;
   if (object.shape === 'arrowArc') {
     const half = width / 2;
@@ -3412,6 +3428,7 @@ function readDesignLayers(data) {
           ...(item.shape === 'symmetricWeb' ? { webSpan, webGap: item.webGap } : {}),
           ...(item.shape === 'metricThread' ? { threadSize: item.threadSize } : {}),
           ...(item.shape === 'arrowArc' && Number.isFinite(item.arcRadius) ? { arcRadius: item.arcRadius } : {}),
+          ...(item.shape === 'arrowBoth' && item.arrowsOutside === true ? { arrowsOutside: true } : {}),
           ...(item.shape === 'polygon' ? { sides: polygonSides(item.sides), ...(item.sidesHandle === true ? { sidesHandle: true } : {}) } : {}),
           ...(['triangle', 'polygon'].includes(item.shape) && item.flipY === true ? { flipY: true } : {}),
           ...(item.shape === 'curvedBand' && curvedBandHeight(width, item.bandRadius, item.bandThickness) !== null &&
@@ -3519,6 +3536,13 @@ function drawArrow(svg, object) {
     const diagonal = Math.hypot(elbowX, rise);
     const [startX, startY] = head(0, tipY, -elbowX / diagonal, rise / diagonal);
     shaft.setAttribute('d', `M${startX} ${startY} L${elbowX} ${clearance} H${width}`);
+  } else if (shape === 'arrowBoth' && object.arrowsOutside) {
+    // Kleinmaß: Spitzen bei reach und width − reach, zeigen nach innen; die Linie läuft bis an den Rahmen.
+    const y = height / 2;
+    const reach = Math.min(outsideArrowReach, width / 2);
+    const [leftBase] = head(reach, y, 1, 0);
+    const [rightBase] = head(width - reach, y, -1, 0);
+    shaft.setAttribute('d', `M0 ${y}H${leftBase} M${reach} ${y}H${width - reach} M${rightBase} ${y}H${width}`);
   } else {
     const y = height / 2;
     const left = shape === 'arrowRight' ? 0 : head(0, y, -1, 0)[0];
@@ -4494,7 +4518,8 @@ function renderLayerSettings() {
   if (!object) return;
   updateObjectCoordinates(object);
   const segment = object.shape === 'circleSegment';
-  get('objectWidth').value = segment ? object.segmentDiameter : object.shape === 'circleSector' ? object.width / 2 : object.width;
+  get('objectWidth').value = segment ? object.segmentDiameter : object.shape === 'circleSector' ? object.width / 2 :
+    object.arrowsOutside ? Number((object.width - 2 * outsideArrowReach).toFixed(8)) : object.width;
   get('objectHeight').value = displayedObjectHeight(object);
   const arrow = object.type === 'shape' && shapes.get(object.shape).arrow;
   const thread = object.shape === 'metricThread';
@@ -4502,7 +4527,7 @@ function renderLayerSettings() {
   const line = object.shape === 'line';
   const table = object.type === 'text' && object.markup?.startsWith('<table>');
   const balloon = object.shape === 'positionBalloon';
-  get('objectWidthLabel').textContent = object.shape === 'doubleLine' ? 'Abstand (mm)' : balloon || segment ? 'Durchmesser (mm)' : object.shape === 'circleSector' ? 'Radius (mm)' : thread ? 'Gewindelänge (mm)' :
+  get('objectWidthLabel').textContent = object.arrowsOutside ? 'Maß (mm)' : object.shape === 'doubleLine' ? 'Abstand (mm)' : balloon || segment ? 'Durchmesser (mm)' : object.shape === 'circleSector' ? 'Radius (mm)' : thread ? 'Gewindelänge (mm)' :
     arrow || line || object.shape === 'symmetricWeb' ? 'Länge (mm)' : table ? 'Gesamtbreite (mm)' : 'Breite (mm)';
   const arc = object.shape === 'arrowArc';
   const leader = object.shape === 'leaderArrow';
@@ -4511,7 +4536,7 @@ function renderLayerSettings() {
     leader || balloon ? 'Winkel (°)' : table ? 'Gesamthöhe (mm)' : 'Höhe (mm)';
   get('objectHeight').min = arc ? object.width / 2 : leader || balloon ? '0' : '1';
   get('objectHeight').max = segment ? String(object.segmentDiameter / 2) : sector || balloon ? '360' : '';
-  get('objectWidth').min = segment ? '2' : sector ? '0.5' : arrow ? arrowMinimumLength(object.shape) : '1';
+  get('objectWidth').min = segment ? '2' : sector ? '0.5' : object.arrowsOutside ? '0.5' : arrow ? arrowMinimumLength(object.shape) : '1';
   get('objectWidth').disabled = joint;
   get('pathEditOpen').hidden = object.shape !== 'freeform';
   const groupedSize = updateGroupDimensions();
@@ -4594,6 +4619,8 @@ function renderLayerSettings() {
   const closed = object.type === 'shape' && shapes.get(object.shape).closed;
   get('objectFillSection').hidden = !(arrow || closed);
   get('objectFillRow').hidden = !(arrow || closed);
+  get('arrowsOutsideRow').hidden = object.shape !== 'arrowBoth';
+  get('objectArrowsOutside').checked = object.arrowsOutside === true;
   get('objectFillEnabled').checked = closed ? !object.outline : !object.noArrowFill;
   get('objectFillOpacity').value = object.fillOpacity ?? 100;
   get('objectFillOpacityValue').value = (object.fillOpacity ?? 100) + ' %';
@@ -7545,6 +7572,8 @@ for (const [id, key] of Object.entries(objectFields)) {
     }
     const arrow = object.type === 'shape' && shapes.get(object.shape).arrow;
     const next = { ...object, [key]: value };
+    // Kleinmaß: eingetippt wird das Maß zwischen den Spitzen; die linke Spitze bleibt stehen.
+    if (key === 'width' && object.arrowsOutside) next.width = value + 2 * outsideArrowReach;
     const coordinate = key === 'x' || key === 'y';
     const arc = object.shape === 'arrowArc';
     const leader = object.shape === 'leaderArrow';
@@ -7627,7 +7656,7 @@ for (const [id, key] of Object.entries(objectFields)) {
       next.y += previous.y - adjusted.y;
     }
     if (arrow && !arc && ((key === 'height' && !leader) ||
-      (key === 'width' && value < arrowMinimumLength(object.shape)))) {
+      (key === 'width' && next.width < arrowMinimumLength(object.shape, object)))) {
       event.target.value = object[key];
       return;
     }
@@ -7679,6 +7708,15 @@ get('objectContour').onchange = event => {
   if (!object) return;
   object.noContour = !event.target.checked;
   renderLayerObjects();
+};
+get('objectArrowsOutside').onchange = event => {
+  const object = layers[activeLayer].objects[activeObject];
+  if (object?.shape !== 'arrowBoth') return;
+  recordDocumentHistory();
+  setArrowsOutside(object, event.target.checked);
+  recordDocumentHistory();
+  renderDesignLayers();
+  status.textContent = event.target.checked ? 'Maßpfeile stehen jetzt außen (Kleinmaß).' : 'Maßpfeile stehen jetzt innen (Doppelpfeil).';
 };
 get('objectNoPrint').onchange = event => {
   const object = layers[activeLayer].objects[activeObject];
@@ -14632,7 +14670,18 @@ get('pageTextFrame').onchange = event => {
   doubleArrowButton.setAttribute('aria-pressed', 'false');
   doubleArrowButton.innerHTML = '<svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 9.5 14.5 14.5"/>' +
     '<path d="M4 4 12.6 6.9 6.9 12.6Z M20 20 11.4 17.1 17.1 11.4Z" fill="currentColor"/></svg>';
-  box.append(button, arrowButton, doubleArrowButton);
+  // Kleinmaß: Doppelpfeil mit Pfeilen außen (DIN 406) – von der ersten zur zweiten Maßhilfslinie ziehen.
+  const smallDimButton = document.createElement('button');
+  smallDimButton.type = 'button';
+  smallDimButton.id = 'smallDimTool';
+  smallDimButton.className = 'rail-quick';
+  smallDimButton.style.setProperty('--quick-order', '1');
+  smallDimButton.title = 'Kleinmaß (Pfeile außen): an der ersten Maßhilfslinie drücken, zur zweiten ziehen, loslassen. Bleibt aktiv bis Esc oder Mauszeiger.';
+  smallDimButton.setAttribute('aria-label', 'Kleinmaß');
+  smallDimButton.setAttribute('aria-pressed', 'false');
+  smallDimButton.innerHTML = '<svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v16M15 4v16M1.5 12h21"/>' +
+    '<path d="M9 12 3.5 9.2v5.6Z M15 12l5.5-2.8v5.6Z" fill="currentColor" stroke="none"/></svg>';
+  box.append(button, arrowButton, doubleArrowButton, smallDimButton);
   const separator = document.createElement('span');
   separator.className = 'rail-sep';
   separator.setAttribute('aria-hidden', 'true');
@@ -14647,12 +14696,12 @@ get('pageTextFrame').onchange = event => {
   const doubleGap = 8;
   const arrowHead = 4;
   const arrowHalfBase = arrowHead * Math.tan(Math.PI / 12);
-  const arrowMode = () => mode === 'arrow' || mode === 'arrowBoth';
-  const toolName = () => mode === 'doubleLine' ? 'Doppellinie' : mode === 'arrow' ? 'Pfeil' : mode === 'arrowBoth' ? 'Doppelpfeil' : 'Linie';
+  const arrowMode = () => mode === 'arrow' || mode === 'arrowBoth' || mode === 'arrowOut';
+  const toolName = () => mode === 'arrowOut' ? 'Kleinmaß' : mode === 'doubleLine' ? 'Doppellinie' : mode === 'arrow' ? 'Pfeil' : mode === 'arrowBoth' ? 'Doppelpfeil' : 'Linie';
   const nextName = () => mode === 'line' ? 'Nächste Linie' : mode === 'arrow' ? 'Nächsten Pfeil' :
-    mode === 'arrowBoth' ? 'Nächsten Doppelpfeil' : 'Nächste Doppellinie';
+    mode === 'arrowBoth' ? 'Nächsten Doppelpfeil' : mode === 'arrowOut' ? 'Nächstes Kleinmaß' : 'Nächste Doppellinie';
   window.startLineDraw = kind => {
-    mode = ['doubleLine', 'arrow', 'arrowBoth'].includes(kind) ? kind : 'line';
+    mode = ['doubleLine', 'arrow', 'arrowBoth', 'arrowOut'].includes(kind) ? kind : 'line';
     arm();
   };
   window.stopLineDraw = () => { disarm(); repeat = false; };
@@ -14671,6 +14720,7 @@ get('pageTextFrame').onchange = event => {
     button.setAttribute('aria-pressed', 'false');
     arrowButton.setAttribute('aria-pressed', 'false');
     doubleArrowButton.setAttribute('aria-pressed', 'false');
+    smallDimButton.setAttribute('aria-pressed', 'false');
   }
   function arm() {
     const layer = layers[activeLayer];
@@ -14688,7 +14738,9 @@ get('pageTextFrame').onchange = event => {
     button.setAttribute('aria-pressed', String(mode === 'line'));
     arrowButton.setAttribute('aria-pressed', String(mode === 'arrow'));
     doubleArrowButton.setAttribute('aria-pressed', String(mode === 'arrowBoth'));
-    status.textContent = (mode === 'arrow' ? 'Pfeil: an der Pfeilspitze drücken, den Schaft ziehen und loslassen.' :
+    smallDimButton.setAttribute('aria-pressed', String(mode === 'arrowOut'));
+    status.textContent = (mode === 'arrowOut' ? 'Kleinmaß: an der ersten Maßhilfslinie drücken, zur zweiten ziehen und loslassen – die Pfeile stehen außen.' :
+      mode === 'arrow' ? 'Pfeil: an der Pfeilspitze drücken, den Schaft ziehen und loslassen.' :
       mode === 'arrowBoth' ? 'Doppelpfeil: an der ersten Spitze drücken, ziehen und an der zweiten Spitze loslassen.' :
       toolName() + ': am Startpunkt drücken, zum Endpunkt ziehen und loslassen.') +
       (touchUi() ? '' : ' Shift = 0°/45°/90°, Esc bricht ab.');
@@ -14699,9 +14751,11 @@ get('pageTextFrame').onchange = event => {
     (mode = 'arrow', arm())));
   doubleArrowButton.addEventListener('click', () => (armed && mode === 'arrowBoth' ?
     (disarm(), status.textContent = 'Doppelpfeil abgebrochen.') : (mode = 'arrowBoth', arm())));
+  smallDimButton.addEventListener('click', () => (armed && mode === 'arrowOut' ?
+    (disarm(), status.textContent = 'Kleinmaß abgebrochen.') : (mode = 'arrowOut', arm())));
   // Ein anderes Werkzeug beendet die Linie (und das Wiederholen per Rechtsklick).
   rail.addEventListener('click', event => {
-    if (event.target.closest('button') && !event.target.closest('#lineTool, #arrowTool, #doubleArrowTool, .sidebar-toggle')) { disarm(); repeat = false; }
+    if (event.target.closest('button') && !event.target.closest('#lineTool, #arrowTool, #doubleArrowTool, #smallDimTool, .sidebar-toggle')) { disarm(); repeat = false; }
   }, true);
   get('addShape')?.addEventListener('click', () => { disarm(); repeat = false; });
   const originalStartFreehand = window.startFreehandTool;
@@ -14742,6 +14796,16 @@ get('pageTextFrame').onchange = event => {
           [baseX + sy * arrowHalfBase, baseY - sx * arrowHalfBase]].map(item => item.join(',')).join(' '));
         return { x: baseX, y: baseY };
       };
+      if (mode === 'arrowOut') {
+        // Kleinmaß: Spitzen an Start- und Endpunkt, von außen nach innen; Linie je outsideArrowReach darüber hinaus.
+        head(start, -dx, -dy, tip);
+        head(end, dx, dy, tip2);
+        line.setAttribute('x1', start.x + dx * outsideArrowReach);
+        line.setAttribute('y1', start.y + dy * outsideArrowReach);
+        line.setAttribute('x2', end.x - dx * outsideArrowReach);
+        line.setAttribute('y2', end.y - dy * outsideArrowReach);
+        return;
+      }
       const base = head(start, dx, dy, tip);
       const both = mode === 'arrowBoth';
       const otherBase = both ? head(end, -dx, -dy, tip2) : end;
@@ -14776,7 +14840,7 @@ get('pageTextFrame').onchange = event => {
     ghost.setAttribute('viewBox', `0 0 ${page.width} ${page.height}`);
     ghost.setAttribute('preserveAspectRatio', 'none');
     const line = document.createElementNS(ns, 'line');
-    const preset = shapePreset(mode === 'arrow' ? 'arrowRight' : mode === 'arrowBoth' ? 'arrowBoth' : 'line');
+    const preset = shapePreset(mode === 'arrow' ? 'arrowRight' : mode === 'arrowBoth' || mode === 'arrowOut' ? 'arrowBoth' : 'line');
     line.setAttribute('stroke', preset.color);
     line.setAttribute('stroke-width', String(preset.stroke));
     line.setAttribute('stroke-linecap', arrowMode() ? 'butt' : 'round');
@@ -14789,7 +14853,7 @@ get('pageTextFrame').onchange = event => {
     if (mode === 'doubleLine') ghost.append(twin);
     const tip2 = tip.cloneNode();
     if (arrowMode()) ghost.append(tip);
-    if (mode === 'arrowBoth') ghost.append(tip2);
+    if (mode === 'arrowBoth' || mode === 'arrowOut') ghost.append(tip2);
     paper.append(ghost);
     const start = snapPoint(pagePoint(event));
     stroke = { pointer: event.pointerId, layer, start, end: start, ghost, line, twin, tip, tip2, label };
@@ -14825,7 +14889,11 @@ get('pageTextFrame').onchange = event => {
     }
     const rounded = Math.round(length * 1000) / 1000;
     // Pfeil: Form „Pfeil nach rechts“, so gedreht, dass die Spitze (rechts) am Startpunkt liegt.
-    const line = arrowMode() ?
+    const line = mode === 'arrowOut' ?
+      { ...shapePreset('arrowBoth'), arrowsOutside: true, width: rounded + 2 * outsideArrowReach, height: 4,
+        x: (start.x + end.x - rounded) / 2 - outsideArrowReach, y: (start.y + end.y) / 2 - 2,
+        rotation: normalizeRotation(Math.atan2(end.y - start.y, end.x - start.x) * 180 / Math.PI) } :
+      arrowMode() ?
       { ...shapePreset(mode === 'arrowBoth' ? 'arrowBoth' : 'arrowRight'), width: rounded, height: 4,
         x: (start.x + end.x - length) / 2, y: (start.y + end.y) / 2 - 2,
         rotation: normalizeRotation(Math.atan2(start.y - end.y, start.x - end.x) * 180 / Math.PI) } :
@@ -17282,7 +17350,7 @@ window.addEventListener('error', event => {
     { name: 'Löschen', title: 'Ausgewählte Objekte löschen', kind: 'phone-dock-delete',
       icon: svgNode('<path d="M6 6l12 12M18 6 6 18"/>'),
       run: () => { if (!removeSelectedObjects()) status.textContent = 'Kein Objekt ausgewählt.'; }, pressed: () => false }];
-  for (const [key, name] of [['brushTool', 'Pinsel'], ['eraserTool', 'Radierer'], ['freehandQuick', 'Freihand'], ['lineTool', 'Linie'], ['arrowTool', 'Pfeil'], ['doubleArrowTool', 'Doppelpfeil'],
+  for (const [key, name] of [['brushTool', 'Pinsel'], ['eraserTool', 'Radierer'], ['freehandQuick', 'Freihand'], ['lineTool', 'Linie'], ['arrowTool', 'Pfeil'], ['doubleArrowTool', 'Doppelpfeil'], ['smallDimTool', 'Kleinmaß'],
     ['triangle', 'Dreieck'], ['rect', 'Rechteck'], ['polygon', 'Vieleck'], ['ellipse', 'Ellipse'], ['ellipseArc', 'Bogen'],
     ['chordArc', 'Kreisbogen'], ['trimTool', 'Stutzen'], ['extendTool', 'Verlängern'], ['cornerTool', 'Kante brechen'], ['bucketTool', 'Farbeimer']]) {
     const source = railTool(key);
@@ -18013,6 +18081,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <dt>Freihand</dt><dd>Freier Strich mit Farbe und Linienstärke. Mit <kbd>⇧</kbd> oder „Form erkennen“ wird aus dem Strich eine saubere Form.</dd>
         <dt>Linie</dt><dd>Am Startpunkt drücken, bis zum Endpunkt ziehen, loslassen. Mit <kbd>⇧</kbd> in 45°-Schritten.</dd>
         <dt>Pfeil / Doppelpfeil</dt><dd>An der (ersten) Spitze drücken und ziehen.</dd>
+        <dt>Kleinmaß</dt><dd>Für kleine Abstände: von der ersten zur zweiten Maßhilfslinie ziehen – die Maßpfeile stehen außen und zeigen nach innen. Ein vorhandener Doppelpfeil lässt sich in den Eigenschaften mit „Maßpfeile außen“ umschalten.</dd>
         <dt>Rechteck, Dreieck, Ellipse, Vieleck</dt><dd>Mit gedrückter Maus bzw. Finger aufziehen. Beim Vieleck lässt sich die Eckenzahl am Griff einstellen.</dd>
         <dt>Gebogenes Band</dt><dd>Ein Ring-Ausschnitt; Innenradius, Breite und Winkel an den Griffen oder in den Eigenschaften einstellen.</dd>
         <dt>Bogen</dt><dd>Ellipsenbogen aufziehen; am Griff verlängern oder verkürzen.</dd>
