@@ -1300,7 +1300,7 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
     <button type="button" data-clipboard="paste" aria-label="Einfügen" title="Einfügen"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2"/><rect class="af" x="9" y="2.5" width="6" height="3.5" rx="1"/><path d="M9 12h6M9 16h4"/></svg></button>
     <button type="button" data-clipboard="cut" aria-label="Ausschneiden" title="Ausschneiden"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><circle class="af" cx="6" cy="6" r="3"/><circle class="af" cx="6" cy="18" r="3"/><path d="M8.2 8.2 20 20M8.2 15.8 20 4"/></svg></button>
     <button id="print" type="button" aria-label="Drucken" title="Drucken"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6M7 18H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path class="af" d="M7 14h10v7H7z"/></svg></button><span class="tb-sep" aria-hidden="true"></span>
-    <input id="file" type="file" accept=".ori,.json,application/json" hidden>
+    <input id="file" type="file" accept=".ori,.json" hidden>
   </div>
   <div class="format-group" role="group" aria-label="Änderungsverlauf">
     <button id="undo" type="button" aria-label="Rückgängig" title="Rückgängig (Strg+Z)" disabled><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
@@ -11506,6 +11506,12 @@ get('new').onclick = () => {
   status.textContent = 'Neues Dokument.';
 };
 
+// iPhone/iPad kennen die Endung .ori nicht und würden .ori-Dateien im Öffnen-Dialog ausgrauen:
+// dort wird jede Datei angeboten; ob es ein ORIGO-Dokument ist, prüft ORIGO beim Laden selbst.
+const appleTouchDevice = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+  (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+if (appleTouchDevice) get('file').removeAttribute('accept');
+
 get('open').onclick = () => {
   if (mayReplaceDocument()) get('file').click();
 };
@@ -11517,7 +11523,8 @@ get('file').onchange = async event => {
     const data = JSON.parse(await file.text());
     loadDocumentPages(data, 0);
     documentRevision++;
-    documentName = file.name;
+    // Alte .json-Dokumente öffnen weiter; gespeichert wird immer als .ori.
+    documentName = file.name.replace(/\.json$/i, '').replace(/\.ori$/i, '') + '.ori';
     documentHandle = undefined;
     savedDocument = serializeDocument();
     resetDocumentHistory();
@@ -11563,7 +11570,8 @@ function documentHasContent(data) {
 }
 
 function downloadDocument(data, name) {
-  const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
+  // application/octet-stream: sonst hängen Safari (iPhone/iPad) und manche Browser „.json“ an den Namen an.
+  const url = URL.createObjectURL(new Blob([data], { type: 'application/octet-stream' }));
   const link = document.createElement('a');
   link.href = url;
   link.download = name;
