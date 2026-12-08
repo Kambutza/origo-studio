@@ -378,6 +378,9 @@ body.marquee-active .text { user-select: none; }
 #arrangeContext .context-swatches button[aria-pressed=true] { outline: 2px solid #2864bc; outline-offset: 1px; }
 #arrangeContext .context-strokes button { padding: 5px 2px; min-width: 0; font-size: 13px; }
 #arrangeContext .context-strokes button[aria-pressed=true] { background: var(--o-accent-soft, #e6eefb); color: #133f86; }
+#arrangeContext, #tableContext { max-height: calc(100vh - 8px); max-height: calc(100dvh - 8px); overflow-y: auto; overscroll-behavior: contain; }
+/* Langdruck auf freie Stelle des Blatts: nur „Einfügen“. */
+#arrangeContext.paste-only > :not(#contextPaste) { display: none !important; }
 .table-context .context-sep { width: 100%; margin: 2px 0; border: 0; border-top: 1px solid #dce4ee; }
 #saveImageAs { margin-top: 3px; border-top: 1px solid #aab8cb; }
 .vertical-icon { width: 17px; height: 17px; display: block; fill: none; stroke: currentColor; stroke-width: 1.5; }
@@ -1733,6 +1736,10 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
 </dialog>
 <div id="shapePalette" class="shape-palette" role="group" aria-label="Form auswählen" hidden></div>
 <div id="arrangeContext" class="table-context" role="menu" aria-label="Anordnen" hidden>
+  <button id="contextCut" type="button" role="menuitem">Ausschneiden</button>
+  <button id="contextCopy" type="button" role="menuitem">Kopieren</button>
+  <button id="contextPaste" type="button" role="menuitem">Einfügen</button>
+  <hr class="context-sep context-clip-sep">
   <button type="button" role="menuitem" data-arrange="front">In den Vordergrund</button>
   <button type="button" role="menuitem" data-arrange="forward">Eine Ebene nach vorne</button>
   <button type="button" role="menuitem" data-arrange="backward">Eine Ebene nach hinten</button>
@@ -1805,6 +1812,8 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
   <button id="deleteTableRow" type="button">Aktive Zeile löschen</button>
   <button id="deleteTableColumn" type="button">Aktive Spalte löschen</button>
   <hr class="context-sep">
+  <button id="tableCut" type="button">Tabelle ausschneiden</button>
+  <button id="tableCopy" type="button">Tabelle kopieren</button>
   <button id="tableDuplicate" type="button">Tabelle duplizieren</button>
   <button id="tableObjectDelete" type="button">Objekt löschen</button>
 </div>
@@ -2678,7 +2687,20 @@ paper.addEventListener('contextmenu', event => {
   if (event.target.closest('#objectText') && (rightClickMarked ?? textMarked())) return;
   const element = document.elementsFromPoint(event.clientX, event.clientY)
     .find(item => item.matches('.layout-object') && Number(item.dataset.layer) === activeLayer);
-  if (!element) return;
+  arrangeContext.classList.toggle('paste-only', !element);
+  if (!element) {
+    // Freie Stelle: nur „Einfügen“ anbieten, wenn etwas kopiert wurde (eingefügt wird an dieser Stelle).
+    if (!copiedShapes.length || !layers[activeLayer]?.visible) return;
+    event.preventDefault();
+    const sheet = paper.getBoundingClientRect();
+    pasteSpot = { x: (event.clientX - sheet.left) * page.width / sheet.width, y: (event.clientY - sheet.top) * page.height / sheet.height };
+    arrangeContext.hidden = false;
+    arrangeContext.style.left = Math.max(0, Math.min(event.clientX, innerWidth - arrangeContext.offsetWidth)) + 'px';
+    arrangeContext.style.top = Math.max(0, Math.min(event.clientY, innerHeight - arrangeContext.offsetHeight)) + 'px';
+    get('contextPaste').focus({ preventScroll: true });
+    return;
+  }
+  pasteSpot = undefined;
   event.preventDefault();
   const object = layers[activeLayer].objects[Number(element.dataset.object)];
   if (!arrangeSelection().includes(object)) selectOnlyObject(Number(element.dataset.object));
@@ -2786,6 +2808,53 @@ async function saveImageAs() {
 get('saveImageAs').onclick = () => saveImageAs();
 get('contextGroup').onclick = () => get('groupShapes').click();
 get('contextDuplicate').onclick = () => duplicateSelection();
+get('contextCopy').onclick = get('tableCopy').onclick = () => copyMenuObjects();
+get('contextCut').onclick = get('tableCut').onclick = () => {
+  if (!copyMenuObjects()) return;
+  const count = arrangeSelection().length;
+  removeSelectedObjects();
+  status.textContent = count === 1 ? 'Objekt ausgeschnitten.' : count + ' Objekte ausgeschnitten.';
+};
+get('contextPaste').onclick = () => pasteMenuObjects();
+// Kopieren/Einfügen aus dem Objekt-Menü: für alle Objektarten (auch einzelne Textfelder, Tabellen, Bilder).
+// Die Kopie bleibt in ORIGO (Einfügen ohne Nachfrage des Telefons) und geht, wenn möglich, auch in die Zwischenablage.
+let pasteSpot;
+function copyMenuObjects() {
+  const group = arrangeSelection();
+  if (gridSelected || !group.length) return false;
+  copiedShapes = structuredClone(group);
+  shapesStoredLocally = true;
+  const payload = JSON.stringify({ origoShapes: 1, objects: copiedShapes });
+  navigator.clipboard?.writeText(payload).then(() => { shapesStoredLocally = false; }, () => {});
+  status.textContent = group.length === 1 ? 'Objekt kopiert.' : group.length + ' Objekte kopiert.';
+  return true;
+}
+function pasteMenuObjects() {
+  const spot = pasteSpot;
+  pasteSpot = undefined;
+  if (!copiedShapes.length) return pasteLayoutShapes();
+  const layer = layers[activeLayer];
+  if (gridSelected || !layer.visible) return;
+  let group = structuredClone(copiedShapes);
+  if (spot) {
+    const { left, top } = shapeGroupBounds(group);
+    group = group.map(object => ({ ...object, x: object.x + spot.x - left, y: object.y + spot.y - top }));
+  }
+  const copies = fitShapeGroup(group, spot ? 0 : 5);
+  if (!copies) return;
+  const groups = new Map();
+  for (const copy of copies) {
+    if (!copy.groupId) continue;
+    if (!groups.has(copy.groupId)) groups.set(copy.groupId, crypto.randomUUID());
+    copy.groupId = groups.get(copy.groupId);
+  }
+  const start = layer.objects.length;
+  layer.objects.push(...copies);
+  selectOnlyObject(start);
+  for (const copy of copies.slice(1)) extraShapes.add(copy);
+  renderDesignLayers();
+  status.textContent = copies.length === 1 ? 'Objekt eingefügt.' : copies.length + ' Objekte eingefügt.';
+}
 get('contextMirrorH').onclick = () => mirrorSelectedShapes('h');
 get('contextMirrorV').onclick = () => mirrorSelectedShapes('v');
 get('contextEditPath').onclick = () => get('pathEditOpen').click();
@@ -12472,6 +12541,8 @@ const touchUi = (() => {
       // Long press in the middle of a picture or shape grabs it for moving; at its edge (and on text) the menu opens.
       const grab = grabTarget(x, y);
       if (grab) {
+        // Halten greift zum Verschieben; wird der Finger ohne Bewegung losgelassen, öffnet sich das Menü.
+        held = { id, x: info.x, y: info.y, moved: false };
         longPressAt = Date.now();
         grab.classList.add('touch-grab');
         navigator.vibrate?.(15);
@@ -12481,14 +12552,19 @@ const touchUi = (() => {
       owned.add(id);
       longPressAt = Date.now();
       suppressClickUntil = Date.now() + 800;
-      const target = document.elementFromPoint(x, y) ?? paper;
-      const menuEvent = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, composed: true,
-        button: 2, buttons: 0, clientX: x, clientY: y, screenX: x, screenY: y });
-      synthetic.add(menuEvent);
-      target.dispatchEvent(menuEvent);
+      openMenuAt(x, y);
       navigator.vibrate?.(15);
     }, 550) };
   }
+
+  function openMenuAt(x, y) {
+    const target = document.elementFromPoint(x, y) ?? paper;
+    const menuEvent = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, composed: true,
+      button: 2, buttons: 0, clientX: x, clientY: y, screenX: x, screenY: y });
+    synthetic.add(menuEvent);
+    target.dispatchEvent(menuEvent);
+  }
+  let held = null; // a long press that grabbed a picture or shape
 
   // A picture or shape on the active layer whose inner part (not the edge band) lies under the point.
   function grabTarget(x, y) {
@@ -12570,6 +12646,7 @@ const touchUi = (() => {
     const info = touches.get(event.pointerId);
     if (info) Object.assign(info, { x: event.clientX, y: event.clientY });
     if (press?.id === event.pointerId && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 10) clearPress();
+    if (held?.id === event.pointerId && Math.hypot(event.clientX - held.x, event.clientY - held.y) > 10) held.moved = true;
     if (!owned.has(event.pointerId)) return;
     event.preventDefault();
     event.stopImmediatePropagation();
@@ -12581,6 +12658,16 @@ const touchUi = (() => {
       if (synthetic.has(event) || !isTouchLike(event)) return;
       if (press?.id === event.pointerId) clearPress();
       document.querySelectorAll('.touch-grab').forEach(element => element.classList.remove('touch-grab'));
+      if (held?.id === event.pointerId) {
+        const spot = held;
+        held = null;
+        if (type === 'pointerup' && !spot.moved) {
+          longPressAt = Date.now();
+          liftAt = Date.now();
+          suppressClickUntil = Date.now() + 800;
+          setTimeout(() => openMenuAt(spot.x, spot.y));
+        }
+      }
       touches.delete(event.pointerId);
       if (!owned.has(event.pointerId)) return;
       owned.delete(event.pointerId);
