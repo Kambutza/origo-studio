@@ -17207,7 +17207,7 @@ window.addEventListener('error', event => {
       const caption = document.createElement('span');
       caption.textContent = entry.name;
       button.append(caption);
-      button.onclick = () => entry.run();
+      button.onclick = () => { window.phoneLeaveSheet?.(); entry.run(); };
       copies.push([button, entry]);
       track.append(button);
     }
@@ -17267,6 +17267,7 @@ window.addEventListener('error', event => {
       // nach einer Wischbewegung manchmal verschluckt), den folgenden Klick dann nicht noch einmal ausführen.
       const hit = event.type === 'pointerup' && copies.find(([button]) => button.contains(event.target));
       if (!hit || hit[0].disabled) return;
+      window.phoneLeaveSheet?.();
       hit[1].run();
       suppressClick = true;
       clearTimeout(release.timer);
@@ -17455,8 +17456,25 @@ window.addEventListener('error', event => {
     }
     return objectShown() ? 'object' : null;
   }
+  // Das Blatt selbst (Ebene 0 – Raster) ist am iPhone nur in der Ansicht Blatteigenschaften gewählt. Sonst bliebe nach
+  // dem Einstellen von Format oder Raster das Blatt gewählt, und Zeichnen oder Anwählen ginge nicht
+  // („zuerst eine sichtbare Ebene wählen“). Verlässt man die Ansicht oder nimmt ein Werkzeug, gilt wieder die Zeichenebene.
+  let drawLayer = null;
+  function leaveSheet() {
+    if (!document.body.classList.contains('phone') || !gridSelected) return;
+    let index = layers.indexOf(drawLayer);
+    if (index < 0 || !layers[index].visible) index = layers.findIndex(layer => layer.visible && !layer.isBase);
+    if (index < 0) index = layers.findIndex(layer => layer.visible);
+    if (index < 0) return;
+    if (current() === 'page') showPropertiesPanel(false);
+    layerList.value = String(index);
+    layerList.onchange();
+  }
+  window.phoneLeaveSheet = leaveSheet;
   function update() {
     const phone = document.body.classList.contains('phone');
+    if (!gridSelected) drawLayer = layers[activeLayer];
+    else if (phone && current() !== 'page') { leaveSheet(); return; }
     if (objectShown()) {
       const layer = layers[activeLayer];
       lastObject = { layer, object: layer?.objects?.[activeObject] };
