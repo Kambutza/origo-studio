@@ -2471,8 +2471,10 @@ function selectShapeSet(group, primary = group[0]) {
   for (const shape of group) if (shape !== primary) extraShapes.add(shape);
 }
 
-function assignShapeGroup(shapes) {
-  const id = crypto.randomUUID();
+// Gruppen aus importierten SVGs (Datei oder Galerie) beginnen mit „svg-“: nur bei ihnen wächst die Strichbreite mit.
+const isSvgImport = object => typeof object?.groupId === 'string' && object.groupId.startsWith('svg-');
+function assignShapeGroup(shapes, prefix = '') {
+  const id = prefix + crypto.randomUUID();
   for (const shape of shapes) shape.groupId = id;
 }
 
@@ -2866,7 +2868,7 @@ function pasteMenuObjects() {
   const groups = new Map();
   for (const copy of copies) {
     if (!copy.groupId) continue;
-    if (!groups.has(copy.groupId)) groups.set(copy.groupId, crypto.randomUUID());
+    if (!groups.has(copy.groupId)) groups.set(copy.groupId, (isSvgImport(copy) ? 'svg-' : '') + crypto.randomUUID());
     copy.groupId = groups.get(copy.groupId);
   }
   const start = layer.objects.length;
@@ -3034,7 +3036,7 @@ function duplicateSelection() {
   const groups = new Map();
   for (const copy of copies) {
     if (!copy.groupId) continue;
-    if (!groups.has(copy.groupId)) groups.set(copy.groupId, crypto.randomUUID());
+    if (!groups.has(copy.groupId)) groups.set(copy.groupId, (isSvgImport(copy) ? 'svg-' : '') + crypto.randomUUID());
     copy.groupId = groups.get(copy.groupId);
   }
   const start = layer.objects.length;
@@ -7042,7 +7044,7 @@ async function importSvgFile(file, layer, name) {
     const checked = readDesignLayers([{ name: standardLayerName, visible: true, objects }])[0].objects;
     const shapesOnly = checked.filter(object => object.type === 'shape');
     recordDocumentHistory();
-    if (shapesOnly.length > 1) assignShapeGroup(shapesOnly);
+    if (shapesOnly.length) assignShapeGroup(shapesOnly, 'svg-');
     const start = layer.objects.length;
     layer.objects.push(...checked);
     if (layer === layers[activeLayer]) {
@@ -7887,8 +7889,8 @@ const groupStrokeKey = 'origo-group-scale-stroke';
 const minimumScaledStroke = 0.05;
 get('groupScaleStroke').checked = localStorage.getItem(groupStrokeKey) !== 'off';
 get('groupScaleStroke').onchange = event => localStorage.setItem(groupStrokeKey, event.target.checked ? 'on' : 'off');
-function scaledStroke(stroke, factor) {
-  if (!get('groupScaleStroke').checked || !Number.isFinite(stroke) || stroke <= 0) return stroke;
+function scaledStroke(stroke, factor, object) {
+  if (!isSvgImport(object) || !get('groupScaleStroke').checked || !Number.isFinite(stroke) || stroke <= 0) return stroke;
   const original = Math.max(stroke * factor, Math.min(stroke, minimumScaledStroke));
   return Math.min(50, Number(original.toFixed(4)));
 }
@@ -7907,7 +7909,7 @@ for (const [id, measure] of [['groupWidth', 'width'], ['groupHeight', 'height']]
       const width = object.width * factor;
       const height = object.shape === 'line' ? object.height : object.height * factor;
       return { ...object, width, height,
-        ...(object.stroke !== undefined ? { stroke: scaledStroke(object.stroke, factor) } : {}),
+        ...(object.stroke !== undefined ? { stroke: scaledStroke(object.stroke, factor, object) } : {}),
         x: centerX + (object.x + object.width / 2 - centerX) * factor - width / 2,
         y: centerY + (object.y + object.height / 2 - centerY) * factor - height / 2,
         ...(object.shape === 'circleSegment' ? { segmentDiameter: object.segmentDiameter * factor } : {}),
@@ -8148,7 +8150,7 @@ async function pasteLayoutShapes(clipboardText) {
   const groups = new Map();
   for (const copy of copies) {
     if (!copy.groupId) continue;
-    if (!groups.has(copy.groupId)) groups.set(copy.groupId, crypto.randomUUID());
+    if (!groups.has(copy.groupId)) groups.set(copy.groupId, (isSvgImport(copy) ? 'svg-' : '') + crypto.randomUUID());
     copy.groupId = groups.get(copy.groupId);
   }
   const start = layer.objects.length;
@@ -17666,9 +17668,9 @@ window.addEventListener('error', event => {
   update();
 })();
 
-// Alle Geräte: Beim Vergrößern oder Verkleinern eines Objekts (Griffe oder Maße) wächst bzw. schrumpft die Strichbreite
-// proportional mit (wie bei Gruppen, höchstens bis 0,05 mm herunter). Abschaltbar mit „Linienstärke mitskalieren“
-// (Eigenschaften › Position & Größe, am iPhone auch im Maß-Feld unten); dann bleibt die eigene Linienstärke fest.
+// Alle Geräte: Beim Vergrößern oder Verkleinern eines importierten SVG-Bilds (Datei oder Galerie; Griffe oder Maße)
+// wächst bzw. schrumpft die Strichbreite proportional mit (höchstens bis 0,05 mm herunter). Eigene Formen behalten ihre
+// Stärke. Abschaltbar mit „Linienstärke mitskalieren“ (Eigenschaften › Position & Größe, am iPhone auch im Maß-Feld unten).
 (() => {
   const props = document.querySelector('.phone-props');
   const option = get('groupScaleStroke');
@@ -17678,7 +17680,7 @@ window.addEventListener('error', event => {
     if (gridSelected || !layer) return [];
     const shapes = selectedShapes();
     const list = shapes.length ? shapes : [layer.objects[activeObject]];
-    return list.filter(object => object?.type === 'shape' && Number.isFinite(object.stroke) && object.stroke > 0);
+    return list.filter(object => object?.type === 'shape' && isSvgImport(object) && Number.isFinite(object.stroke) && object.stroke > 0);
   };
   // Ausgangsgröße und -stärke merken, sobald ein Finger aufs Blatt geht oder ein Maßfeld bearbeitet wird.
   const remember = () => {
@@ -17727,6 +17729,9 @@ window.addEventListener('error', event => {
   const sync = () => {
     box.checked = panelBox.checked = option.checked;
     row.hidden = panelRow.hidden = !chosen().length;
+    // Den Schalter bei Gruppen nur zeigen, wenn es ein importiertes SVG ist (nur dort wirkt er).
+    const groupRow = option.closest('label');
+    if (groupRow) groupRow.style.display = chosen().length ? '' : 'none';
   };
   for (const input of [box, panelBox]) {
     input.onchange = () => {
