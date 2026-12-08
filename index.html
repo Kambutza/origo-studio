@@ -563,6 +563,9 @@ body.page-zoomed .paper .touch-handles .touch-handle { touch-action: none !impor
   .corner-cursor, .freehand-ghost { display: none !important; }
   .page-grid { visibility: hidden; }
   .page-grid.print-grid { visibility: visible; }
+  /* Liniertes Blatt: das cremefarbene Papier wird immer mitgedruckt, die Linien nur mit „Raster mitdrucken“. */
+  .page-grid:not(.screen-off) .grid-paper { visibility: visible; }
+  .page-grid { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 </style>
 <style id="origoDesign">
@@ -11889,8 +11892,10 @@ function pageExportSvg({ withoutEditor = false, withoutTextBoxes = false, only, 
       element.style.transform = saved;
     }
   };
-  if (background && gridVisible && gridPrint) {
+  if (background && gridVisible && (gridPrint || gridType === 'ruled')) {
     const grid = get('pageGrid').cloneNode(true);
+    grid.style.removeProperty('visibility');
+    if (!gridPrint) for (const element of grid.querySelectorAll(':scope > :not(.grid-paper)')) element.remove();
     grid.removeAttribute('id');
     for (const element of grid.querySelectorAll('[id]')) element.id = 'export-' + element.id;
     grid.querySelector(':scope > .grid-fill')?.setAttribute('fill', 'url(#export-pageGridPattern)');
