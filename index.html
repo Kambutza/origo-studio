@@ -2220,7 +2220,19 @@ function ellipseArcPoint(angle) {
   const radians = angle * Math.PI / 180;
   return [50 + 47 * Math.cos(radians), 50 + 47 * Math.sin(radians)];
 }
+// Dreieck und Vieleck mit ungerader Eckenzahl: senkrecht gespiegelt (flipY) zeigt die Spitze nach unten, ohne Drehung.
+const flipsVertically = object => object?.shape === 'triangle' ||
+  (object?.shape === 'polygon' && polygonSides(object.sides) !== 'round' && Number(polygonSides(object.sides)) % 2 === 1);
 function shapeParts(object) {
+  const parts = plainShapeParts(object);
+  if (!object?.flipY || !flipsVertically(object)) return parts;
+  return parts.map(([tag, attributes, ...rest]) => tag !== 'polygon' ? [tag, attributes, ...rest] :
+    [tag, { ...attributes, points: attributes.points.split(' ').map(pair => {
+      const [x, y] = pair.split(',').map(Number);
+      return x + ',' + Number((100 - y).toFixed(6));
+    }).join(' ') }, ...rest]);
+}
+function plainShapeParts(object) {
   if (object.shape === 'ellipseArc') {
     const start = arcStartValue(object.arcStart);
     const sweep = arcSweepValue(object.arcSweep);
@@ -2541,6 +2553,10 @@ function mirroredShape(object, axis) {
     // Gespiegelt läuft der Bogen vom gespiegelten Ende aus wieder im Uhrzeigersinn.
     const end = arcStartValue(object.arcStart) + arcSweepValue(object.arcSweep);
     next.arcStart = arcStartValue(axis === 'h' ? 180 - end : -end);
+    next.rotation = normalizeRotation(-rotation);
+  } else if (axis === 'v' && flipsVertically(object)) {
+    if (object.flipY) delete next.flipY;
+    else next.flipY = true;
     next.rotation = normalizeRotation(-rotation);
   } else if (mirrorSymmetric[axis].has(object.shape) && !(axis === 'v' && object.shape === 'polygon' &&
       polygonSides(object.sides) !== 'round' && Number(polygonSides(object.sides)) % 2)) {
@@ -3389,6 +3405,7 @@ function readDesignLayers(data) {
           ...(item.shape === 'metricThread' ? { threadSize: item.threadSize } : {}),
           ...(item.shape === 'arrowArc' && Number.isFinite(item.arcRadius) ? { arcRadius: item.arcRadius } : {}),
           ...(item.shape === 'polygon' ? { sides: polygonSides(item.sides), ...(item.sidesHandle === true ? { sidesHandle: true } : {}) } : {}),
+          ...(['triangle', 'polygon'].includes(item.shape) && item.flipY === true ? { flipY: true } : {}),
           ...(item.shape === 'curvedBand' && curvedBandHeight(width, item.bandRadius, item.bandThickness) !== null &&
             item.bandRadius <= 5000 && item.bandThickness <= 5000 ?
             { bandRadius: item.bandRadius, bandThickness: item.bandThickness,
@@ -13251,6 +13268,35 @@ const touchUi = (() => {
     const lx = dx * Math.cos(turn) - dy * Math.sin(turn), ly = dx * Math.sin(turn) + dy * Math.cos(turn);
     const sx = Math.sign(fx - ax), sy = Math.sign(fy - ay);
     let width = before.width, height = before.height;
+    // Über die gegenüberliegende Kante gezogen: die Form wird entlang dieser Achse gespiegelt (wie in Word/PowerPoint),
+    // zurückgezogen ist sie wieder wie vorher. Die Drehung bleibt.
+    let flipH = false, flipV = false, base = before;
+    if (object.type === 'shape') {
+      if (sx && sy && !event.shiftKey) flipH = flipV = sx * lx * before.width + sy * ly * before.height < 0;
+      else {
+        flipH = Boolean(sx) && sx * lx < 0;
+        flipV = Boolean(sy) && sy * ly < 0;
+      }
+      const local = (shape, axis) => {
+        const next = mirroredShape(shape, axis);
+        if (next) next.rotation = normalizeRotation((next.rotation ?? 0) + 2 * (shape.rotation ?? 0));
+        return next;
+      };
+      if (flipH) base = local(base, 'h') ?? (flipH = false, base);
+      if (flipV) base = local(base, 'v') ?? (flipV = false, base);
+      if (!flipH && !flipV) base = before;
+    }
+    const ux = flipH ? Math.abs(sx * lx) : sx * lx, uy = flipV ? Math.abs(sy * ly) : sy * ly;
+    // Gespiegelt kann die Form intern um 180° gedreht gespeichert sein: daher über die Mitte festhalten.
+    // Liefert den Punkt, der an die Stelle des festen Punkts rücken muss (fester Punkt + Verschiebung zur Mitte).
+    const flippedCenter = next => {
+      const fixX = flipH ? 1 - ax : ax, fixY = flipV ? 1 - ay : ay;
+      const r = (before.rotation ?? 0) * Math.PI / 180;
+      const dxl = (0.5 - fixX) * next.width, dyl = (0.5 - fixY) * next.height;
+      const want = { x: anchor.x + dxl * Math.cos(r) - dyl * Math.sin(r), y: anchor.y + dxl * Math.sin(r) + dyl * Math.cos(r) };
+      const center = objectPointToPage(next, { x: next.width / 2, y: next.height / 2 });
+      return { x: center.x - want.x + anchor.x, y: center.y - want.y + anchor.y };
+    };
     if (sx && sy && object.type === 'text' && !event.shiftKey) {
       // Textfeld: an der Ecke ändern sich Breite und Höhe frei (Shift = proportional).
       width = sx * lx;
@@ -13265,6 +13311,10 @@ const touchUi = (() => {
       height = before.height * factor;
     } else if (sx) width = sx * lx;
     else height = sy * ly;
+    if (flipH || flipV) {
+      width = Math.abs(width);
+      height = Math.abs(height);
+    }
     // Shift bei Formen (z. B. Ellipse, Rechteck): gleich breit wie hoch – aus der Ellipse wird ein Kreis, der mitwächst.
     const equal = event.shiftKey && object.type !== 'image' && object.type !== 'text' && !get('objectHeight').disabled &&
       !get('objectHeightRow').hidden && object.shape !== 'curvedBand';
@@ -13273,28 +13323,30 @@ const touchUi = (() => {
     const rightApex = equal && object.shape === 'triangle';
     const strokeWidth = object.stroke ?? 0.7;
     if (rightApex) {
-      const fromHeight = sy * ly, fromWidth = (sx * lx + strokeWidth) / 2;
+      const fromHeight = uy, fromWidth = (ux + strokeWidth) / 2;
       height = Math.round((sx && sy ? Math.max(fromHeight, fromWidth) : sx ? fromWidth : fromHeight) * 10) / 10;
       width = 2 * height - strokeWidth;
     } else if (equal) {
-      const side = sx && sy ? Math.max(sx * lx, sy * ly) : sx ? sx * lx : sy * ly;
+      const side = sx && sy ? Math.max(ux, uy) : sx ? ux : uy;
       width = height = side;
     }
     // Finger positions are not exact: sizes go in steps of 0.1 mm.
     width = Math.max(1, Math.round(width * 10) / 10);
     height = Math.max(1, Math.round(height * 10) / 10);
     if (equal) {
-      Object.assign(object, structuredClone(before));
+      for (const key of Object.keys(object)) if (!(key in base)) delete object[key];
+      Object.assign(object, structuredClone(base));
       setField('objectWidth', width);
       if (Math.abs(object.height - height) > 1e-6) setField('objectHeight', height);
-      const moved = objectPointToPage(object, { x: ax * object.width, y: ay * object.height });
+      const moved = flipH || flipV ? flippedCenter(object) : objectPointToPage(object, { x: ax * object.width, y: ay * object.height });
       object.x = Number(Math.max(0, Math.min(page.width - object.width, object.x + anchor.x - moved.x)).toFixed(4));
       object.y = Number(Math.max(0, Math.min(page.height - object.height, object.y + anchor.y - moved.y)).toFixed(4));
       renderLayerObjects();
       return;
     }
     if (object.type === 'image') return resizeImage(width, height, sx, sy, event.shiftKey);
-    Object.assign(object, structuredClone(before));
+    for (const key of Object.keys(object)) if (!(key in base)) delete object[key];
+    Object.assign(object, structuredClone(base));
     // Pictures follow „Seitenverhältnis beibehalten“: when it is on (the default), every handle scales the whole picture;
     // only when it is off do the sides (and Shift at a corner) change one direction.
     const free = object.type === 'image' && object.lockAspect === false && (!(sx && sy) || event.shiftKey);
@@ -13307,7 +13359,7 @@ const touchUi = (() => {
       else object.lockAspect = before.lockAspect;
     }
     // Keep the opposite corner or side where it was.
-    const moved = objectPointToPage(object, { x: ax * object.width, y: ay * object.height });
+    const moved = flipH || flipV ? flippedCenter(object) : objectPointToPage(object, { x: ax * object.width, y: ay * object.height });
     object.x = Number(Math.max(0, Math.min(page.width - object.width, object.x + anchor.x - moved.x)).toFixed(4));
     object.y = Number(Math.max(0, Math.min(page.height - object.height, object.y + anchor.y - moved.y)).toFixed(4));
     renderLayerObjects();
