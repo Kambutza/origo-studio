@@ -2415,7 +2415,7 @@ for (const [label, entries] of shapeGroups) {
         window.startChordArcDraw();
         return;
       }
-      const preset = shapePreset(key);
+      const preset = withDrawStyle(shapePreset(key));
       if (key === 'verticalLine') {
         preset.shape = 'line';
         preset.rotation = 90;
@@ -5387,6 +5387,20 @@ document.addEventListener('pointerdown', event => {
   if (freehandWeightMenu.open && !freehandWeightMenu.contains(event.target)) freehandWeightMenu.open = false;
 });
 get('freehandQuick').onclick = () => { if (!freehandArmed) startFreehandTool(); };
+
+// Linie und Formen der Zeichenleiste: eigene Strichfarbe und Linienstärke für neu gezeichnete Objekte,
+// gemerkt wie bei Freihand (bleibt nach dem Neuladen, bis man es ändert). Pfeile und Kleinmaß bleiben normgerecht.
+const drawStyleKey = 'origo-draw-style';
+const drawStyle = { color: '#000000', stroke: 0.7 };
+try {
+  const saved = JSON.parse(localStorage.getItem(drawStyleKey));
+  if (/^#[0-9a-f]{6}$/i.test(saved?.color)) drawStyle.color = saved.color;
+  if (shapeStrokeWidths.includes(saved?.stroke) && saved.stroke > 0) drawStyle.stroke = saved.stroke;
+} catch {}
+function withDrawStyle(object) {
+  if (!object || shapes.get(object.shape)?.arrow) return object;
+  return Object.assign(object, { color: drawStyle.color, stroke: drawStyle.stroke });
+}
 
 function readFreehandPoints(value) {
   if (!Array.isArray(value) || value.length < 2 || value.length > freehandPointLimit ||
@@ -15167,7 +15181,7 @@ get('pageTextFrame').onchange = event => {
     ghost.setAttribute('viewBox', `0 0 ${page.width} ${page.height}`);
     ghost.setAttribute('preserveAspectRatio', 'none');
     const line = document.createElementNS(ns, 'line');
-    const preset = shapePreset(mode === 'arrow' ? 'arrowRight' : mode === 'arrowBoth' || mode === 'arrowOut' ? 'arrowBoth' : 'line');
+    const preset = withDrawStyle(shapePreset(mode === 'arrow' ? 'arrowRight' : mode === 'arrowBoth' || mode === 'arrowOut' ? 'arrowBoth' : 'line'));
     line.setAttribute('stroke', preset.color);
     line.setAttribute('stroke-width', String(preset.stroke));
     line.setAttribute('stroke-linecap', arrowMode() ? 'butt' : 'round');
@@ -15225,10 +15239,10 @@ get('pageTextFrame').onchange = event => {
         x: (start.x + end.x - length) / 2, y: (start.y + end.y) / 2 - 2,
         rotation: normalizeRotation(Math.atan2(start.y - end.y, start.x - end.x) * 180 / Math.PI) } :
       mode === 'doubleLine' ?
-      { ...shapePreset('doubleLine'), width: doubleGap, height: rounded,
+      { ...withDrawStyle(shapePreset('doubleLine')), width: doubleGap, height: rounded,
         x: (start.x + end.x) / 2 - doubleGap / 2, y: (start.y + end.y - rounded) / 2,
         rotation: Math.round(normalizeRotation(Math.atan2(-(end.x - start.x), end.y - start.y) * 180 / Math.PI) * 1000) / 1000 % 360 } :
-      { ...shapePreset('line'), width: rounded, height: 4,
+      { ...withDrawStyle(shapePreset('line')), width: rounded, height: 4,
         x: (start.x + end.x - length) / 2, y: (start.y + end.y) / 2 - 2,
         rotation: normalizeRotation(Math.atan2(end.y - start.y, end.x - start.x) * 180 / Math.PI) };
     recordDocumentHistory();
@@ -15350,7 +15364,7 @@ get('pageTextFrame').onchange = event => {
     ghost.classList.add('line-ghost', 'chord-arc-ghost');
     ghost.setAttribute('viewBox', `0 0 ${page.width} ${page.height}`);
     ghost.setAttribute('preserveAspectRatio', 'none');
-    const preset = shapePreset('chordArc');
+    const preset = withDrawStyle(shapePreset('chordArc'));
     const chord = document.createElementNS(ns, 'path');
     chord.classList.add('chord');
     const arc = document.createElementNS(ns, 'path');
@@ -15433,7 +15447,7 @@ get('pageTextFrame').onchange = event => {
     const { a, b, rise, layer } = draw;
     clear();
     if (layer !== layers[activeLayer]) { disarm(); return; }
-    const object = setChordArc(shapePreset('chordArc'), a, b, rise);
+    const object = setChordArc(withDrawStyle(shapePreset('chordArc')), a, b, rise);
     if (!object || !fitsPaper(object)) {
       disarm();
       status.textContent = 'Kein Kreisbogen eingefügt – der Bogen muss vollständig auf dem Blatt liegen.';
@@ -15697,7 +15711,7 @@ get('pageTextFrame').onchange = event => {
     frame.setAttribute('stroke', '#1d5fd1');
     frame.setAttribute('stroke-width', '0.25');
     frame.setAttribute('stroke-dasharray', '1.2 1');
-    const preset = shapePreset(armed);
+    const preset = withDrawStyle(shapePreset(armed));
     const path = document.createElementNS(ns, 'path');
     path.setAttribute('fill', 'none');
     path.setAttribute('stroke', preset.color);
@@ -15730,7 +15744,7 @@ get('pageTextFrame').onchange = event => {
       return;
     }
     const round = value => Math.round(value * 1000) / 1000;
-    const object = { ...shapePreset(shape), x: round(box.x), y: round(box.y), width: round(box.width), height: round(box.height),
+    const object = { ...withDrawStyle(shapePreset(shape)), x: round(box.x), y: round(box.y), width: round(box.width), height: round(box.height),
       ...(shape === 'polygon' ? { sidesHandle: true } : {}) };
     if (shape === 'curvedBand') { const band = bandFor(object.width, object.height); Object.assign(object, band, { height: round(band.height) }); }
     for (const [axis, on] of [['h', flipH], ['v', flipV]]) {
@@ -15757,6 +15771,132 @@ get('pageTextFrame').onchange = event => {
     disarm();
     status.textContent = name + ' beendet.';
   }, true);
+})();
+
+// Linie und Formen (Zeichenleiste): Strichfarbe und Linienstärke wie bei Freihand. Die Einstellungen klappen beim
+// Anwählen des Werkzeugs rechts daneben auf (iPhone: über der Werkzeugleiste unten), beim Darüberfahren wieder auf
+// und nach ein paar Sekunden ohne Benutzung wieder ein. Gilt für neu gezeichnete Linien und Formen (nicht Pfeile).
+(() => {
+  const rail = document.querySelector('.draw-rail');
+  if (!rail) return;
+  const pop = document.createElement('div');
+  pop.id = 'drawStyleSettings';
+  pop.className = 'freehand-settings draw-pop draw-style-pop';
+  pop.hidden = true;
+  pop.setAttribute('role', 'group');
+  pop.setAttribute('aria-label', 'Strichfarbe und Linienstärke für Linie und Formen');
+  const color = document.createElement('input');
+  color.type = 'color';
+  color.value = drawStyle.color;
+  color.setAttribute('aria-label', 'Strichfarbe');
+  color.title = 'Strichfarbe für Linie und Formen';
+  const menu = document.createElement('details');
+  menu.className = 'freehand-weight';
+  const summary = document.createElement('summary');
+  summary.title = 'Linienstärke';
+  summary.setAttribute('aria-label', 'Linienstärke');
+  const sample = document.createElement('span');
+  sample.className = 'freehand-weight-sample';
+  sample.setAttribute('aria-hidden', 'true');
+  const value = document.createElement('span');
+  summary.append(sample, value);
+  const options = document.createElement('div');
+  options.className = 'freehand-weight-options';
+  options.setAttribute('role', 'group');
+  options.setAttribute('aria-label', 'Linienstärke');
+  menu.append(summary, options);
+  pop.append(color, menu);
+  document.body.append(pop);
+  const refresh = () => {
+    pop.style.setProperty('--freehand-ink', drawStyle.color);
+    sample.style.setProperty('--weight-preview', drawStyle.stroke * 4 + 'px');
+    value.textContent = formatMillimeters.format(drawStyle.stroke) + ' mm';
+    for (const choice of options.querySelectorAll('input')) choice.checked = Number(choice.value) === drawStyle.stroke;
+  };
+  const remember = () => {
+    refresh();
+    try { localStorage.setItem(drawStyleKey, JSON.stringify(drawStyle)); } catch {}
+  };
+  for (const width of shapeStrokeWidths.filter(width => width > 0)) {
+    const label = document.createElement('label');
+    const radio = document.createElement('input');
+    radio.type = 'radio';
+    radio.name = 'draw-style-weight';
+    radio.value = width;
+    const line = document.createElement('span');
+    line.className = 'freehand-weight-sample';
+    line.setAttribute('aria-hidden', 'true');
+    line.style.setProperty('--weight-preview', width * 4 + 'px');
+    label.append(radio, line, formatMillimeters.format(width) + ' mm');
+    options.append(label);
+    radio.onchange = () => {
+      drawStyle.stroke = width;
+      remember();
+      menu.open = false;
+      summary.focus();
+    };
+  }
+  color.oninput = () => { drawStyle.color = color.value; remember(); };
+  refresh();
+  document.addEventListener('pointerdown', event => {
+    if (menu.open && !menu.contains(event.target)) menu.open = false;
+  });
+
+  // Gerade aktives Werkzeug: Linie oder eine Form der Zeichenleiste (Pfeile, Kleinmaß usw. haben keine Einstellung).
+  const styled = button => button.id === 'lineTool' ||
+    (Boolean(button.dataset.railShape) && shapes.has(button.dataset.railShape) && !shapes.get(button.dataset.railShape).arrow);
+  const activeTool = () => [...rail.querySelectorAll('button[aria-pressed="true"]')].find(styled) ?? null;
+  let anchor = null;
+  let timer;
+  let inside = false;
+  const place = () => {
+    if (pop.hidden || !anchor) return;
+    const box = anchor.getBoundingClientRect();
+    if (document.body.classList.contains('phone')) {
+      pop.style.left = Math.max(4, Math.min(box.left, innerWidth - pop.offsetWidth - 4)) + 'px';
+      pop.style.top = box.bottom + 4 + 'px';
+    } else {
+      pop.style.left = box.right + 8 + 'px';
+      pop.style.top = Math.max(4, Math.min(box.top + box.height / 2 - pop.offsetHeight / 2, innerHeight - pop.offsetHeight - 4)) + 'px';
+    }
+  };
+  const busy = () => inside || menu.open || pop.contains(document.activeElement);
+  const schedule = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (!anchor) return;
+      if (busy()) return schedule();
+      pop.hidden = true;
+    }, 3000);
+  };
+  const show = () => {
+    if (!anchor) return;
+    pop.hidden = false;
+    place();
+    schedule();
+  };
+  const sync = () => {
+    const button = activeTool();
+    if (button === anchor) return;
+    anchor = button;
+    if (!anchor) {
+      clearTimeout(timer);
+      menu.open = false;
+      pop.hidden = true;
+      return;
+    }
+    show();
+  };
+  new MutationObserver(sync).observe(rail, { subtree: true, attributes: true, attributeFilter: ['aria-pressed'] });
+  rail.addEventListener('pointerover', event => {
+    if (event.pointerType === 'mouse' && anchor && pop.hidden && event.target.closest('button') === anchor) show();
+  });
+  pop.addEventListener('pointerenter', () => { inside = true; clearTimeout(timer); });
+  pop.addEventListener('pointerleave', () => { inside = false; schedule(); });
+  for (const type of ['input', 'change', 'pointerdown']) pop.addEventListener(type, schedule);
+  menu.addEventListener('toggle', schedule);
+  addEventListener('resize', place);
+  addEventListener('scroll', place, true);
 })();
 
 // Farbeimer (Zeichenleiste, iPhone: Werkzeugleiste unten): Antippen färbt eine Fläche in der gewählten Farbe.
@@ -19121,6 +19261,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <dt>Pinsel / Radierer</dt><dd>Flächen von Hand bemalen (Farbe, Breite, Deckkraft); der Radierer nimmt Pinselfarbe wieder weg.</dd>
         <dt>Freihand</dt><dd>Freier Strich mit Farbe und Linienstärke. Mit <kbd>⇧</kbd> oder „Form erkennen“ wird aus dem Strich eine saubere Form.</dd>
         <dt>Linie</dt><dd>Am Startpunkt drücken, bis zum Endpunkt ziehen, loslassen. Mit <kbd>⇧</kbd> in 45°-Schritten.</dd>
+        <dt>Farbe und Linienstärke</dt><dd>Bei Linie, Rechteck, Dreieck, Ellipse, Vieleck, Bogen und Kreisbogen klappen beim Anwählen Strichfarbe und Linienstärke daneben auf (wie bei Freihand). Die Wahl gilt für alle neu gezeichneten Linien und Formen und bleibt gespeichert, bis du sie änderst.</dd>
         <dt>Pfeil / Doppelpfeil</dt><dd>An der (ersten) Spitze drücken und ziehen.</dd>
         <dt>Kleinmaß</dt><dd>Für kleine Abstände: von der ersten zur zweiten Maßhilfslinie ziehen – die Maßpfeile stehen außen und zeigen nach innen. Ein vorhandener Doppelpfeil lässt sich in den Eigenschaften mit „Maßpfeile außen“ umschalten.</dd>
         <dt>Rechteck, Dreieck, Ellipse, Vieleck</dt><dd>Mit gedrückter Maus bzw. Finger aufziehen. Beim Vieleck lässt sich die Eckenzahl am Griff einstellen.</dd>
