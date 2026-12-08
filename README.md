@@ -111,3 +111,9 @@ Jede Funktion ist in der App erklärt, mit Suchfeld und Beispielen. Ein Klick au
 ## Bildnachweis
 
 Bilder aus der Galerie: SvgDraw, CC BY 4.0, bitte Quelle nennen.
+
+## Urheberrecht
+
+© 2026 SERRES Léon. Alle Rechte vorbehalten.
+
+ORIGO Studio ist **keine** Open-Source-Software. Der Quellcode ist hier nur zum Ansehen öffentlich. Code, Design, Name und Logo dürfen ohne schriftliche Erlaubnis nicht kopiert, verändert, weitergegeben oder in eigenen Projekten verwendet werden. Die App selbst über den Link oben zu benutzen ist natürlich erlaubt. Details stehen in der Datei [LICENSE](LICENSE).
