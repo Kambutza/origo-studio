@@ -21043,13 +21043,13 @@ resetDocumentHistory();
       object.y = (start.y + end.y) / 2 - object.height / 2;
     }, object => isPlanOpening(object) ? (object.planOpening === 'door' ? 'Tür' : 'Fenster') + ' jetzt ' +
       planLengthLabel(planCm(object.width)) + ' breit.' : (isPlanWall(object) ? 'Wand' : 'Maß') + ' jetzt ' + planLengthLabel(planCm(object.width)) + ' lang.');
+  });
   get('planDoorHinge').addEventListener('click', () => changeObject(object => {
     if (object.planOpening === 'door') object.doorHinge = object.doorHinge === 'end' ? 'start' : 'end';
   }, () => 'Türanschlag gewechselt.'));
   get('planDoorSide').addEventListener('click', () => changeObject(object => {
     if (object.planOpening === 'door') object.doorSide = object.doorSide === 'right' ? 'left' : 'right';
   }, () => 'Tür schlägt jetzt zur anderen Seite auf.'));
-  });
   get('planThickness').addEventListener('change', event => {
     const cm = Number(String(event.target.value).replace(',', '.'));
     if (!(cm >= 1 && cm <= 200)) return renderLayerSettings();
