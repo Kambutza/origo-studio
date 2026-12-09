@@ -1081,8 +1081,8 @@ body:not(.phone) .draw-rail.sidebar-collapsed::after { content: attr(data-rail-l
 .tb-icon .bl { fill: currentColor; stroke: none; }
 /* Verlängern-Symbol: Hand zieht das obere Linienende nach oben, roter Pfeil. */
 .tb-icon .rf { fill: #e3262b; stroke: none; }
-/* Farbeimer-Symbol: violette Farbe, bleibt auch im gedrückten Zustand violett. */
-.tb-icon .pf, button[aria-pressed=true] .tb-icon .pf { fill: #8a2cf6; stroke: none; }
+/* Farbeimer-Symbol: Strahl und Pfütze in der gewählten Füllfarbe (auch gedrückt), dünner Rand für helle Farben. */
+.tb-icon .pf, button[aria-pressed=true] .tb-icon .pf { fill: var(--bucket-color, #8a2cf6); stroke: #2a3950; stroke-width: .45; }
 .draw-rail .tb-icon { display: block; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
 .draw-rail button[aria-pressed=true] .tb-icon .a, .draw-rail button[aria-pressed=true] .tb-icon .g { stroke: #fff; }
 .draw-rail svg.shape-icon { width: 22px; height: 22px; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
@@ -1403,7 +1403,7 @@ body.phone .phone-dock-tool svg :is(path, circle, rect, polygon, ellipse, line, 
 body.phone .phone-dock-tool svg .r { stroke: #ff453a; }
 body.phone .phone-dock-tool svg .bl { fill: #fff; stroke: none; }
 body.phone .phone-dock-tool svg .rf { fill: #ff453a; stroke: none; }
-body.phone .phone-dock-tool svg .pf { fill: #a465ff; stroke: none; }
+body.phone .phone-dock-tool svg .pf { fill: var(--bucket-color, #a465ff); stroke: #fff; stroke-width: .45; }
 body.phone .phone-dock-tool svg [fill="currentColor"], body.phone .phone-dock-tool svg .af { fill: #ffffff33; }
 body.phone .phone-dock button[aria-pressed="true"] { background: var(--phone-accent) !important; }
 body.phone .phone-dock .phone-dock-delete svg { stroke: #ff4d4f; stroke-width: 2.6; }
@@ -19990,8 +19990,8 @@ get('pageTextFrame').onchange = event => {
   button.setAttribute('aria-label', 'Farbeimer');
   button.setAttribute('aria-pressed', 'false');
   button.setAttribute('aria-controls', 'bucketOptions');
-  // Symbol: gekippter Eimer mit Henkel, violette Farbe fließt in eine Pfütze, links Schraffur.
-  button.innerHTML = '<svg class="tb-icon bucket-icon" viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="1.4" d="M10.9 5.8 6.1 9Q5 9.9 5.3 11.1 6.3 14 7.9 15.4 8.8 16.2 9.9 15.6l5-2.5"/><ellipse stroke-width="1.4" cx="13.6" cy="9.1" rx="4.1" ry="1.8" transform="rotate(57 13.6 9.1)"/><path d="M9.3 8.3Q9.2 3.4 12.2 2.2 15.4 1 16.2 4.4 16.5 6.2 15.8 7.6" stroke-width="1.4"/><circle cx="9.4" cy="9.2" r=".85" stroke-width="1.2"/><path class="pf" d="M12.7 10Q14.3 10.8 15.7 11 16.6 11.5 16.4 12.6 16.8 13.8 16.9 15.4 17.6 16.6 17.3 17.4 16.6 18.2 15.9 17.4 15.7 16.6 16.1 15.6 16.1 14 15.5 13 14.8 12.3 14.2 12Z"/><path class="pf" d="M14.7 19.6Q14.8 18.5 17 18.4 18.5 18.4 19.5 19 21.2 19.4 20.9 20.9 20.6 21.6 19.2 21.6 18.7 22.4 17.4 22.4L15.6 22.3Q12.6 22.2 12.5 21 12.6 19.9 14.7 19.6Z"/><path d="M3.3 20.3l1.5-1.3M3.3 22l3.6-3.4M4.6 22.5l3.8-3.6M6.4 22.5l3.2-3M8.2 22.4l2.4-2.2" stroke-width="1"/></svg>';
+  // Symbol: gekippter Eimer mit Henkel, Farbe in der gewählten Füllfarbe fließt in eine Pfütze, links Schraffur.
+  button.innerHTML = '<svg class="tb-icon bucket-icon" viewBox="0 0 24 24" aria-hidden="true"><g transform="translate(-1.5 -1) scale(1.2)"><path stroke-width="1.4" d="M10.9 5.8 6.1 9Q5 9.9 5.3 11.1 6.3 14 7.9 15.4 8.8 16.2 9.9 15.6l5-2.5"/><ellipse stroke-width="1.4" cx="13.6" cy="9.1" rx="4.1" ry="1.8" transform="rotate(57 13.6 9.1)"/><path d="M9.3 8.3Q9.2 3.4 12.2 2.2 15.4 1 16.2 4.4 16.5 6.2 15.8 7.6" stroke-width="1.4"/><circle cx="9.4" cy="9.2" r=".85" stroke-width="1.2"/><path class="pf" d="M12.7 10Q14.3 10.8 15.7 11 16.6 11.5 16.4 12.6 16.8 13.8 16.9 15.4 17.6 16.6 17.3 17.4 16.6 18.2 15.9 17.4 15.7 16.6 16.1 15.6 16.1 14 15.5 13 14.8 12.3 14.2 12Z"/></g><path class="pf" d="M14.7 19.6Q14.8 18.5 17 18.4 18.5 18.4 19.5 19 21.2 19.4 20.9 20.9 20.6 21.6 19.2 21.6 18.7 22.4 17.4 22.4L15.6 22.3Q12.6 22.2 12.5 21 12.6 19.9 14.7 19.6Z"/><path d="M3.3 20.3l1.5-1.3M3.3 22l3.6-3.4M4.6 22.5l3.8-3.6M6.4 22.5l3.2-3M8.2 22.4l2.4-2.2" stroke-width="1"/></svg>';
   const separator = document.createElement('span');
   separator.className = 'rail-sep rail-sep-keep';
   separator.style.order = '11';
@@ -20092,6 +20092,7 @@ get('pageTextFrame').onchange = event => {
     const color = currentColor();
     button.style.setProperty('--bucket-color', color);
     options.style.setProperty('--bucket-color', color);
+    document.body.style.setProperty('--bucket-color', color);
     for (const swatch of swatches.querySelectorAll('.bucket-swatch')) {
       swatch.setAttribute('aria-pressed', String(swatch.dataset.color.toLowerCase() === color));
     }
