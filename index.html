@@ -23841,6 +23841,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
     <details data-keys="maß masse bemaßen bemassung maßpfeil doppelpfeil kleinmaß kleines maß din 406 hinweispfeil hinweislinie beschriftungspfeil positionsnummer mittellinie strichpunkt durchmesser"><summary>📏 Bemaßen: Maßpfeil, Kleinmaß, Hinweispfeil</summary><div>
       <dl>
         <dt>Maßpfeil</dt><dd>Doppelpfeil von Kante zu Kante ziehen, die Maßzahl als Textfeld ohne Rahmen darüber setzen. Beides gruppieren, dann bleibt es zusammen.</dd>
+        <dt>Pfeil mit Knick</dt><dd>Werkzeug <strong>Pfeil mit Knick</strong> in der Maß-Leiste: 1. Punkt = Pfeilspitze, 2. Punkt = Knick, 3. Punkt = Ende der Linie (klicken oder tippen). Snap und Winkel-Fang (Shift) greifen bei jedem Punkt. Pfeil und Linie werden als Gruppe eingefügt; Esc oder der Mauszeiger beendet das Werkzeug.</dd>
         <dt>Kleinmaß (unter 12&nbsp;mm)</dt><dd>Werkzeug <strong>Kleinmaß</strong>: von der ersten zur zweiten Maßhilfslinie ziehen – die Maßpfeile stehen außen und zeigen nach innen (DIN 406). Ein vorhandener Doppelpfeil lässt sich in den Eigenschaften mit „Maßpfeile außen“ umschalten.</dd>
         <dt>Sehr kleines Maß (unter 3&nbsp;mm)</dt><dd>Ist auch außen kein Platz, einen <strong>Beschriftungspfeil</strong> (Form einfügen → Pfeile) auf die Stelle zeigen lassen und die Maßzahl an den waagrechten Schenkel schreiben. So auch für Hinweise wie „Ø20“ oder „M6“.</dd>
         <dt>Positionsnummer</dt><dd>Form einfügen → Pfeile → Positionsballon: Nummer im Kreis mit Hinweisstrich; Nummer und Richtung in den Eigenschaften.</dd>
@@ -24412,6 +24413,213 @@ body.touch-ui #format > .panel-tools { order: 5; }
     }).filter(Boolean);
   if (!moved.length) return;
   anchor.before(sep, ...moved);
+})();
+</script>
+<script>
+// ---- Maß-Leiste: Pfeil mit Knick (Hinweislinie) – 1. Punkt Pfeilspitze, 2. Punkt Knick, 3. Punkt Ende ----
+(() => {
+  const rail = document.getElementById('normDimRail');
+  const arrowTool = document.getElementById('arrowTool');
+  if (!rail || !arrowTool || typeof insertLayoutObject !== 'function') return;
+  const ns = 'http://www.w3.org/2000/svg';
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.id = 'leaderTool';
+  button.title = 'Pfeil mit Knick: 1. Punkt Pfeilspitze, 2. Punkt Knick, 3. Punkt Ende der Linie (klicken oder tippen). Bleibt aktiv bis Esc oder Mauszeiger.';
+  button.setAttribute('aria-label', 'Pfeil mit Knick');
+  button.setAttribute('aria-pressed', 'false');
+  button.innerHTML = '<svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 17 14 9.5H21.5"/>' +
+    '<path d="M3 20.5 4.6 14.6 9 18.7Z" fill="currentColor"/></svg><span class="snap-cap">Knickpfeil</span>';
+  arrowTool.after(button);
+
+  let armed = false;
+  let points = [];
+  let ghost = null, path = null, tip = null, label = null;
+  let downPointer = null;
+  const touchUi = () => document.body.classList.contains('touch-ui');
+  const format = value => formatMillimeters.format(Math.round(value * 100) / 100);
+  const head = 4, halfBase = head * Math.tan(Math.PI / 12);
+  const pagePoint = event => {
+    const box = paper.getBoundingClientRect();
+    return { x: (event.clientX - box.left) * page.width / box.width, y: (event.clientY - box.top) * page.height / box.height };
+  };
+  // Wie bei Linie und Pfeil: Fangpunkt der Snap-Leiste, sonst Winkel-Fang (Shift) vom letzten Punkt, sonst Raster.
+  const pointAt = (event, from) => {
+    const raw = pagePoint(event);
+    const objectPoint = window.origoObjectSnap?.(raw, from);
+    if (objectPoint) return objectPoint;
+    if (!from) return gridSnapPoint(raw);
+    const angleLock = event.shiftKey || Boolean(window.origoAngleSnap?.());
+    if (gridType === 'iso' && (snapEnabled || angleLock)) {
+      const axisPoint = isoAxisPoint(from, raw, angleLock);
+      if (axisPoint) return axisPoint;
+    }
+    if (!angleLock) return gridSnapPoint(raw);
+    const length = Math.hypot(raw.x - from.x, raw.y - from.y);
+    const angle = Math.round(Math.atan2(raw.y - from.y, raw.x - from.x) / (Math.PI / 4)) * Math.PI / 4;
+    return { x: from.x + length * Math.cos(angle), y: from.y + length * Math.sin(angle) };
+  };
+  const steps = ['Pfeilspitze', 'Knick', 'Ende der Linie'];
+  const prompt = () => {
+    status.textContent = 'Pfeil mit Knick: ' + (points.length + 1) + '. Punkt – ' + steps[points.length] + ' setzen' +
+      (touchUi() ? '.' : ' (Esc beendet).');
+  };
+  function clearGhost() {
+    ghost?.remove();
+    ghost = path = tip = label = null;
+  }
+  function arm() {
+    window.stopLineDraw?.();
+    window.stopNormDimTool?.();
+    armed = true;
+    points = [];
+    button.setAttribute('aria-pressed', 'true');
+    prompt();
+  }
+  function disarm() {
+    if (!armed && !ghost) return;
+    armed = false;
+    points = [];
+    downPointer = null;
+    clearGhost();
+    button.setAttribute('aria-pressed', 'false');
+    window.origoSnapMarker?.(null);
+  }
+  window.stopLeaderTool = disarm;
+  window.leaderToolArmed = () => armed;
+  // Andere Werkzeuge beenden den Knickpfeil.
+  const stopLine = window.stopLineDraw;
+  window.stopLineDraw = (...args) => { disarm(); return stopLine?.(...args); };
+  for (const id of ['smallDimTool', 'doubleArrowTool', 'arrowTool', 'lineTool', 'pointerTool', 'addTextBox', 'addShape'])
+    document.getElementById(id)?.addEventListener('click', () => disarm(), true);
+  document.querySelector('.draw-rail')?.addEventListener('click', event => {
+    if (event.target.closest('button') && !event.target.closest('.sidebar-toggle, .rail-grip-draw')) disarm();
+  }, true);
+  rail.addEventListener('click', event => {
+    const target = event.target.closest('button');
+    if (target && target !== button && target.id?.startsWith('normDim-')) disarm();
+  }, true);
+  button.addEventListener('click', () => {
+    if (armed) { disarm(); status.textContent = 'Pfeil mit Knick beendet.'; }
+    else arm();
+  });
+
+  function drawGhost(cursor) {
+    if (!ghost) {
+      ghost = document.createElementNS(ns, 'svg');
+      ghost.classList.add('line-ghost');
+      ghost.setAttribute('viewBox', `0 0 ${page.width} ${page.height}`);
+      ghost.setAttribute('preserveAspectRatio', 'none');
+      const preset = shapePreset('arrowRight');
+      path = document.createElementNS(ns, 'polyline');
+      path.setAttribute('fill', 'none');
+      path.setAttribute('stroke', preset.color);
+      path.setAttribute('stroke-width', String(preset.stroke ?? 0.25));
+      path.setAttribute('stroke-linejoin', 'round');
+      tip = document.createElementNS(ns, 'polygon');
+      tip.setAttribute('fill', preset.color);
+      label = document.createElementNS(ns, 'text');
+      label.classList.add('line-len');
+      ghost.append(path, tip, label);
+      paper.append(ghost);
+    }
+    const all = [...points, cursor];
+    const [a, b] = all;
+    const length = Math.hypot(b.x - a.x, b.y - a.y);
+    const dx = length > 0 ? (a.x - b.x) / length : 1, dy = length > 0 ? (a.y - b.y) / length : 0;
+    const baseX = a.x - head * dx, baseY = a.y - head * dy;
+    tip.setAttribute('points', [[a.x, a.y], [baseX - dy * halfBase, baseY + dx * halfBase], [baseX + dy * halfBase, baseY - dx * halfBase]]
+      .map(point => point.join(',')).join(' '));
+    const shaftStart = length > head ? { x: baseX, y: baseY } : a;
+    path.setAttribute('points', [shaftStart, ...all.slice(1)].map(point => point.x + ',' + point.y).join(' '));
+    const last = all[all.length - 2], end = all[all.length - 1];
+    const segment = Math.hypot(end.x - last.x, end.y - last.y);
+    label.setAttribute('x', end.x + 3);
+    label.setAttribute('y', end.y - 3);
+    label.textContent = segment > 0.05 ? format(segment) + ' mm' : '';
+  }
+
+  document.addEventListener('pointerdown', event => {
+    if (!armed || event.button !== 0 || !paper.contains(event.target) || event.target.closest('input, select, textarea')) return;
+    const layer = layers[activeLayer];
+    if (gridSelected || !layer?.visible) { disarm(); status.textContent = 'Pfeil mit Knick beendet (Ebene ist ausgeblendet oder Raster gewählt).'; return; }
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    downPointer = event.pointerId;
+    try { paper.setPointerCapture(event.pointerId); } catch {}
+  }, true);
+  document.addEventListener('pointermove', event => {
+    if (!armed || (!paper.contains(event.target) && downPointer === null)) return;
+    if (!points.length) {
+      // Vor dem ersten Punkt nur das Fangsymbol zeigen.
+      window.origoObjectSnap?.(pagePoint(event));
+      return;
+    }
+    drawGhost(pointAt(event, points[points.length - 1]));
+  }, true);
+  const up = event => {
+    if (!armed || downPointer !== event.pointerId) return;
+    downPointer = null;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    try { if (paper.hasPointerCapture(event.pointerId)) paper.releasePointerCapture(event.pointerId); } catch {}
+    if (event.type !== 'pointerup') return;
+    const point = pointAt(event, points[points.length - 1]);
+    const previous = points[points.length - 1];
+    if (previous) {
+      const distance = Math.hypot(point.x - previous.x, point.y - previous.y);
+      const minimum = points.length === 1 ? arrowMinimumLength('arrowRight') : 0.5;
+      if (distance < minimum) {
+        status.textContent = (points.length === 1 ? 'Der Knick muss mindestens ' + format(minimum) + ' mm von der Pfeilspitze entfernt sein.' :
+          'Das Ende muss vom Knick entfernt sein.') + ' Punkt noch einmal setzen.';
+        return;
+      }
+    }
+    points.push(point);
+    if (points.length < 3) { drawGhost(point); prompt(); return; }
+    finish();
+  };
+  document.addEventListener('pointerup', up, true);
+  document.addEventListener('pointercancel', up, true);
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !armed) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    disarm();
+    status.textContent = 'Pfeil mit Knick beendet.';
+  }, true);
+
+  function finish() {
+    const [p1, p2, p3] = points;
+    const layer = layers[activeLayer];
+    points = [];
+    clearGhost();
+    if (!layer) return;
+    // Pfeil (Spitze bei p1, Schaft bis zum Knick) und Linie (Knick bis Ende), zusammen gruppiert.
+    const arrowLength = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+    const lineLength = Math.hypot(p3.x - p2.x, p3.y - p2.y);
+    const arrow = { ...shapePreset('arrowRight'), width: Math.round(arrowLength * 1000) / 1000, height: 4,
+      x: (p1.x + p2.x - arrowLength) / 2, y: (p1.y + p2.y) / 2 - 2,
+      rotation: normalizeRotation(Math.atan2(p1.y - p2.y, p1.x - p2.x) * 180 / Math.PI) };
+    const shelf = { ...withDrawStyle(shapePreset('line')), width: Math.round(lineLength * 1000) / 1000, height: 4,
+      x: (p2.x + p3.x - lineLength) / 2, y: (p2.y + p3.y) / 2 - 2,
+      rotation: normalizeRotation(Math.atan2(p3.y - p2.y, p3.x - p2.x) * 180 / Math.PI) };
+    // Gleiche Farbe und Strichstärke für beide Teile (wie beim Werkzeug Pfeil).
+    shelf.color = arrow.color;
+    shelf.stroke = arrow.stroke ?? 0.25;
+    recordDocumentHistory();
+    insertLayoutObject(layer, arrow);
+    const first = layer.objects[layer.objects.length - 1];
+    insertLayoutObject(layer, shelf);
+    const second = layer.objects[layer.objects.length - 1];
+    assignShapeGroup([first, second]);
+    selectShapeSet([first, second]);
+    renderDesignLayers();
+    recordDocumentHistory();
+    renderLayerSettings();
+    status.textContent = 'Pfeil mit Knick eingefügt. Nächste Pfeilspitze setzen – der Mauszeiger beendet das Werkzeug' +
+      (touchUi() ? '.' : ' (oder Esc).');
+  }
 })();
 </script>
 <style id="origoRailDock">
