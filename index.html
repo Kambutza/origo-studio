@@ -19366,7 +19366,7 @@ body.phone .offset-options .offset-confirm { order: 3; }
   button.className = 'rail-quick';
   button.style.order = '10';
   button.style.setProperty('--quick-order', '10');
-  button.title = 'Offset: Linie, Kontur oder Kante parallel kopieren. Bleibt aktiv bis Esc oder Mauszeiger.';
+  button.title = 'Offset: Linie, Kontur, Kante oder Kreis parallel kopieren. Bleibt aktiv bis Esc oder Mauszeiger.';
   button.setAttribute('aria-label', 'Offset (parallel kopieren)');
   button.setAttribute('aria-pressed', 'false');
   button.setAttribute('aria-controls', 'offsetOptions');
@@ -19492,6 +19492,20 @@ body.phone .offset-options .offset-confirm { order: 3; }
     return t > 1e-9 && t < 1 - 1e-9 && u > 1e-9 && u < 1 - 1e-9;
   };
   const hasCuts = object => Boolean(object.cornerCuts?.length || object.edgeTrims?.length);
+  // Kreis und Ellipse (auch Vieleck „rund“): Mittellinie des Strichs, als feine Punktfolge auf dem Blatt.
+  const isRound = object => object.shape === 'ellipse' || (object.shape === 'polygon' && polygonSides(object.sides) === 'round');
+  function roundInfo(object) {
+    const stroke = object.stroke ?? 0.25;
+    const rx = (object.width - stroke) / 2, ry = (object.height - stroke) / 2;
+    if (!(rx > 1e-6 && ry > 1e-6)) return null;
+    const world = [];
+    for (let step = 0; step < 120; step++) {
+      const angle = step / 120 * 2 * Math.PI;
+      world.push(objectPointToPage(object, { x: object.width / 2 + rx * Math.cos(angle), y: object.height / 2 + ry * Math.sin(angle) }));
+    }
+    const edges = world.map((start, index) => ({ start, end: world[(index + 1) % world.length] }));
+    return { kind: 'round', world, edges, area: signedArea(world), rx, ry, circle: Math.abs(rx - ry) < 1e-6 };
+  }
 
   // Was das Werkzeug an einem Objekt bearbeiten kann: eine gerade Linie oder eine Form mit geraden Kanten.
   function targetInfo(object) {
@@ -19501,6 +19515,7 @@ body.phone .offset-options .offset-confirm { order: 3; }
       const axis = unit(minusPoint(end, start));
       return axis ? { kind: 'line', start, end, axis, normal: { x: axis.y, y: -axis.x }, edges: [{ start, end }] } : null;
     }
+    if (isRound(object)) return roundInfo(object);
     let vertices = null;
     try { vertices = polygonVertices(object); } catch { vertices = null; }
     if (!vertices || vertices.length < 3) return null;
@@ -19550,7 +19565,7 @@ body.phone .offset-options .offset-confirm { order: 3; }
     return hit;
   }
   function shapeAround(point, list = candidates()) {
-    return list.find(({ info }) => info.kind === 'shape' && insidePolygon(point, info.world)) ?? null;
+    return list.find(({ info }) => info.kind !== 'line' && insidePolygon(point, info.world)) ?? null;
   }
 
   const lineObject = (start, end, source) => {
@@ -19637,6 +19652,19 @@ body.phone .offset-options .offset-confirm { order: 3; }
       const shift = { x: info.normal.x * target.side * state.distance, y: info.normal.y * target.side * state.distance };
       points = [offsetPoint(info.start, shift, 1), offsetPoint(info.end, shift, 1)];
       copy = { ...structuredClone(object), ...clean, x: object.x + shift.x, y: object.y + shift.y };
+    } else if (info.kind === 'round') {
+      // Kreis: Radius ± Abstand, gleicher Mittelpunkt. Ellipse: beide Halbachsen ± Abstand.
+      const shift = target.side * state.distance;
+      const stroke = object.stroke ?? 0.25;
+      const rx = info.rx + shift, ry = info.ry + shift;
+      closed = true;
+      if (rx <= 0.001 || ry <= 0.001) {
+        return { points: [], closed, error: 'Innen ist der Kreis dafür zu klein. Wähle einen kleineren Abstand oder außen.' };
+      }
+      const width = 2 * rx + stroke, height = 2 * ry + stroke;
+      copy = { ...structuredClone(object), ...clean, x: object.x + object.width / 2 - width / 2,
+        y: object.y + object.height / 2 - height / 2, width, height };
+      points = roundInfo(copy)?.world ?? [];
     } else if (state.mode === 'edge') {
       const edge = info.edges[target.edge] ?? info.edges[0];
       const normal = outwardNormal(info, edge);
@@ -19697,13 +19725,14 @@ body.phone .offset-options .offset-confirm { order: 3; }
     const items = [];
     if (hover && (!target || hover.object !== target.object || (target.info.kind === 'shape' && state.mode === 'edge'))) {
       const edge = hover.info.edges[hover.edge];
-      if (edge) items.push(pathElement(pathFor([edge.start, edge.end]), 'offset-hover'));
+      if (hover.info.kind === 'round') items.push(pathElement(pathFor(hover.info.world, true), 'offset-hover'));
+      else if (edge) items.push(pathElement(pathFor([edge.start, edge.end]), 'offset-hover'));
     }
     let result = null;
     if (target) {
       const { info } = target;
       if (info.kind === 'line') items.push(pathElement(pathFor([info.start, info.end]), 'offset-pick'));
-      else if (state.mode === 'edge') {
+      else if (info.kind === 'shape' && state.mode === 'edge') {
         const edge = info.edges[target.edge];
         items.push(pathElement(pathFor([edge.start, edge.end]), 'offset-pick'));
       } else items.push(pathElement(pathFor(info.world, true), 'offset-pick'));
@@ -19714,7 +19743,7 @@ body.phone .offset-options .offset-confirm { order: 3; }
     hint.textContent = result?.error ?? (!validDistance(state.distance) ? 'Gib einen Abstand größer als 0 mm ein.' : '');
     confirmButton.disabled = !result || Boolean(result.error);
     cancelButton.disabled = !target;
-    modes.hidden = target?.info.kind === 'line';
+    modes.hidden = Boolean(target) && target.info.kind !== 'shape';
     for (const item of modes.querySelectorAll('[data-offset-mode]')) {
       item.setAttribute('aria-pressed', String(item.dataset.offsetMode === state.mode));
     }
@@ -19733,7 +19762,7 @@ body.phone .offset-options .offset-confirm { order: 3; }
     if (!armed) return;
     const end = touchUi() ? '' : ' Esc beendet.';
     if (!target) {
-      status.textContent = 'Offset ' + format(state.distance) + ' mm: eine Linie, ein Rechteck oder ein Vieleck antippen.' + end;
+      status.textContent = 'Offset ' + format(state.distance) + ' mm: eine Linie, ein Rechteck, ein Vieleck oder einen Kreis antippen.' + end;
       return;
     }
     const result = compute();
@@ -19742,7 +19771,8 @@ body.phone .offset-options .offset-confirm { order: 3; }
       status.textContent = 'Offset: auf die gewünschte Seite der Linie tippen, dann „Übernehmen“' + (touchUi() ? '.' : ' oder Enter.');
     } else {
       status.textContent = 'Offset: in die Form tippen = innen, daneben = außen' +
-        (state.mode === 'edge' ? '; eine andere Kante direkt antippen' : '') + '. Dann „Übernehmen“' + (touchUi() ? '.' : ' oder Enter.');
+        (state.mode === 'edge' && target.info.kind === 'shape' ? '; eine andere Kante direkt antippen' : '') +
+        (target.info.kind === 'round' && !target.info.circle ? ' (Ellipse: beide Halbachsen ändern sich um den Abstand)' : '') + '. Dann „Übernehmen“' + (touchUi() ? '.' : ' oder Enter.');
     }
   };
 
@@ -19772,7 +19802,7 @@ body.phone .offset-options .offset-confirm { order: 3; }
       if (hit) { pick(hit.object, hit.info, hit.edge, point); return; }
       const around = shapeAround(point, list);
       if (around) { pick(around.object, around.info, nearestEdgeIndex(around.info, point), point); return; }
-      status.textContent = 'Offset: hier ist keine Linie – direkt auf eine Linie, ein Rechteck oder ein Vieleck tippen.';
+      status.textContent = 'Offset: hier ist keine Linie – direkt auf eine Linie, ein Rechteck, ein Vieleck oder einen Kreis tippen.';
       return;
     }
     if (hit && hit.object !== target.object) { pick(hit.object, hit.info, hit.edge, point); return; }
@@ -21879,7 +21909,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
     </div></details>
 
     <details data-keys="offset parallel versetzen abstand kontur innen außen kopie"><summary>⇉ Offset (parallel kopieren)</summary><div>
-      <p>Kopiert eine <strong>Linie</strong>, die <strong>ganze Kontur</strong> eines Rechtecks oder Vielecks oder eine <strong>einzelne Kante</strong> parallel im gewünschten Abstand. Das Original bleibt erhalten.</p>
+      <p>Kopiert eine <strong>Linie</strong>, die <strong>ganze Kontur</strong> eines Rechtecks, Vielecks oder <strong>Kreises</strong> oder eine <strong>einzelne Kante</strong> parallel im gewünschten Abstand. Das Original bleibt erhalten.</p>
       <ol>
         <li><strong>Offset</strong> wählen (Symbol mit zwei parallelen Linien und Pfeil, in der Zeichenleiste nach „Kante brechen“) und den <strong>Abstand in mm</strong> eingeben. Der Abstand bleibt für die nächsten Offsets eingestellt.</li>
         <li>Eine <strong>Linie</strong> oder <strong>Form</strong> antippen. Bei Rechteck und Vieleck oben <strong>Ganze Kontur</strong> oder <strong>Einzelne Kante</strong> wählen; im Modus „Einzelne Kante“ die gewünschte Kante direkt antippen. Die gewählte Kante ist orange hervorgehoben.</li>
@@ -21890,6 +21920,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <dt>Linie</dt><dd>Parallele Kopie mit derselben Länge, der Abstand ist senkrecht zur Linie gemessen.</dd>
         <dt>Einzelne Kante</dt><dd>Nur diese Kante wird als eigene Linie mit derselben Länge kopiert, ohne Verbindung zu den Nachbarkanten.</dd>
         <dt>Ganze Kontur</dt><dd>Alle Kanten werden versetzt und zu einer geschlossenen Form verbunden. Beispiel: 5&nbsp;mm außen macht ein Rechteck 10&nbsp;mm breiter und 10&nbsp;mm höher.</dd>
+        <dt>Kreis</dt><dd>Ein Kreis mit gleichem Mittelpunkt, der Radius wird um den Abstand größer (außen) oder kleiner (innen). Bei einer Ellipse ändern sich beide Halbachsen um den Abstand.</dd>
       </dl>
       <p>Ist der Abstand nach innen zu groß, wird die Vorschau rot, ein Hinweis erscheint und „Übernehmen“ ist gesperrt. <kbd>Esc</kbd> verwirft die Vorschau, ein zweites <kbd>Esc</kbd> oder der Mauszeiger beendet Offset.</p>
     </div></details>
