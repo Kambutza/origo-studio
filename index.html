@@ -17821,7 +17821,7 @@ get('pageTextFrame').onchange = event => {
       icon: '<path d="M6 6l12 12M18 6 6 18"/>' },
     { key: 'perp', name: 'Lot', tip: 'zweiter Punkt einer Linie senkrecht auf eine Linie, Kante oder einen Kreis', on: false,
       icon: '<path d="M4.5 18.5h15M12 18.5V5"/><path d="M12 14h4.5v4.5"/>' },
-    { key: 'tan', name: 'Tangente', tip: 'zweiter Punkt einer Linie berührt einen Kreis', on: false,
+    { key: 'tan', name: 'Tangente', tip: 'zweiter Punkt einer Linie berührt Kreis, Ellipse oder Bogen (am näheren Berührpunkt)', on: false,
       icon: '<circle cx="12" cy="14" r="5"/><path d="M3.5 9h17"/>' }
   ];
   const kindName = { end: 'Endpunkt', mid: 'Mittelpunkt', center: 'Zentrum', quad: 'Quadrant', cross: 'Schnittpunkt', perp: 'Lot', tan: 'Tangente', edge: 'Kante' };
@@ -18018,6 +18018,8 @@ get('pageTextFrame').onchange = event => {
   }
   function collect() {
     const ends = [], mids = [], centers = [], quads = [], segments = [], circles = [], arcs = [], curveParts = [];
+    // Für die Tangente: jede Rundung als Punkt(t) = Mitte + k1·cos t + k2·sin t, t von start über sweep (Vollkreis 2π).
+    const rounds = [];
     for (const element of layerStage.children) {
       const object = layers[Number(element.dataset.layer)]?.objects[Number(element.dataset.object)];
       // Tabelle: Außenkanten und alle Spalten-/Zeilenlinien sind Kanten, ihre Kreuzungen Endpunkte (Endpunkt, Mitte,
@@ -18085,6 +18087,7 @@ get('pageTextFrame').onchange = event => {
           // Bleibt die Rundung auf dem Blatt ein Kreis (nicht verzerrt)? Dann auch für Schnittpunkt, Lot und Tangente.
           const k1 = { x: m[0] * rx, y: m[1] * rx }, k2 = { x: m[2] * ry, y: m[3] * ry };
           const r1 = Math.hypot(k1.x, k1.y), r2 = Math.hypot(k2.x, k2.y);
+          rounds.push(own({ x: center.x, y: center.y, k1, k2, start: 0, sweep: 2 * Math.PI }));
           if (r1 > 0 && Math.abs(r1 - r2) < r1 * 0.01 && Math.abs(k1.x * k2.x + k1.y * k2.y) < r1 * r2 * 0.01) {
             circles.push(own({ x: center.x, y: center.y, r: r1 }));
             // Quadrant: rechts, unten, links, oben auf dem Blatt (0°, 90°, 180°, 270°).
@@ -18155,7 +18158,11 @@ get('pageTextFrame').onchange = event => {
                     const start = Math.atan2(p.y - c.y, p.x - c.x), turn = 2 * Math.PI;
                     let sweep = Math.atan2(q.y - c.y, q.x - c.x) - start;
                     sweep = positive ? (sweep % turn + turn) % turn : -((-sweep % turn + turn) % turn);
-                    if (Math.abs(sweep) > 1e-6) arcs.push(own({ x: c.x, y: c.y, r: (r1 + r2) / 2, start, sweep }));
+                    if (Math.abs(sweep) > 1e-6) {
+                      arcs.push(own({ x: c.x, y: c.y, r: (r1 + r2) / 2, start, sweep }));
+                      const rr = (r1 + r2) / 2;
+                      rounds.push(own({ x: c.x, y: c.y, k1: { x: rr, y: 0 }, k2: { x: 0, y: rr }, start, sweep }));
+                    }
                     // Quadrant: 0°/90°/180°/270° auf dem Blatt, nur wenn der Punkt auf dem Bogen liegt.
                     const r = (r1 + r2) / 2;
                     for (const angle of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
@@ -18171,6 +18178,12 @@ get('pageTextFrame').onchange = event => {
                     const t1 = param(x, y), turn = 2 * Math.PI;
                     let span = param(nx, ny) - t1;
                     span = a[4] === 1 ? (span % turn + turn) % turn : -((-span % turn + turn) % turn);
+                    if (Math.abs(span) > 1e-6) {
+                      // Tangente: Achsen des Ellipsenbogens auf dem Blatt (lineare Abbildung ohne Verschiebung).
+                      const lin = (vx, vy) => ({ x: m[0] * vx + m[2] * vy, y: m[1] * vx + m[3] * vy });
+                      rounds.push(own({ x: c.x, y: c.y, k1: lin(cos * center.rx, sin * center.rx), k2: lin(-sin * center.ry, cos * center.ry),
+                        start: t1, sweep: span }));
+                    }
                     if (Math.abs(span) > 1e-6) for (const t of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
                       if (!angleOnArc(t, t1, span)) continue;
                       const ex = center.rx * Math.cos(t), ey = center.ry * Math.sin(t);
@@ -18191,7 +18204,7 @@ get('pageTextFrame').onchange = event => {
         }
       }
     }
-    return { ends, mids, centers, quads, segments, circles, arcs, curveParts };
+    return { ends, mids, centers, quads, segments, circles, arcs, curveParts, rounds };
   }
   // Liegt der Winkel auf dem Bogen (Start + Drehung, Drehung positiv oder negativ)?
   function angleOnArc(angle, start, sweep) {
@@ -18236,7 +18249,44 @@ get('pageTextFrame').onchange = event => {
 
   // ---- Fangpunkt suchen ----
   const pxPerMm = () => paper.getBoundingClientRect().width / page.width || 1;
-  function find(raw, from) {
+  // Tangente vom Startpunkt an eine Rundung (Kreis, Ellipse, Bogen, auch gedreht/verzerrt): Ist der Finger/Zeiger nahe
+  // an der Rundung (oder am Berührpunkt), gilt der nähere der beiden Berührpunkte. Gibt { x, y, gap } oder null.
+  function tangentHit(raw, from, tolerance, g) {
+    let hit = null;
+    for (const round of g.rounds) {
+      const { k1, k2 } = round, det = k1.x * k2.y - k2.x * k1.y;
+      if (Math.abs(det) < 1e-9) continue;
+      // In den Einheitskreis umrechnen (Tangenten bleiben dabei Tangenten).
+      const unit = point => {
+        const dx = point.x - round.x, dy = point.y - round.y;
+        return { x: (k2.y * dx - k2.x * dy) / det, y: (-k1.y * dx + k1.x * dy) / det };
+      };
+      const at = t => ({ x: round.x + k1.x * Math.cos(t) + k2.x * Math.sin(t), y: round.y + k1.y * Math.cos(t) + k2.y * Math.sin(t) });
+      const full = Math.abs(round.sweep) >= 2 * Math.PI - 1e-9;
+      const onArc = t => full || angleOnArc(t, round.start, round.sweep);
+      const f = unit(from), d = Math.hypot(f.x, f.y);
+      if (d <= 1 + 1e-6) continue;
+      const base = Math.atan2(f.y, f.x), spread = Math.acos(1 / d);
+      const touch = [base + spread, base - spread].filter(onArc).map(at)
+        .filter(point => Math.hypot(point.x - from.x, point.y - from.y) > 0.3);
+      if (!touch.length) continue;
+      // Abstand des Zeigers zur Rundung (bei Bögen nur zum gezeichneten Teil).
+      const u = unit(raw), angle = Math.atan2(u.y, u.x);
+      let gap;
+      if (onArc(angle)) { const q = at(angle); gap = Math.hypot(raw.x - q.x, raw.y - q.y); }
+      else {
+        const a = at(round.start), b = at(round.start + round.sweep);
+        gap = Math.min(Math.hypot(raw.x - a.x, raw.y - a.y), Math.hypot(raw.x - b.x, raw.y - b.y));
+      }
+      const nearest = touch.reduce((p, q) => Math.hypot(q.x - raw.x, q.y - raw.y) < Math.hypot(p.x - raw.x, p.y - raw.y) ? q : p);
+      const direct = Math.hypot(nearest.x - raw.x, nearest.y - raw.y);
+      if (direct <= tolerance) gap = Math.min(gap, direct);
+      if (!(gap <= tolerance * 1.5)) continue;
+      if (!hit || gap < hit.gap) hit = { x: nearest.x, y: nearest.y, gap, direct, owner: round.owner };
+    }
+    return hit;
+  }
+  function find(raw, from, options) {
     if (!anyObjectSnap()) return null;
     const tolerance = (document.body.classList.contains('touch-ui') ? 22 : 12) / pxPerMm();
     const g = geometry();
@@ -18245,7 +18295,7 @@ get('pageTextFrame').onchange = event => {
       const distance = Math.hypot(point.x - raw.x, point.y - raw.y);
       if (!(distance <= tolerance)) return;
       const score = distance + bias * tolerance;
-      if (!best || score < best.score) best = { x: point.x, y: point.y, kind, score };
+      if (!best || score < best.score) best = { x: point.x, y: point.y, kind, score, distance, owner: point.owner };
     };
     if (state.end) for (const point of g.ends) offer(point, 'end', 0);
     if (state.center) for (const point of g.centers) offer(point, 'center', 0.1);
@@ -18276,12 +18326,12 @@ get('pageTextFrame').onchange = event => {
         for (const sign of [1, -1]) offer({ x: circle.x + sign * circle.r * (from.x - circle.x) / d, y: circle.y + sign * circle.r * (from.y - circle.y) / d }, 'perp', 0.3);
       }
     }
-    if (from && state.tan) {
-      for (const circle of g.circles) {
-        const dx = from.x - circle.x, dy = from.y - circle.y, d = Math.hypot(dx, dy);
-        if (d <= circle.r + 1e-6) continue;
-        const base = Math.atan2(dy, dx), spread = Math.acos(circle.r / d);
-        for (const angle of [base + spread, base - spread]) offer({ x: circle.x + circle.r * Math.cos(angle), y: circle.y + circle.r * Math.sin(angle) }, 'tan', 0.3);
+    // Tangente geht vor Quadrant, Zentrum, Endpunkt usw. derselben Rundung und vor Ortho, Winkel und Raster. Nur ein
+    // Fangpunkt einer ANDEREN Form direkt unter dem Zeiger (und weit weg vom Berührpunkt) gewinnt.
+    if (from && state.tan && options?.tangent !== false) {
+      const tan = tangentHit(raw, from, tolerance, g);
+      if (tan && !(best && best.owner !== tan.owner && best.distance <= tolerance * 0.35 && tan.direct > tolerance)) {
+        return { x: tan.x, y: tan.y, kind: 'tan', score: 0 };
       }
     }
     return best;
@@ -18323,8 +18373,8 @@ get('pageTextFrame').onchange = event => {
   }
 
   // Für die Zeichenwerkzeuge: Fangpunkt (oder null), zeigt dabei das Symbol.
-  window.origoObjectSnap = (point, from) => {
-    const hit = find(point, from);
+  window.origoObjectSnap = (point, from, options) => {
+    const hit = find(point, from, options);
     showMarker(hit);
     return hit ? { x: hit.x, y: hit.y } : null;
   };
@@ -18398,12 +18448,14 @@ get('pageTextFrame').onchange = event => {
   }
   window.origoOrthoSnap = (raw, from) => {
     if (!state.ortho || !from) return null;
+    // Tangente an einer nahen Rundung geht vor Ortho (dann gilt der Objektfang).
+    if (state.tan && anyObjectSnap() && find(raw, from)?.kind === 'tan') return null;
     const hit = orthoEnd(raw, from);
     if (hit.edge) showMarker(hit); else hideMarker();
     return { x: hit.x, y: hit.y };
   };
-  window.origoObjectSnapHit = (point, from) => {
-    const hit = find(point, from);
+  window.origoObjectSnapHit = (point, from, options) => {
+    const hit = find(point, from, options);
     showMarker(hit);
     return hit;
   };
@@ -19749,7 +19801,7 @@ get('pageTextFrame').onchange = event => {
   // Der Kreis bleibt ganz auf dem Blatt.
   function radiusOf(center, event) {
     const raw = pagePoint(event);
-    const hit = window.origoObjectSnap?.(raw, center);
+    const hit = window.origoObjectSnap?.(raw, center, { tangent: false });
     const end = hit ?? raw;
     let radius = Math.hypot(end.x - center.x, end.y - center.y);
     if (!hit) radius = snapEnabled && gridType !== 'iso' ? Math.round(radius / snapStep) * snapStep : Math.round(radius * 10) / 10;
@@ -24238,7 +24290,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <dt>◇ Quadrant</dt><dd>Die vier Punkte bei 0°, 90°, 180° und 270° auf einem Kreis: rechts, unten, links und oben. Bei einer Ellipse (auch gedreht) die Enden ihrer Achsen; bei einem Bogen nur die Punkte, die auf dem Bogen liegen.</dd>
         <dt>✕ Schnittpunkt</dt><dd>Wo sich zwei Linien, Kanten oder Kreise kreuzen.</dd>
         <dt>⊥ Lot</dt><dd>Der zweite Punkt einer Linie landet so, dass die Linie senkrecht auf einer anderen Linie oder Kante steht.</dd>
-        <dt>Tangente</dt><dd>Der zweite Punkt einer Linie landet so, dass die Linie einen Kreis gerade berührt.</dd>
+        <dt>Tangente</dt><dd>Der zweite Punkt einer Linie (auch Pfeil) landet so, dass die Linie einen Kreis, eine Ellipse oder einen Bogen gerade berührt. Es reicht, mit dem Finger oder der Maus in die Nähe der Rundung zu kommen: Der Punkt springt an den näheren der beiden Berührpunkte. Die Tangente geht dabei vor Quadrant, Ortho, Winkel und Raster.</dd>
         <dt>Raster</dt><dd>Punkte springen auf das Raster des Blatts (gleich wie „Einrasten“ bei Seite &amp; Raster).</dd>
         <dt>Winkel</dt><dd>Linien immer in 0°, 45° oder 90° – wie mit gedrückter <kbd>⇧</kbd>-Taste.</dd>
       </dl>
