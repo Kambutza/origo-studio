@@ -17536,6 +17536,9 @@ get('pageTextFrame').onchange = event => {
   const endPoint = (event, start) => {
     const raw = pagePoint(event);
     // Snap-Leiste: Fangpunkt einer Form (auch Lot und Tangente vom Startpunkt aus) geht vor.
+    // Ortho (Snap-Leiste): nur 0°/90°, Ende an der nächsten Kante – geht vor allen anderen Fangarten.
+    const orthoPoint = window.origoOrthoSnap?.(raw, start);
+    if (orthoPoint) return orthoPoint;
     const objectPoint = window.origoObjectSnap?.(raw, start);
     if (objectPoint) return objectPoint;
     // Winkel-Fang der Snap-Leiste wirkt wie gedrückte Shift-Taste.
@@ -17748,10 +17751,10 @@ get('pageTextFrame').onchange = event => {
     { key: 'tan', name: 'Tangente', tip: 'zweiter Punkt einer Linie berührt einen Kreis', on: false,
       icon: '<circle cx="12" cy="14" r="5"/><path d="M3.5 9h17"/>' }
   ];
-  const kindName = { end: 'Endpunkt', mid: 'Mittelpunkt', center: 'Zentrum', quad: 'Quadrant', cross: 'Schnittpunkt', perp: 'Lot', tan: 'Tangente' };
+  const kindName = { end: 'Endpunkt', mid: 'Mittelpunkt', center: 'Zentrum', quad: 'Quadrant', cross: 'Schnittpunkt', perp: 'Lot', tan: 'Tangente', edge: 'Kante' };
   let stored = {};
   try { stored = JSON.parse(localStorage.getItem('origo.snap') || '{}') || {}; } catch {}
-  const state = { on: stored.on !== false, angle: stored.angle === true };
+  const state = { on: stored.on !== false, angle: stored.angle === true, ortho: stored.ortho === true };
   for (const mode of modes) state[mode.key] = typeof stored[mode.key] === 'boolean' ? stored[mode.key] : mode.on;
   const save = () => { try { localStorage.setItem('origo.snap', JSON.stringify(state)); } catch {} };
   const anyObjectSnap = () => state.on && modes.some(mode => state[mode.key]);
@@ -17820,7 +17823,17 @@ get('pageTextFrame').onchange = event => {
     sync();
     status.textContent = 'Winkel-Fang ' + (state.angle ? 'ein: Linien in 0°/45°/90°.' : 'aus.');
   };
-  rail.append(sep(), gridButton, angleButton);
+  // Ortho (wie F8 in CAD): Linie nur waagerecht oder senkrecht; das Ende springt an die nächste Linie oder Formkante.
+  const orthoButton = makeButton('snapOrtho', 'Ortho', 'Ortho (F8): Linien nur waagerecht oder senkrecht (90°), Ende rastet an der nächsten Linie oder Kante ein – auch ohne Raster',
+    '<path d="M4.5 5v14.5H19"/><path d="M4.5 11.5h11"/><path d="M17.5 7v9" stroke-width="2.4"/>');
+  const setOrtho = on => {
+    state.ortho = on;
+    save();
+    sync();
+    status.textContent = 'Ortho ' + (on ? 'ein: Linien in 90°, Ende an der nächsten Kante.' : 'aus.');
+  };
+  orthoButton.onclick = () => setOrtho(!state.ortho);
+  rail.append(sep(), gridButton, angleButton, orthoButton);
   master.onclick = () => setMaster(!state.on);
   // iPhone: Knopf „Snap“ in der Werkzeugleiste unten öffnet die Schalter als Leiste über ihr.
   const phoneToggle = makeButton('snapPhoneToggle', 'Snap', 'Snap: Fangen beim Zeichnen ein- und ausschalten',
@@ -17848,6 +17861,7 @@ get('pageTextFrame').onchange = event => {
     for (const [key, button] of buttons) button.setAttribute('aria-pressed', String(state[key]));
     gridButton.setAttribute('aria-pressed', String(snapEnabled));
     angleButton.setAttribute('aria-pressed', String(state.angle));
+    orthoButton.setAttribute('aria-pressed', String(state.ortho));
   }
   new MutationObserver(sync).observe(get('snapToggle'), { attributes: true, attributeFilter: ['aria-pressed'] });
   sync();
@@ -18199,7 +18213,8 @@ get('pageTextFrame').onchange = event => {
       quad: `M${x} ${y - r * 1.15}L${x + r * 1.15} ${y}L${x} ${y + r * 1.15}L${x - r * 1.15} ${y}Z`,
       cross: `M${x - r} ${y - r}L${x + r} ${y + r}M${x + r} ${y - r}L${x - r} ${y + r}`,
       perp: `M${x - r} ${y + r}H${x + r}M${x} ${y + r}V${y - r}M${x} ${y + r * 0.2}h${r * 0.8}v${r * 0.8}`,
-      tan: circle(x, y + r * 0.25, r * 0.75) + `M${x - r * 1.2} ${y - r * 0.5}H${x + r * 1.2}`
+      tan: circle(x, y + r * 0.25, r * 0.75) + `M${x - r * 1.2} ${y - r * 0.5}H${x + r * 1.2}`,
+      edge: circle(x, y, r * 0.9) + `M${x - r * 0.55} ${y - r * 0.55}L${x + r * 0.55} ${y + r * 0.55}M${x + r * 0.55} ${y - r * 0.55}L${x - r * 0.55} ${y + r * 0.55}`
     };
     marker.setAttribute('viewBox', `0 0 ${page.width} ${page.height}`);
     markerShape.setAttribute('d', shapes[hit.kind] || shapes.end);
@@ -18219,6 +18234,52 @@ get('pageTextFrame').onchange = event => {
     return hit ? { x: hit.x, y: hit.y } : null;
   };
   window.origoAngleSnap = () => state.angle;
+  // Ortho: Richtung waagerecht oder senkrecht (die größere Zugrichtung). Entlang dieser Richtung werden alle Linien,
+  // Formkanten, Kreise und Bögen geschnitten; das Ende springt an die erste Kante vor dem Finger/Mauszeiger.
+  // Ohne Kante davor: freie Länge (mit Raster-Fang auf das Rastermaß gerundet). Gibt null, wenn Ortho aus ist.
+  function orthoEnd(raw, from) {
+    const dx = raw.x - from.x, dy = raw.y - from.y;
+    const horizontal = Math.abs(dx) >= Math.abs(dy);
+    const u = horizontal ? 'x' : 'y', v = horizontal ? 'y' : 'x';
+    const sign = (horizontal ? Math.sign(dx) : Math.sign(dy)) || 1;
+    const reach = Math.abs(horizontal ? dx : dy);
+    const g = geometry();
+    const hits = [];
+    const along = position => (position - from[u]) * sign;
+    for (const [a, b] of g.segments) {
+      const span = b[v] - a[v];
+      if (Math.abs(span) < 1e-9) continue;
+      const s = (from[v] - a[v]) / span;
+      if (s < -1e-9 || s > 1 + 1e-9) continue;
+      hits.push(along(a[u] + s * (b[u] - a[u])));
+    }
+    const round = (c, test) => {
+      const offset = from[v] - c[v];
+      if (Math.abs(offset) > c.r) return;
+      const h = Math.sqrt(Math.max(0, c.r * c.r - offset * offset));
+      for (const position of [c[u] - h, c[u] + h]) {
+        const point = horizontal ? { x: position, y: from.y } : { x: from.x, y: position };
+        if (!test || test(point)) hits.push(along(position));
+      }
+    };
+    for (const circle of g.circles) round(circle);
+    for (const arc of g.arcs) round(arc, point => angleOnArc(Math.atan2(point.y - arc.y, point.x - arc.x), arc.start, arc.sweep));
+    const tolerance = (document.body.classList.contains('touch-ui') ? 22 : 12) / pxPerMm();
+    const ahead = hits.filter(t => t > 0.1).sort((p, q) => p - q).find(t => t >= reach - tolerance);
+    let length = ahead;
+    if (length === undefined) length = snapEnabled && gridType !== 'iso' ? Math.round(reach / snapStep) * snapStep : Math.round(reach * 10) / 10;
+    const end = { x: from.x, y: from.y };
+    end[u] = from[u] + sign * length;
+    end.x = Math.max(0, Math.min(page.width, end.x));
+    end.y = Math.max(0, Math.min(page.height, end.y));
+    return { x: end.x, y: end.y, kind: 'edge', edge: ahead !== undefined };
+  }
+  window.origoOrthoSnap = (raw, from) => {
+    if (!state.ortho || !from) return null;
+    const hit = orthoEnd(raw, from);
+    if (hit.edge) showMarker(hit); else hideMarker();
+    return { x: hit.x, y: hit.y };
+  };
   window.origoObjectSnapHit = (point, from) => {
     const hit = find(point, from);
     showMarker(hit);
@@ -18243,6 +18304,11 @@ get('pageTextFrame').onchange = event => {
   paper.addEventListener('pointerleave', event => { if (!event.buttons) hideMarker(); });
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape') later();
+    if (event.key === 'F8' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      event.preventDefault();
+      setOrtho(!state.ortho);
+      return;
+    }
     if (event.key !== 'F3' || event.ctrlKey || event.metaKey || event.altKey) return;
     event.preventDefault();
     setMaster(!state.on);
@@ -19125,6 +19191,9 @@ get('pageTextFrame').onchange = event => {
   const endPoint = (event, start) => {
     const raw = pagePoint(event);
     // Snap-Leiste: Fangpunkt einer Form (auch Lot und Tangente vom Startpunkt aus) geht vor.
+    // Ortho (Snap-Leiste): nur 0°/90°, Ende an der nächsten Kante – geht vor allen anderen Fangarten.
+    const orthoPoint = window.origoOrthoSnap?.(raw, start);
+    if (orthoPoint) return orthoPoint;
     const objectPoint = window.origoObjectSnap?.(raw, start);
     if (objectPoint) return objectPoint;
     // Winkel-Fang der Snap-Leiste wirkt wie gedrückte Shift-Taste.
@@ -24679,6 +24748,9 @@ body.touch-ui #format > .panel-tools { order: 5; }
   // Wie bei Linie und Pfeil: Fangpunkt der Snap-Leiste, sonst Winkel-Fang (Shift) vom letzten Punkt, sonst Raster.
   const pointAt = (event, from) => {
     const raw = pagePoint(event);
+    // Ortho (Snap-Leiste): nur 0°/90°, Ende an der nächsten Kante – geht vor allen anderen Fangarten.
+    const orthoPoint = window.origoOrthoSnap?.(raw, from);
+    if (orthoPoint) return orthoPoint;
     const objectPoint = window.origoObjectSnap?.(raw, from);
     if (objectPoint) return objectPoint;
     if (!from) return gridSnapPoint(raw);
@@ -24895,6 +24967,9 @@ body.touch-ui #format > .panel-tools { order: 5; }
   };
   const pointAt = (event, from) => {
     const raw = pagePoint(event);
+    // Ortho (Snap-Leiste): nur 0°/90°, Ende an der nächsten Kante – geht vor allen anderen Fangarten.
+    const orthoPoint = window.origoOrthoSnap?.(raw, from);
+    if (orthoPoint) return orthoPoint;
     const objectPoint = window.origoObjectSnap?.(raw, from);
     if (objectPoint) return objectPoint;
     if (!from) return gridSnapPoint(raw);
