@@ -6172,7 +6172,8 @@ function renderLayerSettings() {
   get('balloonNumber').value = balloonNumberValue(object.balloonNumber);
   get('objectColor').disabled = joint;
   get('lineColorButton').disabled = joint;
-  get('objectOutlineRow').hidden = object.type !== 'shape' || !shapes.get(object.shape).closed;
+  // „Nur Umriss“ ist dasselbe wie „Füllung anzeigen“ aus: der Haken bleibt unsichtbar, nur der Schalter wird gezeigt.
+  get('objectOutlineRow').hidden = true;
   get('objectOutline').checked = object.outline === true;
   const closed = object.type === 'shape' && shapes.get(object.shape).closed;
   get('objectFillSection').hidden = !(arrow || closed);
