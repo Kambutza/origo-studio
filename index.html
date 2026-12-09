@@ -17944,7 +17944,7 @@ get('pageTextFrame').onchange = event => {
     return { x: cos * cx - sin * cy + (x1 + x2) / 2, y: sin * cx + cos * cy + (y1 + y2) / 2, rx, ry };
   }
   function collect() {
-    const ends = [], mids = [], centers = [], quads = [], segments = [], circles = [], arcs = [];
+    const ends = [], mids = [], centers = [], quads = [], segments = [], circles = [], arcs = [], curveParts = [];
     for (const element of layerStage.children) {
       const object = layers[Number(element.dataset.layer)]?.objects[Number(element.dataset.object)];
       if (!object || object.type !== 'shape' || !(object.width > 0) || !(object.height > 0)) continue;
@@ -18003,6 +18003,8 @@ get('pageTextFrame').onchange = event => {
           }
         };
         const tag = part.localName;
+        // Für Ortho: Kurven (Kreis, Ellipse, Bogen, Freihand, Bézier) später als feine Linienzüge abtasten.
+        if (tag === 'path' || tag === 'ellipse' || tag === 'circle') curveParts.push({ part, m });
         if (tag === 'line') {
           const [x1, y1, x2, y2] = numbers(part, ['x1', 'y1', 'x2', 'y2']);
           const a = map(x1, y1), b = map(x2, y2);
@@ -18096,7 +18098,7 @@ get('pageTextFrame').onchange = event => {
         }
       }
     }
-    return { ends, mids, centers, quads, segments, circles, arcs };
+    return { ends, mids, centers, quads, segments, circles, arcs, curveParts };
   }
   // Liegt der Winkel auf dem Bogen (Start + Drehung, Drehung positiv oder negativ)?
   function angleOnArc(angle, start, sweep) {
@@ -18262,6 +18264,33 @@ get('pageTextFrame').onchange = event => {
         if (!test || test(point)) hits.push(along(position));
       }
     };
+    // Kurven als feine Linienzüge (erst beim ersten Ortho-Zug, dann zwischengespeichert).
+    if (!g.outline) {
+      g.outline = [];
+      for (const { part, m } of g.curveParts) {
+        let total = 0;
+        try { total = part.getTotalLength(); } catch {}
+        if (!(total > 0)) continue;
+        const scale = Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2])) || 1;
+        const count = Math.max(8, Math.min(1500, Math.ceil(total * scale / 0.25)));
+        let last = null;
+        for (let index = 0; index <= count; index++) {
+          let q;
+          try { q = part.getPointAtLength(total * index / count); } catch { break; }
+          const [x, y] = matrixApply(m, q.x, q.y);
+          const point = { x, y };
+          if (last) g.outline.push([last, point]);
+          last = point;
+        }
+      }
+    }
+    for (const [a, b] of g.outline) {
+      const span = b[v] - a[v];
+      if (Math.abs(span) < 1e-9) continue;
+      const s = (from[v] - a[v]) / span;
+      if (s < -1e-9 || s > 1 + 1e-9) continue;
+      hits.push(along(a[u] + s * (b[u] - a[u])));
+    }
     for (const circle of g.circles) round(circle);
     for (const arc of g.arcs) round(arc, point => angleOnArc(Math.atan2(point.y - arc.y, point.x - arc.x), arc.start, arc.sweep));
     // Immer die ERSTE Linie oder Kante in Zugrichtung, egal wie weit gezogen wird.
