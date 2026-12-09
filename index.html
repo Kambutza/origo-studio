@@ -447,18 +447,27 @@ body.marquee-active .text { user-select: none; }
 .text-move-handle::after { top: 3px; left: 13px; width: 2px; height: 14px; }
 .design .layout-shape { outline: none; }
 .design .layout-shape.selected { outline: none; }
+/* Der Nullpunkt-Punkt darf über den Rand der Form ragen (Ecke, Linienende); die Zeichnung selbst schneidet ihr SVG weiter ab. */
+.design .layout-shape.selected { overflow: visible; }
+/* Markierte Form: rosa Punkt (radial außen hellrosa, innen weiß) genau auf dem gewählten Nullpunkt statt rotem Kreuz.
+   Liegt dort ein Größen-Griff, wird dieser Griff selbst rosa und deckt den Punkt ab. */
 .design .layout-shape.selected:not(.layout-position-balloon)::after {
   content: '';
   position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 12px;
-  height: 12px;
+  z-index: 2;
+  left: var(--reference-x, 50%);
+  top: var(--reference-y, 50%);
+  width: calc(9px / var(--paper-zoom, 1));
+  height: calc(9px / var(--paper-zoom, 1));
   transform: translate(-50%, -50%);
-  background: linear-gradient(#c62533, #c62533) center / 100% 2px no-repeat,
-    linear-gradient(#c62533, #c62533) center / 2px 100% no-repeat;
+  border-radius: 50%;
+  border: calc(1.5px / var(--paper-zoom, 1)) solid #d9577c;
+  box-sizing: border-box;
+  box-shadow: 0 1px 3px #17223455;
+  background: radial-gradient(circle at 50% 50%, #fff 0%, #fff 30%, #fbd3df 65%, #f4a7bd 100%);
   pointer-events: none;
 }
+.touch-ui.design .layout-shape.selected:not(.layout-position-balloon)::after { width: calc(16px / var(--paper-zoom, 1)); height: calc(16px / var(--paper-zoom, 1)); }
 /* Freihandlinien: kein rotes Verschiebe-Kreuz. Sie werden mit dem Auswahlrahmen markiert (ein Klick in ihren Rahmen
    startet den Auswahlrahmen) und erst markiert lassen sie sich ziehen – nur sie werden bewegt. */
 .design .layout-shape.layout-freehand.selected::after { display: none; }
@@ -553,13 +562,13 @@ body.page-zoomed .paper .touch-handles .touch-handle { touch-action: none !impor
 .group-aspect-lock.free { background: #fff; color: #2864bc; }
 .group-size-handles.lock-below .group-aspect-lock { top: 100%; transform: translate(calc(10px / var(--paper-zoom, 1)), calc(10px / var(--paper-zoom, 1))); }
 @media print { .touch-handles { display: none !important; } }
-/* Nullpunkt eines Textfelds: rotes Kreuz mit Kreis, liegt über den blauen Anfasspunkten. */
-.text-origin-mark { position: absolute; z-index: 3; width: calc(26px / var(--paper-zoom, 1)); height: calc(26px / var(--paper-zoom, 1)); transform: translate(-50%, -50%); pointer-events: none; }
-.touch-ui .text-origin-mark { width: calc(36px / var(--paper-zoom, 1)); height: calc(36px / var(--paper-zoom, 1)); }
-.text-origin-mark svg { display: block; width: 100%; height: 100%; overflow: visible; fill: none; stroke: #c62533; stroke-width: 2.2; stroke-linecap: round; }
-.text-origin-mark .halo { stroke: #fff; stroke-width: 4.6; }
-/* Das alte kleine Kreuz am Textfeld bleibt als Greiffläche zum Verschieben, wird aber nicht doppelt gezeigt. */
-.paper.text-origin-shown .layout-object-text.selected:not(.layout-table) > .text-move-handle { color: transparent; }
+/* Nullpunkt (Bezugspunkt) eines Objekts: der Größen-Griff an dieser Stelle wird rosa (radial außen hellrosa, innen weiß).
+   Liegt der Nullpunkt in der Mitte oder ohne sichtbaren Griff, erscheint dort ein eigener Punkt im selben Stil. */
+.touch-handles .touch-handle.origin-handle::before, .text-origin-mark { background: radial-gradient(circle at 50% 50%, #fff 0%, #fff 30%, #fbd3df 65%, #f4a7bd 100%); border-color: #d9577c; }
+.touch-handles .touch-handle.origin-handle:hover::before { background: radial-gradient(circle at 50% 50%, #fff 0%, #fde3ea 40%, #f29ab3 100%); }
+.text-origin-mark { position: absolute; z-index: 3; width: calc(var(--handle-dot) / var(--paper-zoom, 1)); height: calc(var(--handle-dot) / var(--paper-zoom, 1)); border-radius: 50%; border-style: solid; border-width: calc(1.5px / var(--paper-zoom, 1)); box-shadow: 0 1px 3px #17223455; box-sizing: border-box; transform: translate(-50%, -50%); pointer-events: none; }
+/* Das alte kleine Kreuz am Textfeld / an der Tabelle bleibt als Greiffläche zum Verschieben, wird aber nicht mehr gezeigt. */
+.paper.text-origin-shown .layout-object-text.selected > .text-move-handle { color: transparent; }
 #showOriginProperties { display: none !important; }
 .paper.no-text-frame #editor, body.no-text-frame #standardMoveHandle, body.no-text-frame #origin { display: none !important; }
 .templates-menu { min-width: 290px; }
@@ -5449,6 +5458,7 @@ function renderLayerObjects() {
         if (isNormDim(object)) element.classList.add('layout-extended-shape', 'norm-dim-object');
         if (object.shape === 'positionBalloon') element.classList.add('layout-position-balloon');
         if (object.shape === 'freehand') element.classList.add('layout-freehand');
+        updateReferenceMarker(element, object);
         const drawing = drawShape(object);
         applyDrawingLineStyle(drawing, object.lineStyle);
         element.append(drawing);
@@ -5537,7 +5547,7 @@ function highlightObject() {
         handle.className = 'text-move-handle';
         element.append(handle);
       }
-      // Das rote Kreuz zeigt den Nullpunkt (Bezugspunkt) des Textfelds und wandert mit, wenn er geändert wird.
+      // Unsichtbare Greiffläche am Nullpunkt (Bezugspunkt) des Textfelds; sichtbar ist dort der rosa Größen-Griff.
       const object = layers[Number(element.dataset.layer)]?.objects[Number(element.dataset.object)];
       const reference = Number.isInteger(object?.reference) ? object.reference : 0;
       const fx = (reference % 3) / 2, fy = Math.floor(reference / 3) / 2;
@@ -6401,6 +6411,20 @@ function segmentReference(object) {
 function segmentReferencePoint(object) {
   const reference = segmentReference(object);
   return { x: object.width * reference / 8, y: reference === 4 ? 0 : object.height };
+}
+
+// Lage des rosa Nullpunkt-Punkts einer Form (Bruchteil von Breite/Höhe ihres Rahmens).
+function updateReferenceMarker(element, object) {
+  if (object?.type !== 'shape' || !element) return;
+  let fx = 0.5, fy = 0.5;
+  if (object.shape === 'line') fx = object.reference === 8 ? 1 : object.reference === 4 ? 0.5 : 0;
+  else if (supportsObjectReference(object)) {
+    const reference = Number.isInteger(object.reference) && object.reference >= 0 && object.reference <= 8 ? object.reference : 0;
+    fx = (reference % 3) / 2;
+    fy = Math.floor(reference / 3) / 2;
+  }
+  element.style.setProperty('--reference-x', fx * 100 + '%');
+  element.style.setProperty('--reference-y', fy * 100 + '%');
 }
 
 function updateSegmentMarker(element, object) {
@@ -9104,6 +9128,7 @@ for (const [index, name] of ['Oben links', 'Oben mittig', 'Oben rechts', 'Mitte 
     const object = layers[activeLayer].objects[activeObject];
     if (!object || !supportsObjectReference(object)) return;
     object.reference = index;
+    updateReferenceMarker(document.querySelector(`.layout-object[data-layer="${activeLayer}"][data-object="${activeObject}"]`), object);
     renderLayerSettings();
     if (object.shape === 'circleSegment') renderLayerObjects();
     if (object.type === 'text') highlightObject();
@@ -15281,12 +15306,10 @@ const touchUi = (() => {
   frame.append(moveStem);
   const moveHandle = make('touch-handle touch-move', 'Textfeld verschieben');
   moveHandle.title = 'Ziehen verschiebt das Textfeld';
-  // Textfeld: deutliches rotes Kreuz mit Kreis genau auf dem Nullpunkt, über den Anfasspunkten (wird nicht gedruckt).
+  // Nullpunkt in der Mitte (oder ohne sichtbaren Griff): eigener rosa Punkt im Stil der Griffe (wird nicht gedruckt).
   const originMark = document.createElement('span');
   originMark.className = 'text-origin-mark';
   originMark.setAttribute('aria-hidden', 'true');
-  originMark.innerHTML = '<svg viewBox="-12 -12 24 24"><path class="halo" d="M-10 0H10M0-10V10"/><circle class="halo" r="4.2"/>' +
-    '<path d="M-10 0H10M0-10V10"/><circle r="4.2"/></svg>';
   frame.append(originMark);
   paper.append(frame);
   let drag = null;
@@ -15314,13 +15337,9 @@ const touchUi = (() => {
   function update() {
     const object = drag?.object ?? target();
     frame.hidden = !object;
-    const textField = object?.type === 'text' && !/<table/i.test(object.markup ?? '');
-    paper.classList.toggle('text-origin-shown', textField);
-    originMark.hidden = !textField;
-    if (textField) {
-      const reference = Number.isInteger(object.reference) ? object.reference : 0;
-      Object.assign(originMark.style, { left: (reference % 3) * 50 + '%', top: Math.floor(reference / 3) * 50 + '%' });
-    }
+    paper.classList.toggle('text-origin-shown', object?.type === 'text');
+    originMark.hidden = true;
+    for (const handle of handles) handle.classList.remove('origin-handle');
     if (!object) return;
     Object.assign(frame.style, { left: object.x + 'mm', top: object.y + 'mm', width: object.width + 'mm',
       height: object.height + 'mm', transform: object.rotation ? `rotate(${object.rotation}deg)` : '' });
@@ -15343,6 +15362,15 @@ const touchUi = (() => {
       const angle = Math.atan2(Number(handle.dataset.fy) - 0.5, Number(handle.dataset.fx) - 0.5) * 180 / Math.PI +
         (object.rotation ?? 0);
       handle.style.cursor = ['ew-resize', 'nwse-resize', 'ns-resize', 'nesw-resize'][((Math.round(angle / 45) % 4) + 4) % 4];
+    }
+    // Nullpunkt zeigen: der Größen-Griff dort wird rosa; in der Mitte (kein Griff) erscheint ein eigener rosa Punkt.
+    if (supportsObjectReference(object)) {
+      const reference = Number.isInteger(object.reference) && object.reference >= 0 && object.reference <= 8 ? object.reference : 0;
+      const fx = String((reference % 3) / 2), fy = String(Math.floor(reference / 3) / 2);
+      const match = handles.find(handle => handle.dataset.fx === fx && handle.dataset.fy === fy && !handle.hidden);
+      match?.classList.add('origin-handle');
+      originMark.hidden = Boolean(match) || object.type === 'shape';
+      Object.assign(originMark.style, { left: fx * 100 + '%', top: fy * 100 + '%' });
     }
     const band = object.shape === 'curvedBand' ? bandMeasures(object) : null;
     radiusHandle.hidden = !band || object.lockSize === true;
@@ -24272,7 +24300,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
     <details data-keys="einfügen textfeld tabelle bild foto grafik internet galerie zuschneiden zauberstab hintergrund entfernen formel bruch wurzel nullpunkt kreuz"><summary>🖼️ Einfügen: Text, Tabelle, Bild, Formel</summary><div>
       <dl>
         <dt>Textfeld</dt><dd>Neues Textfeld; Doppelklick auf ein Objekt fügt dort Text ein. An den Punkten am Rand die Größe ändern, am Griff verschieben. Es gibt nur diese eine Art Textfeld: das „Schreibblatt“ hat einfach ein großes Textfeld über die ganze Seite. Ältere Dokumente mit dem früheren festen Standardtextfeld werden beim Öffnen automatisch umgewandelt.</dd>
-        <dt>Nullpunkt-Kreuz</dt><dd>Das rote Kreuz mit Kreis am Textfeld zeigt seinen Nullpunkt. Welche Ecke oder Mitte das ist, wählst du in den Eigenschaften unter „Position &amp; Größe“ (die neun kleinen Kästchen); X und Y zählen dann von dort.</dd>
+        <dt>Nullpunkt</dt><dd>Der rosa Punkt (außen hellrosa, innen weiß) am markierten Objekt zeigt seinen Nullpunkt: Liegt er an einer Ecke oder Seite, ist es der Größen-Griff dort, liegt er in der Mitte, erscheint dort ein eigener rosa Punkt. Welche Ecke oder Mitte das ist, wählst du in den Eigenschaften unter „Position &amp; Größe“ (die neun kleinen Kästchen); X und Y zählen dann von dort.</dd>
         <dt>Tabelle</dt><dd>Zeilen und Spalten wählen; am Griff verschieben, Zellen direkt beschreiben (<kbd>Tab</kbd> springt weiter). Eine gewählte Tabelle hat einen <strong>Auswahlrahmen mit Griffen</strong>: an einer Seite ziehen ändert Breite oder Höhe, an einer Ecke beides – alle Spalten und Zeilen wachsen im gleichen Verhältnis mit.</dd>
         <dt>Bild</dt><dd>Foto oder Grafik (PNG, JPG, SVG …) von deinem Gerät einfügen.</dd>
         <dt>Bild aus dem Internet</dt><dd>Grafiken aus der SvgDraw-Galerie suchen und einfügen.</dd>
