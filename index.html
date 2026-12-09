@@ -10023,6 +10023,12 @@ function extendLineAtPick(layer, candidate) {
 
 // Kreise und Kreisbögen bei Stutzen/Verlängern: Mittelpunkt, Radius, Startwinkel und positiver Bogenwinkel.
 function roundGeometry(object) {
+  // „Bogen“-Form (ellipseArc) mit gleicher Breite und Höhe: ein Kreisbogen, Winkel im Uhrzeigersinn ab rechts.
+  if (object.shape === 'ellipseArc' && object.width > 0 && Math.abs(object.width - object.height) < 1e-6) {
+    const sweep = arcSweepValue(object.arcSweep) * Math.PI / 180;
+    return { center: objectPointToPage(object, { x: object.width / 2, y: object.height / 2 }), radius: object.width * 0.47,
+      start: (arcStartValue(object.arcStart) + (object.rotation ?? 0)) * Math.PI / 180, sweep, full: sweep >= 2 * Math.PI - 1e-9 };
+  }
   if (object.shape === 'ellipse' && object.width > 0 && Math.abs(object.width - object.height) < 1e-6)
     return { center: objectPointToPage(object, { x: object.width / 2, y: object.height / 2 }), radius: object.width / 2,
       start: 0, sweep: 2 * Math.PI, full: true };
@@ -10085,6 +10091,10 @@ function edgeIntersections(first, second) {
 function arcObjectFrom(source, round, from, to) {
   const at = angle => ({ x: round.center.x + round.radius * Math.cos(round.start + angle),
     y: round.center.y + round.radius * Math.sin(round.start + angle) });
+  if (source.shape === 'ellipseArc') {
+    const degrees = value => Number((value * 180 / Math.PI).toFixed(6));
+    return { ...source, arcStart: arcStartValue(degrees(round.start + from) - (source.rotation ?? 0)), arcSweep: degrees(to - from) };
+  }
   const a = at(from), b = at(to), s = at((from + to) / 2);
   const object = { ...source, type: 'shape', shape: 'chordArc', outline: true };
   delete object.edgeTrims;
@@ -10615,7 +10625,8 @@ function pickDrawingEdge(event) {
     }
   }
   if (!closest) {
-    status.textContent = 'Wähle eine gerade Linie oder Formkante auf der aktiven Ebene.';
+    status.textContent = edgeToolBoundaries ? 'Wähle eine Linie, Formkante, einen Kreis oder Bogen auf der aktiven Ebene.' :
+      'Wähle eine gerade Linie oder Formkante auf der aktiven Ebene.';
     return;
   }
   if (edgeToolBoundaries) {
@@ -21935,7 +21946,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <li>Die <strong>Linie, die gestutzt wird</strong>, auf dem Stück antippen, das weg soll. Alles ab dem Schnittpunkt auf dieser Seite verschwindet.</li>
       </ol>
       <p><strong>Zwei Begrenzungen (Stück dazwischen weg):</strong> Nach der ersten Begrenzung eine Linie antippen, die sie <strong>nicht schneidet</strong> – sie wird automatisch zweite Begrenzung (am Computer geht auch <strong>Umschalt+Klick</strong>). Dann das <strong>Stück zwischen</strong> den beiden Begrenzungen antippen. Das gilt für Maus, Finger und Apple Pencil.</p>
-      <p><strong>Kreise und Kreisbögen:</strong> Ein Kreis kann Begrenzung sein – eine Linie wird dann genau bis zum Kreis gestutzt oder verlängert. Ein Kreis kann auch selbst gestutzt werden: Begrenzung antippen (sie muss den Kreis zweimal schneiden, oder zwei Begrenzungen wählen), dann das Kreisstück antippen, das weg soll. Der Rest wird ein <strong>Kreisbogen</strong>, den du wieder stutzen kannst. Ellipsen gehen nicht.</p>
+      <p><strong>Kreise und Kreisbögen:</strong> Ein Kreis kann Begrenzung sein – eine Linie wird dann genau bis zum Kreis gestutzt oder verlängert. Ein Kreis kann auch selbst gestutzt werden: Begrenzung antippen (sie muss den Kreis zweimal schneiden, oder zwei Begrenzungen wählen), dann das Kreisstück antippen, das weg soll. Der Rest wird ein <strong>Kreisbogen</strong>, den du wieder stutzen kannst. Das geht auch mit <strong>Kreisbögen</strong> und mit <strong>Bögen</strong> (wenn Breite und Höhe gleich sind): Begrenzung antippen, dann das Bogenstück, das weg soll. Ellipsen und ovale Bögen gehen nicht.</p>
       <p>Funktioniert mit geraden Linien und mit Kanten von Formen (z.&nbsp;B. eine Rechteckseite). <kbd>Esc</kbd> bricht ab.</p>
     </div></details>
 
