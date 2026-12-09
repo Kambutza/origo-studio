@@ -19072,7 +19072,11 @@ get('pageTextFrame').onchange = event => {
 (() => {
   const rail = document.querySelector('.draw-rail');
   if (!rail) return;
-  const kinds = ['triangle', 'rect', 'polygon', 'ellipse', 'curvedBand', 'ellipseArc'];
+  const kinds = ['triangle', 'rect', 'polygon', 'ellipse', 'circleCenter', 'curvedBand', 'ellipseArc'];
+  // Kreis vom Mittelpunkt: Mitte drücken, Radius herausziehen. Ergibt eine Ellipse mit gleicher Breite und Höhe
+  // (ein echter Kreis, den Snap und Bemaßung wie jeden anderen Kreis erkennen).
+  const fromCenter = shape => shape === 'circleCenter';
+  const presetOf = shape => shapePreset(fromCenter(shape) ? 'ellipse' : shape);
   // Gebogenes Band im aufgezogenen Rahmen: Breite = Rahmenbreite, Höhe so gut wie möglich (höchstens halbe Breite).
   const bandFor = (width, height) => {
     const h = Math.max(0.2, Math.min(height, width / 2));
@@ -19093,8 +19097,26 @@ get('pageTextFrame').onchange = event => {
   const touchUi = () => document.body.classList.contains('touch-ui');
   const phone = () => document.body.classList.contains('phone');
   const format = value => formatMillimeters.format(Math.round(value * 100) / 100);
-  const nameOf = shape => shapes.get(shape)?.name ?? 'Form';
+  const nameOf = shape => fromCenter(shape) ? 'Kreis (Mitte)' : shapes.get(shape)?.name ?? 'Form';
   const buttonOf = shape => rail.querySelector('[data-rail-shape="' + shape + '"]');
+  // Knopf „Kreis (Mitte)“ direkt hinter der Ellipse (auch eingeklappt sichtbar wie die Ellipse).
+  (() => {
+    const ellipseButton = buttonOf('ellipse');
+    if (!ellipseButton || buttonOf('circleCenter')) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = ellipseButton.className;
+    button.dataset.railShape = 'circleCenter';
+    button.setAttribute('aria-label', 'Kreis vom Mittelpunkt');
+    const order = ellipseButton.style.getPropertyValue('--quick-order');
+    if (order) button.style.setProperty('--quick-order', order);
+    button.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" stroke-width="7"/>' +
+      '<path d="M50 50H92" fill="none" stroke="currentColor" stroke-width="6" stroke-dasharray="9 6"/>' +
+      '<path d="M40 50h20M50 40v20" fill="none" stroke="currentColor" stroke-width="7"/></svg>';
+    const icon = ellipseButton.querySelector('svg');
+    if (icon?.getAttribute('class')) button.querySelector('svg').setAttribute('class', icon.getAttribute('class'));
+    ellipseButton.after(button);
+  })();
   const pagePoint = event => {
     const box = paper.getBoundingClientRect();
     return { x: (event.clientX - box.left) * page.width / box.width, y: (event.clientY - box.top) * page.height / box.height };
@@ -19129,7 +19151,9 @@ get('pageTextFrame').onchange = event => {
     armed = shape;
     paper.classList.add('line-tool-active');
     buttonOf(shape)?.setAttribute('aria-pressed', 'true');
-    status.textContent = nameOf(shape) + ': an einer Ecke drücken, zur gegenüberliegenden Ecke ziehen und loslassen.' +
+    status.textContent = fromCenter(shape) ? 'Kreis (Mitte): auf den Mittelpunkt drücken, den Radius herausziehen und loslassen.' +
+      (touchUi() ? '' : ' Esc beendet.') :
+      nameOf(shape) + ': an einer Ecke drücken, zur gegenüberliegenden Ecke ziehen und loslassen.' +
       (touchUi() ? '' : ' Shift = gleiche Breite und Höhe, Esc beendet.');
   }
   window.startShapeDraw = arm;
@@ -19143,7 +19167,8 @@ get('pageTextFrame').onchange = event => {
     const button = buttonOf(shape);
     if (!button) continue;
     button.setAttribute('aria-pressed', 'false');
-    button.title = nameOf(shape) + ': mit gedrückter Maustaste aufziehen – bleibt aktiv bis Esc oder Mauszeiger';
+    button.title = fromCenter(shape) ? 'Kreis vom Mittelpunkt: Mitte drücken, Radius herausziehen – bleibt aktiv bis Esc oder Mauszeiger' :
+      nameOf(shape) + ': mit gedrückter Maustaste aufziehen – bleibt aktiv bis Esc oder Mauszeiger';
     button.onclick = () => {
       if (armed === shape) { disarm(); status.textContent = nameOf(shape) + ' beendet.'; }
       else arm(shape);
@@ -19197,7 +19222,35 @@ get('pageTextFrame').onchange = event => {
     });
     return 'M' + points.join('L') + 'Z';
   };
+  // Radius vom Mittelpunkt: Fangpunkt der Snap-Leiste geht vor, sonst auf das Raster (bzw. 0,1 mm) gerundet.
+  // Der Kreis bleibt ganz auf dem Blatt.
+  function radiusOf(center, event) {
+    const raw = pagePoint(event);
+    const hit = window.origoObjectSnap?.(raw, center);
+    const end = hit ?? raw;
+    let radius = Math.hypot(end.x - center.x, end.y - center.y);
+    if (!hit) radius = snapEnabled && gridType !== 'iso' ? Math.round(radius / snapStep) * snapStep : Math.round(radius * 10) / 10;
+    const room = Math.min(center.x, center.y, page.width - center.x, page.height - center.y);
+    return { radius: Math.max(0, Math.min(radius, room)), angle: Math.atan2(end.y - center.y, end.x - center.x), limited: radius > room + 1e-9 };
+  }
+  function paintCircle(event) {
+    const c = drag.start;
+    const { radius: r, angle, limited } = radiusOf(c, event);
+    drag.radius = r;
+    drag.limited = limited;
+    drag.box = { x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r };
+    drag.frame.setAttribute('width', 0);
+    drag.frame.setAttribute('height', 0);
+    drag.path.setAttribute('d', r > 0 ? `M${c.x - r} ${c.y}A${r} ${r} 0 1 0 ${c.x + r} ${c.y}A${r} ${r} 0 1 0 ${c.x - r} ${c.y}` : '');
+    const k = Math.max(0.6, r * 0.08);
+    const ex = c.x + r * Math.cos(angle), ey = c.y + r * Math.sin(angle);
+    drag.guide.setAttribute('d', `M${c.x - k} ${c.y}h${2 * k}M${c.x} ${c.y - k}v${2 * k}` + (r > 0 ? `M${c.x} ${c.y}L${ex} ${ey}` : ''));
+    drag.label.setAttribute('x', ex + 2);
+    drag.label.setAttribute('y', ey + 4);
+    drag.label.textContent = r > 0.05 ? 'R ' + format(r) + ' · Ø ' + format(2 * r) + ' mm' + (limited ? ' (Blattrand)' : '') : '';
+  }
   function paint(event) {
+    if (fromCenter(drag.shape)) { paintCircle(event); return; }
     const end = snapPoint(pagePoint(event));
     const box = drag.box = boxOf(drag.start, end, event.shiftKey);
     // Nach oben bzw. nach links aufgezogen: die Form wird entlang dieser Achse gespiegelt (wie beim Ziehen am Griff).
@@ -19233,7 +19286,7 @@ get('pageTextFrame').onchange = event => {
     frame.setAttribute('stroke', '#1d5fd1');
     frame.setAttribute('stroke-width', '0.25');
     frame.setAttribute('stroke-dasharray', '1.2 1');
-    const preset = withDrawStyle(shapePreset(armed));
+    const preset = withDrawStyle(presetOf(armed));
     const path = document.createElementNS(ns, 'path');
     path.setAttribute('fill', 'none');
     path.setAttribute('stroke', preset.color);
@@ -19241,9 +19294,15 @@ get('pageTextFrame').onchange = event => {
     path.setAttribute('stroke-linejoin', 'round');
     const label = document.createElementNS(ns, 'text');
     label.classList.add('line-len');
-    ghost.append(frame, path, label);
+    // Kreis (Mitte): Mittelpunktkreuz und Radiuslinie als Hilfe.
+    const guide = document.createElementNS(ns, 'path');
+    guide.setAttribute('fill', 'none');
+    guide.setAttribute('stroke', '#1d5fd1');
+    guide.setAttribute('stroke-width', '0.25');
+    guide.setAttribute('stroke-dasharray', '1.2 1');
+    ghost.append(frame, guide, path, label);
     paper.append(ghost);
-    drag = { pointer: event.pointerId, layer, shape: armed, start: snapPoint(pagePoint(event)), ghost, frame, path, label };
+    drag = { pointer: event.pointerId, layer, shape: armed, start: snapPoint(pagePoint(event)), ghost, frame, guide, path, label };
     paint(event);
     try { paper.setPointerCapture(event.pointerId); } catch {}
   }, true);
@@ -19259,14 +19318,15 @@ get('pageTextFrame').onchange = event => {
     event.preventDefault();
     event.stopImmediatePropagation();
     if (event.type === 'pointerup') paint(event);
-    const { box, layer, shape, flipH, flipV } = drag;
+    const { box, layer, shape, flipH, flipV, limited } = drag;
     clear();
     if (event.type !== 'pointerup' || !box || box.width < 1 || box.height < 1 || layer !== layers[activeLayer]) {
-      status.textContent = 'Keine Form eingefügt – an einer Ecke drücken und mindestens 1 mm aufziehen.';
+      status.textContent = fromCenter(shape) ? 'Kein Kreis eingefügt – auf den Mittelpunkt drücken und mindestens 0,5 mm Radius herausziehen.' :
+        'Keine Form eingefügt – an einer Ecke drücken und mindestens 1 mm aufziehen.';
       return;
     }
     const round = value => Math.round(value * 1000) / 1000;
-    const object = { ...withDrawStyle(shapePreset(shape)), x: round(box.x), y: round(box.y), width: round(box.width), height: round(box.height),
+    const object = { ...withDrawStyle(presetOf(shape)), x: round(box.x), y: round(box.y), width: round(box.width), height: round(box.height),
       ...(shape === 'polygon' ? { sidesHandle: true } : {}) };
     if (shape === 'curvedBand') { const band = bandFor(object.width, object.height); Object.assign(object, band, { height: round(band.height) }); }
     for (const [axis, on] of [['h', flipH], ['v', flipV]]) {
@@ -19279,7 +19339,9 @@ get('pageTextFrame').onchange = event => {
     insertLayoutObject(layer, object);
     recordDocumentHistory();
     renderLayerSettings();
-    const text = nameOf(shape) + ' ' + format(object.width) + ' × ' + format(object.height) + ' mm eingefügt.';
+    const text = fromCenter(shape) ? 'Kreis R ' + format(object.width / 2) + ' mm (Ø ' + format(object.width) + ' mm) eingefügt' +
+      (limited ? ', am Blattrand begrenzt.' : '.') :
+      nameOf(shape) + ' ' + format(object.width) + ' × ' + format(object.height) + ' mm eingefügt.';
     status.textContent = text + ' Nächste Form aufziehen – der Mauszeiger beendet das Werkzeug' + (touchUi() ? '.' : ' (oder Esc).');
   };
   paper.addEventListener('pointerup', finish, true);
@@ -19365,7 +19427,7 @@ get('pageTextFrame').onchange = event => {
   });
 
   // Gerade aktives Werkzeug: Linie oder eine Form der Zeichenleiste (Pfeile, Kleinmaß usw. haben keine Einstellung).
-  const styled = button => button.id === 'lineTool' ||
+  const styled = button => button.id === 'lineTool' || button.dataset.railShape === 'circleCenter' ||
     (Boolean(button.dataset.railShape) && shapes.has(button.dataset.railShape) && !shapes.get(button.dataset.railShape).arrow);
   const activeTool = () => [...rail.querySelectorAll('button[aria-pressed="true"]')].find(styled) ?? null;
   let anchor = null;
@@ -23588,6 +23650,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <dt>Farbe und Linienstärke</dt><dd>Bei Linie, Rechteck, Dreieck, Ellipse, Vieleck, Bogen und Kreisbogen klappen beim Anwählen Strichfarbe und Linienstärke daneben auf. Standard ist Schwarz mit 0,5&nbsp;mm. Die Wahl gilt für alle neu gezeichneten Linien und Formen und bleibt gespeichert, bis du sie änderst. Bereits gezeichnete Objekte änderst du in den Eigenschaften.</dd>
         <dt>Pfeil / Doppelpfeil</dt><dd>An der (ersten) Spitze drücken und ziehen.</dd>
         <dt>Rechteck, Dreieck, Ellipse, Vieleck</dt><dd>Mit gedrückter Maus bzw. Finger aufziehen. Beim Vieleck lässt sich die Eckenzahl am Griff einstellen.</dd>
+        <dt>Kreis (Mitte)</dt><dd>Auf den Mittelpunkt drücken und den Radius herausziehen; beim Ziehen stehen Radius und Durchmesser daneben. Mittelpunkt und Rand fangen auf Snap-Punkte, sonst auf das Raster. Der Kreis lässt sich danach wie jeder Kreis bemaßen (Ø, R).</dd>
         <dt>Gebogenes Band</dt><dd>Ein Ring-Ausschnitt; Innenradius, Breite und Winkel an den Griffen oder in den Eigenschaften einstellen. Bei 360° (violetten Griff ganz herumziehen) schließt sich das Band zum Ring, mit Innenradius 0 zur vollen Kreisscheibe.</dd>
         <dt>Bogen</dt><dd>Ellipsenbogen aufziehen; am Griff verlängern oder verkürzen.</dd>
         <dt>Kreisbogen</dt><dd>Startpunkt, Endpunkt, dann die Wölbung antippen. Pfeilhöhe und Radius stehen in den Eigenschaften.</dd>
