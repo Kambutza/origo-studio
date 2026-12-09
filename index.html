@@ -2486,7 +2486,7 @@ const shapeGroups = [
   ]],
   ['Bauteile', [
     ['symmetricWeb', 'Bolzen mit Kopf', [['path', { d: 'M8 8H30V25H92V75H30V92H8Z M30 25V75' }, true]]],
-    ['splitRect', 'Rechteck mit zwei Innenlinien', [['rect', { x: 32, y: 2, width: 36, height: 96 }], ['path', { d: 'M32 33H68 M32 67H68' }, true]]]
+    ['splitRect', 'Scheibe (Rechteck mit zwei Innenlinien)', [['rect', { x: 32, y: 2, width: 36, height: 96 }], ['path', { d: 'M32 33H68 M32 67H68' }, true]]]
   ]],
   ['Pfeile', [
     ['arrowRight', 'Pfeil nach rechts', [['path', { d: 'M3 50H88' }, true], ['polygon', { points: '98,50 75,33 75,67' }]]],
@@ -5204,7 +5204,7 @@ function drawShapeBase(object) {
     }
     return svg;
   }
-  if (object.shape !== 'symmetricWeb' && (object.cornerCuts?.length || object.edgeTrims?.length) &&
+  if (!['symmetricWeb', 'splitRect'].includes(object.shape) && (object.cornerCuts?.length || object.edgeTrims?.length) &&
     drawPolygonCorners(svg, object)) return svg;
   if (object.shape === 'square') svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
   const { closed, arrow } = shapes.get(object.shape);
@@ -5217,12 +5217,36 @@ function drawShapeBase(object) {
     const gap = splitGapValue(object);
     const top = (height - gap) / 2, bottom = (height + gap) / 2;
     svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+    const lines = document.createElementNS(ns, 'path');
+    // Fase, Radius, Innenradius (Kante brechen): Kontur wie beim Rechteck, die Innenlinien bleiben.
+    if ((object.cornerCuts?.length || object.edgeTrims?.length) && drawPolygonCorners(svg, object)) {
+      // Seitenkanten auch hier an den Innenlinien unterteilen (Bemaßung des mittleren Feldes).
+      const corners = !object.edgeTrims?.length && polygonCornerGeometry(object);
+      const contour = svg.querySelector('path');
+      if (corners?.length === 4 && contour) {
+        const pair = point => `${point.x} ${point.y}`;
+        const commands = corners.map(({ entry, exit, radius, sweep }, index) => {
+          let d = `${index ? 'L' : 'M'}${pair(entry)} ${radius ? `A${radius} ${radius} 0 0 ${sweep}` : 'L'} ${pair(exit)}`;
+          const next = corners[(index + 1) % 4].entry;
+          if (index === 1 && exit.y < top && next.y > bottom) d += ` L${exit.x} ${top} L${exit.x} ${bottom}`;
+          if (index === 3 && exit.y > bottom && next.y < top) d += ` L${exit.x} ${bottom} L${exit.x} ${top}`;
+          return d;
+        });
+        contour.setAttribute('d', commands.join(' ') + ' Z');
+      }
+      lines.setAttribute('d', `M${edge} ${top}H${width - edge} M${edge} ${bottom}H${width - edge}`);
+      lines.setAttribute('fill', 'none');
+      lines.setAttribute('stroke', color);
+      lines.setAttribute('stroke-width', stroke);
+      svg.append(lines);
+      return svg;
+    }
     const frame = document.createElementNS(ns, 'path');
-    frame.setAttribute('d', `M${edge} ${edge}H${width - edge}V${height - edge}H${edge}Z`);
+    // Seitenkanten an den Innenlinien unterteilt: Bemaßung und Snap finden so auch die Länge des mittleren Feldes.
+    frame.setAttribute('d', `M${edge} ${edge}H${width - edge}V${top}V${bottom}V${height - edge}H${edge}V${bottom}V${top}Z`);
     frame.setAttribute('fill', object.outline ? 'none' : object.fillColor ?? color);
     frame.setAttribute('stroke', color);
     frame.setAttribute('stroke-width', stroke);
-    const lines = document.createElementNS(ns, 'path');
     lines.setAttribute('d', `M${edge} ${top}H${width - edge} M${edge} ${bottom}H${width - edge}`);
     lines.setAttribute('fill', 'none');
     lines.setAttribute('stroke', color);
@@ -18404,10 +18428,13 @@ get('pageTextFrame').onchange = event => {
     const fx = owner.width / (owner.width - stroke), fy = owner.height / (owner.height - stroke);
     const cx = owner.x + owner.width / 2, cy = owner.y + owner.height / 2;
     const angle = (owner.rotation ?? 0) * Math.PI / 180, cos = Math.cos(angle), sin = Math.sin(angle);
+    // Rechteck mit Innenlinien: nur die Außenkanten liegen um die halbe Strichstärke innen, die Innenlinien genau.
+    const split = owner.shape === 'splitRect';
+    const outer = (value, half, factor) => !split || Math.abs(Math.abs(value) - half) < 1e-6 ? value * factor : value;
     return {
       point: p => {
         const dx = p.x - cx, dy = p.y - cy;
-        const lx = (dx * cos + dy * sin) * fx, ly = (-dx * sin + dy * cos) * fy;
+        const lx = outer(dx * cos + dy * sin, (owner.width - stroke) / 2, fx), ly = outer(-dx * sin + dy * cos, (owner.height - stroke) / 2, fy);
         return { x: cx + lx * cos - ly * sin, y: cy + lx * sin + ly * cos };
       },
       radius: r => r * (fx + fy) / 2
