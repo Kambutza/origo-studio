@@ -1005,6 +1005,7 @@ body:not(.phone) #propertiesToggle { display: none; }
 .phone .sidebar-toggle { display: none; }
 </style>
 <style id="origoPlan">
+body.phone .phone-dock button[hidden] { display: none; }
 /* Bauplan-Modus: Karte in Seite & Raster, Karte „Wand/Baumaß“, Vorschau beim Zeichnen */
 .plan-settings select, .plan-settings input[type=number] { width: 100%; min-width: 0; }
 .plan-settings .plan-inline { display: flex; align-items: center; gap: 6px; }
@@ -20354,6 +20355,8 @@ window.addEventListener('error', event => {
     track.style.transform = 'translate3d(' + (-offset) + 'px, 0, 0)';
   };
   new ResizeObserver(() => show(Number.isFinite(offset) ? offset : roundWidth())).observe(track);
+  // Nach geänderter Knopfzahl (z. B. Bauplan an/aus) wieder mit „Auswahl“ ganz links beginnen.
+  window.phoneDockReset = () => show(roundWidth());
   let swipe = null;
   let glide = 0;
   let suppressClick = false;
@@ -21508,6 +21511,58 @@ resetDocumentHistory();
   for (const type of ['pointerup', 'keyup']) window.addEventListener(type, schedule, true);
   schedule();
 })();
+// Bauplan am iPhone: In der unteren Werkzeugleiste stehen der Schalter „Bauplan“ (nach „Text“) und im Bauplan-Modus
+// Wand, Baumaß, Tür und Fenster gleich nach „Löschen“. Sie wirken genau wie die Knöpfe der Zeichenleiste.
+(() => {
+  const track = document.querySelector('.phone-dock-track');
+  const toggle = get('planModeToggle');
+  if (!track || !toggle) return;
+  const tools = [['planWallTool', 'Wand'], ['planDimTool', 'Baumaß'], ['planDoorTool', 'Tür'], ['planWindowTool', 'Fenster']]
+    .map(([id, name]) => ({ source: get(id), name })).filter(entry => entry.source);
+  const copies = [];
+  const make = (entry, round, kind) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'phone-dock-tool ' + kind;
+    button.title = entry.source.title || entry.name;
+    button.setAttribute('aria-label', entry.name);
+    if (round !== 1) { button.tabIndex = -1; button.setAttribute('aria-hidden', 'true'); }
+    const icon = entry.source.querySelector('svg');
+    if (icon) button.append(icon.cloneNode(true));
+    const caption = document.createElement('span');
+    caption.textContent = entry.name;
+    button.append(caption);
+    button.onclick = () => { window.phoneLeaveSheet?.(); entry.source.click(); };
+    copies.push([button, entry]);
+    return button;
+  };
+  const named = name => [...track.children].filter(element => element.getAttribute('aria-label') === name);
+  const deletes = named('Löschen'), texts = named('Text');
+  if (deletes.length !== 3 || texts.length !== 3) return;
+  const toggleEntry = { source: toggle, name: 'Bauplan' };
+  for (let round = 0; round < 3; round++) {
+    deletes[round].after(...tools.map(entry => make(entry, round, 'phone-plan-tool')));
+    texts[round].after(make(toggleEntry, round, 'phone-plan-toggle'));
+  }
+  const sync = () => {
+    const on = planScale > 0;
+    for (const [button, entry] of copies) {
+      if (entry === toggleEntry) button.setAttribute('aria-pressed', String(on));
+      else {
+        button.hidden = !on;
+        button.setAttribute('aria-pressed', String(entry.source.getAttribute('aria-pressed') === 'true'));
+      }
+    }
+  };
+  for (const entry of tools) new MutationObserver(sync).observe(entry.source, { attributes: true, attributeFilter: ['aria-pressed'] });
+  let shown = planScale > 0;
+  document.addEventListener('origo-plan-mode', () => {
+    sync();
+    if (shown !== planScale > 0) setTimeout(() => window.phoneDockReset?.(), 30);
+    shown = planScale > 0;
+  });
+  sync();
+})();
 </script>
 <style id="origoHelp">
 /* Hilfe-Menü ganz rechts oben: „Mit KI arbeiten“ und „Alle Funktionen“. */
@@ -21752,7 +21807,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
 
     <details data-keys="bauplan grundriss haus wohnung tür türen fenster öffnung anschlag aufschlag wand wände mauer mauerwerk beton schraffur maßstab 1:50 1:100 baumaß bemaßung meter zentimeter raum ecke t-stoß architekt"><summary>🏠 Bauplan: Wände, Türen, Fenster, Maßstab, Baumaß</summary><div>
       <dl>
-        <dt>Bauplan einschalten</dt><dd>Oben den Knopf <strong>Bauplan</strong> drücken, in <strong>Seite &amp; Raster</strong> den Schalter <strong>Bauplan</strong> setzen oder die Vorlage <strong>Technik → Bauplan (Grundriss 1:50)</strong> öffnen. Der Bauplan gilt für das aktuelle Blatt. Nur dann stehen <strong>Wand</strong>, <strong>Baumaß</strong>, <strong>Tür</strong> und <strong>Fenster</strong> unten in der Zeichenleiste; auf anderen Blättern bleibt die Leiste wie gewohnt.</dd>
+        <dt>Bauplan einschalten</dt><dd>Oben den Knopf <strong>Bauplan</strong> drücken, in <strong>Seite &amp; Raster</strong> den Schalter <strong>Bauplan</strong> setzen oder die Vorlage <strong>Technik → Bauplan (Grundriss 1:50)</strong> öffnen. Der Bauplan gilt für das aktuelle Blatt. Nur dann stehen <strong>Wand</strong>, <strong>Baumaß</strong>, <strong>Tür</strong> und <strong>Fenster</strong> unten in der Zeichenleiste; auf anderen Blättern bleibt die Leiste wie gewohnt. Am iPhone steht <strong>Bauplan</strong> in der unteren Leiste nach <strong>Text</strong>; eingeschaltet erscheinen Wand, Baumaß, Tür und Fenster dort gleich nach <strong>Löschen</strong>.</dd>
         <dt>Maßstab</dt><dd>In Seite &amp; Raster unter <strong>Bauplan</strong>: 1:20, 1:25, 1:50, 1:100 oder 1:200. Längen und Maßzahlen rechnet ORIGO in diesem Maßstab in m und cm um. Ein Rastermaß von 2,5&nbsp;mm sind bei 1:50 genau 12,5&nbsp;cm.</dd>
         <dt>Wand zeichnen</dt><dd>Werkzeug <strong>Wand</strong>: Punkt für Punkt klicken oder antippen, jede Strecke wird eine Wand. Fertig: den letzten Punkt noch einmal antippen, Doppelklick, Enter oder Esc. Ein Klick auf den Startpunkt schließt den Raum. Ecken schließen sich von selbst sauber, auch T-Stöße (Wand an der Mitte einer anderen Wand ansetzen, der Punkt rastet ein). Nahe 0° und 90° wird die Wand von selbst gerade, Shift erzwingt 0°/45°/90°.</dd>
         <dt>Genaue Länge</dt><dd>Beim Zeichnen die Länge eintippen und Enter: <strong>4,5</strong> = 4,50&nbsp;m, Werte über 30 gelten als cm (<strong>365</strong> = 3,65&nbsp;m). Die Wand geht in die Richtung des Mauszeigers. Später: Wand anklicken und in den Eigenschaften unter <strong>Wand</strong> Länge (m) und Dicke (cm) eintragen.</dd>
