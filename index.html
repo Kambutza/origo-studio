@@ -18235,7 +18235,7 @@ get('pageTextFrame').onchange = event => {
   };
   window.origoAngleSnap = () => state.angle;
   // Ortho: Richtung waagerecht oder senkrecht (die größere Zugrichtung). Entlang dieser Richtung werden alle Linien,
-  // Formkanten, Kreise und Bögen geschnitten; das Ende springt an die erste Kante vor dem Finger/Mauszeiger.
+  // Formkanten, Kreise und Bögen geschnitten; das Ende springt an die erste Kante in Zugrichtung.
   // Ohne Kante davor: freie Länge (mit Raster-Fang auf das Rastermaß gerundet). Gibt null, wenn Ortho aus ist.
   function orthoEnd(raw, from) {
     const dx = raw.x - from.x, dy = raw.y - from.y;
@@ -18264,8 +18264,8 @@ get('pageTextFrame').onchange = event => {
     };
     for (const circle of g.circles) round(circle);
     for (const arc of g.arcs) round(arc, point => angleOnArc(Math.atan2(point.y - arc.y, point.x - arc.x), arc.start, arc.sweep));
-    const tolerance = (document.body.classList.contains('touch-ui') ? 22 : 12) / pxPerMm();
-    const ahead = hits.filter(t => t > 0.1).sort((p, q) => p - q).find(t => t >= reach - tolerance);
+    // Immer die ERSTE Linie oder Kante in Zugrichtung, egal wie weit gezogen wird.
+    const ahead = hits.filter(t => t > 0.1).sort((p, q) => p - q)[0];
     let length = ahead;
     if (length === undefined) length = snapEnabled && gridType !== 'iso' ? Math.round(reach / snapStep) * snapStep : Math.round(reach * 10) / 10;
     const end = { x: from.x, y: from.y };
