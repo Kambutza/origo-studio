@@ -3276,10 +3276,19 @@ get('contextPaste').onclick = () => pasteMenuObjects();
 // Kopieren/Einfügen aus dem Objekt-Menü: für alle Objektarten (auch einzelne Textfelder, Tabellen, Bilder).
 // Die Kopie bleibt in ORIGO (Einfügen ohne Nachfrage des Telefons) und geht, wenn möglich, auch in die Zwischenablage.
 let pasteSpot;
+// Einfügen: Die Kopie behält alle Einstellungen und liegt nur 5 mm tiefer (X bleibt gleich).
+// Wer dieselbe Kopie mehrmals einfügt, bekommt jede weitere Kopie nochmals 5 mm tiefer.
+let pasteRepeat = { key: '', count: 0 };
+function pasteOffsetY(group) {
+  const key = JSON.stringify(group);
+  pasteRepeat = key === pasteRepeat.key ? { key, count: pasteRepeat.count + 1 } : { key, count: 1 };
+  return 5 * pasteRepeat.count;
+}
 function copyMenuObjects() {
   const group = arrangeSelection();
   if (gridSelected || !group.length) return false;
   copiedShapes = structuredClone(group);
+  pasteRepeat = { key: '', count: 0 };
   shapesStoredLocally = true;
   const payload = JSON.stringify({ origoShapes: 1, objects: copiedShapes });
   navigator.clipboard?.writeText(payload).then(() => { shapesStoredLocally = false; }, () => {});
@@ -3297,7 +3306,7 @@ function pasteMenuObjects() {
     const { left, top } = shapeGroupBounds(group);
     group = group.map(object => ({ ...object, x: object.x + spot.x - left, y: object.y + spot.y - top }));
   }
-  const copies = fitShapeGroup(group, spot ? 0 : 5);
+  const copies = fitShapeGroup(group, spot ? 0 : pasteOffsetY(group), 0);
   if (!copies) return;
   const groups = new Map();
   for (const copy of copies) {
@@ -3462,12 +3471,12 @@ function alignObjectText(command) {
 get('contextEditText').onclick = () => {
   if (objectTextBox.isConnected) focusTextFieldAt(objectTextBox);
 };
-// Duplizieren: die Auswahl (auch Texte, Tabellen, Bilder, Gruppen) 5 mm versetzt kopieren.
+// Duplizieren: die Auswahl (auch Texte, Tabellen, Bilder, Gruppen) 5 mm tiefer kopieren (X bleibt gleich).
 function duplicateSelection() {
   const layer = layers[activeLayer];
   const group = arrangeSelection();
   if (gridSelected || !group.length) return;
-  const copies = fitShapeGroup(structuredClone(group), 5);
+  const copies = fitShapeGroup(structuredClone(group), 5, 0);
   if (!copies) return;
   const groups = new Map();
   for (const copy of copies) {
@@ -9691,10 +9700,10 @@ function moveLayoutGroup(snapshot, dx, dy) {
   updateTableMeasures();
 }
 
-function fitShapeGroup(group, offset = 0) {
+function fitShapeGroup(group, offset = 0, offsetX = offset) {
   const { left, top, right, bottom } = shapeGroupBounds(group);
   if (right - left > page.width || bottom - top > page.height) return null;
-  const dx = Math.max(-left, Math.min(page.width - right, offset));
+  const dx = Math.max(-left, Math.min(page.width - right, offsetX));
   const dy = Math.max(-top, Math.min(page.height - bottom, offset));
   return group.map(object => ({ ...object, x: object.x + dx, y: object.y + dy }));
 }
@@ -9808,6 +9817,7 @@ async function copyLayoutShapes() {
   const group = selectedShapes();
   if (!group.length) return;
   copiedShapes = structuredClone(group);
+  pasteRepeat = { key: '', count: 0 };
   shapesStoredLocally = false;
   const payload = JSON.stringify({ origoShapes: 1, objects: copiedShapes });
   try {
@@ -9865,7 +9875,7 @@ async function pasteLayoutShapes(clipboardText) {
     return;
   }
   if (layers[activeLayer] !== layer || currentTextField()) return;
-  const copies = fitShapeGroup(group, 5);
+  const copies = fitShapeGroup(group, pasteOffsetY(group), 0);
   if (!copies) return;
   const groups = new Map();
   for (const copy of copies) {
