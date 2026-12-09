@@ -532,8 +532,9 @@ body.phone.phone-tools-collapsed #format { margin-right: 0 !important; }
 .touch-angle:hover::before { background: #7f4fc0; }
 .touch-rotate:hover::before { background: #1d4f99; }
 .touch-handles.text-handles .touch-rotate, .touch-handles.text-handles .touch-rotate-stem { display: none; }
-/* Tabellen: nur der Verschiebegriff (Größe kommt aus Spalten und Zeilen). */
-.touch-handles.table-handles > :not(.touch-move):not(.touch-move-stem) { display: none !important; }
+/* Tabellen: Auswahlrahmen mit Größengriffen wie bei Formen; verschoben wird am Griff im Maßfeld (kein Drehen, kein zweiter Verschiebegriff). */
+.touch-handles.table-handles { outline: calc(1px / var(--paper-zoom, 1)) dashed #2864bc; }
+.touch-handles.table-handles > .touch-move, .touch-handles.table-handles > .touch-move-stem { display: none !important; }
 /* Touch: Textfelder haben über dem Rahmen einen großen Verschiebegriff, denn im Textfeld selbst schreibt der Finger. */
 .touch-move { left: 50%; top: calc(0px - 48px / var(--paper-zoom, 1)); cursor: move !important; }
 .touch-handle.touch-move::before { width: calc(30px / var(--paper-zoom, 1)); height: calc(30px / var(--paper-zoom, 1)); background: #2864bc center / 72% no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3'/%3E%3C/svg%3E"); border-color: #fff; border-width: calc(2px / var(--paper-zoom, 1)); }
@@ -8737,7 +8738,14 @@ for (const [id, key] of Object.entries(objectFields)) {
           'Jede Zeile muss mindestens 1 mm hoch sein.';
         return;
       }
-      next[columns ? 'columnWidths' : 'rowHeights'] = undefined;
+      // Am Griff gezogen: alle Spalten bzw. Zeilen wachsen im gleichen Verhältnis mit.
+      // Im Feld eingetippt: die Gesamtbreite/-höhe wird gleichmäßig verteilt (wie bisher).
+      const tracks = tableTracks(object, table, columns);
+      if (tableHandleDrag && Math.min(...tracks) * value / object[key] >= 1) next[columns ? 'columnWidths' : 'rowHeights'] = tracks;
+      else if (tableHandleDrag) {
+        event.target.value = object[key];
+        return;
+      } else next[columns ? 'columnWidths' : 'rowHeights'] = undefined;
     }
     if (supportsObjectAspect(object) && (object.type === 'image' ? object.lockAspect !== false : object.lockAspect)) {
       if (key === 'width') next.height = object.height * value / object.width;
@@ -8777,6 +8785,7 @@ for (const [id, key] of Object.entries(objectFields)) {
     renderLayerObjects();
   };
 }
+let tableHandleDrag = false;
 const boltMeasurementOrder = ['objectWidth', 'objectHeight', 'webLength', 'webGap', 'objectRotation'];
 for (const id of boltMeasurementOrder) {
   get(id).addEventListener('keydown', event => {
@@ -14688,9 +14697,7 @@ const touchUi = (() => {
     if (object?.type === 'image') return get('objectWidth').disabled && !sizeOnly ? null : object;
     // Einzelne Textfelder (keine Tabellen): Griffpunkte für Breite und Höhe des Rahmens.
     if (object?.type === 'text') {
-      // Tabellen (nur Touch): nur der große Verschiebegriff, wie bei Textfeldern.
-      // Tabellen: verschoben wird am Griff im Feld „Spaltenbreite / Zeilenhöhe“.
-      if (/<table/i.test(object.markup ?? '')) return null;
+      // Tabellen bekommen dieselben Größengriffe; verschoben wird am Griff im Feld „Spaltenbreite / Zeilenhöhe“.
       if (selectedShapes().length > 1 || (get('objectWidth').disabled && !sizeOnly)) return null;
       return object;
     }
@@ -14721,7 +14728,7 @@ const touchUi = (() => {
     frame.classList.toggle('table-handles', table);
     moveHandle.setAttribute('aria-label', table ? 'Tabelle verschieben' : 'Textfeld verschieben');
     moveHandle.title = table ? 'Ziehen verschiebt die Tabelle' : 'Ziehen verschiebt das Textfeld';
-    moveHandle.hidden = moveStem.hidden = !text || !document.body.classList.contains('touch-ui');
+    moveHandle.hidden = moveStem.hidden = !text || table || !document.body.classList.contains('touch-ui');
     if (!moveHandle.hidden) {
       const box = frame.getBoundingClientRect(), sheet = paper.getBoundingClientRect();
       frame.classList.toggle('move-below', box.top - sheet.top < 66);
@@ -14876,7 +14883,8 @@ const touchUi = (() => {
     const input = get(id);
     input.value = String(Number(value.toFixed(3)));
     // Not bubbling: the whole drag becomes one undo step instead of one per movement.
-    input.dispatchEvent(new Event('change'));
+    tableHandleDrag = true;
+    try { input.dispatchEvent(new Event('change')); } finally { tableHandleDrag = false; }
   }
 
   function start(event, mode, handle) {
@@ -22002,7 +22010,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
       <dl>
         <dt>Textfeld</dt><dd>Neues Textfeld; Doppelklick auf ein Objekt fügt dort Text ein. An den Punkten am Rand die Größe ändern, am Griff verschieben. Es gibt nur diese eine Art Textfeld: das „Schreibblatt“ hat einfach ein großes Textfeld über die ganze Seite. Ältere Dokumente mit dem früheren festen Standardtextfeld werden beim Öffnen automatisch umgewandelt.</dd>
         <dt>Nullpunkt-Kreuz</dt><dd>Das rote Kreuz mit Kreis am Textfeld zeigt seinen Nullpunkt. Welche Ecke oder Mitte das ist, wählst du in den Eigenschaften unter „Position &amp; Größe“ (die neun kleinen Kästchen); X und Y zählen dann von dort.</dd>
-        <dt>Tabelle</dt><dd>Zeilen und Spalten wählen; am Griff verschieben, Zellen direkt beschreiben (<kbd>Tab</kbd> springt weiter).</dd>
+        <dt>Tabelle</dt><dd>Zeilen und Spalten wählen; am Griff verschieben, Zellen direkt beschreiben (<kbd>Tab</kbd> springt weiter). Eine gewählte Tabelle hat einen <strong>Auswahlrahmen mit Griffen</strong>: an einer Seite ziehen ändert Breite oder Höhe, an einer Ecke beides – alle Spalten und Zeilen wachsen im gleichen Verhältnis mit.</dd>
         <dt>Bild</dt><dd>Foto oder Grafik (PNG, JPG, SVG …) von deinem Gerät einfügen.</dd>
         <dt>Bild aus dem Internet</dt><dd>Grafiken aus der SvgDraw-Galerie suchen und einfügen.</dd>
         <dt>Bild zuschneiden</dt><dd>Bild wählen, dann die Ränder nach innen ziehen.</dd>
