@@ -362,8 +362,9 @@ body.marquee-active .text { user-select: none; }
 .table-measures label { font-size: 12px; }
 .table-measures input { width: 72px; padding: 2px 4px; }
 /* Griff zum Verschieben der Tabelle (Touch): im Feld mit Spaltenbreite und Zeilenhöhe. */
-.table-move-grip { display: none; }
-.touch-ui .table-move-grip { display: block; align-self: center; flex: 0 0 auto; width: 34px; height: 34px; border: 2px solid #fff; border-radius: 50%; background: #2864bc center / 70% no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3'/%3E%3C/svg%3E"); box-shadow: 0 1px 4px #18253a55; cursor: move; touch-action: none; }
+/* Verschiebegriff der Tabelle: auch am PC sichtbar (der rosa Nullpunkt-Griff an der Ecke ändert die Größe). */
+.touch-ui .table-move-grip { width: 34px; height: 34px; }
+.table-move-grip { display: block; align-self: center; flex: 0 0 auto; width: 24px; height: 24px; border: 2px solid #fff; border-radius: 50%; background: #2864bc center / 70% no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3'/%3E%3C/svg%3E"); box-shadow: 0 1px 4px #18253a55; cursor: move; touch-action: none; }
 .table-context { position: fixed; z-index: 100; display: grid; gap: 3px; padding: 5px; background: white; border: 1px solid #aab8cb; border-radius: 6px; box-shadow: 0 4px 12px #25395629; }
 .table-context button { text-align: left; }
 .table-context button:disabled, .table-context button:disabled:hover { color: #a3afbf; background: transparent; cursor: default; }
@@ -5583,6 +5584,17 @@ function tableTracks(object, table, columns) {
   return saved.map(value => value * scale);
 }
 
+// Am Griff gezogen, mit Einrasten: die inneren Spalten- bzw. Zeilenlinien springen aufs Rastermaß (gemessen vom
+// Tabellenrand, im gleichen Verhältnis wie vorher). Würde dabei eine Spalte/Zeile schmaler als 1 mm, bleibt es beim Verhältnis.
+function gridTableTracks(tracks, total) {
+  if (!snapEnabled || gridType === 'iso' || tracks.length < 2) return tracks;
+  let sum = 0;
+  const lines = tracks.map((size, index) => index === tracks.length - 1 ? total :
+    Math.round((sum += size) / snapStep) * snapStep);
+  const snapped = lines.map((line, index) => Number((line - (index ? lines[index - 1] : 0)).toFixed(6)));
+  return snapped.every(size => size >= 1) ? snapped : tracks;
+}
+
 function sizePageTable(table, object) {
   table.style.setProperty('--table-stroke', (object.stroke ?? defaultTableStroke) + 'mm');
   if (object.color) table.style.setProperty('--table-color', object.color);
@@ -5628,8 +5640,12 @@ function updateTableMeasures() {
   updateVerticalAlignment();
   updateTextProperties();
   panel.style.left = `clamp(0px, ${object.x}mm, 100% - ${panel.offsetWidth}px)`;
-  panel.style.top = `max(55px, ${object.y - 2}mm)`;
-  panel.style.zIndex = layers.length * 2 + 3;
+  // Liegt die Tabelle zu weit oben, käme das Feld über die Tabelle und verdeckte Griffe und Verschiebegriff:
+  // dann steht es unter der Tabelle.
+  panel.style.top = (object.y - 2) * 96 / 25.4 >= Math.max(55, panel.offsetHeight) ? `${object.y - 2}mm` :
+    `calc(${object.y + object.height + 2}mm + ${panel.offsetHeight}px)`;
+  // Über den Größengriffen der Tabelle (sonst liegt auf dem iPhone der rosa Griff über dem Verschiebegriff).
+  panel.style.zIndex = Math.max(46, layers.length * 2 + 3);
   get('insertTableRow').disabled = table.rows.length >= 20;
   get('deleteTableRow').disabled = table.rows.length <= 1;
   get('insertTableColumn').disabled = table.rows[0].cells.length >= 12;
@@ -9272,7 +9288,9 @@ for (const [id, key] of Object.entries(objectFields)) {
       // Am Griff gezogen: alle Spalten bzw. Zeilen wachsen im gleichen Verhältnis mit.
       // Im Feld eingetippt: die Gesamtbreite/-höhe wird gleichmäßig verteilt (wie bisher).
       const tracks = tableTracks(object, table, columns);
-      if (tableHandleDrag && Math.min(...tracks) * value / object[key] >= 1) next[columns ? 'columnWidths' : 'rowHeights'] = tracks;
+      if (tableHandleDrag && Math.min(...tracks) * value / object[key] >= 1) {
+        next[columns ? 'columnWidths' : 'rowHeights'] = gridTableTracks(tracks.map(size => size * value / object[key]), value);
+      }
       else if (tableHandleDrag) {
         event.target.value = object[key];
         return;
@@ -15565,9 +15583,15 @@ const touchUi = (() => {
       } else setField('objectRotation', angle);
       return;
     }
+    // Raster (Einrasten an): die gezogene Ecke oder Kante springt aufs Raster, wie beim Verschieben –
+    // für Formen, Textfelder, Tabellen und Bilder. Nur bei Drehung 0°/90°/180°/270° (sonst liegen die Kanten schräg).
+    const straight = Math.abs((((before.rotation ?? 0) % 90) + 90) % 90) < 1e-6 ||
+      Math.abs((((before.rotation ?? 0) % 90) + 90) % 90 - 90) < 1e-6;
+    const aim = snapEnabled && straight && !event.altKey ?
+      { x: dragCoordinate(point.x, page.width, 'x'), y: dragCoordinate(point.y, page.height, 'y') } : point;
     // Pointer position in the shape's own (unrotated) axes, measured from the fixed opposite point.
     const turn = -(before.rotation ?? 0) * Math.PI / 180;
-    const dx = point.x - anchor.x, dy = point.y - anchor.y;
+    const dx = aim.x - anchor.x, dy = aim.y - anchor.y;
     const lx = dx * Math.cos(turn) - dy * Math.sin(turn), ly = dx * Math.sin(turn) + dy * Math.cos(turn);
     const sx = Math.sign(fx - ax), sy = Math.sign(fy - ay);
     let width = before.width, height = before.height;
@@ -15609,7 +15633,16 @@ const touchUi = (() => {
       width = sx * lx;
       height = sy * ly;
     } else if (sx && sy) {
-      const factor = (sx * lx * before.width + sy * ly * before.height) / (before.width ** 2 + before.height ** 2);
+      let factor = (sx * lx * before.width + sy * ly * before.height) / (before.width ** 2 + before.height ** 2);
+      // Mit Raster: proportional so groß, dass die näher liegende Kante (senkrecht oder waagrecht) auf dem Raster liegt.
+      if (aim !== point) {
+        const rx = point.x - anchor.x, ry = point.y - anchor.y;
+        const free = (sx * (rx * Math.cos(turn) - ry * Math.sin(turn)) * before.width +
+          sy * (rx * Math.sin(turn) + ry * Math.cos(turn)) * before.height) / (before.width ** 2 + before.height ** 2);
+        const byWidth = sx * lx / before.width, byHeight = sy * ly / before.height;
+        factor = free;
+        factor = Math.abs(byWidth - factor) <= Math.abs(byHeight - factor) ? byWidth : byHeight;
+      }
       width = before.width * factor;
       height = before.height * factor;
     } else if (sx) width = sx * lx;
@@ -17986,6 +18019,26 @@ get('pageTextFrame').onchange = event => {
     const ends = [], mids = [], centers = [], quads = [], segments = [], circles = [], arcs = [], curveParts = [];
     for (const element of layerStage.children) {
       const object = layers[Number(element.dataset.layer)]?.objects[Number(element.dataset.object)];
+      // Tabelle: Außenkanten und alle Spalten-/Zeilenlinien sind Kanten, ihre Kreuzungen Endpunkte (Endpunkt, Mitte,
+      // Schnittpunkt, Lot, Ortho fangen daran).
+      const grid = object?.type === 'text' && object.width > 0 && object.height > 0 && element.firstElementChild?.tagName === 'TABLE' ?
+        element.firstElementChild : null;
+      if (grid?.rows.length) {
+        const own = item => Object.assign(item, { owner: object });
+        const angle = (object.rotation ?? 0) * Math.PI / 180, c = Math.cos(angle), s = Math.sin(angle);
+        const cx = object.x + object.width / 2, cy = object.y + object.height / 2;
+        const at = (x, y) => ({ x: cx + (x - cx) * c - (y - cy) * s, y: cy + (x - cx) * s + (y - cy) * c });
+        const lines = (start, sizes) => sizes.reduce((list, size) => [...list, list[list.length - 1] + size], [start]);
+        const xs = lines(object.x, tableTracks(object, grid, true)), ys = lines(object.y, tableTracks(object, grid, false));
+        for (const y of ys) for (const x of xs) ends.push(own(at(x, y)));
+        const edge = (a, b) => {
+          segments.push(own([a, b]));
+          mids.push(own({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }));
+        };
+        for (const y of ys) for (let i = 1; i < xs.length; i++) edge(at(xs[i - 1], y), at(xs[i], y));
+        for (const x of xs) for (let i = 1; i < ys.length; i++) edge(at(x, ys[i - 1]), at(x, ys[i]));
+        continue;
+      }
       if (!object || object.type !== 'shape' || !(object.width > 0) || !(object.height > 0)) continue;
       // Norm-Maße sind keine Fangpunkte (sonst fände ein Maß sich selbst).
       if (isNormDim(object)) continue;
@@ -18652,7 +18705,7 @@ get('pageTextFrame').onchange = event => {
   const nominalMap = owner => {
     const special = ['line', 'freehand', 'freeform', 'circleSegment', 'chordArc', 'positionBalloon', 'metricThread', 'cornerJoint',
       'doubleLine', 'symmetricWeb'];
-    if (!owner || special.includes(owner.shape) || shapes.get(owner.shape)?.arrow || (owner.cornerCuts?.length && !['splitRect', 'rect', 'square'].includes(owner.shape)) || owner.edgeTrims?.length ||
+    if (!owner || owner.type !== 'shape' || special.includes(owner.shape) || shapes.get(owner.shape)?.arrow || (owner.cornerCuts?.length && !['splitRect', 'rect', 'square'].includes(owner.shape)) || owner.edgeTrims?.length ||
         isPlanObject(owner)) return null;
     const stroke = owner.stroke ?? 0.25;
     if (!(stroke > 0) || owner.width <= stroke || owner.height <= stroke) return null;
