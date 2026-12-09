@@ -45,6 +45,7 @@ Die Konstruktionswerkzeuge, die man sonst nur aus teurer Software kennt:
 - **Linie stutzen** und **Linie verlängern** bis genau an die nächste Kante
 - **Kante brechen** für Fasen und Rundungen an Ecken
 - **Offset**: Linien, Konturen und Kanten parallel versetzen
+- **Bemaßung nach Norm** (DIN 406 / ISO 129): Länge, Parallel, Winkel, Durchmesser, Radius und Bogenlänge – die Maßzahl rechnet ORIGO aus der Zeichnung und dem Maßstab, Maße folgen ihrer Form
 - **Kleinmaß** mit Pfeilen von außen, wenn der Platz für das Maß knapp ist
 - **Ebenen**, **Gruppieren**, **Spiegeln** und **Anordnen** für komplexe Zeichnungen
 
