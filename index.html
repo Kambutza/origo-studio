@@ -21700,7 +21700,7 @@ body.phone .offset-options .offset-confirm { order: 3; }
 @media print { .offset-overlay { display: none !important; } }`;
   document.head.append(style);
 
-  // Knopf in der Zeichenleiste direkt nach „Kante brechen“ (auch eingeklappt sichtbar).
+  // Knopf in der Zeichenleiste direkt unter „Verlängern“, vor „Kante brechen“ (auch eingeklappt sichtbar).
   const button = document.createElement('button');
   button.type = 'button';
   button.id = 'offsetTool';
@@ -21718,7 +21718,7 @@ body.phone .offset-options .offset-confirm { order: 3; }
   separator.style.order = '10';
   separator.setAttribute('aria-hidden', 'true');
   const corner = get('cornerTool');
-  if (corner?.parentElement === rail) corner.after(separator, button);
+  if (corner?.parentElement === rail) corner.before(button, separator);
   else rail.append(separator, button);
   new MutationObserver(() => { if (rail.classList.contains('sidebar-collapsed')) button.inert = false; })
     .observe(rail, { attributes: true, attributeFilter: ['class'] });
@@ -22368,7 +22368,7 @@ body.phone .offset-options .offset-confirm { order: 3; }
     new MutationObserver(sync).observe(button, { attributes: true, childList: true, subtree: true });
     proxy.addEventListener('click', () => button.click());
     const cornerTop = get('cornerToolTop');
-    if (cornerTop?.parentElement === top) cornerTop.after(proxy);
+    if (cornerTop?.parentElement === top) cornerTop.before(proxy);
     else top.append(proxy);
   }
 })();
@@ -22678,7 +22678,7 @@ window.addEventListener('error', event => {
       run: () => { if (!removeSelectedObjects()) status.textContent = 'Kein Objekt ausgewählt.'; }, pressed: () => false }];
   for (const [key, name] of [['brushTool', 'Pinsel'], ['eraserTool', 'Radierer'], ['freehandQuick', 'Freihand'], ['lineTool', 'Linie'], ['arrowTool', 'Pfeil'], ['doubleArrowTool', 'Doppelpfeil'], ['smallDimTool', 'Kleinmaß'],
     ['triangle', 'Dreieck'], ['rect', 'Rechteck'], ['polygon', 'Vieleck'], ['ellipse', 'Ellipse'], ['ellipseArc', 'Bogen'],
-    ['chordArc', 'Kreisbogen'], ['trimTool', 'Stutzen'], ['extendTool', 'Verlängern'], ['cornerTool', 'Kante brechen'], ['offsetTool', 'Offset'], ['bucketTool', 'Farbeimer'], ['snapPhoneToggle', 'Snap'], ['normDimPhoneToggle', 'Maß']]) {
+    ['chordArc', 'Kreisbogen'], ['trimTool', 'Stutzen'], ['extendTool', 'Verlängern'], ['offsetTool', 'Offset'], ['cornerTool', 'Kante brechen'], ['bucketTool', 'Farbeimer'], ['snapPhoneToggle', 'Snap'], ['normDimPhoneToggle', 'Maß']]) {
     const source = railTool(key);
     if (!source) continue;
     tools.push({ name, title: source.title, icon: source.querySelector('svg')?.cloneNode(true), source, tool: true,
@@ -24291,7 +24291,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
     <details data-keys="offset parallel versetzen abstand kontur innen außen kopie"><summary>⇉ Offset (parallel kopieren)</summary><div>
       <p>Kopiert eine <strong>Linie</strong>, die <strong>ganze Kontur</strong> eines Rechtecks, Vielecks oder <strong>Kreises</strong> oder eine <strong>einzelne Kante</strong> parallel im gewünschten Abstand. Das Original bleibt erhalten.</p>
       <ol>
-        <li><strong>Offset</strong> wählen (Symbol mit schwarzer Ecke, gestrichelter paralleler Ecke und rotem Pfeil, in der Zeichenleiste nach „Kante brechen“) und den <strong>Abstand in mm</strong> eingeben. Der Abstand bleibt für die nächsten Offsets eingestellt.</li>
+        <li><strong>Offset</strong> wählen (Symbol mit schwarzer Ecke, gestrichelter paralleler Ecke und rotem Pfeil, in der Zeichenleiste direkt unter „Verlängern“) und den <strong>Abstand in mm</strong> eingeben. Der Abstand bleibt für die nächsten Offsets eingestellt.</li>
         <li>Eine <strong>Linie</strong> oder <strong>Form</strong> antippen. Bei Rechteck und Vieleck oben <strong>Ganze Kontur</strong> oder <strong>Einzelne Kante</strong> wählen; im Modus „Einzelne Kante“ die gewünschte Kante direkt antippen. Die gewählte Kante ist orange hervorgehoben.</li>
         <li>Die <strong>gestrichelte Vorschau</strong> zeigt die Kopie: bei einer waagrechten Linie oberhalb, bei einer senkrechten rechts, bei Formen außen.</li>
         <li>Die gewünschte <strong>Seite antippen</strong> – bei Formen <strong>in die Form</strong> = nach innen, <strong>daneben</strong> = nach außen. Dann <strong>✓ Übernehmen</strong> (oder <kbd>Enter</kbd>).</li>
