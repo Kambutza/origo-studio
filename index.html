@@ -1079,6 +1079,8 @@ body:not(.phone) .draw-rail.sidebar-collapsed::after { content: attr(data-rail-l
 /* Stutzen-Symbol: Schere mit roten Griffen schneidet eine Linie (oben gestrichelt = das weggeschnittene Stück). */
 .tb-icon .r, .tb-icon .r:hover { stroke: #e3262b; }
 .tb-icon .bl { fill: currentColor; stroke: none; }
+/* Verlängern-Symbol: Hand zieht das obere Linienende nach oben, roter Pfeil. */
+.tb-icon .rf { fill: #e3262b; stroke: none; }
 .draw-rail .tb-icon { display: block; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
 .draw-rail button[aria-pressed=true] .tb-icon .a, .draw-rail button[aria-pressed=true] .tb-icon .g { stroke: #fff; }
 .draw-rail svg.shape-icon { width: 22px; height: 22px; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
@@ -1398,6 +1400,7 @@ body.phone .phone-dock button > svg { width: 26px; height: 26px; fill: none; str
 body.phone .phone-dock-tool svg :is(path, circle, rect, polygon, ellipse, line, polyline) { stroke: #fff; }
 body.phone .phone-dock-tool svg .r { stroke: #ff453a; }
 body.phone .phone-dock-tool svg .bl { fill: #fff; stroke: none; }
+body.phone .phone-dock-tool svg .rf { fill: #ff453a; stroke: none; }
 body.phone .phone-dock-tool svg [fill="currentColor"], body.phone .phone-dock-tool svg .af { fill: #ffffff33; }
 body.phone .phone-dock button[aria-pressed="true"] { background: var(--phone-accent) !important; }
 body.phone .phone-dock .phone-dock-delete svg { stroke: #ff4d4f; stroke-width: 2.6; }
@@ -1525,7 +1528,7 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
   </div>
   <div class="format-group drawing-tools" role="group" aria-label="Objekte bearbeiten">
     <button id="trimTool" type="button" aria-label="Linie stutzen" title="Linie stutzen" aria-pressed="false"><svg class="tb-icon trim-icon" viewBox="0 0 24 24" aria-hidden="true"><path class="d" d="M7.8 1.6v10.6" stroke-width="1.3"/><path d="M7.8 13.8v8.6" stroke-width="1.4"/><path class="bl" d="M4.3 9.8Q3.6 10.5 4.5 11L12.1 13.8 12.9 12ZM4.3 15.8Q3.6 15.1 4.5 14.6L12.1 11.8 12.9 13.6Z"/><path d="M12.4 12.8 16.3 11M12.4 12.8l3.9 1.8" stroke-width="1.7"/><circle cx="12.5" cy="12.8" r=".6" fill="#fff" stroke="none"/><circle class="r" cx="17.9" cy="10.3" r="1.8" stroke-width="1.3"/><circle class="r" cx="17.9" cy="15.3" r="1.8" stroke-width="1.3"/></svg></button>
-    <button id="extendTool" type="button" aria-label="Linie verlängern" title="Linie verlängern" aria-pressed="false"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 3v18M3 12h7"/><path class="dg" d="M10 12h10"/><path class="g" d="m14 9 3 3-3 3"/></svg></button>
+    <button id="extendTool" type="button" aria-label="Linie verlängern" title="Linie verlängern" aria-pressed="false"><svg class="tb-icon extend-icon" viewBox="0 0 24 24" aria-hidden="true"><g transform="translate(-2.4 0)"><path class="rf" d="M6 9.6V6.8H4.5l2.2-3.1 2.2 3.1H7.4v2.8Z"/><path d="M9.7 8.6V22" stroke-width="1.6"/><path d="M22.3 4.6H20.7Q19.6 4.5 18.8 3.8L16.5 1.9Q15.6 1.2 14.6 1.6L11.1 3.3Q10 4 9.4 5.4 8.9 6.6 9 7.6 9 8.3 9.6 8.5M22.3 8.3H20.4Q19.5 8.3 18.7 8.7 17.7 9.3 16.6 8.9 15 8.2 13.6 8.3L10.6 8.8" stroke-width="1.15"/><path d="M9.8 8.1Q10.3 7 12 6.7 13.4 6.4 14.6 6.1 15.4 5.6 15.8 4.4" stroke-width="1"/><ellipse cx="11.1" cy="8.2" rx="1.1" ry=".75" transform="rotate(-15 11.1 8.2)" stroke-width="1"/></g></svg></button>
     <button id="explodeTool" type="button" aria-label="In einzelne Konturteile zerlegen" title="In einzelne Konturteile zerlegen" disabled><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5V3h5.5M15.5 3H21v5.5M21 15.5V21h-5.5M8.5 21H3v-5.5"/><path class="a" d="M12 8v2M12 14v2M8 12h2M14 12h2"/></svg></button><span class="tb-sep" aria-hidden="true"></span>
     <button id="cornerTool" type="button" class="corner-shortcut" aria-label="Kante brechen (Fase, Radius, Radius innen)" title="Kante brechen: Fase, Radius oder Radius innen – an der Ecke ziehen" aria-pressed="false"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-8.5M12.5 4H21"/><path class="a" d="M4 12.5A8.5 8.5 0 0 1 12.5 4"/><path class="d" d="M4 12.5V4h8.5"/></svg></button><span id="cornerOptions" class="corner-options" role="group" aria-label="Art der Kante und Maß" hidden><button type="button" class="corner-kind" data-corner-kind="chamfer" aria-label="Fase" title="Fase" aria-pressed="false"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V10.5M10.5 4H21"/><path class="a" d="M4 10.5 10.5 4"/><path class="d" d="M4 10.5V4h6.5"/></svg></button><button type="button" class="corner-kind" data-corner-kind="radius" aria-label="Radius" title="Radius" aria-pressed="false"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-8.5M12.5 4H21"/><path class="a" d="M4 12.5A8.5 8.5 0 0 1 12.5 4"/><path class="d" d="M4 12.5V4h8.5"/></svg></button><button type="button" class="corner-kind" data-corner-kind="inner" aria-label="Radius innen" title="Radius innen (Ecke nach innen runden)" aria-pressed="false"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-8.5M12.5 4H21"/><path class="a" d="M4 12.5A8.5 8.5 0 0 0 12.5 4"/><path class="d" d="M4 12.5V4h8.5"/></svg></button><label id="cornerMeasure" class="corner-measure-inline" title="Maß für Antippen der Ecke oder zweier Kanten"><span id="cornerMeasureLabel">Radius (mm)</span><input id="cornerSize" type="number" min="0" max="100" step="any" value="3"></label></span><span class="tb-sep" aria-hidden="true"></span>
     <button id="openImageWand" type="button" aria-label="Zauberstab für Bilder" title="Zauberstab für Bilder" disabled><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 20.5 11-11"/><path class="af" d="m13 8 2.5-2.5 3 3L16 11z"/><path class="k" d="M8 2.4l0.78 1.82 1.82 0.78-1.82 0.78-0.78 1.82-0.78-1.82-1.82-0.78 1.82-0.78z"/><path class="k" d="M19.5 12.4l0.78 1.82 1.82 0.78-1.82 0.78-0.78 1.82-0.78-1.82-1.82-0.78 1.82-0.78z"/></svg></button>
@@ -24271,7 +24274,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <figcaption>Die kurze Linie wächst genau bis zur senkrechten Linie.</figcaption>
       </figure>
       <ol>
-        <li><strong>Linie verlängern</strong> wählen (Symbol mit grünem Pfeil zu einem Strich).</li>
+        <li><strong>Linie verlängern</strong> wählen (Symbol mit der Hand, die eine Linie nach oben zieht).</li>
         <li>Die <strong>Begrenzung</strong> antippen – bis dorthin soll die Linie reichen.</li>
         <li>Die <strong>Linie</strong> antippen, die länger werden soll. Sie wächst an dem Ende, das zur Begrenzung zeigt.</li>
       </ol>
