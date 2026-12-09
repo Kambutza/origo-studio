@@ -24383,6 +24383,37 @@ body.touch-ui #format > .panel-tools { order: 5; }
   apply();
 })();
 </script>
+<script>
+// ---- Kleinmaß, Doppelpfeil und Pfeil stehen in der Maß-Leiste (mit Trennlinie), nicht mehr bei „Zeichnen“ ----
+(() => {
+  const rail = document.getElementById('normDimRail');
+  const scale = document.getElementById('normDimScale');
+  if (!rail || !scale) return;
+  const anchor = scale.previousElementSibling?.classList.contains('snap-sep') ? scale.previousElementSibling : scale;
+  const sep = document.createElement('span');
+  sep.className = 'snap-sep';
+  sep.setAttribute('aria-hidden', 'true');
+  const moved = [['smallDimTool', 'Kleinmaß'], ['doubleArrowTool', 'Doppelpfeil'], ['arrowTool', 'Pfeil']]
+    .map(([id, name]) => {
+      const button = document.getElementById(id);
+      if (!button) return null;
+      button.classList.remove('rail-quick');
+      button.style.removeProperty('--quick-order');
+      button.inert = false;
+      if (!button.querySelector('.snap-cap')) {
+        const cap = document.createElement('span');
+        cap.className = 'snap-cap';
+        cap.textContent = name;
+        button.append(cap);
+      }
+      // Eine laufende Bemaßung endet, wenn man eines dieser Werkzeuge wählt (wie bisher in der Zeichenleiste).
+      button.addEventListener('click', () => window.stopNormDimTool?.(), true);
+      return button;
+    }).filter(Boolean);
+  if (!moved.length) return;
+  anchor.before(sep, ...moved);
+})();
+</script>
 <style id="origoRailDock">
 /* Seitenleisten verschieben: links, rechts, Snap und Bemaßung auch oben oder unten; Snap und Bemaßung untereinander. */
 body:not(.phone) .panel-off { display: none !important; }
