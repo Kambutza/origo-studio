@@ -1076,6 +1076,9 @@ body:not(.phone) .draw-rail.sidebar-collapsed::after { content: attr(data-rail-l
 .draw-rail button:hover:not(:disabled) { background: var(--o-surface, #fff); border-color: var(--o-border, #dce4ee); box-shadow: var(--o-shadow-sm, none); }
 .draw-rail button:disabled { opacity: .35; cursor: default; }
 .draw-rail button[aria-pressed=true] { background: var(--o-accent, #1d5fd1); border-color: var(--o-accent, #1d5fd1); color: #fff; }
+/* Stutzen-Symbol: Schere mit roten Griffen schneidet eine Linie (oben gestrichelt = das weggeschnittene Stück). */
+.tb-icon .r, .tb-icon .r:hover { stroke: #e3262b; }
+.tb-icon .bl { fill: currentColor; stroke: none; }
 .draw-rail .tb-icon { display: block; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
 .draw-rail button[aria-pressed=true] .tb-icon .a, .draw-rail button[aria-pressed=true] .tb-icon .g { stroke: #fff; }
 .draw-rail svg.shape-icon { width: 22px; height: 22px; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
@@ -1393,6 +1396,8 @@ body.phone .phone-dock button { flex: 0 0 auto; display: flex; flex-direction: c
 body.phone .phone-dock button span { max-width: 64px; overflow: hidden; text-overflow: ellipsis; }
 body.phone .phone-dock button > svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 body.phone .phone-dock-tool svg :is(path, circle, rect, polygon, ellipse, line, polyline) { stroke: #fff; }
+body.phone .phone-dock-tool svg .r { stroke: #ff453a; }
+body.phone .phone-dock-tool svg .bl { fill: #fff; stroke: none; }
 body.phone .phone-dock-tool svg [fill="currentColor"], body.phone .phone-dock-tool svg .af { fill: #ffffff33; }
 body.phone .phone-dock button[aria-pressed="true"] { background: var(--phone-accent) !important; }
 body.phone .phone-dock .phone-dock-delete svg { stroke: #ff4d4f; stroke-width: 2.6; }
@@ -1519,7 +1524,7 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
     <button id="ungroupShapes" type="button" aria-label="Gruppierung aufheben" title="Gruppierung aufheben" disabled><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><rect class="af" x="3" y="3" width="7" height="7" rx="1"/><circle class="af" cx="17.5" cy="17.5" r="3.5"/><path class="d" d="M3 14v7h7M14 3h7v7"/></svg></button><span class="tb-sep" aria-hidden="true"></span>
   </div>
   <div class="format-group drawing-tools" role="group" aria-label="Objekte bearbeiten">
-    <button id="trimTool" type="button" aria-label="Linie stutzen" title="Linie stutzen" aria-pressed="false"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18M19 3v18M5 12h6"/><path class="x" d="M13 12h6"/><path class="a" d="m10 9 3 3-3 3"/></svg></button>
+    <button id="trimTool" type="button" aria-label="Linie stutzen" title="Linie stutzen" aria-pressed="false"><svg class="tb-icon trim-icon" viewBox="0 0 24 24" aria-hidden="true"><path class="d" d="M7.8 1.6v10.6" stroke-width="1.3"/><path d="M7.8 13.8v8.6" stroke-width="1.4"/><path class="bl" d="M4.3 9.8Q3.6 10.5 4.5 11L12.1 13.8 12.9 12ZM4.3 15.8Q3.6 15.1 4.5 14.6L12.1 11.8 12.9 13.6Z"/><path d="M12.4 12.8 16.3 11M12.4 12.8l3.9 1.8" stroke-width="1.7"/><circle cx="12.5" cy="12.8" r=".6" fill="#fff" stroke="none"/><circle class="r" cx="17.9" cy="10.3" r="1.8" stroke-width="1.3"/><circle class="r" cx="17.9" cy="15.3" r="1.8" stroke-width="1.3"/></svg></button>
     <button id="extendTool" type="button" aria-label="Linie verlängern" title="Linie verlängern" aria-pressed="false"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 3v18M3 12h7"/><path class="dg" d="M10 12h10"/><path class="g" d="m14 9 3 3-3 3"/></svg></button>
     <button id="explodeTool" type="button" aria-label="In einzelne Konturteile zerlegen" title="In einzelne Konturteile zerlegen" disabled><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5V3h5.5M15.5 3H21v5.5M21 15.5V21h-5.5M8.5 21H3v-5.5"/><path class="a" d="M12 8v2M12 14v2M8 12h2M14 12h2"/></svg></button><span class="tb-sep" aria-hidden="true"></span>
     <button id="cornerTool" type="button" class="corner-shortcut" aria-label="Kante brechen (Fase, Radius, Radius innen)" title="Kante brechen: Fase, Radius oder Radius innen – an der Ecke ziehen" aria-pressed="false"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-8.5M12.5 4H21"/><path class="a" d="M4 12.5A8.5 8.5 0 0 1 12.5 4"/><path class="d" d="M4 12.5V4h8.5"/></svg></button><span id="cornerOptions" class="corner-options" role="group" aria-label="Art der Kante und Maß" hidden><button type="button" class="corner-kind" data-corner-kind="chamfer" aria-label="Fase" title="Fase" aria-pressed="false"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V10.5M10.5 4H21"/><path class="a" d="M4 10.5 10.5 4"/><path class="d" d="M4 10.5V4h6.5"/></svg></button><button type="button" class="corner-kind" data-corner-kind="radius" aria-label="Radius" title="Radius" aria-pressed="false"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-8.5M12.5 4H21"/><path class="a" d="M4 12.5A8.5 8.5 0 0 1 12.5 4"/><path class="d" d="M4 12.5V4h8.5"/></svg></button><button type="button" class="corner-kind" data-corner-kind="inner" aria-label="Radius innen" title="Radius innen (Ecke nach innen runden)" aria-pressed="false"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-8.5M12.5 4H21"/><path class="a" d="M4 12.5A8.5 8.5 0 0 0 12.5 4"/><path class="d" d="M4 12.5V4h8.5"/></svg></button><label id="cornerMeasure" class="corner-measure-inline" title="Maß für Antippen der Ecke oder zweier Kanten"><span id="cornerMeasureLabel">Radius (mm)</span><input id="cornerSize" type="number" min="0" max="100" step="any" value="3"></label></span><span class="tb-sep" aria-hidden="true"></span>
@@ -24240,7 +24245,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <figcaption>Das Mittelstück zwischen den beiden senkrechten Linien wird entfernt.</figcaption>
       </figure>
       <ol>
-        <li><strong>Linie stutzen</strong> wählen (Symbol mit Pfeil zwischen zwei senkrechten Strichen).</li>
+        <li><strong>Linie stutzen</strong> wählen (Symbol mit der Schere mit roten Griffen).</li>
         <li>Die <strong>Begrenzung</strong> antippen – sie wird orange.</li>
         <li>Die <strong>Linie, die gestutzt wird</strong>, auf dem Stück antippen, das weg soll. Alles ab dem Schnittpunkt auf dieser Seite verschwindet.</li>
       </ol>
