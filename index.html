@@ -4142,7 +4142,9 @@ function drawArrow(svg, object) {
   const shaft = document.createElementNS(ns, 'path');
   shaft.setAttribute('fill', 'none');
   shaft.setAttribute('stroke', color);
-  shaft.setAttribute('stroke-width', object.stroke ?? 0.25);
+  // Wie bei Linien: Strichstärke bildschirmfest, damit Pfeil und Linie bei jedem Zoom und in jedem Browser gleich dick sind.
+  shaft.setAttribute('stroke-width', (object.stroke ?? 0.25) * 96 / 25.4);
+  shaft.setAttribute('vector-effect', 'non-scaling-stroke');
   svg.append(shaft);
   function head(x, y, dx, dy) {
     const baseX = x - 4 * dx;
@@ -24656,6 +24658,7 @@ body.touch-ui #format > .panel-tools { order: 5; }
   let points = [];
   let ghost = null, path = null, tip = null, label = null;
   let downPointer = null;
+  let freshDown = false;
   const touchUi = () => document.body.classList.contains('touch-ui');
   const format = value => formatMillimeters.format(Math.round(value * 100) / 100);
   const head = 4, halfBase = head * Math.tan(Math.PI / 12);
@@ -24704,6 +24707,7 @@ body.touch-ui #format > .panel-tools { order: 5; }
     clearGhost();
     button.setAttribute('aria-pressed', 'false');
     window.origoSnapMarker?.(null);
+    freshDown = false;
   }
   window.stopLeaderTool = disarm;
   window.leaderToolArmed = () => armed;
@@ -24767,6 +24771,13 @@ body.touch-ui #format > .panel-tools { order: 5; }
     event.stopImmediatePropagation();
     downPointer = event.pointerId;
     try { paper.setPointerCapture(event.pointerId); } catch {}
+    // Wie beim normalen Pfeil: Aufsetzen setzt sofort die Pfeilspitze, Ziehen zeigt den Pfeil, Loslassen setzt den Knick.
+    if (!points.length) {
+      points.push(pointAt(event));
+      freshDown = true;
+      prompt();
+    }
+    drawGhost(points.length ? pointAt(event, points[points.length - 1]) : pointAt(event));
   }, true);
   document.addEventListener('pointermove', event => {
     if (!armed || (!paper.contains(event.target) && downPointer === null)) return;
@@ -24783,11 +24794,15 @@ body.touch-ui #format > .panel-tools { order: 5; }
     event.preventDefault();
     event.stopImmediatePropagation();
     try { if (paper.hasPointerCapture(event.pointerId)) paper.releasePointerCapture(event.pointerId); } catch {}
+    const fresh = freshDown;
+    freshDown = false;
     if (event.type !== 'pointerup') return;
     const point = pointAt(event, points[points.length - 1]);
     const previous = points[points.length - 1];
     if (previous) {
       const distance = Math.hypot(point.x - previous.x, point.y - previous.y);
+      // Nur angetippt: Pfeilspitze steht, der Knick folgt mit dem nächsten Tipp.
+      if (fresh && distance < arrowMinimumLength('arrowRight')) { drawGhost(previous); prompt(); return; }
       const minimum = points.length === 1 ? arrowMinimumLength('arrowRight') : 0.5;
       if (distance < minimum) {
         status.textContent = (points.length === 1 ? 'Der Knick muss mindestens ' + format(minimum) + ' mm von der Pfeilspitze entfernt sein.' :
