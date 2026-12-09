@@ -18421,7 +18421,7 @@ get('pageTextFrame').onchange = event => {
   const nominalMap = owner => {
     const special = ['line', 'freehand', 'freeform', 'circleSegment', 'chordArc', 'positionBalloon', 'metricThread', 'cornerJoint',
       'doubleLine', 'symmetricWeb'];
-    if (!owner || special.includes(owner.shape) || shapes.get(owner.shape)?.arrow || owner.cornerCuts?.length || owner.edgeTrims?.length ||
+    if (!owner || special.includes(owner.shape) || shapes.get(owner.shape)?.arrow || (owner.cornerCuts?.length && !['splitRect', 'rect', 'square'].includes(owner.shape)) || owner.edgeTrims?.length ||
         isPlanObject(owner)) return null;
     const stroke = owner.stroke ?? 0.25;
     if (!(stroke > 0) || owner.width <= stroke || owner.height <= stroke) return null;
@@ -18429,7 +18429,9 @@ get('pageTextFrame').onchange = event => {
     const cx = owner.x + owner.width / 2, cy = owner.y + owner.height / 2;
     const angle = (owner.rotation ?? 0) * Math.PI / 180, cos = Math.cos(angle), sin = Math.sin(angle);
     // Rechteck mit Innenlinien: nur die Außenkanten liegen um die halbe Strichstärke innen, die Innenlinien genau.
-    const split = owner.shape === 'splitRect';
+    // Mit Fasen/Radien ebenso: nur Punkte auf den Außenkanten werden verschoben.
+    const cuts = owner.cornerCuts?.length > 0;
+    const split = owner.shape === 'splitRect' || cuts;
     const outer = (value, half, factor) => !split || Math.abs(Math.abs(value) - half) < 1e-6 ? value * factor : value;
     return {
       point: p => {
@@ -18437,7 +18439,7 @@ get('pageTextFrame').onchange = event => {
         const lx = outer(dx * cos + dy * sin, (owner.width - stroke) / 2, fx), ly = outer(-dx * sin + dy * cos, (owner.height - stroke) / 2, fy);
         return { x: cx + lx * cos - ly * sin, y: cy + lx * sin + ly * cos };
       },
-      radius: r => r * (fx + fy) / 2
+      radius: r => cuts ? r : r * (fx + fy) / 2
     };
   };
   const nominalCache = new WeakMap();
