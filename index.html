@@ -2826,7 +2826,8 @@ for (const [label, entries] of shapeGroups) {
     const closed = label === 'Flächen' || label === 'Bauteile' || key === 'positionBalloon' || key === 'circleSegment';
     shapes.set(key, { name, parts, closed, arrow: label === 'Pfeile' && key !== 'positionBalloon' });
     const option = new Option(name, key);
-    option.hidden = key === 'octagon' || /^arc(?:Top|Bottom)/.test(key) || key === 'verticalLine';
+    // Gewinde: nicht mehr in der Auswahl, bestehende Gewinde in alten Dateien bleiben sichtbar.
+    option.hidden = key === 'octagon' || /^arc(?:Top|Bottom)/.test(key) || key === 'verticalLine' || key === 'metricThread';
     if (key === 'freehand') option.disabled = true;
     if (key !== 'verticalLine' && key !== 'chordArc') group.append(option);
     if (key === 'verticalLine') continue;
@@ -2869,7 +2870,8 @@ for (const [label, entries] of shapeGroups) {
     paletteGroup.append(button);
   }
   get('objectShape').append(group);
-  shapePalette.append(paletteGroup);
+  if (paletteGroup.querySelector('button')) shapePalette.append(paletteGroup);
+  else group.label = '';
 }
 const imageMimes = ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/bmp'];
 const imageLimit = 15 * 1024 * 1024;
@@ -24322,7 +24324,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <dt>Bogen</dt><dd>Ellipsenbogen aufziehen; am Griff verlängern oder verkürzen.</dd>
         <dt>Kreisbogen</dt><dd>Startpunkt, Endpunkt, dann die Wölbung antippen. Pfeilhöhe und Radius stehen in den Eigenschaften.</dd>
         <dt>Farbeimer</dt><dd>In eine geschlossene Fläche tippen, um sie zu färben – auch Flächen, die von einzelnen Linien und Bögen umschlossen sind. Kleine Lücken an den Ecken bis zum eingestellten Maß gelten als geschlossen. Mit dem Knopf „Schraffur“ wird die Fläche stattdessen schraffiert (Schnittdarstellung nach DIN ISO 128: 45°, Muster, Winkel und Abstand wählbar) – auch die Bereiche der Scheibe. Nachträglich ändern: Form auswählen, Eigenschaften → Füllung → Schraffur.</dd>
-        <dt>Form einfügen</dt><dd>Weitere fertige Formen: Flächen, Pfeile, Beschriftungspfeil, Positionsnummer, Linien, Bögen und metrisches Gewinde.</dd>
+        <dt>Form einfügen</dt><dd>Weitere fertige Formen: Flächen, Pfeile, Beschriftungspfeil, Positionsnummer, Linien und Bögen.</dd>
         <dt>Punkte bearbeiten</dt><dd>Doppelklick auf eine Form: Knoten und Kurvengriffe direkt verschieben, hinzufügen oder löschen.</dd>
       </dl>
     </div></details>
