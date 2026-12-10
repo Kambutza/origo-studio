@@ -10537,6 +10537,19 @@ function setEdgeTool(tool) {
   for (const element of layerStage.querySelectorAll('.trim-boundary')) element.classList.remove('trim-boundary');
 }
 
+// Nach erfolgreichem Stutzen/Verlängern bleibt das Werkzeug aktiv (bis Esc oder Mauszeiger), damit man mehrere
+// Linien nacheinander bearbeiten kann. Die Begrenzung bleibt gewählt, solange sie unverändert auf der Ebene liegt.
+function keepEdgeToolAfterEdit(layer, changed, message) {
+  const tool = edgeTool;
+  const stale = !edgeToolBoundaries || edgeToolBoundaries.some(boundary =>
+    boundary.object === changed || !layer.objects.includes(boundary.object));
+  if (stale) setEdgeTool(tool);
+  const next = edgeToolBoundaries.length ? (tool === 'extend' ? 'Nächste Linie anklicken' : 'Nächstes Stück antippen') +
+    ' – die Begrenzung antippen wählt eine neue; Mauszeiger oder Esc beendet.' :
+    (tool === 'extend' ? 'Nächste Begrenzung anklicken' : 'Nächste Begrenzungslinie antippen') + ' – Mauszeiger oder Esc beendet.';
+  status.textContent = message + ' ' + next;
+}
+
 for (const [id, tool, prompt] of [['trimTool', 'trim', 'Stutzen: Tippe zuerst die Begrenzungslinie an.'],
   ['extendTool', 'extend', 'Verlängern: Klicke auf die Begrenzung.']]) {
   get(id).onclick = () => {
@@ -10613,9 +10626,8 @@ function extendLineAtPick(layer, candidate) {
       return;
     }
     selectOnlyObject(layer.objects.indexOf(candidate.object));
-    setEdgeTool(null);
+    keepEdgeToolAfterEdit(layer, candidate.object, 'Linienarm bis zur Begrenzung verlängert.');
     renderDesignLayers();
-    status.textContent = 'Linienarm bis zur Begrenzung verlängert.';
     return;
   }
   const extended = lineWithDistances(line, Math.min(0, distance), Math.max(line.length, distance));
@@ -10625,9 +10637,8 @@ function extendLineAtPick(layer, candidate) {
   }
   Object.assign(candidate.object, extended);
   selectOnlyObject(layer.objects.indexOf(candidate.object));
-  setEdgeTool(null);
+  keepEdgeToolAfterEdit(layer, candidate.object, 'Linie bis zur Begrenzung verlängert.');
   renderDesignLayers();
-  status.textContent = 'Linie bis zur Begrenzung verlängert.';
 }
 
 // Kreise, Ellipsen und Bögen bei Stutzen/Verlängern: Mittelpunkt, Halbachsen rx/ry, Drehung rot, Startwinkel und
@@ -10818,11 +10829,10 @@ function trimRoundAtPick(layer, candidate, point, oneBoundary) {
     return;
   }
   layer.objects.splice(index, 1, ...arcs);
-  setEdgeTool(null);
+  keepEdgeToolAfterEdit(layer, candidate.object, round.full ? (round.circle ? 'Kreisstück entfernt – der Rest ist jetzt ein Kreisbogen.' :
+    'Ellipsenstück entfernt – der Rest ist jetzt ein Bogen.') : 'Bogenstück entfernt.');
   selectOnlyObject(arcs.length ? index : -1);
   renderDesignLayers();
-  status.textContent = round.full ? (round.circle ? 'Kreisstück entfernt – der Rest ist jetzt ein Kreisbogen.' :
-    'Ellipsenstück entfernt – der Rest ist jetzt ein Bogen.') : 'Bogenstück entfernt.';
 }
 
 function trimLineAtPick(layer, candidate, point, oneBoundary, forceBoundary = false) {
@@ -10857,20 +10867,18 @@ function trimLineAtPick(layer, candidate, point, oneBoundary, forceBoundary = fa
   const index = layer.objects.indexOf(candidate.object);
   if (candidate.jointPiece !== undefined) {
     if (!trimJointArm(layer, candidate, line, first, second)) return;
-    setEdgeTool(null);
+    keepEdgeToolAfterEdit(layer, candidate.object, 'Abschnitt des Linienarms entfernt.');
     selectOnlyObject(index);
     renderDesignLayers();
-    status.textContent = 'Abschnitt des Linienarms entfernt.';
     return;
   }
   if (candidate.edge >= 0) {
     const { from, to } = candidate;
     (candidate.object.edgeTrims ??= []).push({ edge: candidate.edge,
       from: from + (to - from) * first / line.length, to: from + (to - from) * second / line.length });
-    setEdgeTool(null);
+    keepEdgeToolAfterEdit(layer, candidate.object, 'Abschnitt der Formkontur entfernt.');
     selectOnlyObject(index);
     renderDesignLayers();
-    status.textContent = 'Abschnitt der Formkontur entfernt.';
     return;
   }
   const remaining = [[0, first], [second, line.length]].filter(([start, end]) => end - start > 1e-7);
@@ -10885,10 +10893,9 @@ function trimLineAtPick(layer, candidate, point, oneBoundary, forceBoundary = fa
     return segment;
   });
   layer.objects.splice(index, 1, ...segments);
-  setEdgeTool(null);
+  keepEdgeToolAfterEdit(layer, candidate.object, 'Linienabschnitt entfernt.');
   selectOnlyObject(segments.length ? index : -1);
   renderDesignLayers();
-  status.textContent = 'Linienabschnitt entfernt.';
 }
 
 function trimJointArm(layer, candidate, line, first, second) {
@@ -11274,13 +11281,13 @@ function pickDrawingEdge(event) {
   let distance = Infinity;
   for (const candidate of candidates) {
     if (cornerPick?.object === candidate.object && cornerPick.edge === candidate.edge) continue;
-    if (edgeToolBoundaries?.some(boundary => boundary.object === candidate.object &&
-        boundary.edge === candidate.edge)) continue;
-    if (edgeTool === 'extend' && edgeToolBoundaries.length && candidate.edge !== -1 && candidate.jointPiece === undefined) continue;
+    const isBoundary = Boolean(edgeToolBoundaries?.some(boundary => boundary.object === candidate.object &&
+        boundary.edge === candidate.edge));
+    if (!isBoundary && edgeTool === 'extend' && edgeToolBoundaries.length && candidate.edge !== -1 && candidate.jointPiece === undefined) continue;
     if (candidate.round) {
       const current = roundDistance(candidate, point);
       if (current < distance && current <= halfWidth * 1.2 && onRound(candidate, point, halfWidth)) {
-        closest = candidate;
+        closest = isBoundary ? { boundaryHit: true } : candidate;
         distance = current;
       }
       continue;
@@ -11293,9 +11300,17 @@ function pickDrawingEdge(event) {
     const near = offsetPoint(candidate.start, vector, progress / length);
     const current = Math.hypot(point.x - near.x, point.y - near.y);
     if (current < distance && segmentHitsSquare(candidate.start, vector, point, halfWidth)) {
-      closest = candidate;
+      closest = isBoundary ? { boundaryHit: true } : candidate;
       distance = current;
     }
+  }
+  if (closest?.boundaryHit) {
+    // Gewählte Begrenzung noch einmal angetippt: Begrenzung lösen, das Werkzeug bleibt aktiv.
+    if (rightClick) return;
+    setEdgeTool(edgeTool);
+    status.textContent = edgeTool === 'extend' ? 'Begrenzung gelöst. Verlängern: Klicke auf die neue Begrenzung.' :
+      'Begrenzung gelöst. Stutzen: Tippe die neue Begrenzungslinie an.';
+    return;
   }
   if (!closest) {
     status.textContent = edgeToolBoundaries ? 'Wähle eine Linie, Formkante, einen Kreis oder Bogen auf der aktiven Ebene.' :
@@ -24368,6 +24383,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <li>Die <strong>Begrenzung</strong> antippen – sie wird orange.</li>
         <li>Die <strong>Linie, die gestutzt wird</strong>, auf dem Stück antippen, das weg soll. Alles ab dem Schnittpunkt auf dieser Seite verschwindet.</li>
       </ol>
+      <p><strong>Mehrere Linien nacheinander:</strong> Das Werkzeug bleibt nach dem Stutzen aktiv, die Begrenzung bleibt gewählt. Einfach das nächste Stück antippen. Die Begrenzung noch einmal antippen löst sie, dann kannst du eine neue wählen. Beenden mit <strong>Esc</strong> oder dem <strong>Mauszeiger</strong> oben in der Zeichenleiste (auf iPad und iPhone nur mit dem Mauszeiger).</p>
       <p><strong>Zwei Begrenzungen (Stück dazwischen weg):</strong> Nach der ersten Begrenzung eine Linie antippen, die sie <strong>nicht schneidet</strong> – sie wird automatisch zweite Begrenzung (am Computer geht auch <strong>Umschalt+Klick</strong>). Dann das <strong>Stück zwischen</strong> den beiden Begrenzungen antippen. Das gilt für Maus, Finger und Apple Pencil.</p>
       <p><strong>Kreise und Kreisbögen:</strong> Ein Kreis kann Begrenzung sein – eine Linie wird dann genau bis zum Kreis gestutzt oder verlängert. Ein Kreis kann auch selbst gestutzt werden: Begrenzung antippen (sie muss den Kreis zweimal schneiden, oder zwei Begrenzungen wählen), dann das Kreisstück antippen, das weg soll. Der Rest wird ein <strong>Kreisbogen</strong>, den du wieder stutzen kannst. Das geht auch mit <strong>Kreisbögen</strong>, <strong>Bögen</strong> und <strong>Ellipsen</strong> (auch wenn Breite und Höhe nicht ganz gleich sind): Begrenzung antippen, dann das Stück, das weg soll. Aus einer Ellipse wird dabei ein Bogen.</p>
       <p>Funktioniert mit geraden Linien und mit Kanten von Formen (z.&nbsp;B. eine Rechteckseite). <kbd>Esc</kbd> bricht ab.</p>
@@ -24395,6 +24411,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <li>Die <strong>Linie</strong> antippen, die länger werden soll. Sie wächst an dem Ende, das zur Begrenzung zeigt.</li>
       </ol>
       <p>Die verlängerte Linie muss die Begrenzung treffen können und auf dem Blatt bleiben. Berührt sie die Begrenzung schon, passiert nichts – dann <strong>stutzen</strong> verwenden.</p>
+      <p><strong>Mehrere Linien nacheinander:</strong> Das Werkzeug bleibt nach dem Verlängern aktiv, die Begrenzung bleibt gewählt. Einfach die nächste Linie anklicken. Die Begrenzung noch einmal antippen löst sie, dann kannst du eine neue wählen. Beenden mit <strong>Esc</strong> oder dem <strong>Mauszeiger</strong> oben in der Zeichenleiste (auf iPad und iPhone nur mit dem Mauszeiger).</p>
     </div></details>
 
     <details data-keys="fase rundung radius abrunden ecke kante brechen zerlegen konturteile"><summary>📐 Kante brechen, Zerlegen</summary><div>
