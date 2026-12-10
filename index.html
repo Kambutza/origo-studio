@@ -24680,7 +24680,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
 
     <details data-keys="bauplan grundriss haus wohnung tür türen fenster öffnung anschlag aufschlag wand wände mauer mauerwerk beton schraffur maßstab 1:50 1:100 baumaß bemaßung meter zentimeter raum ecke t-stoß architekt"><summary>🏠 Bauplan: Wände, Türen, Fenster, Maßstab, Baumaß</summary><div>
       <dl>
-        <dt>Bauplan einschalten</dt><dd>Oben den Knopf <strong>Bauplan</strong> drücken, in <strong>Seite &amp; Raster</strong> den Schalter <strong>Bauplan</strong> setzen oder die Vorlage <strong>Technik → Bauplan (Grundriss 1:50)</strong> bzw. <strong>Bauplan A3 quer (Grundriss 1:50)</strong> (Platz für eine ganze Wohnung) öffnen. Der Bauplan gilt für das aktuelle Blatt. Nur dann stehen <strong>Wand</strong>, <strong>Baumaß</strong>, <strong>Tür</strong> und <strong>Fenster</strong> unten in der Zeichenleiste; auf anderen Blättern bleibt die Leiste wie gewohnt. Am iPhone steht <strong>Bauplan</strong> in der unteren Leiste nach <strong>Text</strong>; eingeschaltet erscheinen Wand, Baumaß, Tür und Fenster dort gleich nach <strong>Löschen</strong>.</dd>
+        <dt>Bauplan einschalten</dt><dd>Oben in der Gruppe zum Ein- und Ausblenden der Leisten (ganz rechts, nach der Trennlinie) den Knopf <strong>Bauplan</strong> drücken, in <strong>Seite &amp; Raster</strong> den Schalter <strong>Bauplan</strong> setzen oder die Vorlage <strong>Technik → Bauplan (Grundriss 1:50)</strong> bzw. <strong>Bauplan A3 quer (Grundriss 1:50)</strong> (Platz für eine ganze Wohnung) öffnen. Der Bauplan gilt für das aktuelle Blatt. Nur dann stehen <strong>Wand</strong>, <strong>Baumaß</strong>, <strong>Tür</strong> und <strong>Fenster</strong> unten in der Zeichenleiste; auf anderen Blättern bleibt die Leiste wie gewohnt. Am iPhone steht <strong>Bauplan</strong> in der unteren Leiste nach <strong>Text</strong>; eingeschaltet erscheinen Wand, Baumaß, Tür und Fenster dort gleich nach <strong>Löschen</strong>.</dd>
         <dt>Maßstab</dt><dd>In Seite &amp; Raster unter <strong>Bauplan</strong>: 1:20, 1:25, 1:50, 1:100 oder 1:200. Längen und Maßzahlen rechnet ORIGO in diesem Maßstab in m und cm um. Ein Rastermaß von 2,5&nbsp;mm sind bei 1:50 genau 12,5&nbsp;cm.</dd>
         <dt>Wand zeichnen</dt><dd>Werkzeug <strong>Wand</strong>: Punkt für Punkt klicken oder antippen, jede Strecke wird eine Wand. Fertig: den letzten Punkt noch einmal antippen, Doppelklick, Enter oder Esc. Ein Klick auf den Startpunkt schließt den Raum. Ecken schließen sich von selbst sauber, auch T-Stöße (Wand an der Mitte einer anderen Wand ansetzen, der Punkt rastet ein). Nahe 0° und 90° wird die Wand von selbst gerade, Shift erzwingt 0°/45°/90°.</dd>
         <dt>Genaue Länge</dt><dd>Beim Zeichnen die Länge eintippen und Enter: <strong>4,5</strong> = 4,50&nbsp;m, Werte über 30 gelten als cm (<strong>365</strong> = 3,65&nbsp;m). Die Wand geht in die Richtung des Mauszeigers. Später: Wand anklicken und in den Eigenschaften unter <strong>Wand</strong> Länge (m) und Dicke (cm) eintragen.</dd>
@@ -25162,6 +25162,7 @@ body.touch-ui:not(.phone) .snap-rail { padding-top: 16px; }
 body.phone .panel-tools { display: none !important; }
 #format > .panel-tools { order: 7; }
 body.touch-ui #format > .panel-tools { order: 5; }
+#format .panel-tools .panel-tools-sep { width: 1px; align-self: stretch; margin: 4px 3px; background: #dce4ee; }
 #format .panel-tools button { width: 30px; min-width: 30px; padding: 0; }
 #format .panel-tools button[aria-pressed="true"] { background: var(--o-accent-soft, #e8f0fd) !important; color: var(--o-accent, #1764c4) !important; border-color: transparent !important; box-shadow: none !important; }
 #format .panel-tools button[aria-pressed="false"] { background: transparent !important; color: var(--o-muted, #5b6b82) !important; opacity: .55; box-shadow: none !important; }
@@ -25213,6 +25214,14 @@ body.touch-ui #format > .panel-tools { order: 5; }
     if (status) status.textContent = names[key] + (hidden.includes(key) ? ' ausgeblendet.' : ' eingeblendet.');
   });
   apply();
+  // Der Bauplan-Modus gehört mit in diese Gruppe (nach einer Trennlinie); der Knopf schaltet wie bisher den Bauplan des Blatts.
+  const plan = document.getElementById('planModeToggle');
+  if (plan) {
+    const sep = document.createElement('span');
+    sep.className = 'panel-tools-sep';
+    sep.setAttribute('aria-hidden', 'true');
+    group.append(sep, plan);
+  }
 })();
 </script>
 <script>
