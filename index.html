@@ -60,6 +60,13 @@ button[aria-pressed=true] { background: #244c87; border-color: #244c87; color: w
 #trimToolTop { grid-area: 1 / 1; }
 #extendToolTop { grid-area: 1 / 2; }
 .layout-shape.trim-boundary > svg [stroke] { stroke: #2864bc; }
+.layout-shape.trim-boundary.trim-boundary-second > svg [stroke] { stroke: #5fb6f0; }
+/* Stutzen/Verlängern: farbiger Punkt vorne in der Statusleiste. Blau = Begrenzung markieren,
+   Hellblau = zweite Begrenzung markiert, Grün = jetzt stutzen bzw. verlängern. */
+#status.notice[data-edge-phase]:not(:empty)::before { width: 10px; height: 10px; box-shadow: 0 0 0 2px #ffffff, 0 0 0 3px #00000022; }
+#status.notice[data-edge-phase="boundary"]:not(:empty)::before { background: #1d5fd1; }
+#status.notice[data-edge-phase="second"]:not(:empty)::before { background: #5fb6f0; }
+#status.notice[data-edge-phase="cut"]:not(:empty)::before { background: #1f9d4a; }
 .corner-measure { position: absolute; z-index: 15; left: 0; top: calc(100% + 5px); width: 155px; padding: 8px; border: 1px solid #aab8cb; border-radius: 6px; background: white; box-shadow: 0 4px 14px #25395629; }
 .corner-measure input { width: 100%; }
 .corner-cursor { position: fixed; z-index: 30; width: 16px; height: 16px; transform: translate(-50%, -50%); border: 1px solid #c62533; pointer-events: none; }
@@ -5435,7 +5442,10 @@ function renderLayerObjects() {
       element.className = 'layout-object';
       element.dataset.layer = layerIndex;
       element.dataset.object = index;
-      if (layerIndex === activeLayer && edgeToolBoundaries?.some(boundary => boundary.object === object)) element.classList.add('trim-boundary');
+      if (layerIndex === activeLayer && edgeToolBoundaries?.some(boundary => boundary.object === object)) {
+        element.classList.add('trim-boundary');
+        if (edgeToolBoundaries.findIndex(boundary => boundary.object === object) === 1) element.classList.add('trim-boundary-second');
+      }
       element.toggleAttribute('data-no-contour', object.noContour === true);
       element.toggleAttribute('data-no-print', object.noPrint === true);
       element.toggleAttribute('data-lock-position', object.lockPosition === true);
@@ -10534,20 +10544,32 @@ function setEdgeTool(tool) {
   get('extendTool').setAttribute('aria-pressed', String(tool === 'extend'));
   paper.classList.toggle('corner-tool-active', Boolean(tool) || cornerToolEnabled);
   get('cornerCursor').hidden = true;
-  for (const element of layerStage.querySelectorAll('.trim-boundary')) element.classList.remove('trim-boundary');
+  for (const element of layerStage.querySelectorAll('.trim-boundary')) element.classList.remove('trim-boundary', 'trim-boundary-second');
+  updateEdgeStatusDot();
 }
 
-// Nach erfolgreichem Stutzen/Verlängern bleibt das Werkzeug aktiv (bis Esc oder Mauszeiger), damit man mehrere
-// Linien nacheinander bearbeiten kann. Die Begrenzung bleibt gewählt, solange sie unverändert auf der Ebene liegt.
+// Statuspunkt für Stutzen/Verlängern: blau = Begrenzung markieren, hellblau = zweite Begrenzung markiert,
+// grün = jetzt die Linie antippen, die gestutzt oder verlängert wird.
+// Wird die zweite Begrenzung markiert, leuchtet der Punkt kurz hellblau und wird dann grün.
+let edgeDotTimer;
+function updateEdgeStatusDot() {
+  clearTimeout(edgeDotTimer);
+  const phase = !edgeToolBoundaries ? null : !edgeToolBoundaries.length ? 'boundary' :
+    edgeToolBoundaries.length === 2 && edgeTool === 'trim' ? 'second' : 'cut';
+  if (phase) status.dataset.edgePhase = phase;
+  else delete status.dataset.edgePhase;
+  if (phase === 'second') edgeDotTimer = setTimeout(() => {
+    if (edgeToolBoundaries?.length === 2) status.dataset.edgePhase = 'cut';
+  }, 1200);
+}
+
+// Nach erfolgreichem Stutzen/Verlängern bleibt das Werkzeug aktiv (bis Esc oder Mauszeiger): Die Begrenzung wird
+// gelöst, und man markiert für die nächste Linie wieder eine neue Begrenzung.
 function keepEdgeToolAfterEdit(layer, changed, message) {
   const tool = edgeTool;
-  const stale = !edgeToolBoundaries || edgeToolBoundaries.some(boundary =>
-    boundary.object === changed || !layer.objects.includes(boundary.object));
-  if (stale) setEdgeTool(tool);
-  const next = edgeToolBoundaries.length ? (tool === 'extend' ? 'Nächste Linie anklicken' : 'Nächstes Stück antippen') +
-    ' – die Begrenzung antippen wählt eine neue; Mauszeiger oder Esc beendet.' :
-    (tool === 'extend' ? 'Nächste Begrenzung anklicken' : 'Nächste Begrenzungslinie antippen') + ' – Mauszeiger oder Esc beendet.';
-  status.textContent = message + ' ' + next;
+  setEdgeTool(tool);
+  status.textContent = message + ' ' + (tool === 'extend' ? 'Nächste Begrenzung anklicken' : 'Nächste Begrenzungslinie antippen') +
+    ' – Mauszeiger oder Esc beendet.';
 }
 
 for (const [id, tool, prompt] of [['trimTool', 'trim', 'Stutzen: Tippe zuerst die Begrenzungslinie an.'],
@@ -10589,7 +10611,9 @@ function trimSegmentGeometry(segment) {
 function markEdgeBoundary(layer, candidate) {
   edgeToolBoundaries.push(trimSegmentGeometry(candidate));
   const index = layer.objects.indexOf(candidate.object);
-  layerStage.querySelector(`[data-layer="${activeLayer}"][data-object="${index}"]`)?.classList.add('trim-boundary');
+  layerStage.querySelector(`[data-layer="${activeLayer}"][data-object="${index}"]`)?.classList
+    .add(...(edgeToolBoundaries.length === 2 ? ['trim-boundary', 'trim-boundary-second'] : ['trim-boundary']));
+  updateEdgeStatusDot();
 }
 
 function lineWithDistances(line, start, end) {
@@ -24383,7 +24407,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <li>Die <strong>Begrenzung</strong> antippen – sie wird orange.</li>
         <li>Die <strong>Linie, die gestutzt wird</strong>, auf dem Stück antippen, das weg soll. Alles ab dem Schnittpunkt auf dieser Seite verschwindet.</li>
       </ol>
-      <p><strong>Mehrere Linien nacheinander:</strong> Das Werkzeug bleibt nach dem Stutzen aktiv, die Begrenzung bleibt gewählt. Einfach das nächste Stück antippen. Die Begrenzung noch einmal antippen löst sie, dann kannst du eine neue wählen. Beenden mit <strong>Esc</strong> oder dem <strong>Mauszeiger</strong> oben in der Zeichenleiste (auf iPad und iPhone nur mit dem Mauszeiger).</p>
+      <p><strong>Mehrere Linien nacheinander:</strong> Das Werkzeug bleibt nach dem Stutzen aktiv. Für jede Linie markierst du wieder zuerst die Begrenzung und tippst dann das Stück an, das weg soll. Eine markierte Begrenzung noch einmal antippen löst sie wieder. Der <strong>Punkt vorne in der Statusleiste</strong> zeigt, was dran ist: <strong>blau</strong> = Begrenzung markieren, <strong>hellblau</strong> = zweite Begrenzung markiert, <strong>grün</strong> = jetzt stutzen. Beenden mit <strong>Esc</strong> oder dem <strong>Mauszeiger</strong> oben in der Zeichenleiste (auf iPad und iPhone nur mit dem Mauszeiger).</p>
       <p><strong>Zwei Begrenzungen (Stück dazwischen weg):</strong> Nach der ersten Begrenzung eine Linie antippen, die sie <strong>nicht schneidet</strong> – sie wird automatisch zweite Begrenzung (am Computer geht auch <strong>Umschalt+Klick</strong>). Dann das <strong>Stück zwischen</strong> den beiden Begrenzungen antippen. Das gilt für Maus, Finger und Apple Pencil.</p>
       <p><strong>Kreise und Kreisbögen:</strong> Ein Kreis kann Begrenzung sein – eine Linie wird dann genau bis zum Kreis gestutzt oder verlängert. Ein Kreis kann auch selbst gestutzt werden: Begrenzung antippen (sie muss den Kreis zweimal schneiden, oder zwei Begrenzungen wählen), dann das Kreisstück antippen, das weg soll. Der Rest wird ein <strong>Kreisbogen</strong>, den du wieder stutzen kannst. Das geht auch mit <strong>Kreisbögen</strong>, <strong>Bögen</strong> und <strong>Ellipsen</strong> (auch wenn Breite und Höhe nicht ganz gleich sind): Begrenzung antippen, dann das Stück, das weg soll. Aus einer Ellipse wird dabei ein Bogen.</p>
       <p>Funktioniert mit geraden Linien und mit Kanten von Formen (z.&nbsp;B. eine Rechteckseite). <kbd>Esc</kbd> bricht ab.</p>
@@ -24411,7 +24435,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <li>Die <strong>Linie</strong> antippen, die länger werden soll. Sie wächst an dem Ende, das zur Begrenzung zeigt.</li>
       </ol>
       <p>Die verlängerte Linie muss die Begrenzung treffen können und auf dem Blatt bleiben. Berührt sie die Begrenzung schon, passiert nichts – dann <strong>stutzen</strong> verwenden.</p>
-      <p><strong>Mehrere Linien nacheinander:</strong> Das Werkzeug bleibt nach dem Verlängern aktiv, die Begrenzung bleibt gewählt. Einfach die nächste Linie anklicken. Die Begrenzung noch einmal antippen löst sie, dann kannst du eine neue wählen. Beenden mit <strong>Esc</strong> oder dem <strong>Mauszeiger</strong> oben in der Zeichenleiste (auf iPad und iPhone nur mit dem Mauszeiger).</p>
+      <p><strong>Mehrere Linien nacheinander:</strong> Das Werkzeug bleibt nach dem Verlängern aktiv. Für jede Linie markierst du wieder zuerst die Begrenzung und klickst dann die Linie an, die verlängert wird. Eine markierte Begrenzung noch einmal antippen löst sie wieder. Der <strong>Punkt vorne in der Statusleiste</strong> zeigt, was dran ist: <strong>blau</strong> = Begrenzung markieren, <strong>hellblau</strong> = zweite Begrenzung markiert, <strong>grün</strong> = jetzt verlängern. Beenden mit <strong>Esc</strong> oder dem <strong>Mauszeiger</strong> oben in der Zeichenleiste (auf iPad und iPhone nur mit dem Mauszeiger).</p>
     </div></details>
 
     <details data-keys="fase rundung radius abrunden ecke kante brechen zerlegen konturteile"><summary>📐 Kante brechen, Zerlegen</summary><div>
