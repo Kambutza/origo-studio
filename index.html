@@ -4221,7 +4221,7 @@ function fitShapeBox(object) {
   }
   if (object.shape === 'symmetricWeb') {
     const stroke = object.stroke ?? 0.7;
-    const length = Number.isFinite(object.webSpan) ? object.webSpan : object.width * 0.28 - stroke / 2;
+    const length = Number.isFinite(object.webSpan) ? object.webSpan : object.width * 0.28;
     const gap = Number.isFinite(object.webGap) ? object.webGap : (object.height - stroke) * 0.56;
     return { ...object, webSpan: Math.max(0, Math.min(object.width - stroke, length)),
       webGap: Math.max(0, Math.min(object.height, gap)) };
@@ -4383,7 +4383,7 @@ function readDesignLayers(data) {
             Math.abs(width - segmentChord(item.segmentDiameter, height)) > 1e-7)) throw new Error('Kreisabschnitt');
         const stroke = validShapeStroke(item.stroke) ? item.stroke : 0.25;
         const webSpan = Number.isFinite(item.webSpan) ? item.webSpan :
-          Number.isFinite(item.webLength) ? width - item.webLength - stroke / 2 : undefined;
+          Number.isFinite(item.webLength) ? width - item.webLength : undefined;
         return fitShapeBox({ ...base, ...appearance, shape: item.shape, color: item.color, outline: item.outline === true,
           ...(item.shape === 'freeform' ? readFreeform(item) : {}),
           ...(item.shape === 'freehand' ? { strokePoints: readFreehandPoints(item.strokePoints, item.brush === true ? brushPointLimit : freehandPointLimit), ...(item.brush === true ? { brush: true } : {}) } : {}),
@@ -5707,7 +5707,8 @@ function drawShapeBase(object) {
       }
       return svg;
     } else {
-      const seam = edge + object.webSpan;
+      // Kopflänge (webSpan) zählt wie die Gesamtlänge ab der Außenkante.
+      const seam = object.webSpan;
       const topWeb = Math.max(edge, (height - object.webGap) / 2);
       const bottomWeb = height - topWeb;
       const bottom = height - edge;
@@ -6257,7 +6258,7 @@ function updateWebSize() {
     (Math.abs(Math.sin(angle)) * object.width + Math.abs(Math.cos(angle)) * object.height) / 2;
   const centerX = object.x + object.width / 2;
   const centerY = object.y + object.height / 2;
-  const leftSegmentX = centerX + Math.cos(angle) * ((object.stroke ?? 0.7) / 2 + object.webSpan / 2 - object.width / 2)
+  const leftSegmentX = centerX + Math.cos(angle) * (object.webSpan / 2 - object.width / 2)
     + Math.sin(angle) * object.height / 2;
   const right = centerX + (Math.abs(Math.cos(angle)) * object.width + Math.abs(Math.sin(angle)) * object.height) / 2;
   label.style.left = `clamp(36px, ${leftSegmentX}mm, calc(100% - 36px))`;
@@ -11428,7 +11429,7 @@ function boltVertices(object) {
   if (!Number.isFinite(width) || !Number.isFinite(object.webSpan) || !Number.isFinite(object.webGap)) return null;
   const edge = (object.stroke ?? 0.7) / 2;
   const right = width - edge, bottom = height - edge;
-  const seam = edge + object.webSpan;
+  const seam = object.webSpan;
   const topWeb = Math.max(edge, (height - object.webGap) / 2);
   const bottomWeb = height - topWeb;
   // Head and shaft must both be real steps, otherwise the outline has no corners of its own there.
@@ -19835,9 +19836,9 @@ get('pageTextFrame').onchange = event => {
   // Gemessen wird das Nennmaß der Form (Breite/Höhe wie in den Eigenschaften, z. B. Kreis 40 mm = Ø40), nicht die
   // um die halbe Strichstärke eingerückte Mittellinie, auf die der Snap fängt.
   const nominalMap = owner => {
-    const special = ['line', 'freehand', 'freeform', 'circleSegment', 'chordArc', 'positionBalloon', 'metricThread', 'threadHole', 'cornerJoint',
-      'doubleLine', 'symmetricWeb'];
-    if (!owner || owner.type !== 'shape' || special.includes(owner.shape) || shapes.get(owner.shape)?.arrow || (owner.cornerCuts?.length && !['splitRect', 'rect', 'square'].includes(owner.shape)) || owner.edgeTrims?.length ||
+    // Bolzen und Doppellinie: wie beim Rechteck liegen nur die Außenkanten um die halbe Strichstärke innen.
+    const special = ['line', 'freehand', 'freeform', 'circleSegment', 'chordArc', 'positionBalloon', 'metricThread', 'threadHole', 'cornerJoint'];
+    if (!owner || owner.type !== 'shape' || special.includes(owner.shape) || shapes.get(owner.shape)?.arrow || (owner.cornerCuts?.length && !['splitRect', 'rect', 'square', 'symmetricWeb'].includes(owner.shape)) || owner.edgeTrims?.length ||
         isPlanObject(owner)) return null;
     const stroke = owner.stroke ?? 0.25;
     if (!(stroke > 0) || owner.width <= stroke || owner.height <= stroke) return null;
@@ -19847,7 +19848,7 @@ get('pageTextFrame').onchange = event => {
     // Rechteck mit Innenlinien: nur die Außenkanten liegen um die halbe Strichstärke innen, die Innenlinien genau.
     // Mit Fasen/Radien ebenso: nur Punkte auf den Außenkanten werden verschoben.
     const cuts = owner.cornerCuts?.length > 0;
-    const split = owner.shape === 'splitRect' || cuts;
+    const split = ['splitRect', 'symmetricWeb', 'doubleLine'].includes(owner.shape) || cuts;
     const outer = (value, half, factor) => !split || Math.abs(Math.abs(value) - half) < 1e-6 ? value * factor : value;
     return {
       point: p => {
