@@ -11094,7 +11094,9 @@ get('objectRotation').onchange = event => {
   const angle = event.target.valueAsNumber;
   if (Number.isFinite(angle)) {
     const group = selectedShapes();
-    if (object.shape === 'line' || group.length > 1) rotateShapeGroup(group, angle - (object.rotation ?? 0));
+    // Einzelne Linie: dreht um ihren Nullpunkt (Anfang, Mitte oder Ende) – der Punkt bleibt fest, die Länge gleich.
+    if (object.shape === 'line' && group.length <= 1) rotateShapeGroup([object], angle - (object.rotation ?? 0), linePivot(object));
+    else if (object.shape === 'line' || group.length > 1) rotateShapeGroup(group, angle - (object.rotation ?? 0));
     else if (object.shape === 'circleSegment') {
       const previous = objectCoordinates(object);
       object.rotation = normalizeRotation(angle);
@@ -11256,10 +11258,18 @@ function fitShapeGroup(group, offset = 0, offsetX = offset) {
   return group.map(object => ({ ...object, x: object.x + dx, y: object.y + dy }));
 }
 
-function rotateShapeGroup(group, angle) {
+// Nullpunkt einer Linie auf dem Blatt: Anfang (Standard), Mitte oder Ende.
+function linePivot(object) {
+  const { start, end } = lineGeometry(object);
+  const f = object.reference === 8 ? 1 : object.reference === 4 ? 0.5 : 0;
+  return { x: start.x + (end.x - start.x) * f, y: start.y + (end.y - start.y) * f };
+}
+
+// Dreht um die Mitte der Gruppe oder, wenn angegeben, um den festen Punkt pivot.
+function rotateShapeGroup(group, angle, pivot) {
   const { left, top, right, bottom } = shapeGroupBounds(group);
-  const centerX = (left + right) / 2;
-  const centerY = (top + bottom) / 2;
+  const centerX = pivot ? pivot.x : (left + right) / 2;
+  const centerY = pivot ? pivot.y : (top + bottom) / 2;
   const radians = normalizeRotation(angle) * Math.PI / 180;
   const cos = Math.cos(radians);
   const sin = Math.sin(radians);
@@ -17993,7 +18003,7 @@ const touchUi = (() => {
     recordDocumentHistory();
     const fx = Number(handle?.dataset.fx ?? 0.5), fy = Number(handle?.dataset.fy ?? 0.5);
     const ax = 1 - fx, ay = 1 - fy;
-    drag = { pointer: event.pointerId, mode, object, fx, fy, ax, ay, start: structuredClone(object),
+    drag = { pointer: event.pointerId, mode, object, fx, fy, ax, ay, start: structuredClone(object), pointerStart: pagePoint(event),
       anchor: objectPointToPage(object, { x: ax * object.width, y: ay * object.height }) };
     // A placeholder drag keeps ORIGO from saving an undo step for every movement.
     objectDrag = drag.guard = { pointer: NaN };
@@ -18011,6 +18021,12 @@ const touchUi = (() => {
     if (drag.mode === 'rotate') {
       const center = objectPointToPage(before, { x: before.width / 2, y: before.height / 2 });
       let angle = Math.atan2(point.y - center.y, point.x - center.x) * 180 / Math.PI + 90;
+      // Einzelne Linie: um ihren Nullpunkt drehen (meist der Anfang), der bleibt fest.
+      if (before.shape === 'line' && selectedShapes().length <= 1) {
+        const pivot = linePivot(before), first = drag.pointerStart;
+        angle = (before.rotation ?? 0) + (Math.atan2(point.y - pivot.y, point.x - pivot.x) -
+          Math.atan2(first.y - pivot.y, first.x - pivot.x)) * 180 / Math.PI;
+      }
       const snapped = Math.round(angle / 15) * 15;
       if (Math.abs(angle - snapped) < 4) angle = snapped;
       angle = Math.round(normalizeRotation(angle) * 10) / 10;
@@ -26978,7 +26994,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <dt>Radierer</dt><dd>Wischt über Pinselstriche der aktiven Ebene und nimmt dort Farbe weg (Größe 2 bis 25&nbsp;mm). Linien, Formen und Text bleiben unberührt.</dd>
         <dt>Freihand</dt><dd>Freier Strich mit Farbe und Linienstärke. Mit <kbd>⇧</kbd> oder „Form erkennen“ wird aus dem Strich eine saubere Form.</dd>
         <dt>Freihandschrift in Text umwandeln</dt><dd>Der Knopf direkt unter „Freihand“ (Strich mit Pfeil zum T, am iPhone „In Text“ in der Leiste unten). Er nimmt die markierten Freihandstriche – ohne Markierung die zuletzt geschriebenen – und liest sie mit der eingebauten Texterkennung (offline, beim ersten Mal werden ca. 40&nbsp;MB Erkennungsdaten geladen). Den erkannten Text kannst du im Fenster <strong>korrigieren</strong> und die <strong>Schriftgröße</strong> ändern; dann kommt er als Textfeld an dieselbe Stelle, in der Farbe der Striche. Wähle, ob die Striche <strong>gelöscht</strong> oder <strong>behalten</strong> werden. Ordentliche Druckschrift wird am besten erkannt. Rückgängig mit <kbd>Strg</kbd>+<kbd>Z</kbd>.</dd>
-        <dt>Linie</dt><dd>Am Startpunkt drücken, bis zum Endpunkt ziehen, loslassen. Mit <kbd>⇧</kbd> in 45°-Schritten.</dd>
+        <dt>Linie</dt><dd>Am Startpunkt drücken, bis zum Endpunkt ziehen, loslassen. Mit <kbd>⇧</kbd> in 45°-Schritten. Änderst du später den Winkel (Feld <strong>C (°)</strong> oder Drehgriff), dreht die Linie um ihren <strong>Nullpunkt</strong> (rosa Punkt, normalerweise der Startpunkt): der bleibt fest, die Länge bleibt gleich. Soll sie um die Mitte oder das Ende drehen, den Nullpunkt in den Eigenschaften umstellen.</dd>
         <dt>Farbe und Linienstärke</dt><dd>Bei Linie, Rechteck, Dreieck, Ellipse, Vieleck, Bogen und Kreisbogen klappen beim Anwählen Strichfarbe und Linienstärke daneben auf. Standard ist Schwarz mit 0,5&nbsp;mm. Die Wahl gilt für alle neu gezeichneten Linien und Formen und bleibt gespeichert, bis du sie änderst. Bereits gezeichnete Objekte änderst du in den Eigenschaften.</dd>
         <dt>Pfeil / Doppelpfeil</dt><dd>Stehen in der Leiste <strong>Maß</strong> (zusammen mit Kleinmaß, Pfeil mit Knick und Positionsnummer). An der (ersten) Spitze drücken und ziehen. Der Strich ist bei jedem Zoom so dick wie eine Linie mit derselben Stärke.</dd>
         <dt>Rechteck, Dreieck, Ellipse, Vieleck</dt><dd>Mit gedrückter Maus bzw. Finger aufziehen. Beim Vieleck lässt sich die Eckenzahl am Griff einstellen.</dd>
