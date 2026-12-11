@@ -1329,6 +1329,8 @@ body:not(.phone) .sidebar-toggle { color: var(--o-muted, #5d6b7f) !important; ba
 body:not(.phone) .sidebar-toggle:hover { color: var(--o-text, #172234) !important; background: var(--o-surface-3, #eef2f7) !important; }
 body:not(.touch-ui):not(.phone) .workspace > .page-sidebar, body:not(.touch-ui):not(.phone) .workspace > .draw-rail { position: relative; }
 @media (min-width: 1051px) { body:not(.touch-ui):not(.phone) .workspace > .properties-panel { position: relative; } }
+/* Mausrad gedrückt halten: Hand verschiebt das Blatt (das Werkzeug bleibt gewählt). */
+body.middle-panning, body.middle-panning * { cursor: grabbing !important; }
 /* Mausrad: nur das Blatt bewegt sich, die Seitenleisten (Seiten, Zeichnen, Eigenschaften) bleiben unter der Kopfzeile stehen. */
 body:not(.touch-ui):not(.phone) .workspace > .page-sidebar, body:not(.touch-ui):not(.phone) .workspace > .page-sidebar.sidebar-collapsed,
 body:not(.touch-ui):not(.phone) .workspace > .draw-rail {
@@ -2638,22 +2640,97 @@ function liveZoomEnd() {
   surface.scrollTop += dy;
   window.scrollBy(dx - (surface.scrollLeft - left), dy - (surface.scrollTop - top));
 }
-paper.addEventListener('wheel', event => {
-  if (!event.ctrlKey || !event.deltaY) return;
-  event.preventDefault();
-  if (zoomLocked) { zoomLockedNotice(); return; }
-  const zoom = Math.max(0.2, Math.min(3, Math.round((paperZoom - Math.sign(event.deltaY) * 0.1) * 10) / 10));
+// Mausrad wie im CAD: Drehen zoomt zum Mauszeiger hin (ohne Strg). Strg + Rad und das Zusammenziehen am Trackpad
+// zoomen ebenso, nur feiner. ⇧ + Rad verschiebt seitlich, das Wischen mit zwei Fingern am Trackpad verschiebt wie bisher.
+// Mausrad oder Trackpad? Ein Mausrad liefert ganze Rasten (wheelDelta = Vielfaches von 120, nie seitlich),
+// das Trackpad kleine, oft seitliche Schritte – eine angefangene Trackpad-Geste bleibt Trackpad, bis sie ruht.
+let wheelTrackpadUntil = 0;
+function wheelIsMouse(event) {
+  const now = performance.now();
+  if (event.deltaMode === 1 || event.deltaMode === 2) return true;
+  const legacy = Math.abs(event.wheelDeltaY || 0);
+  const notch = event.deltaX === 0 && Math.abs(event.deltaY) >= 40 &&
+    (legacy ? legacy % 120 === 0 : Number.isInteger(event.deltaY));
+  if (!notch || now < wheelTrackpadUntil) { wheelTrackpadUntil = now + 400; return false; }
+  return true;
+}
+let wheelZoomPending = null;
+function wheelZoomApply() {
+  const pending = wheelZoomPending;
+  wheelZoomPending = null;
+  if (!pending || zoomLocked) return;
+  liveZoomEnd();
+  const zoom = Math.max(0.2, Math.min(3, Math.round(paperZoom * Math.exp(pending.amount) * 100) / 100));
   if (zoom === paperZoom) return;
   const before = paper.getBoundingClientRect();
-  const x = (event.clientX - before.left) / before.width;
-  const y = (event.clientY - before.top) / before.height;
+  const x = (pending.x - before.left) / before.width;
+  const y = (pending.y - before.top) / before.height;
   paperZoom = zoom;
   paper.style.setProperty('--paper-zoom', zoom);
   const after = paper.getBoundingClientRect();
-  surface.scrollLeft += after.left + x * after.width - event.clientX;
-  window.scrollBy(0, after.top + y * after.height - event.clientY);
+  scrollViewBy(after.left + x * after.width - pending.x, after.top + y * after.height - pending.y);
   scheduleGlyphGaps();
+}
+surface.addEventListener('wheel', event => {
+  if (!event.deltaY || event.shiftKey || event.altKey) return;
+  if (event.target.closest?.('input, select, textarea, dialog')) return;
+  const pinch = event.ctrlKey || event.metaKey;
+  if (!pinch && !wheelIsMouse(event)) return;
+  if (zoomLocked) return; // die Sperre (weiter unten) schluckt das Rad und meldet sich
+  event.preventDefault();
+  const pixels = event.deltaY * (event.deltaMode === 1 ? 33 : event.deltaMode === 2 ? 400 : 1);
+  const amount = -Math.max(-150, Math.min(150, pixels)) * (pinch && !wheelIsMouseNotch(event) ? 0.01 : 0.0012);
+  wheelZoomPending ??= { amount: 0 };
+  wheelZoomPending.amount += amount;
+  wheelZoomPending.x = event.clientX;
+  wheelZoomPending.y = event.clientY;
+  if (!wheelZoomPending.frame) wheelZoomPending.frame = requestAnimationFrame(wheelZoomApply);
 }, { passive: false });
+// Strg + Mausrad: eine Raste zoomt gleich viel wie ohne Strg; das Trackpad-Zusammenziehen liefert kleine Werte.
+function wheelIsMouseNotch(event) {
+  const legacy = Math.abs(event.wheelDeltaY || 0);
+  return event.deltaMode !== 0 || (event.deltaX === 0 && Math.abs(event.deltaY) >= 40 && (!legacy || legacy % 120 === 0));
+}
+// Mittlere Maustaste (Mausrad drücken) gedrückt halten: wird zur Hand und verschiebt das Blatt. Das gewählte Werkzeug
+// bleibt dabei aktiv – die Werkzeuge bekommen von diesem Druck nichts mit (läuft vor allen anderen Klick-Abfragen).
+let middlePan = null;
+function middlePanEnd() {
+  if (!middlePan) return;
+  try { surface.releasePointerCapture(middlePan.id); } catch {}
+  middlePan = null;
+  document.body.classList.remove('middle-panning');
+}
+const middleOnSurface = event => event.pointerType !== 'touch' && event.pointerType !== 'pen' && event.button === 1 &&
+  surface.contains(event.target) && !event.target.closest?.('input, select, textarea, dialog');
+window.addEventListener('pointerdown', event => {
+  if (!middleOnSurface(event)) return;
+  event.stopImmediatePropagation();
+  if (zoomLocked) { zoomLockedNotice(); return; }
+  liveZoomEnd();
+  middlePan = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  try { surface.setPointerCapture(event.pointerId); } catch {}
+  document.body.classList.add('middle-panning');
+}, true);
+window.addEventListener('pointermove', event => {
+  if (!middlePan || event.pointerId !== middlePan.id) return;
+  event.stopImmediatePropagation();
+  if (!(event.buttons & 4)) { middlePanEnd(); return; }
+  scrollViewBy(middlePan.x - event.clientX, middlePan.y - event.clientY);
+  middlePan.x = event.clientX;
+  middlePan.y = event.clientY;
+}, true);
+for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, event => {
+  if (!middlePan || event.pointerId !== middlePan.id) return;
+  event.stopImmediatePropagation();
+  middlePanEnd();
+}, true);
+window.addEventListener('blur', middlePanEnd);
+// Kein automatisches Bildlauf-Symbol (Windows), kein Einfügen (Linux), kein Link-Öffnen beim Mittelklick aufs Blatt.
+for (const type of ['mousedown', 'mouseup', 'auxclick', 'click']) window.addEventListener(type, event => {
+  if (event.button !== 1 || !surface.contains(event.target) || event.target.closest?.('input, select, textarea, dialog')) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+}, true);
 // Ansicht: Seitenbreite, Ganze Seite und Zoom sperren (nutzen denselben Blatt-Zoom wie Mausrad und zwei Finger).
 let zoomLockedNoticeAt = 0;
 function zoomLockedNotice() {
@@ -27075,7 +27152,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
 
     <details open data-keys="maus finger stift pencil tippen klicken rechtsklick kontextmenü lange drücken zoomen grau ausgegraut deaktiviert geht nicht"><summary>👆 Bedienen am Computer, iPad und iPhone</summary><div>
       <dl>
-        <dt>Computer</dt><dd>Klicken wählt aus, Ziehen verschiebt. <strong>Rechtsklick</strong> öffnet das Kontextmenü. Mit <kbd>Strg</kbd> + Mausrad wird gezoomt. <kbd>F1</kbd> öffnet diese Hilfe.</dd>
+        <dt>Computer</dt><dd>Klicken wählt aus, Ziehen verschiebt. <strong>Rechtsklick</strong> öffnet das Kontextmenü. <strong>Mausrad</strong> zoomt zum Mauszeiger hin, <strong>Mausrad gedrückt halten</strong> wird zur Hand und verschiebt das Blatt (das Werkzeug bleibt gewählt). <kbd>⇧</kbd> + Mausrad verschiebt seitlich. Am Trackpad: zwei Finger wischen verschiebt, zusammenziehen zoomt. <kbd>F1</kbd> öffnet diese Hilfe.</dd>
         <dt>iPad</dt><dd>Antippen wählt aus. <strong>Lange drücken</strong> wirkt wie ein Rechtsklick (Menü) oder greift ein Objekt zum Verschieben. Mit <strong>zwei Fingern</strong> zoomen und verschieben. Der Apple Pencil zeichnet.</dd>
         <dt>iPhone</dt><dd>Oben: <strong>☰ Menü</strong> (Datei, Einfügen, Schrift, Ansicht), <strong>ORIGO Studio</strong> (wie Esc), Rückgängig, Wiederholen und <strong>?</strong> Hilfe. Unten liegt die Werkzeugleiste – seitlich wischen für mehr Werkzeuge. <strong>Formen</strong> (neben Text) öffnet alle fertigen Formen wie „Form einfügen“ am Computer. Maße des gewählten Objekts erscheinen über der Leiste.</dd>
         <dt>Werkzeug beenden</dt><dd>Zeichenwerkzeuge (auch Stutzen, Verlängern, Offset, Kante brechen und die Werkzeuge der Maß-Leiste) bleiben aktiv, bis du <kbd>Esc</kbd> drückst oder den <strong>Mauszeiger</strong> (Auswahl) wählst. Den Mauszeiger gibt es oben bei den Formengruppen und zusätzlich <strong>ganz oben in der Zeichenleiste</strong> (auch eingeklappt sichtbar). Am iPhone heißt er „Auswahl“ und steht vorne in der Werkzeugleiste unten.</dd>
@@ -27086,9 +27163,10 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
     <details data-keys="zoom zoomen vergrößern verkleinern einpassen fixieren festhalten schloss lupe"><summary>🔍 Ansicht: Seitenbreite, Ganze Seite, Ansicht sperren</summary><div>
       <p>Die drei Knöpfe stehen in der Leiste gleich neben Rückgängig/Wiederholen (am iPhone im <strong>☰ Menü</strong>).</p>
       <dl>
+        <dt>Zoomen und Verschieben mit der Maus</dt><dd><strong>Mausrad drehen</strong> zoomt – die Stelle unter dem Mauszeiger bleibt stehen. <strong>Mausrad gedrückt halten</strong> und ziehen: Der Zeiger wird zur Hand und schiebt das Blatt; danach geht es mit demselben Werkzeug weiter. <kbd>⇧</kbd> + Mausrad schiebt seitlich. Am Trackpad bleibt es wie gewohnt: zwei Finger wischen verschiebt, zusammenziehen zoomt.</dd>
         <dt>Seitenbreite</dt><dd>Zoomt das Blatt so, dass es die ganze Fensterbreite füllt. Die Stelle, die oben zu sehen war, bleibt oben.</dd>
         <dt>Ganze Seite</dt><dd>Zoomt so, dass das komplette Blatt zu sehen ist – von oben bis unten.</dd>
-        <dt>Ansicht sperren (Schloss)</dt><dd>Das Blatt bleibt genau so stehen: kein Zoomen und kein Verschieben – weder mit Mausrad, <kbd>Strg</kbd> + Mausrad, Wischen noch zwei Fingern. Zeichnen, Schreiben und Objekte bearbeiten gehen ganz normal weiter. Ist das Schloss <strong>blau und zu</strong>, ist die Ansicht gesperrt; nochmals antippen gibt sie wieder frei. Seitenbreite und Ganze Seite funktionieren auch gesperrt und halten dann die neue Ansicht fest.</dd>
+        <dt>Ansicht sperren (Schloss)</dt><dd>Das Blatt bleibt genau so stehen: kein Zoomen und kein Verschieben – weder mit Mausrad, gedrücktem Mausrad, Wischen noch zwei Fingern. Zeichnen, Schreiben und Objekte bearbeiten gehen ganz normal weiter. Ist das Schloss <strong>blau und zu</strong>, ist die Ansicht gesperrt; nochmals antippen gibt sie wieder frei. Seitenbreite und Ganze Seite funktionieren auch gesperrt und halten dann die neue Ansicht fest.</dd>
       </dl>
     </div></details>
 
@@ -27441,7 +27519,9 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
           <tr><th scope="row"><kbd>Strg</kbd> + <kbd>A</kbd></th><td>Alle Formen auswählen (Blatt angeklickt) – im Textfeld: allen Text</td></tr>
           <tr><th scope="row"><kbd>Entf</kbd></th><td>Ausgewählte Objekte löschen</td></tr>
           <tr><th scope="row"><kbd>Esc</kbd></th><td>Werkzeug beenden, zurück zum Mauszeiger · Auswahl aufheben · Menü oder Fenster schließen</td></tr>
-          <tr><th scope="row"><kbd>Strg</kbd> + Mausrad</th><td>Blatt zoomen (nicht bei gesperrter Ansicht)</td></tr>
+          <tr><th scope="row">Mausrad drehen</th><td>Blatt zoomen, zum Mauszeiger hin (auch mit <kbd>Strg</kbd>; nicht bei gesperrter Ansicht)</td></tr>
+          <tr><th scope="row">Mausrad gedrückt halten und ziehen</th><td>Hand: Blatt verschieben – das gewählte Werkzeug bleibt aktiv</td></tr>
+          <tr><th scope="row"><kbd>⇧</kbd> + Mausrad</th><td>Blatt seitlich verschieben</td></tr>
         </tbody></table></section>
       <section class="hl-group"><h4>Objekte auswählen, verschieben, anordnen</h4>
         <table class="hl-table hl-keys"><colgroup><col class="c-key"><col></colgroup><thead><tr><th scope="col">Taste</th><th scope="col">Was passiert</th></tr></thead><tbody>
