@@ -53,11 +53,12 @@ button[aria-pressed=true] { background: #244c87; border-color: #244c87; color: w
 .text-measure-control input:disabled { background: #f0f3f7; border-color: #d6dce5; opacity: 1; }
 .text-measure-control svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .drawing-tools { position: relative; display: grid; grid-template-columns: repeat(3, 36px); }
-.drawing-tools > button:not(#trimTool, #extendTool, #explodeTool) { grid-row: 2; }
+.drawing-tools > button:not(#trimTool, #trimFixTool, #extendTool, #explodeTool) { grid-row: 2; }
 #explodeTool { grid-area: 1 / 3; }
 #trimTool { grid-area: 1 / 1; }
 #extendTool { grid-area: 1 / 2; }
 #trimToolTop { grid-area: 1 / 1; }
+#trimFixToolTop { grid-row: 1; }
 #extendToolTop { grid-area: 1 / 2; }
 .layout-shape.trim-boundary > svg [stroke] { stroke: #2864bc; }
 .layout-shape.trim-boundary.trim-boundary-second > svg [stroke] { stroke: #5fb6f0; }
@@ -1666,6 +1667,7 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
   </div>
   <div class="format-group drawing-tools" role="group" aria-label="Objekte bearbeiten">
     <button id="trimTool" type="button" aria-label="Linie stutzen" title="Linie stutzen" aria-pressed="false"><svg class="tb-icon trim-icon" viewBox="0 0 24 24" aria-hidden="true"><path class="d" d="M7.8 1.6v10.6" stroke-width="1.3"/><path d="M7.8 13.8v8.6" stroke-width="1.4"/><path class="bl" d="M4.3 9.8Q3.6 10.5 4.5 11L12.1 13.8 12.9 12ZM4.3 15.8Q3.6 15.1 4.5 14.6L12.1 11.8 12.9 13.6Z"/><path d="M12.4 12.8 16.3 11M12.4 12.8l3.9 1.8" stroke-width="1.7"/><circle cx="12.5" cy="12.8" r=".6" fill="#fff" stroke="none"/><circle class="r" cx="17.9" cy="10.3" r="1.8" stroke-width="1.3"/><circle class="r" cx="17.9" cy="15.3" r="1.8" stroke-width="1.3"/></svg></button>
+    <button id="trimFixTool" type="button" aria-label="Stutzen mit fester Begrenzung" title="Stutzen mit fester Begrenzung: Begrenzung einmal wählen, dann Stücke antippen – jedes wird nur bis zum nächsten Schnittpunkt entfernt. Bleibt aktiv bis Esc oder Mauszeiger." aria-pressed="false"><svg class="tb-icon trim-icon trimfix-icon" viewBox="0 0 24 24" aria-hidden="true"><g transform="translate(-1.2 1.6) scale(.9)"><path class="d" d="M7.8 1.6v10.6" stroke-width="1.3"/><path d="M7.8 13.8v8.6" stroke-width="1.4"/><path class="bl" d="M4.3 9.8Q3.6 10.5 4.5 11L12.1 13.8 12.9 12ZM4.3 15.8Q3.6 15.1 4.5 14.6L12.1 11.8 12.9 13.6Z"/><path d="M12.4 12.8 16.3 11M12.4 12.8l3.9 1.8" stroke-width="1.7"/><circle cx="12.5" cy="12.8" r=".6" fill="#fff" stroke="none"/><circle class="r" cx="17.9" cy="10.3" r="1.8" stroke-width="1.3"/><circle class="r" cx="17.9" cy="15.3" r="1.8" stroke-width="1.3"/></g><path class="r" d="M17.6 4.2V2.9a1.8 1.8 0 0 1 3.6 0v1.3" stroke-width="1.2"/><rect class="rf" x="16.4" y="4" width="6" height="4.6" rx=".8"/></svg></button>
     <button id="extendTool" type="button" aria-label="Linie verlängern" title="Linie verlängern" aria-pressed="false"><svg class="tb-icon extend-icon" viewBox="0 0 24 24" aria-hidden="true"><g transform="translate(-2.4 0)"><path class="rf" d="M6 9.6V6.8H4.5l2.2-3.1 2.2 3.1H7.4v2.8Z"/><path d="M9.7 8.6V22" stroke-width="1.6"/><path d="M22.3 4.6H20.7Q19.6 4.5 18.8 3.8L16.5 1.9Q15.6 1.2 14.6 1.6L11.1 3.3Q10 4 9.4 5.4 8.9 6.6 9 7.6 9 8.3 9.6 8.5M22.3 8.3H20.4Q19.5 8.3 18.7 8.7 17.7 9.3 16.6 8.9 15 8.2 13.6 8.3L10.6 8.8" stroke-width="1.15"/><path d="M9.8 8.1Q10.3 7 12 6.7 13.4 6.4 14.6 6.1 15.4 5.6 15.8 4.4" stroke-width="1"/><ellipse cx="11.1" cy="8.2" rx="1.1" ry=".75" transform="rotate(-15 11.1 8.2)" stroke-width="1"/></g></svg></button>
     <button id="explodeTool" type="button" aria-label="In einzelne Konturteile zerlegen" title="In einzelne Konturteile zerlegen" disabled><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5V3h5.5M15.5 3H21v5.5M21 15.5V21h-5.5M8.5 21H3v-5.5"/><path class="a" d="M12 8v2M12 14v2M8 12h2M14 12h2"/></svg></button><span class="tb-sep" aria-hidden="true"></span>
     <button id="cornerTool" type="button" class="corner-shortcut" aria-label="Kante brechen (Fase, Radius, Radius innen)" title="Kante brechen: Fase, Radius oder Radius innen – an der Ecke ziehen" aria-pressed="false"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-8.5M12.5 4H21"/><path class="a" d="M4 12.5A8.5 8.5 0 0 1 12.5 4"/><path class="d" d="M4 12.5V4h8.5"/></svg></button><span id="cornerOptions" class="corner-options" role="group" aria-label="Art der Kante und Maß" hidden><button type="button" class="corner-kind" data-corner-kind="chamfer" aria-label="Fase" title="Fase" aria-pressed="false"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V10.5M10.5 4H21"/><path class="a" d="M4 10.5 10.5 4"/><path class="d" d="M4 10.5V4h6.5"/></svg></button><button type="button" class="corner-kind" data-corner-kind="radius" aria-label="Radius" title="Radius" aria-pressed="false"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-8.5M12.5 4H21"/><path class="a" d="M4 12.5A8.5 8.5 0 0 1 12.5 4"/><path class="d" d="M4 12.5V4h8.5"/></svg></button><button type="button" class="corner-kind" data-corner-kind="inner" aria-label="Radius innen" title="Radius innen (Ecke nach innen runden)" aria-pressed="false"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-8.5M12.5 4H21"/><path class="a" d="M4 12.5A8.5 8.5 0 0 0 12.5 4"/><path class="d" d="M4 12.5V4h8.5"/></svg></button><label id="cornerMeasure" class="corner-measure-inline" title="Maß für Antippen der Ecke oder zweier Kanten"><span id="cornerMeasureLabel">Radius (mm)</span><input id="cornerSize" type="number" min="0" max="100" step="any" value="3"></label></span><span class="tb-sep" aria-hidden="true"></span>
@@ -12015,6 +12017,7 @@ function setEdgeTool(tool) {
   edgeTool = tool;
   edgeToolBoundaries = tool ? [] : null;
   get('trimTool').setAttribute('aria-pressed', String(tool === 'trim'));
+  get('trimFixTool').setAttribute('aria-pressed', String(tool === 'trimfix'));
   get('extendTool').setAttribute('aria-pressed', String(tool === 'extend'));
   paper.classList.toggle('corner-tool-active', Boolean(tool) || cornerToolEnabled);
   get('cornerCursor').hidden = true;
@@ -12041,12 +12044,19 @@ function updateEdgeStatusDot() {
 // gelöst, und man markiert für die nächste Linie wieder eine neue Begrenzung.
 function keepEdgeToolAfterEdit(layer, changed, message) {
   const tool = edgeTool;
+  if (tool === 'trimfix') {
+    // Stutzen mit fester Begrenzung: Die Begrenzung bleibt markiert, der Punkt bleibt grün.
+    updateEdgeStatusDot();
+    status.textContent = message + ' Nächstes Stück antippen – die Begrenzung bleibt aktiv. Mauszeiger oder Esc beendet.';
+    return;
+  }
   setEdgeTool(tool);
   status.textContent = message + ' ' + (tool === 'extend' ? 'Nächste Begrenzung anklicken' : 'Nächste Begrenzungslinie antippen') +
     ' – Mauszeiger oder Esc beendet.';
 }
 
 for (const [id, tool, prompt] of [['trimTool', 'trim', 'Stutzen: Tippe zuerst die Begrenzungslinie an.'],
+  ['trimFixTool', 'trimfix', 'Stutzen mit fester Begrenzung: Tippe die Begrenzungslinie an – sie bleibt aktiv bis Esc oder Mauszeiger.'],
   ['extendTool', 'extend', 'Verlängern: Klicke auf die Begrenzung.']]) {
   get(id).onclick = () => {
     leavePageForDrawing();
@@ -12310,6 +12320,11 @@ function trimRoundAtPick(layer, candidate, point, oneBoundary) {
     const first = below.length ? below.at(-1) : 0, second = above.length ? above[0] : round.sweep;
     remaining = [[0, first], [second, round.sweep]];
   }
+  removeRoundRanges(layer, candidate, round, remaining);
+}
+
+// Behält von einem Kreis, einer Ellipse oder einem Bogen nur die Winkelbereiche „remaining“ (als Bögen).
+function removeRoundRanges(layer, candidate, round, remaining) {
   remaining = remaining.filter(([from, to]) => to - from > 1e-7);
   if (remaining.some(([from, to]) => roundArcLength(round, from, to) < 1 - 1e-7)) {
     status.textContent = 'Beim Stutzen bliebe ein Bogenrest unter 1 mm.';
@@ -12362,6 +12377,11 @@ function trimLineAtPick(layer, candidate, point, oneBoundary, forceBoundary = fa
       'Klicke auf den Linienabschnitt zwischen den beiden Schnittpunkten.';
     return;
   }
+  removeLineRange(layer, candidate, line, first, second);
+}
+
+// Entfernt von einer Linie, Formkante oder einem Linienarm das Stück zwischen den Abständen first und second.
+function removeLineRange(layer, candidate, line, first, second) {
   const index = layer.objects.indexOf(candidate.object);
   if (candidate.jointPiece !== undefined) {
     if (!trimJointArm(layer, candidate, line, first, second)) return;
@@ -12394,6 +12414,69 @@ function trimLineAtPick(layer, candidate, point, oneBoundary, forceBoundary = fa
   keepEdgeToolAfterEdit(layer, candidate.object, 'Linienabschnitt entfernt.');
   selectOnlyObject(segments.length ? index : -1);
   renderDesignLayers();
+}
+
+// Stutzen mit fester Begrenzung: Die Begrenzung wird einmal gewählt und bleibt aktiv (bis Esc, Mauszeiger oder
+// erneutes Antippen der Begrenzung). Jedes angetippte Stück wird nur bis zum nächsten Schnittpunkt entfernt.
+// Schnittpunkte sind die Begrenzung und alle anderen Linien, Formkanten, Kreise und Bögen der aktiven Ebene;
+// das entfernte Stück grenzt immer an die Begrenzung.
+function trimFixedAtPick(layer, candidate, point) {
+  if (!edgeToolBoundaries.length) {
+    markEdgeBoundary(layer, candidate);
+    status.textContent = 'Stutzen mit fester Begrenzung: Tippe jetzt die Stücke an, die weg sollen – jedes nur bis zum nächsten Schnittpunkt. Die Begrenzung bleibt aktiv.';
+    return;
+  }
+  const boundary = edgeToolBoundaries[0];
+  const line = trimSegmentGeometry(candidate);
+  if (!line.round && !(line.length > 1e-9)) return;
+  const full = Boolean(line.round && line.full);
+  const end = line.round ? (full ? 2 * Math.PI : line.sweep) : line.length;
+  const position = line.round ? point => {
+    const u = roundAngle(line, point);
+    return full || u <= line.sweep ? u : (u - line.sweep < 2 * Math.PI - u ? line.sweep : 0);
+  } : point => Math.max(0, Math.min(line.length, dot2d(minusPoint(point, line.start), line.axis)));
+  const inner = t => full || (t > 1e-6 && t < end - 1e-6);
+  const unique = list => list.sort((a, b) => a - b).filter((t, i, all) => !i || t - all[i - 1] > 1e-6);
+  const boundaryCuts = unique(edgeIntersections(line, boundary).map(position).filter(inner));
+  if (!boundaryCuts.length) {
+    status.textContent = 'Diese Linie schneidet die Begrenzung nicht.';
+    return;
+  }
+  const others = layer.objects.filter(object => object.type === 'shape' && !object.noContour && object.stroke !== 0)
+    .flatMap(edgeToolEdges)
+    .filter(edge => !(edge.object === candidate.object && edge.edge === candidate.edge &&
+      edge.jointPiece === candidate.jointPiece && edge.from === candidate.from))
+    .map(trimSegmentGeometry).filter(edge => edge.round || edge.length > 1e-9);
+  const cuts = unique([...boundaryCuts, ...others.flatMap(edge => edgeIntersections(line, edge)).map(position).filter(inner)]);
+  const hit = line.round ? roundAngle(line, point) : dot2d(minusPoint(point, line.start), line.axis);
+  if (cuts.some(t => Math.abs(t - hit) < 1e-6)) {
+    status.textContent = 'Tippe neben den Schnittpunkt auf das Stück, das weg soll.';
+    return;
+  }
+  const atBoundary = t => boundaryCuts.some(cut => Math.abs(cut - t) < 1e-6 || (full && Math.abs(Math.abs(cut - t) - 2 * Math.PI) < 1e-6));
+  const below = cuts.filter(t => t < hit), above = cuts.filter(t => t > hit);
+  let first, second;
+  if (full) {
+    if (cuts.length < 2) {
+      status.textContent = 'Ein Kreis braucht zwei Schnittpunkte: Die Begrenzung oder eine andere Linie muss ihn noch einmal schneiden.';
+      return;
+    }
+    first = below.length ? below.at(-1) : cuts.at(-1) - 2 * Math.PI;
+    second = above.length ? above[0] : cuts[0] + 2 * Math.PI;
+  } else {
+    first = below.length ? below.at(-1) : 0;
+    second = above.length ? above[0] : end;
+  }
+  const firstIsCut = full || below.length > 0, secondIsCut = full || above.length > 0;
+  if (!(firstIsCut && atBoundary(first)) && !(secondIsCut && atBoundary(second))) {
+    status.textContent = 'Dieses Stück grenzt nicht an die Begrenzung. Tippe ein Stück direkt neben der Begrenzung an.';
+    return;
+  }
+  if (line.round) {
+    removeRoundRanges(layer, candidate, line, full ? [[second, first + 2 * Math.PI]] : [[0, first], [second, line.sweep]]);
+    return;
+  }
+  removeLineRange(layer, candidate, line, first, second);
 }
 
 function trimJointArm(layer, candidate, line, first, second) {
@@ -12807,6 +12890,7 @@ function pickDrawingEdge(event) {
     if (rightClick) return;
     setEdgeTool(edgeTool);
     status.textContent = edgeTool === 'extend' ? 'Begrenzung gelöst. Verlängern: Klicke auf die neue Begrenzung.' :
+      edgeTool === 'trimfix' ? 'Begrenzung gelöst. Stutzen mit fester Begrenzung: Tippe die neue Begrenzungslinie an.' :
       'Begrenzung gelöst. Stutzen: Tippe die neue Begrenzungslinie an.';
     return;
   }
@@ -12817,6 +12901,7 @@ function pickDrawingEdge(event) {
   }
   if (edgeToolBoundaries) {
     if (edgeTool === 'extend') extendLineAtPick(layer, closest);
+    else if (edgeTool === 'trimfix') trimFixedAtPick(layer, closest, point);
     else trimLineAtPick(layer, closest, point, rightClick && edgeToolBoundaries.length === 1, event.shiftKey);
     return;
   }
@@ -19869,7 +19954,7 @@ get('pageTextFrame').onchange = event => {
   // 3. Linie stutzen, Linie verlängern
   const lineTools = document.createElement('div');
   lineTools.className = 'rail-shapes rail-line-tools';
-  lineTools.append(get('trimTool'), get('extendTool'));
+  lineTools.append(get('trimTool'), get('trimFixTool'), get('extendTool'));
   rail.append(sep(), lineTools);
   // 4. Kante brechen (Umschalter und Maß klappen rechts daneben aus)
   const cornerOptions = get('cornerOptions');
@@ -23793,11 +23878,11 @@ get('pageTextFrame').onchange = event => {
 (() => {
   const rail = document.querySelector('.draw-rail');
   const top = document.querySelector('#format > .drawing-tools');
-  const trim = get('trimTool'), extend = get('extendTool'), corner = get('cornerTool');
-  if (!rail || !trim || !extend || !corner) return;
+  const trim = get('trimTool'), trimFix = get('trimFixTool'), extend = get('extendTool'), corner = get('cornerTool');
+  if (!rail || !trim || !trimFix || !extend || !corner) return;
   const group = trim.closest('.rail-line-tools');
   group?.classList.add('rail-quick-group');
-  [[trim, 8], [extend, 8]].forEach(([button, order]) => {
+  [[trim, 8], [trimFix, 8], [extend, 8]].forEach(([button, order]) => {
     button.classList.add('rail-quick');
     button.style.setProperty('--quick-order', String(order));
   });
@@ -23809,13 +23894,13 @@ get('pageTextFrame').onchange = event => {
   }
   const keep = () => {
     if (!rail.classList.contains('sidebar-collapsed')) return;
-    for (const element of [group, trim, extend, corner]) if (element) element.inert = false;
+    for (const element of [group, trim, trimFix, extend, corner]) if (element) element.inert = false;
   };
   new MutationObserver(keep).observe(rail, { attributes: true, attributeFilter: ['class'] });
   keep();
   if (!top) return;
   const proxies = [];
-  for (const source of [trim, extend, corner]) {
+  for (const source of [trim, trimFix, extend, corner]) {
     const proxy = document.createElement('button');
     proxy.type = 'button';
     proxy.id = source.id + 'Top';
@@ -25346,7 +25431,7 @@ window.addEventListener('error', event => {
       run: () => { if (!removeSelectedObjects()) status.textContent = 'Kein Objekt ausgewählt.'; }, pressed: () => false }];
   for (const [key, name] of [['brushTool', 'Pinsel'], ['eraserTool', 'Radierer'], ['freehandQuick', 'Freihand'], ['freehandToText', 'In Text'], ['lineTool', 'Linie'], ['arrowTool', 'Pfeil'], ['doubleArrowTool', 'Doppelpfeil'], ['smallDimTool', 'Kleinmaß'],
     ['triangle', 'Dreieck'], ['rect', 'Rechteck'], ['polygon', 'Vieleck'], ['ellipse', 'Ellipse'], ['ellipseArc', 'Bogen'],
-    ['chordArc', 'Kreisbogen'], ['trimTool', 'Stutzen'], ['extendTool', 'Verlängern'], ['offsetTool', 'Offset'], ['cornerTool', 'Kante brechen'], ['bucketTool', 'Farbeimer'], ['snapPhoneToggle', 'Snap'], ['normDimPhoneToggle', 'Maß']]) {
+    ['chordArc', 'Kreisbogen'], ['trimTool', 'Stutzen'], ['trimFixTool', 'Stutzen fest'], ['extendTool', 'Verlängern'], ['offsetTool', 'Offset'], ['cornerTool', 'Kante brechen'], ['bucketTool', 'Farbeimer'], ['snapPhoneToggle', 'Snap'], ['normDimPhoneToggle', 'Maß']]) {
     const source = railTool(key);
     if (!source) continue;
     tools.push({ name, title: source.title, icon: source.querySelector('svg')?.cloneNode(true), source, tool: true,
@@ -26960,6 +27045,18 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
       <p><strong>Zwei Begrenzungen (Stück dazwischen weg):</strong> Nach der ersten Begrenzung eine Linie antippen, die sie <strong>nicht schneidet</strong> – sie wird automatisch zweite Begrenzung (am Computer geht auch <strong>Umschalt+Klick</strong>). Dann das <strong>Stück zwischen</strong> den beiden Begrenzungen antippen. Das gilt für Maus, Finger und Apple Pencil.</p>
       <p><strong>Kreise und Kreisbögen:</strong> Ein Kreis kann Begrenzung sein – eine Linie wird dann genau bis zum Kreis gestutzt oder verlängert. Ein Kreis kann auch selbst gestutzt werden: Begrenzung antippen (sie muss den Kreis zweimal schneiden, oder zwei Begrenzungen wählen), dann das Kreisstück antippen, das weg soll. Der Rest wird ein <strong>Kreisbogen</strong>, den du wieder stutzen kannst. Das geht auch mit <strong>Kreisbögen</strong>, <strong>Bögen</strong> und <strong>Ellipsen</strong> (auch wenn Breite und Höhe nicht ganz gleich sind): Begrenzung antippen, dann das Stück, das weg soll. Aus einer Ellipse wird dabei ein Bogen.</p>
       <p>Funktioniert mit geraden Linien und mit Kanten von Formen (z.&nbsp;B. eine Rechteckseite). <kbd>Esc</kbd> bricht ab.</p>
+    </div></details>
+
+    <details data-keys="stutzen fest feste begrenzung schnittpunkt nächster schnittpunkt trimmen mehrfach kürzen schneiden"><summary>✂️🔒 Stutzen mit fester Begrenzung (bis zum nächsten Schnittpunkt)</summary><div>
+      <p>Das zweite Stutzen-Werkzeug (Schere mit rotem Schloss, direkt neben „Linie stutzen“). Du wählst die <strong>Begrenzung nur einmal</strong> – sie bleibt aktiv, und du kannst danach beliebig viele Stücke nacheinander wegschneiden.</p>
+      <ol>
+        <li><strong>Stutzen mit fester Begrenzung</strong> wählen.</li>
+        <li>Die <strong>Begrenzung</strong> antippen – sie wird blau markiert und bleibt es.</li>
+        <li>Stücke antippen, die weg sollen. Jedes Stück wird <strong>nur bis zum nächsten Schnittpunkt</strong> entfernt: von der Begrenzung bis zur nächsten Linie, die es kreuzt (oder bis zum Linienende, wenn keine mehr kommt).</li>
+      </ol>
+      <p>Das angetippte Stück muss an die Begrenzung grenzen. Schnittpunkte zählen mit allen Linien, Formkanten, Kreisen und Bögen der aktiven Ebene. Kreise, Kreisbögen und Ellipsen lassen sich genauso stutzen.</p>
+      <p><strong>Statuspunkt:</strong> <strong>blau</strong> = Begrenzung wählen, <strong>grün</strong> = Begrenzung aktiv, jetzt Stücke antippen. Die Begrenzung noch einmal antippen löst sie – dann kannst du eine neue wählen. Beenden mit <strong>Esc</strong> oder dem <strong>Mauszeiger</strong> (auf iPad und iPhone mit dem Mauszeiger bzw. „Auswahl“). Am iPhone heißt das Werkzeug unten „Stutzen fest“.</p>
+      <p>Unterschied zu „Linie stutzen“: Dort wählst du nach jedem Schnitt wieder eine neue Begrenzung, und das Stück wird ab der Begrenzung bis zum Linienende entfernt.</p>
     </div></details>
 
     <details data-keys="verlängern strecken bis zur kante begrenzung"><summary>↔️ Linie verlängern – mit Beispiel</summary><div>
