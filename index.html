@@ -23887,6 +23887,8 @@ body.phone .offset-options .offset-hint { flex-basis: 100%; max-width: none; ord
 body.phone .offset-options .offset-cancel { order: 1; }
 body.phone .offset-options .offset-modes { order: 2; }
 body.phone .offset-options .offset-confirm { order: 3; }
+body.phone .offset-options .offset-flip { order: 2; }
+.offset-overlay .offset-ghost.alt { stroke-opacity: .4; stroke-dasharray: 3 4; }
 @media print { .offset-overlay { display: none !important; } }`;
   document.head.append(style);
 
@@ -23969,7 +23971,14 @@ body.phone .offset-options .offset-confirm { order: 3; }
   cancelButton.textContent = '✕';
   cancelButton.title = 'Vorschau verwerfen (Esc)';
   cancelButton.setAttribute('aria-label', 'Vorschau verwerfen');
-  options.append(distanceLabel, modes, confirmButton, cancelButton, hint);
+  // Seite wechseln: Offset auf die andere Seite der Linie (bei Formen: innen/außen) legen.
+  const flipButton = document.createElement('button');
+  flipButton.type = 'button';
+  flipButton.className = 'corner-kind offset-mode offset-flip';
+  flipButton.textContent = '⇅ Seite';
+  flipButton.title = 'Offset auf die andere Seite legen (Taste W). Oder einfach auf die gewünschte Seite klicken.';
+  flipButton.setAttribute('aria-label', 'Seite wechseln');
+  options.append(distanceLabel, modes, flipButton, confirmButton, cancelButton, hint);
   document.body.append(options);
 
   const place = () => {
@@ -24213,7 +24222,7 @@ body.phone .offset-options .offset-confirm { order: 3; }
       }
       ({ points, copy } = result);
     }
-    if (!fitsPaper(copy)) return { points, closed, error: 'Der Offset ragt über den Blattrand. Andere Seite oder kleineren Abstand wählen.' };
+    if (!fitsPaper(copy)) return { points, closed, paper: true, error: 'Auf dieser Seite ragt der Offset über den Blattrand. „⇅ Seite“ drücken, auf die andere Seite klicken oder kleineren Abstand wählen.' };
     return { points, closed, copy };
   }
 
@@ -24224,6 +24233,7 @@ body.phone .offset-options .offset-confirm { order: 3; }
   overlay.setAttribute('preserveAspectRatio', 'none');
   let target = null;
   let hover = null;
+  let hoverSide = 0; // Seite unter dem Mauszeiger: zeigt dort blass, wohin ein Klick den Offset legt
   let armed = false;
   let press = null;
   const pathFor = (points, closed) => points.length ? 'M' + points.map(p => p.x.toFixed(4) + ' ' + p.y.toFixed(4)).join('L') + (closed ? 'Z' : '') : '';
@@ -24267,6 +24277,13 @@ body.phone .offset-options .offset-confirm { order: 3; }
         const edge = info.edges[target.edge];
         items.push(pathElement(pathFor([edge.start, edge.end]), 'offset-pick'));
       } else items.push(pathElement(pathFor(info.world, true), 'offset-pick'));
+      if (hoverSide && hoverSide !== target.side) {
+        const side = target.side;
+        target.side = hoverSide;
+        const other = compute();
+        target.side = side;
+        if (other?.points?.length) items.push(pathElement(pathFor(other.points, other.closed), 'offset-ghost alt' + (other.error ? ' invalid' : '')));
+      }
       result = compute();
       if (result?.points?.length) items.push(pathElement(pathFor(result.points, result.closed), 'offset-ghost' + (result.error ? ' invalid' : '')));
     }
@@ -24274,6 +24291,7 @@ body.phone .offset-options .offset-confirm { order: 3; }
     hint.textContent = result?.error ?? (!validDistance(state.distance) ? 'Gib einen Abstand größer als 0 mm ein.' : '');
     confirmButton.disabled = !result || Boolean(result.error);
     cancelButton.disabled = !target;
+    flipButton.disabled = !target;
     modes.hidden = Boolean(target) && target.info.kind !== 'shape';
     for (const item of modes.querySelectorAll('[data-offset-mode]')) {
       item.setAttribute('aria-pressed', String(item.dataset.offsetMode === state.mode));
@@ -24299,7 +24317,7 @@ body.phone .offset-options .offset-confirm { order: 3; }
     const result = compute();
     if (result?.error) { status.textContent = 'Offset: ' + result.error; return; }
     if (target.info.kind === 'line') {
-      status.textContent = 'Offset: auf die gewünschte Seite der Linie tippen, dann „Übernehmen“' + (touchUi() ? '.' : ' oder Enter.');
+      status.textContent = 'Offset: auf die gewünschte Seite der Linie tippen (oder „⇅ Seite“), dann „Übernehmen“' + (touchUi() ? '.' : ' oder Enter.');
     } else {
       status.textContent = 'Offset: in die Form tippen = innen, daneben = außen' +
         (state.mode === 'edge' && target.info.kind === 'shape' ? '; eine andere Kante direkt antippen' : '') +
@@ -24315,7 +24333,13 @@ body.phone .offset-options .offset-confirm { order: 3; }
       side = horizontal ? (info.normal.y < 0 ? 1 : -1) : (info.normal.x > 0 ? 1 : -1);
     }
     target = { object, info, kind: info.kind, edge: edge ?? 0, side, pickPoint: point };
+    // Passt die Vorschau auf der üblichen Seite nicht aufs Blatt, die andere Seite nehmen (wenn sie passt).
+    if (compute()?.paper) {
+      target.side = -side;
+      if (compute()?.error) target.side = side;
+    }
     hover = null;
+    hoverSide = 0;
     refresh();
     prompt();
   }
@@ -24374,6 +24398,14 @@ body.phone .offset-options .offset-confirm { order: 3; }
       (touchUi() ? ' – Mauszeiger beendet.' : ' – Esc oder Mauszeiger beendet.');
   }
   confirmButton.onclick = confirmOffset;
+  const flipSide = () => {
+    if (!targetAlive()) return;
+    target.side = -target.side;
+    hoverSide = 0;
+    refresh();
+    prompt();
+  };
+  flipButton.onclick = flipSide;
   cancelButton.onclick = () => { target = null; refresh(); prompt(); };
 
   const readDistance = () => {
@@ -24383,6 +24415,7 @@ body.phone .offset-options .offset-confirm { order: 3; }
       remember();
     } else state.distance = NaN;
     refresh();
+    prompt(); // Statuszeile sofort zum neuen Abstand passend (keine alte Blattrand-Meldung stehen lassen)
   };
   distanceInput.addEventListener('input', readDistance);
   distanceInput.addEventListener('change', () => {
@@ -24495,6 +24528,13 @@ body.phone .offset-options .offset-confirm { order: 3; }
       status.textContent = 'Offset beendet.';
       return;
     }
+    if ((event.key === 'w' || event.key === 'W') && target && !event.ctrlKey && !event.metaKey && !event.altKey &&
+      (event.target === distanceInput || !event.target.closest?.('input, textarea, select, [contenteditable="true"]'))) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      flipSide();
+      return;
+    }
     if (event.key === 'Enter' && target && !event.isComposing && !event.target.closest?.('input, textarea, select, [contenteditable="true"]')) {
       event.preventDefault();
       event.stopImmediatePropagation();
@@ -24534,12 +24574,20 @@ body.phone .offset-options .offset-confirm { order: 3; }
       const box = paper.getBoundingClientRect();
       const point = { x: (clientX - box.left) * page.width / box.width, y: (clientY - box.top) * page.height / box.height };
       const next = edgeAt(point, 8 * page.width / box.width);
-      if (next?.object === hover?.object && next?.edge === hover?.edge) return;
+      let side = 0;
+      if (targetAlive() && (!next || next.object === target.object)) {
+        if (target.info.kind === 'line') {
+          const value = dot2d(minusPoint(point, target.info.start), target.info.normal);
+          side = Math.abs(value) > 1e-6 ? Math.sign(value) : 0;
+        } else side = insidePolygon(point, target.info.world) ? -1 : 1;
+      }
+      if (next?.object === hover?.object && next?.edge === hover?.edge && side === hoverSide) return;
       hover = next;
+      hoverSide = side;
       refresh();
     });
   });
-  paper.addEventListener('pointerleave', () => { if (hover) { hover = null; refresh(); } });
+  paper.addEventListener('pointerleave', () => { if (hover || hoverSide) { hover = null; hoverSide = 0; refresh(); } });
 
   // Oben im Menü „Objekte bearbeiten“ wie Stutzen, Verlängern und Kante brechen ein Knopf, der diesen auslöst.
   const top = document.querySelector('#format > .drawing-tools');
@@ -26520,8 +26568,8 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
       <ol>
         <li><strong>Offset</strong> wählen (Symbol mit schwarzer Ecke, gestrichelter paralleler Ecke und rotem Pfeil, in der Zeichenleiste direkt unter „Verlängern“) und den <strong>Abstand in mm</strong> eingeben. Der Abstand bleibt für die nächsten Offsets eingestellt.</li>
         <li>Eine <strong>Linie</strong> oder <strong>Form</strong> antippen. Bei Rechteck und Vieleck oben <strong>Ganze Kontur</strong> oder <strong>Einzelne Kante</strong> wählen; im Modus „Einzelne Kante“ die gewünschte Kante direkt antippen. Die gewählte Kante ist orange hervorgehoben.</li>
-        <li>Die <strong>gestrichelte Vorschau</strong> zeigt die Kopie: bei einer waagrechten Linie oberhalb, bei einer senkrechten rechts, bei Formen außen.</li>
-        <li>Die gewünschte <strong>Seite antippen</strong> – bei Formen <strong>in die Form</strong> = nach innen, <strong>daneben</strong> = nach außen. Dann <strong>✓ Übernehmen</strong> (oder <kbd>Enter</kbd>).</li>
+        <li>Die <strong>gestrichelte Vorschau</strong> zeigt die Kopie: bei einer waagrechten Linie oberhalb, bei einer senkrechten rechts, bei Formen außen. Passt sie dort nicht aufs Blatt, nimmt ORIGO gleich die andere Seite.</li>
+        <li>Die gewünschte <strong>Seite antippen</strong> – bei Formen <strong>in die Form</strong> = nach innen, <strong>daneben</strong> = nach außen. Mit der Maus zeigt eine <strong>blasse Vorschau</strong> schon vor dem Klick, wohin die Kopie auf der Seite unter dem Mauszeiger käme. Oder <strong>⇅ Seite</strong> drücken (Taste <kbd>W</kbd>), das wechselt die Seite. Dann <strong>✓ Übernehmen</strong> (oder <kbd>Enter</kbd>).</li>
       </ol>
       <dl>
         <dt>Linie</dt><dd>Parallele Kopie mit derselben Länge, der Abstand ist senkrecht zur Linie gemessen.</dd>
@@ -26529,7 +26577,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <dt>Ganze Kontur</dt><dd>Alle Kanten werden versetzt und zu einer geschlossenen Form verbunden. Beispiel: 5&nbsp;mm außen macht ein Rechteck 10&nbsp;mm breiter und 10&nbsp;mm höher.</dd>
         <dt>Kreis</dt><dd>Ein Kreis mit gleichem Mittelpunkt, der Radius wird um den Abstand größer (außen) oder kleiner (innen). Bei einer Ellipse ändern sich beide Halbachsen um den Abstand.</dd>
       </dl>
-      <p>Ist der Abstand nach innen zu groß, wird die Vorschau rot, ein Hinweis erscheint und „Übernehmen“ ist gesperrt. <kbd>Esc</kbd> verwirft die Vorschau, ein zweites <kbd>Esc</kbd> oder der Mauszeiger beendet Offset.</p>
+      <p>Die Kopie muss ganz auf dem Blatt liegen. Ragt sie auf der gewählten Seite über den Blattrand, oder ist der Abstand nach innen zu groß, wird die Vorschau rot, ein Hinweis erscheint und „Übernehmen“ ist gesperrt. <kbd>Esc</kbd> verwirft die Vorschau, ein zweites <kbd>Esc</kbd> oder der Mauszeiger beendet Offset.</p>
     </div></details>
 
     <details data-keys="einfügen textfeld tabelle bild foto grafik internet galerie zuschneiden begradigen schief gerade drehen perspektive entzerren ecken dokument foto anpassen belichtung brillanz glanzlichter schatten kontrast helligkeit schwarzpunkt sättigung lebendigkeit wärme farbton schärfe definition rauschreduzierung rauschen vignette zauberstab hintergrund entfernen formel bruch wurzel nullpunkt kreuz sonderzeichen symbol zeichen durchmesser grad plusminus unicode favoriten omega"><summary>🖼️ Einfügen: Text, Tabelle, Bild, Formel, Sonderzeichen</summary><div>
