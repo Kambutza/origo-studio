@@ -312,6 +312,60 @@ body.phone .symbol-info #symbolFavorite { grid-column: 1 / -1; }
 .wand-preview canvas { display: block; max-width: 100%; max-height: 48vh; object-fit: contain; cursor: crosshair; background: repeating-conic-gradient(#fff 0% 25%, #dbe2eb 0% 50%) 0 0 / 16px 16px; }
 .wand-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
 .wand-controls input[type=color] { height: 34px; padding: 3px; }
+.straighten-dialog { width: min(660px, calc(100% - 24px)); }
+.straighten-modes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px; }
+.straighten-modes button { display: grid; justify-items: center; gap: 1px; min-width: 0; padding: 6px 4px; font-size: .8rem; line-height: 1.2; }
+.straighten-modes button svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.straighten-modes button[aria-pressed=true] { background: #dbe7fb; border-color: #2864bc; color: #17417c; box-shadow: inset 0 0 0 1px #2864bc; }
+.straighten-modes output { font-size: .72rem; color: #5b6b82; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.straighten-preview { display: grid; place-items: center; min-height: 100px; padding: 8px; border: 1px solid #aab8cb; border-radius: 6px; background: #2b2f36; }
+.straighten-preview canvas { display: block; max-width: 100%; max-height: 50vh; touch-action: none; background: repeating-conic-gradient(#fff 0% 25%, #dbe2eb 0% 50%) 0 0 / 16px 16px; }
+body.phone .straighten-preview canvas { max-height: 42vh; }
+.straighten-hint { margin: 6px 0 0; font-size: .82rem; color: #5b6b82; }
+.straighten-slider { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; margin: 8px 0 2px; }
+.straighten-slider input { width: 100%; height: 34px; margin: 0; }
+.straighten-slider output { min-width: 4.2em; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.straighten-dialog label.straighten-trim { display: flex; align-items: center; justify-content: flex-start; gap: 8px; margin: 4px 0; font-size: .875rem; }
+.straighten-dialog label.straighten-trim input { flex: none; width: auto; margin: 0; }
+.straighten-dialog .actions { flex-wrap: nowrap; }
+body.phone .straighten-dialog .actions button { flex: 1 1 0; min-width: 0; padding: 8px 4px; font-size: 14px; }
+body.phone .straighten-dialog .actions #straightenReset { margin-right: 0; }
+.straighten-dialog [role=status] { min-height: 1.2em; margin: 6px 0; font-size: .875rem; }
+.straighten-dialog .actions #straightenReset { margin-right: auto; }
+[hidden].straighten-slider, [hidden].straighten-trim { display: none; }
+#straightenImageTool { color: #b5650d; }
+#adjustImageTool { color: #c2410c; }
+#format > .photo-tools { order: 5; }
+.adjust-dialog { width: min(660px, calc(100% - 24px)); }
+.adjust-preview { position: relative; display: grid; place-items: center; min-height: 100px; padding: 8px; border: 1px solid #aab8cb; border-radius: 6px; background: #2b2f36; }
+.adjust-preview canvas { display: block; max-width: 100%; max-height: 46vh; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; background: repeating-conic-gradient(#fff 0% 25%, #dbe2eb 0% 50%) 0 0 / 16px 16px; }
+body.phone .adjust-preview canvas { max-height: 34vh; }
+.adjust-badge { position: absolute; top: 14px; left: 14px; padding: 2px 8px; border-radius: 10px; background: rgba(0, 0, 0, .65); color: #fff; font-size: .78rem; }
+.adjust-badge[hidden] { display: none; }
+.adjust-list { display: flex; gap: 4px; margin: 8px 0 0; padding: 4px 2px 6px; overflow-x: auto; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
+.adjust-dialog .adjust-list button { flex: none; display: grid; justify-items: center; gap: 2px; width: 78px; min-width: 0; padding: 4px 2px; border: 0; background: none; box-shadow: none; scroll-snap-align: center; font-size: .72rem; line-height: 1.15; color: #39475a; }
+.adjust-ring { display: grid; place-items: center; width: 44px; height: 44px; padding: 3px; box-sizing: border-box; border-radius: 50%; background: conic-gradient(#e0a400 calc(var(--amount, 0) * 360deg), #c9d3e0 0); }
+.adjust-ring svg { width: 100%; height: 100%; padding: 7px; box-sizing: border-box; border-radius: 50%; background: #fff; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.adjust-ring svg .fill { fill: currentColor; }
+.adjust-ring svg .fill-soft { fill: currentColor; opacity: .25; stroke: none; }
+.adjust-dialog .adjust-list button[aria-pressed=true] { color: #17417c; font-weight: 600; }
+.adjust-list button[aria-pressed=true] .adjust-ring svg { background: #dbe7fb; }
+.adjust-list button[aria-pressed=true] .adjust-ring { box-shadow: 0 0 0 2px #2864bc; }
+.adjust-list output { font-size: .7rem; color: #5b6b82; font-variant-numeric: tabular-nums; }
+.adjust-list button.changed output { color: #9a6b00; font-weight: 600; }
+.adjust-label { max-width: 100%; min-height: 2.3em; text-align: center; hyphens: manual; overflow-wrap: anywhere; }
+.adjust-list:focus, .adjust-list:focus-visible { outline: none; }
+.adjust-dialog .straighten-slider { grid-template-columns: auto minmax(0, 1fr) auto; }
+.adjust-name { min-width: 7.5em; font-size: .85rem; font-weight: 600; }
+body.phone .adjust-dialog .straighten-slider { grid-template-columns: minmax(0, 1fr) auto; }
+body.phone .adjust-name { grid-column: 1 / -1; }
+.adjust-dialog [role=status] { min-height: 1.2em; margin: 6px 0; font-size: .875rem; }
+.adjust-dialog .actions { flex-wrap: nowrap; }
+.adjust-dialog .actions #adjustReset { margin-right: auto; }
+body.phone .adjust-dialog .actions button { flex: 1 1 0; min-width: 0; padding: 8px 4px; font-size: 14px; }
+body.phone .adjust-dialog .actions #adjustReset { margin-right: 0; }
+@media print { .adjust-dialog { display: none !important; } }
+@media print { .straighten-dialog { display: none !important; } }
 .crop-overlay { position: absolute; z-index: 46; box-sizing: border-box; outline: calc(1px / var(--paper-zoom, 1)) dashed #1d1d1d; cursor: move; touch-action: none; user-select: none; -webkit-user-select: none; --grip: 14px; --grip-long: 18px; --grip-w: 4px; }
 .touch-ui .crop-overlay { --grip: 22px; --grip-long: 28px; --grip-w: 6px; }
 .crop-overlay[hidden] { display: none; }
@@ -1596,8 +1650,12 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
     <button id="extendTool" type="button" aria-label="Linie verlängern" title="Linie verlängern" aria-pressed="false"><svg class="tb-icon extend-icon" viewBox="0 0 24 24" aria-hidden="true"><g transform="translate(-2.4 0)"><path class="rf" d="M6 9.6V6.8H4.5l2.2-3.1 2.2 3.1H7.4v2.8Z"/><path d="M9.7 8.6V22" stroke-width="1.6"/><path d="M22.3 4.6H20.7Q19.6 4.5 18.8 3.8L16.5 1.9Q15.6 1.2 14.6 1.6L11.1 3.3Q10 4 9.4 5.4 8.9 6.6 9 7.6 9 8.3 9.6 8.5M22.3 8.3H20.4Q19.5 8.3 18.7 8.7 17.7 9.3 16.6 8.9 15 8.2 13.6 8.3L10.6 8.8" stroke-width="1.15"/><path d="M9.8 8.1Q10.3 7 12 6.7 13.4 6.4 14.6 6.1 15.4 5.6 15.8 4.4" stroke-width="1"/><ellipse cx="11.1" cy="8.2" rx="1.1" ry=".75" transform="rotate(-15 11.1 8.2)" stroke-width="1"/></g></svg></button>
     <button id="explodeTool" type="button" aria-label="In einzelne Konturteile zerlegen" title="In einzelne Konturteile zerlegen" disabled><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5V3h5.5M15.5 3H21v5.5M21 15.5V21h-5.5M8.5 21H3v-5.5"/><path class="a" d="M12 8v2M12 14v2M8 12h2M14 12h2"/></svg></button><span class="tb-sep" aria-hidden="true"></span>
     <button id="cornerTool" type="button" class="corner-shortcut" aria-label="Kante brechen (Fase, Radius, Radius innen)" title="Kante brechen: Fase, Radius oder Radius innen – an der Ecke ziehen" aria-pressed="false"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-8.5M12.5 4H21"/><path class="a" d="M4 12.5A8.5 8.5 0 0 1 12.5 4"/><path class="d" d="M4 12.5V4h8.5"/></svg></button><span id="cornerOptions" class="corner-options" role="group" aria-label="Art der Kante und Maß" hidden><button type="button" class="corner-kind" data-corner-kind="chamfer" aria-label="Fase" title="Fase" aria-pressed="false"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V10.5M10.5 4H21"/><path class="a" d="M4 10.5 10.5 4"/><path class="d" d="M4 10.5V4h6.5"/></svg></button><button type="button" class="corner-kind" data-corner-kind="radius" aria-label="Radius" title="Radius" aria-pressed="false"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-8.5M12.5 4H21"/><path class="a" d="M4 12.5A8.5 8.5 0 0 1 12.5 4"/><path class="d" d="M4 12.5V4h8.5"/></svg></button><button type="button" class="corner-kind" data-corner-kind="inner" aria-label="Radius innen" title="Radius innen (Ecke nach innen runden)" aria-pressed="false"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-8.5M12.5 4H21"/><path class="a" d="M4 12.5A8.5 8.5 0 0 0 12.5 4"/><path class="d" d="M4 12.5V4h8.5"/></svg></button><label id="cornerMeasure" class="corner-measure-inline" title="Maß für Antippen der Ecke oder zweier Kanten"><span id="cornerMeasureLabel">Radius (mm)</span><input id="cornerSize" type="number" min="0" max="100" step="any" value="3"></label></span><span class="tb-sep" aria-hidden="true"></span>
-    <button id="openImageWand" type="button" aria-label="Zauberstab für Bilder" title="Zauberstab für Bilder" disabled><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 20.5 11-11"/><path class="af" d="m13 8 2.5-2.5 3 3L16 11z"/><path class="k" d="M8 2.4l0.78 1.82 1.82 0.78-1.82 0.78-0.78 1.82-0.78-1.82-1.82-0.78 1.82-0.78z"/><path class="k" d="M19.5 12.4l0.78 1.82 1.82 0.78-1.82 0.78-0.78 1.82-0.78-1.82-1.82-0.78 1.82-0.78z"/></svg></button>
+  </div>
+  <div class="format-group photo-tools" role="group" aria-label="Foto bearbeiten">
     <button id="cropImageTool" type="button" aria-label="Bild zuschneiden" title="Bild zuschneiden – Ränder am Bild nach innen ziehen" aria-pressed="false" disabled><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2v16h16"/><path d="M2 6h16v16"/><path class="a" d="M10 10h4v4h-4z"/></svg></button>
+    <button id="straightenImageTool" type="button" aria-label="Bild begradigen" title="Bild begradigen – drehen, Perspektive korrigieren oder vier Ecken entzerren" disabled><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 19.5h19"/><path class="a" d="m5.6 7.4 11.6-3.1 2.3 8.7-11.6 3.1z"/><path d="M3.5 12.5a8.5 8.5 0 0 1 1.2-4.4"/><path d="M3.2 8.6 4.7 8l.6 1.5"/></svg></button>
+    <button id="adjustImageTool" type="button" aria-label="Foto anpassen" title="Foto anpassen – Belichtung, Kontrast, Farbe, Schärfe …" disabled><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/><circle class="af" cx="9" cy="6.5" r="2.2"/><circle class="af" cx="15.5" cy="12" r="2.2"/><circle class="af" cx="7" cy="17.5" r="2.2"/></svg></button>
+    <button id="openImageWand" type="button" aria-label="Zauberstab für Bilder" title="Zauberstab für Bilder" disabled><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 20.5 11-11"/><path class="af" d="m13 8 2.5-2.5 3 3L16 11z"/><path class="k" d="M8 2.4l0.78 1.82 1.82 0.78-1.82 0.78-0.78 1.82-0.78-1.82-1.82-0.78 1.82-0.78z"/><path class="k" d="M19.5 12.4l0.78 1.82 1.82 0.78-1.82 0.78-0.78 1.82-0.78-1.82-1.82-0.78 1.82-0.78z"/></svg></button>
   </div>
   <div class="format-group object-tools" role="group" aria-label="Einfügen">
     <button id="formulaOpen" type="button" aria-label="Formel einfügen" title="Formel einfügen"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 13H5l3 7 5-16h8.5"/><path class="a" d="m14 10.5 6 6.5m0-6.5-6 6.5"/></svg></button>
@@ -2032,7 +2090,7 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
             <label class="layer-visibility wide" title="Gesperrte Objekte lassen sich nicht in der Größe ändern, aber weiter verschieben und bearbeiten"><input id="objectLockSize" type="checkbox">Größe sperren</label>
             <label class="layer-visibility wide"><input id="objectNoPrint" type="checkbox">Im Druck ausblenden</label>
             <label id="objectLineGridRow" class="layer-visibility wide" hidden title="Zeilenabstand = Rastermaß (z. B. 5 mm, bei der Schreiblern-Lineatur eine ganze Schreibzeile); jede Textzeile sitzt auf einer Rasterlinie bzw. Grundlinie des Blatts, auch nach dem Verschieben."><input id="objectLineGrid" type="checkbox">Zeilen auf Rasterlinien</label>
-            <div id="imageCropRow" class="wide" hidden><button id="objectCropImage" type="button">Bild zuschneiden</button></div>
+            <div id="imageCropRow" class="wide" hidden><button id="objectCropImage" type="button">Bild zuschneiden</button> <button id="objectStraightenImage" type="button">Begradigen …</button> <button id="objectAdjustImage" type="button">Foto anpassen …</button></div>
             <label id="imageTransparencyRow" class="wide" hidden><span>Transparenz <output id="imageTransparencyValue" for="imageTransparency">0 %</output></span><input id="imageTransparency" type="range" min="0" max="100" value="0"></label>
           </div>
         </details>
@@ -2150,6 +2208,8 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
   </div>
   <button id="contextImageWand" type="button" role="menuitem" hidden>Zauberstab …</button>
   <button id="contextCropImage" type="button" role="menuitem" hidden>Zuschneiden</button>
+  <button id="contextStraightenImage" type="button" role="menuitem" hidden>Begradigen …</button>
+  <button id="contextAdjustImage" type="button" role="menuitem" hidden>Foto anpassen …</button>
   <button id="saveImageAs" type="button" role="menuitem" hidden>Grafik speichern unter …</button>
   <hr class="context-sep">
   <button id="contextGroup" type="button" role="menuitem">Gruppieren</button>
@@ -2215,6 +2275,46 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
   </div>
   <p id="wandStatus" role="status"></p>
   <div class="actions"><button id="wandCancel" type="button">Abbrechen</button><button id="wandApply" type="button" disabled>Anwenden</button></div>
+</dialog>
+<dialog id="straightenDialog" class="formula-dialog straighten-dialog" aria-labelledby="straightenTitle">
+  <h2 id="straightenTitle">Bild begradigen</h2>
+  <div class="straighten-modes" role="group" aria-label="Art der Korrektur">
+    <button type="button" data-straighten="rotate" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17"/><path d="M8 12a4 4 0 0 1 8 0"/></svg><span>Begradigen</span><output>0,0°</output></button>
+    <button type="button" data-straighten="vertical" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h6l3 14H6z"/><path d="M12 3v18"/></svg><span>Vertikal</span><output>0,0°</output></button>
+    <button type="button" data-straighten="horizontal" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9v6l14 3V6z"/><path d="M3 12h18"/></svg><span>Horizontal</span><output>0,0°</output></button>
+    <button type="button" data-straighten="corners" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 6 13-2 2 15-15 1z"/><circle cx="5" cy="6" r="1.6"/><circle cx="18" cy="4" r="1.6"/><circle cx="20" cy="19" r="1.6"/><circle cx="5" cy="20" r="1.6"/></svg><span>4 Ecken</span><output>0,0°</output></button>
+  </div>
+  <div class="straighten-preview"><canvas id="straightenPreview" width="1" height="1" aria-label="Vorschau des begradigten Bildes"></canvas></div>
+  <p id="straightenHint" class="straighten-hint"></p>
+  <div id="straightenSliderRow" class="straighten-slider"><input id="straightenSlider" type="range" min="-45" max="45" step="0.1" value="0" aria-label="Begradigen (Drehen)" title="Doppelklick: zurück auf 0°"><output id="straightenValue" for="straightenSlider">0,0°</output></div>
+  <label id="straightenTrimRow" class="straighten-trim"><input id="straightenTrim" type="checkbox" checked> Schräge Ränder abschneiden (sonst bleiben sie durchsichtig)</label>
+  <p id="straightenStatus" role="status"></p>
+  <div class="actions"><button id="straightenReset" type="button">Zurücksetzen</button><button id="straightenCancel" type="button">Abbrechen</button><button id="straightenApply" type="button" disabled>Anwenden</button></div>
+</dialog>
+<dialog id="adjustDialog" class="formula-dialog adjust-dialog" aria-labelledby="adjustTitle">
+  <h2 id="adjustTitle">Foto anpassen</h2>
+  <div class="adjust-preview"><canvas id="adjustPreview" width="1" height="1" aria-label="Vorschau des angepassten Fotos – gedrückt halten zeigt das Original"></canvas><span id="adjustOriginalBadge" class="adjust-badge" hidden>Original</span></div>
+  <p class="straighten-hint">Regler wählen und ziehen. Bild gedrückt halten zeigt das Original (vorher/nachher).</p>
+  <div class="adjust-list" role="group" aria-label="Regler">
+    <button type="button" data-adjust="exposure" aria-pressed="false" title="Belichtung"><span class="adjust-ring"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17"/><path class="fill" d="M12 3.5a8.5 8.5 0 0 0 0 17z"/><path d="M6.5 12h3M8 10.5v3M14.5 12h3"/></svg></span><span class="adjust-label">Belichtung</span><output>0</output></button>
+    <button type="button" data-adjust="brilliance" aria-pressed="false" title="Brillanz"><span class="adjust-ring"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path class="fill" d="M12 3.5a8.5 8.5 0 0 1 0 17z"/><path d="M12 7v10M7 12h10M8.5 8.5l7 7M15.5 8.5l-7 7"/></svg></span><span class="adjust-label">Brillanz</span><output>0</output></button>
+    <button type="button" data-adjust="highlights" aria-pressed="false" title="Glanzlichter"><span class="adjust-ring"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9 4.2 19.8 15M6 6.2l12.6 12.6M4.2 9 15 19.8"/></svg></span><span class="adjust-label">Glanz&shy;lichter</span><output>0</output></button>
+    <button type="button" data-adjust="shadows" aria-pressed="false" title="Schatten"><span class="adjust-ring"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path class="fill" d="M12 3.5a8.5 8.5 0 0 0 0 17z"/></svg></span><span class="adjust-label">Schatten</span><output>0</output></button>
+    <button type="button" data-adjust="contrast" aria-pressed="false" title="Kontrast"><span class="adjust-ring"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path class="fill" d="M12 3.5a8.5 8.5 0 0 1 0 17z"/></svg></span><span class="adjust-label">Kontrast</span><output>0</output></button>
+    <button type="button" data-adjust="brightness" aria-pressed="false" title="Helligkeit"><span class="adjust-ring"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg></span><span class="adjust-label">Helligkeit</span><output>0</output></button>
+    <button type="button" data-adjust="blackPoint" aria-pressed="false" title="Schwarzpunkt"><span class="adjust-ring"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle class="fill" cx="12" cy="12" r="4"/></svg></span><span class="adjust-label">Schwarz&shy;punkt</span><output>0</output></button>
+    <button type="button" data-adjust="saturation" aria-pressed="false" title="Sättigung"><span class="adjust-ring"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="10" r="5"/><circle cx="15" cy="10" r="5"/><circle cx="12" cy="15" r="5"/></svg></span><span class="adjust-label">Sättigung</span><output>0</output></button>
+    <button type="button" data-adjust="vibrance" aria-pressed="false" title="Lebendigkeit"><span class="adjust-ring"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 20 12l-8 8.5L4 12z"/><path class="fill" d="M12 3.5 20 12H4z"/></svg></span><span class="adjust-label">Lebendig&shy;keit</span><output>0</output></button>
+    <button type="button" data-adjust="warmth" aria-pressed="false" title="Wärme"><span class="adjust-ring"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4.5a2 2 0 0 1 4 0v9.2a4 4 0 1 1-4 0z"/><path d="M12 9v6"/></svg></span><span class="adjust-label">Wärme</span><output>0</output></button>
+    <button type="button" data-adjust="tint" aria-pressed="false" title="Farbton"><span class="adjust-ring"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5s6 6.6 6 10.5a6 6 0 0 1-12 0c0-3.9 6-10.5 6-10.5z"/><path class="fill" d="M12 3.5s6 6.6 6 10.5a6 6 0 0 1-6 6z"/></svg></span><span class="adjust-label">Farbton</span><output>0</output></button>
+    <button type="button" data-adjust="sharpness" aria-pressed="false" title="Schärfe"><span class="adjust-ring"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 20H4z"/><path d="M12 9v7"/></svg></span><span class="adjust-label">Schärfe</span><output>0</output></button>
+    <button type="button" data-adjust="definition" aria-pressed="false" title="Definition"><span class="adjust-ring"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 20H4z"/><path class="fill" d="M12 3v17H4z"/></svg></span><span class="adjust-label">Definition</span><output>0</output></button>
+    <button type="button" data-adjust="noise" aria-pressed="false" title="Rauschreduzierung"><span class="adjust-ring"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8 9h.01M12 8h.01M16 9h.01M9 13h.01M15 13h.01M12 16h.01" stroke-width="2.4"/></svg></span><span class="adjust-label">Rausch&shy;reduzierung</span><output>0</output></button>
+    <button type="button" data-adjust="vignette" aria-pressed="false" title="Vignette"><span class="adjust-ring"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><ellipse class="fill-soft" cx="12" cy="12" rx="5.5" ry="4"/></svg></span><span class="adjust-label">Vignette</span><output>0</output></button>
+  </div>
+  <div class="straighten-slider"><span id="adjustName" class="adjust-name">Belichtung</span><input id="adjustSlider" autofocus type="range" min="-100" max="100" step="1" value="0" aria-label="Belichtung" title="Doppelklick: zurück auf 0"><output id="adjustValue" for="adjustSlider">0</output></div>
+  <p id="adjustStatus" role="status"></p>
+  <div class="actions"><button id="adjustReset" type="button">Zurücksetzen</button><button id="adjustCancel" type="button">Abbrechen</button><button id="adjustApply" type="button" disabled>Anwenden</button></div>
 </dialog>
 <dialog id="webImageDialog" class="formula-dialog web-image-dialog" aria-labelledby="webImageTitle">
   <h2 id="webImageTitle">Bild aus dem Internet</h2>
@@ -3532,6 +3632,8 @@ paper.addEventListener('contextmenu', event => {
   if (!get('contextTextStyle').hidden) markTextStyle(object);
   get('contextImageWand').hidden = !single || get('openImageWand').disabled;
   get('contextCropImage').hidden = !single || get('cropImageTool').disabled;
+  get('contextStraightenImage').hidden = !single || get('straightenImageTool').disabled;
+  get('contextAdjustImage').hidden = !single || get('adjustImageTool').disabled;
   get('contextGroup').disabled = get('groupShapes').disabled;
   get('contextUngroup').disabled = get('ungroupShapes').disabled;
   arrangeContext.hidden = false;
@@ -3688,6 +3790,10 @@ get('contextEditPath').onclick = () => get('pathEditOpen').click();
 get('contextImageWand').onclick = () => get('openImageWand').click();
 get('contextCropImage').onclick = () => get('cropImageTool').click();
 get('objectCropImage').onclick = () => get('cropImageTool').click();
+get('contextStraightenImage').onclick = () => get('straightenImageTool').click();
+get('objectStraightenImage').onclick = () => get('straightenImageTool').click();
+get('contextAdjustImage').onclick = () => get('adjustImageTool').click();
+get('objectAdjustImage').onclick = () => get('adjustImageTool').click();
 for (const button of arrangeContext.querySelectorAll('[data-text-align]')) {
   button.onclick = () => alignObjectText(button.dataset.textAlign);
 }
@@ -6329,7 +6435,7 @@ editor.addEventListener('pointerdown', event => {
 });
 document.addEventListener('keydown', event => {
   if (event.key !== 'Escape' || event.defaultPrevented || formulaDialog.open || textWidthDialog.open ||
-      tableDialog.open || get('imageWandDialog').open || document.body.classList.contains('image-cropping') || !shapePalette.hidden) return;
+      tableDialog.open || get('imageWandDialog').open || get('straightenDialog').open || get('adjustDialog').open || document.body.classList.contains('image-cropping') || !shapePalette.hidden) return;
   deselectLayoutObject();
 });
 const objectNudges = new Map([
@@ -6339,7 +6445,7 @@ const objectNudges = new Map([
 document.addEventListener('keydown', event => {
   const delta = objectNudges.get(event.key);
   if (!delta || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
-      !document.body.classList.contains('design') || formulaDialog.open || get('imageWandDialog').open || document.body.classList.contains('image-cropping') || !shapePalette.hidden ||
+      !document.body.classList.contains('design') || formulaDialog.open || get('imageWandDialog').open || get('straightenDialog').open || get('adjustDialog').open || document.body.classList.contains('image-cropping') || !shapePalette.hidden ||
       event.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
   const object = layers[activeLayer].objects[activeObject];
   if (!object) return;
@@ -6395,6 +6501,8 @@ function renderLayerSettings() {
   updatePropertiesContext(object);
   get('openImageWand').disabled = gridSelected || !layer.visible || object?.type !== 'image';
   get('cropImageTool').disabled = get('openImageWand').disabled;
+  get('straightenImageTool').disabled = get('openImageWand').disabled;
+  get('adjustImageTool').disabled = get('openImageWand').disabled;
   updateContextTools();
   get('objectSettings').hidden = !object;
   updatePlanObjectSettings(object);
@@ -9095,7 +9203,7 @@ async function insertImageBlob(file, layer, name) {
     const ratio = Math.min(65 / image.naturalWidth, 55 / image.naturalHeight);
     newLayoutObject(layer, { type: 'image', name, src, lockAspect: true }, Math.max(1, image.naturalWidth * ratio),
       Math.max(1, image.naturalHeight * ratio));
-    status.textContent = 'Bild eingefügt.';
+    status.textContent = 'Bild eingefügt. Leiste „Foto bearbeiten“: zuschneiden, begradigen, anpassen.';
     return true;
   } catch {
     status.textContent = 'Das Bild konnte nicht geöffnet werden.';
@@ -9257,6 +9365,797 @@ get('wandApply').onclick = () => {
   } finally {
     canvas.width = canvas.height = 1;
   }
+};
+
+// Bild begradigen wie im Foto-Editor am iPhone: Drehen (Begradigen), Perspektive vertikal/horizontal
+// oder die vier Ecken eines schräg fotografierten Blatts auf ein Rechteck ziehen (Entzerren).
+// Das Ergebnis wird wie beim Zauberstab als neues Bild gespeichert; „Rückgängig“ holt das alte zurück.
+const straightenDialog = get('straightenDialog');
+const straightenPreview = get('straightenPreview');
+const straightenContext = straightenPreview.getContext('2d', { willReadFrequently: true });
+const straightenModes = {
+  rotate: { limit: 45, label: 'Begradigen (Drehen)' },
+  vertical: { limit: 30, label: 'Perspektive vertikal' },
+  horizontal: { limit: 30, label: 'Perspektive horizontal' }
+};
+let straightenSession;
+
+const matrix3 = {
+  multiply(a, b) {
+    const result = new Array(9);
+    for (let row = 0; row < 3; row++) {
+      for (let column = 0; column < 3; column++) {
+        result[row * 3 + column] = a[row * 3] * b[column] + a[row * 3 + 1] * b[3 + column] + a[row * 3 + 2] * b[6 + column];
+      }
+    }
+    return result;
+  },
+  invert(m) {
+    const [a, b, c, d, e, f, g, h, i] = m;
+    const A = e * i - f * h, B = -(d * i - f * g), C = d * h - e * g;
+    const det = a * A + b * B + c * C;
+    if (!det) return undefined;
+    return [A / det, -(b * i - c * h) / det, (b * f - c * e) / det,
+      B / det, (a * i - c * g) / det, -(a * f - c * d) / det,
+      C / det, -(a * h - b * g) / det, (a * e - b * d) / det];
+  },
+  apply(m, x, y) {
+    const w = m[6] * x + m[7] * y + m[8];
+    return [(m[0] * x + m[1] * y + m[2]) / w, (m[3] * x + m[4] * y + m[5]) / w];
+  }
+};
+
+// Bildet das Einheitsquadrat auf das Viereck ab (oben links, oben rechts, unten rechts, unten links).
+function squareToQuad([[x0, y0], [x1, y1], [x2, y2], [x3, y3]]) {
+  const dx1 = x1 - x2, dx2 = x3 - x2, dy1 = y1 - y2, dy2 = y3 - y2;
+  const sx = x0 - x1 + x2 - x3, sy = y0 - y1 + y2 - y3;
+  let g = 0, h = 0;
+  const den = dx1 * dy2 - dx2 * dy1;
+  if ((Math.abs(sx) > 1e-9 || Math.abs(sy) > 1e-9) && Math.abs(den) > 1e-12) {
+    g = (sx * dy2 - dx2 * sy) / den;
+    h = (dx1 * sy - sx * dy1) / den;
+  }
+  return [x1 - x0 + g * x1, x3 - x0 + h * x3, x0, y1 - y0 + g * y1, y3 - y0 + h * y3, y0, g, h, 1];
+}
+
+// Plan für ein Bild der Größe width × height: map rechnet einen Ergebnis-Pixel auf das Quellbild zurück.
+function straightenPlan(settings, width, height, maxPixels = Infinity) {
+  let map, outWidth, outHeight;
+  if (settings.mode === 'corners') {
+    const points = settings.corners.map(([x, y]) => [x * width, y * height]);
+    const distance = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+    outWidth = Math.max(1, (distance(points[0], points[1]) + distance(points[3], points[2])) / 2);
+    outHeight = Math.max(1, (distance(points[0], points[3]) + distance(points[1], points[2])) / 2);
+    map = matrix3.multiply(squareToQuad(points), [1 / outWidth, 0, 0, 0, 1 / outHeight, 0, 0, 0, 1]);
+  } else {
+    const radians = value => value * Math.PI / 180;
+    const vertical = radians(settings.vertical), horizontal = radians(settings.horizontal), turn = radians(settings.rotate);
+    const focal = Math.max(width, height) * 1.2;
+    const forward = matrix3.multiply(
+      [Math.cos(turn), -Math.sin(turn), 0, Math.sin(turn), Math.cos(turn), 0, 0, 0, 1],
+      matrix3.multiply([focal * Math.cos(horizontal), 0, 0, 0, focal, 0, Math.sin(horizontal), 0, focal],
+        matrix3.multiply([focal, 0, 0, 0, focal * Math.cos(vertical), 0, 0, Math.sin(vertical), focal],
+          [1, 0, -width / 2, 0, 1, -height / 2, 0, 0, 1])));
+    const inverse = matrix3.invert(forward);
+    if (!inverse) return undefined;
+    const quad = [[0, 0], [width, 0], [width, height], [0, height]].map(([x, y]) => matrix3.apply(forward, x, y));
+    if (settings.trim) {
+      // Größtes Rechteck mit dem Seitenverhältnis des Bildes um die Bildmitte, das ganz im verzerrten Bild liegt.
+      let scale = Infinity;
+      for (let index = 0; index < 4; index++) {
+        const [ax, ay] = quad[index], [bx, by] = quad[(index + 1) % 4];
+        let nx = by - ay, ny = ax - bx;
+        let limit = nx * ax + ny * ay;
+        if (limit < 0) { nx = -nx; ny = -ny; limit = -limit; }
+        for (const [dx, dy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+          const reach = nx * dx * width / 2 + ny * dy * height / 2;
+          if (reach > 1e-9) scale = Math.min(scale, limit / reach);
+        }
+      }
+      if (!Number.isFinite(scale) || scale <= 0) return undefined;
+      outWidth = width;
+      outHeight = height;
+      map = matrix3.multiply(inverse, [scale, 0, -scale * width / 2, 0, scale, -scale * height / 2, 0, 0, 1]);
+    } else {
+      const xs = quad.map(point => point[0]), ys = quad.map(point => point[1]);
+      const left = Math.min(...xs), top = Math.min(...ys);
+      outWidth = Math.max(...xs) - left;
+      outHeight = Math.max(...ys) - top;
+      map = matrix3.multiply(inverse, [1, 0, left, 0, 1, top, 0, 0, 1]);
+    }
+  }
+  // Ergebnis nicht größer als nötig (Speicher am iPhone): Ergebnis-Pixel verkleinern, Abbildung anpassen.
+  const shrink = Math.min(1, Math.sqrt(maxPixels / (outWidth * outHeight)));
+  const pixelWidth = Math.max(1, Math.round(outWidth * shrink)), pixelHeight = Math.max(1, Math.round(outHeight * shrink));
+  map = matrix3.multiply(map, [outWidth / pixelWidth, 0, 0, 0, outHeight / pixelHeight, 0, 0, 0, 1]);
+  return { map, width: pixelWidth, height: pixelHeight };
+}
+
+// Ergebnisbild berechnen: jeden Pixel im Quellbild nachschlagen (bilinear), außerhalb bleibt er durchsichtig.
+function warpImagePixels(source, plan) {
+  const result = new ImageData(plan.width, plan.height);
+  const input = source.data, output = result.data, sourceWidth = source.width, sourceHeight = source.height;
+  const [a, b, c, d, e, f, g, h, i] = plan.map;
+  for (let v = 0; v < plan.height; v++) {
+    const y0 = v + 0.5;
+    for (let u = 0; u < plan.width; u++) {
+      const x0 = u + 0.5;
+      const w = g * x0 + h * y0 + i;
+      const x = (a * x0 + b * y0 + c) / w - 0.5, y = (d * x0 + e * y0 + f) / w - 0.5;
+      if (!(x > -1 && y > -1 && x < sourceWidth && y < sourceHeight)) continue;
+      const left = Math.floor(x), top = Math.floor(y), fx = x - left, fy = y - top;
+      const xa = Math.max(0, left), xb = Math.min(sourceWidth - 1, left + 1);
+      const ya = Math.max(0, top), yb = Math.min(sourceHeight - 1, top + 1);
+      const p00 = (ya * sourceWidth + xa) * 4, p10 = (ya * sourceWidth + xb) * 4;
+      const p01 = (yb * sourceWidth + xa) * 4, p11 = (yb * sourceWidth + xb) * 4;
+      const w00 = (1 - fx) * (1 - fy), w10 = fx * (1 - fy), w01 = (1 - fx) * fy, w11 = fx * fy;
+      const target = (v * plan.width + u) * 4;
+      for (let channel = 0; channel < 4; channel++) {
+        output[target + channel] = input[p00 + channel] * w00 + input[p10 + channel] * w10 +
+          input[p01 + channel] * w01 + input[p11 + channel] * w11;
+      }
+    }
+  }
+  return result;
+}
+
+const straightenNumber = value => (Math.round(value * 10) / 10).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '°';
+
+function straightenCornersMoved(settings) {
+  const start = [[0, 0], [1, 0], [1, 1], [0, 1]];
+  return settings.corners.some((point, index) => Math.abs(point[0] - start[index][0]) > 1e-4 || Math.abs(point[1] - start[index][1]) > 1e-4);
+}
+
+function straightenChanged(settings) {
+  return settings.mode === 'corners' ? straightenCornersMoved(settings) :
+    Math.abs(settings.rotate) >= 0.05 || Math.abs(settings.vertical) >= 0.05 || Math.abs(settings.horizontal) >= 0.05;
+}
+
+function updateStraightenControls() {
+  const session = straightenSession;
+  if (!session) return;
+  const { settings } = session;
+  for (const button of straightenDialog.querySelectorAll('[data-straighten]')) {
+    const mode = button.dataset.straighten;
+    button.setAttribute('aria-pressed', String(mode === settings.mode));
+    button.querySelector('output').value = mode === 'corners' ? (straightenCornersMoved(settings) ? 'verschoben' : '–') : straightenNumber(settings[mode]);
+  }
+  const corners = settings.mode === 'corners';
+  get('straightenSliderRow').hidden = corners;
+  get('straightenTrimRow').hidden = corners;
+  get('straightenHint').textContent = corners ?
+    'Die vier rosa Punkte auf die Ecken des Blatts ziehen. Daraus wird ein gerades Rechteck (z. B. für die Texterkennung).' :
+    'Am Regler ziehen, bis die Linien im Bild parallel zum Gitter sind. Pfeiltasten: in 0,1°-Schritten.';
+  if (!corners) {
+    const slider = get('straightenSlider');
+    const { limit, label } = straightenModes[settings.mode];
+    slider.min = -limit;
+    slider.max = limit;
+    slider.value = settings[settings.mode];
+    slider.setAttribute('aria-label', label);
+    get('straightenValue').value = straightenNumber(settings[settings.mode]);
+  }
+  get('straightenApply').disabled = !session.source || !straightenChanged(settings);
+}
+
+function drawStraightenPreview() {
+  const session = straightenSession;
+  if (session) session.frame = 0;
+  if (!session?.source) return;
+  const { settings, source, sourceCanvas } = session;
+  const context = straightenContext;
+  if (settings.mode === 'corners') {
+    if (straightenPreview.width !== source.width || straightenPreview.height !== source.height) {
+      straightenPreview.width = source.width;
+      straightenPreview.height = source.height;
+    }
+    context.putImageData(source, 0, 0);
+    const css = straightenPreview.getBoundingClientRect().width || source.width;
+    const unit = source.width / css;
+    const points = settings.corners.map(([x, y]) => [x * source.width, y * source.height]);
+    // Außerhalb des Vierecks abdunkeln, damit die Blattfläche hervortritt.
+    context.save();
+    context.fillStyle = 'rgba(20, 28, 40, .45)';
+    context.beginPath();
+    context.rect(0, 0, source.width, source.height);
+    context.moveTo(...points[0]);
+    for (const point of points.slice(1).reverse()) context.lineTo(...point);
+    context.closePath();
+    context.fill('evenodd');
+    context.strokeStyle = '#e5368b';
+    context.lineWidth = 2 * unit;
+    context.beginPath();
+    points.forEach((point, index) => index ? context.lineTo(...point) : context.moveTo(...point));
+    context.closePath();
+    context.stroke();
+    for (const [index, [x, y]] of points.entries()) {
+      context.beginPath();
+      context.arc(x, y, (session.dragging === index ? 11 : 9) * unit, 0, Math.PI * 2);
+      context.fillStyle = '#ffd6ea';
+      context.fill();
+      context.lineWidth = 2.5 * unit;
+      context.stroke();
+      context.beginPath();
+      context.arc(x, y, 3 * unit, 0, Math.PI * 2);
+      context.fillStyle = '#fff';
+      context.fill();
+    }
+    // Lupe beim Ziehen: der Finger verdeckt sonst die Ecke.
+    if (session.dragging !== undefined) {
+      const [x, y] = points[session.dragging];
+      const size = Math.min(source.width, source.height) * 0.34, zoom = 3;
+      const lx = x < source.width / 2 ? source.width - size - 6 * unit : 6 * unit, ly = 6 * unit;
+      context.beginPath();
+      context.arc(lx + size / 2, ly + size / 2, size / 2, 0, Math.PI * 2);
+      context.save();
+      context.clip();
+      context.fillStyle = '#fff';
+      context.fillRect(lx, ly, size, size);
+      context.imageSmoothingEnabled = true;
+      context.drawImage(sourceCanvas, x - size / zoom / 2, y - size / zoom / 2, size / zoom, size / zoom, lx, ly, size, size);
+      context.strokeStyle = '#e5368b';
+      context.lineWidth = 1.5 * unit;
+      context.beginPath();
+      context.moveTo(lx + size / 2, ly + size * 0.3); context.lineTo(lx + size / 2, ly + size * 0.7);
+      context.moveTo(lx + size * 0.3, ly + size / 2); context.lineTo(lx + size * 0.7, ly + size / 2);
+      context.stroke();
+      context.restore();
+      context.beginPath();
+      context.arc(lx + size / 2, ly + size / 2, size / 2, 0, Math.PI * 2);
+      context.strokeStyle = '#1d1d1d';
+      context.lineWidth = 2 * unit;
+      context.stroke();
+    }
+    context.restore();
+    return;
+  }
+  const plan = straightenPlan(settings, source.width, source.height, 700 * 700);
+  if (!plan) return;
+  if (straightenPreview.width !== plan.width || straightenPreview.height !== plan.height) {
+    straightenPreview.width = plan.width;
+    straightenPreview.height = plan.height;
+  }
+  context.putImageData(warpImagePixels(source, plan), 0, 0);
+  // Gitter zum Ausrichten wie am iPhone.
+  const css = straightenPreview.getBoundingClientRect().width || plan.width;
+  const unit = plan.width / css;
+  const steps = 6;
+  context.save();
+  context.lineWidth = unit;
+  for (const [color, offset] of [['rgba(0, 0, 0, .35)', unit], ['rgba(255, 255, 255, .85)', 0]]) {
+    context.strokeStyle = color;
+    context.beginPath();
+    for (let step = 1; step < steps; step++) {
+      const x = Math.round(plan.width * step / steps) + 0.5 * unit + offset, y = Math.round(plan.height * step / steps) + 0.5 * unit + offset;
+      context.moveTo(x, 0); context.lineTo(x, plan.height);
+      context.moveTo(0, y); context.lineTo(plan.width, y);
+    }
+    context.stroke();
+  }
+  context.restore();
+}
+
+function scheduleStraightenPreview() {
+  const session = straightenSession;
+  if (!session || session.frame) return;
+  session.frame = requestAnimationFrame(drawStraightenPreview);
+}
+
+function straightenDefaults() {
+  return { mode: 'rotate', rotate: 0, vertical: 0, horizontal: 0, trim: get('straightenTrim').checked,
+    corners: [[0, 0], [1, 0], [1, 1], [0, 1]] };
+}
+
+get('straightenImageTool').onclick = async () => {
+  const layer = layers[activeLayer];
+  const object = layer?.objects[activeObject];
+  if (object?.type !== 'image' || straightenDialog.open) return;
+  setCornerTool(false);
+  const image = new Image();
+  const session = { layer, object, src: object.src, image, settings: straightenDefaults() };
+  straightenSession = session;
+  straightenPreview.width = straightenPreview.height = 1;
+  get('straightenStatus').textContent = 'Bild wird geladen…';
+  updateStraightenControls();
+  straightenDialog.showModal();
+  try {
+    image.src = session.src;
+    await image.decode();
+    if (straightenSession !== session || !straightenDialog.open) return;
+    const scale = Math.min(1, 640 / Math.max(image.naturalWidth, image.naturalHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    session.source = context.getImageData(0, 0, canvas.width, canvas.height);
+    session.sourceCanvas = canvas;
+    get('straightenStatus').textContent = '';
+    updateStraightenControls();
+    drawStraightenPreview();
+  } catch {
+    if (straightenSession === session) get('straightenStatus').textContent = 'Die Vorschau konnte nicht geladen werden.';
+  }
+};
+
+for (const button of straightenDialog.querySelectorAll('[data-straighten]')) {
+  button.onclick = () => {
+    if (!straightenSession) return;
+    straightenSession.settings.mode = button.dataset.straighten;
+    get('straightenStatus').textContent = '';
+    updateStraightenControls();
+    drawStraightenPreview();
+  };
+}
+get('straightenSlider').addEventListener('input', () => {
+  const settings = straightenSession?.settings;
+  if (!settings || settings.mode === 'corners') return;
+  let value = get('straightenSlider').valueAsNumber;
+  if (Math.abs(value) < 0.35 && Math.abs(value) > 0) value = 0; // rastet bei 0° ein
+  settings[settings.mode] = value;
+  updateStraightenControls();
+  scheduleStraightenPreview();
+});
+get('straightenSlider').addEventListener('dblclick', () => {
+  const settings = straightenSession?.settings;
+  if (!settings || settings.mode === 'corners') return;
+  settings[settings.mode] = 0;
+  updateStraightenControls();
+  scheduleStraightenPreview();
+});
+get('straightenTrim').addEventListener('change', () => {
+  if (!straightenSession) return;
+  straightenSession.settings.trim = get('straightenTrim').checked;
+  scheduleStraightenPreview();
+});
+get('straightenReset').onclick = () => {
+  const session = straightenSession;
+  if (!session) return;
+  session.settings = { ...straightenDefaults(), mode: session.settings.mode };
+  get('straightenStatus').textContent = '';
+  updateStraightenControls();
+  drawStraightenPreview();
+};
+
+// Ecken ziehen (Maus, Finger, Stift).
+const straightenPoint = event => {
+  const bounds = straightenPreview.getBoundingClientRect();
+  return [(event.clientX - bounds.left) / bounds.width, (event.clientY - bounds.top) / bounds.height, bounds];
+};
+straightenPreview.addEventListener('pointerdown', event => {
+  const session = straightenSession;
+  if (!session?.source || session.settings.mode !== 'corners') return;
+  const [x, y, bounds] = straightenPoint(event);
+  let best, bestDistance = Infinity;
+  session.settings.corners.forEach(([cx, cy], index) => {
+    const distance = Math.hypot((cx - x) * bounds.width, (cy - y) * bounds.height);
+    if (distance < bestDistance) { best = index; bestDistance = distance; }
+  });
+  if (bestDistance > Math.max(48, Math.min(bounds.width, bounds.height) * 0.3)) return;
+  event.preventDefault();
+  session.dragging = best;
+  session.pointer = event.pointerId;
+  session.grab = [session.settings.corners[best][0] - x, session.settings.corners[best][1] - y];
+  try { straightenPreview.setPointerCapture(event.pointerId); } catch {}
+  scheduleStraightenPreview();
+});
+straightenPreview.addEventListener('pointermove', event => {
+  const session = straightenSession;
+  if (session?.dragging === undefined || session.pointer !== event.pointerId) return;
+  event.preventDefault();
+  const [x, y] = straightenPoint(event);
+  const clamp = value => Math.min(1, Math.max(0, value));
+  session.settings.corners[session.dragging] = [clamp(x + session.grab[0]), clamp(y + session.grab[1])];
+  updateStraightenControls();
+  scheduleStraightenPreview();
+});
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+  straightenPreview.addEventListener(type, event => {
+    const session = straightenSession;
+    if (session?.dragging === undefined || session.pointer !== event.pointerId) return;
+    session.dragging = session.pointer = undefined;
+    scheduleStraightenPreview();
+  });
+}
+
+get('straightenCancel').onclick = () => straightenDialog.close();
+straightenDialog.addEventListener('close', () => {
+  if (straightenDialog.open) return;
+  if (straightenSession?.frame) cancelAnimationFrame(straightenSession.frame);
+  straightenSession = undefined;
+  straightenPreview.width = straightenPreview.height = 1;
+});
+get('straightenApply').onclick = () => {
+  const session = straightenSession;
+  if (!session?.source || !straightenDialog.open || session.busy) return;
+  const { layer, object, src, image, settings } = session;
+  if (!layers.includes(layer) || !layer.objects.includes(object) || object.src !== src) {
+    straightenDialog.close();
+    return;
+  }
+  session.busy = true;
+  get('straightenApply').disabled = true;
+  get('straightenStatus').textContent = 'Bild wird begradigt…';
+  setTimeout(() => {
+    const input = document.createElement('canvas'), output = document.createElement('canvas');
+    try {
+      if (straightenSession !== session) return;
+      input.width = image.naturalWidth;
+      input.height = image.naturalHeight;
+      const inputContext = input.getContext('2d', { willReadFrequently: true });
+      inputContext.drawImage(image, 0, 0);
+      const plan = straightenPlan(settings, input.width, input.height, 16e6);
+      if (!plan) throw new Error('Plan');
+      const pixels = warpImagePixels(inputContext.getImageData(0, 0, input.width, input.height), plan);
+      input.width = input.height = 1;
+      output.width = plan.width;
+      output.height = plan.height;
+      output.getContext('2d').putImageData(pixels, 0, 0);
+      let opaque = true;
+      for (let index = 3; index < pixels.data.length; index += 4) if (pixels.data[index] < 255) { opaque = false; break; }
+      const limit = Math.ceil(imageLimit / 3) * 4 + 64;
+      const photo = /^data:image\/(?:jpeg|webp)/.test(src);
+      let updated = output.toDataURL(opaque && photo ? 'image/jpeg' : 'image/png', 0.92);
+      if (updated.length > limit && opaque) updated = output.toDataURL('image/jpeg', 0.9);
+      if (!imageData.test(updated) || updated.length > limit) {
+        get('straightenStatus').textContent = 'Das begradigte Bild überschreitet die Bildgrenze von 15 MB.';
+        return;
+      }
+      // Gleiche Pixelgröße (Drehen mit Abschneiden): Rahmen und Zuschnitt bleiben. Sonst neue Form, gleiche Breite, gleiche Mitte.
+      if (plan.width !== image.naturalWidth || plan.height !== image.naturalHeight) {
+        const centerX = object.x + object.width / 2, centerY = object.y + object.height / 2;
+        delete object.crop;
+        object.height = Math.max(1, object.width * plan.height / plan.width);
+        object.x = centerX - object.width / 2;
+        object.y = centerY - object.height / 2;
+      }
+      object.src = updated;
+      straightenDialog.close();
+      renderLayerObjects();
+      renderLayerSettings();
+      recordDocumentHistory();
+      status.textContent = settings.mode === 'corners' ? 'Bild entzerrt (vier Ecken).' : 'Bild begradigt.';
+    } catch {
+      get('straightenStatus').textContent = 'Das Bild konnte in dieser Auflösung nicht begradigt werden.';
+    } finally {
+      session.busy = false;
+      input.width = input.height = output.width = output.height = 1;
+      if (straightenSession === session) updateStraightenControls();
+    }
+  }, 30);
+};
+
+// Foto anpassen wie im Foto-Editor am iPhone (Bereich „Anpassen“): 15 Regler von −100 bis +100.
+// Das Ergebnis wird wie beim Zauberstab als neues Bild gespeichert; „Rückgängig“ holt das alte zurück.
+const adjustDialog = get('adjustDialog');
+const adjustPreview = get('adjustPreview');
+const adjustContext = adjustPreview.getContext('2d', { willReadFrequently: true });
+const photoAdjustments = [
+  ['exposure', 'Belichtung', '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17"/><path class="fill" d="M12 3.5a8.5 8.5 0 0 0 0 17z"/><path d="M6.5 12h3M8 10.5v3M14.5 12h3"/>'],
+  ['brilliance', 'Brillanz', '<circle cx="12" cy="12" r="8.5"/><path class="fill" d="M12 3.5a8.5 8.5 0 0 1 0 17z"/><path d="M12 7v10M7 12h10M8.5 8.5l7 7M15.5 8.5l-7 7"/>'],
+  ['highlights', 'Glanz\u00adlichter', '<circle cx="12" cy="12" r="8.5"/><path d="M9 4.2 19.8 15M6 6.2l12.6 12.6M4.2 9 15 19.8"/>'],
+  ['shadows', 'Schatten', '<circle cx="12" cy="12" r="8.5"/><path class="fill" d="M12 3.5a8.5 8.5 0 0 0 0 17z"/>'],
+  ['contrast', 'Kontrast', '<circle cx="12" cy="12" r="8.5"/><path class="fill" d="M12 3.5a8.5 8.5 0 0 1 0 17z"/>'],
+  ['brightness', 'Helligkeit', '<circle cx="12" cy="12" r="3.5"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/>'],
+  ['blackPoint', 'Schwarz\u00adpunkt', '<circle cx="12" cy="12" r="8.5"/><circle class="fill" cx="12" cy="12" r="4"/>'],
+  ['saturation', 'Sättigung', '<circle cx="9" cy="10" r="5"/><circle cx="15" cy="10" r="5"/><circle cx="12" cy="15" r="5"/>'],
+  ['vibrance', 'Lebendig\u00adkeit', '<path d="M12 3.5 20 12l-8 8.5L4 12z"/><path class="fill" d="M12 3.5 20 12H4z"/>'],
+  ['warmth', 'Wärme', '<path d="M10 4.5a2 2 0 0 1 4 0v9.2a4 4 0 1 1-4 0z"/><path d="M12 9v6"/>'],
+  ['tint', 'Farbton', '<path d="M12 3.5s6 6.6 6 10.5a6 6 0 0 1-12 0c0-3.9 6-10.5 6-10.5z"/><path class="fill" d="M12 3.5s6 6.6 6 10.5a6 6 0 0 1-6 6z"/>'],
+  ['sharpness', 'Schärfe', '<path d="M12 3 20 20H4z"/><path d="M12 9v7"/>'],
+  ['definition', 'Definition', '<path d="M12 3 20 20H4z"/><path class="fill" d="M12 3v17H4z"/>'],
+  ['noise', 'Rausch\u00adreduzierung', '<circle cx="12" cy="12" r="8.5"/><path d="M8 9h.01M12 8h.01M16 9h.01M9 13h.01M15 13h.01M12 16h.01" stroke-width="2.4"/>'],
+  ['vignette', 'Vignette', '<rect x="3.5" y="5" width="17" height="14" rx="2"/><ellipse class="fill-soft" cx="12" cy="12" rx="5.5" ry="4"/>']
+];
+const photoAdjustMin = { noise: 0 };
+let adjustSession, adjustLastActive = 'exposure';
+
+const smoothStep = (edge0, edge1, value) => {
+  const t = Math.min(1, Math.max(0, (value - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+};
+
+// Schneller Kastenfilter (waagrecht und senkrecht) für eine Kanalebene.
+function boxBlurPlane(plane, width, height, radius) {
+  const temp = new Float32Array(plane.length), result = new Float32Array(plane.length);
+  const span = radius * 2 + 1;
+  for (let y = 0; y < height; y++) {
+    const row = y * width;
+    let sum = 0;
+    for (let k = -radius; k <= radius; k++) sum += plane[row + Math.min(width - 1, Math.max(0, k))];
+    for (let x = 0; x < width; x++) {
+      temp[row + x] = sum / span;
+      sum += plane[row + Math.min(width - 1, x + radius + 1)] - plane[row + Math.max(0, x - radius)];
+    }
+  }
+  for (let x = 0; x < width; x++) {
+    let sum = 0;
+    for (let k = -radius; k <= radius; k++) sum += temp[Math.min(height - 1, Math.max(0, k)) * width + x];
+    for (let y = 0; y < height; y++) {
+      result[y * width + x] = sum / span;
+      sum += temp[Math.min(height - 1, y + radius + 1) * width + x] - temp[Math.max(0, y - radius) * width + x];
+    }
+  }
+  return result;
+}
+
+function photoAdjustActive(values) {
+  return photoAdjustments.some(([key]) => Math.abs(values[key] || 0) >= 0.5);
+}
+
+// Alle Regler auf ein Bild anwenden (ImageData wird verändert).
+function applyPhotoAdjustments(pixels, values) {
+  const { data, width, height } = pixels;
+  const v = Object.fromEntries(photoAdjustments.map(([key]) => [key, (values[key] || 0) / 100]));
+  const count = width * height;
+  const lumaOf = index => 0.2126 * data[index] + 0.7152 * data[index + 1] + 0.0722 * data[index + 2];
+  // 1. Rauschreduzierung: weichzeichnen, aber nur dort, wo sich Nachbarn wenig unterscheiden (Kanten bleiben).
+  if (v.noise > 0.005) {
+    const radius = Math.max(1, Math.round(Math.min(width, height) / 500));
+    for (let channel = 0; channel < 3; channel++) {
+      const plane = new Float32Array(count);
+      for (let i = 0; i < count; i++) plane[i] = data[i * 4 + channel];
+      const blurred = boxBlurPlane(plane, width, height, radius);
+      for (let i = 0; i < count; i++) {
+        const difference = Math.abs(plane[i] - blurred[i]);
+        const weight = v.noise * Math.exp(-difference * difference / 900);
+        data[i * 4 + channel] = plane[i] + (blurred[i] - plane[i]) * weight;
+      }
+    }
+  }
+  // 2. Schärfe (feine Kanten) und Definition (Mitteltonkontrast, größerer Radius) über die Helligkeit.
+  let detail;
+  if (Math.abs(v.sharpness) > 0.005 || Math.abs(v.definition) > 0.005) {
+    const luma = new Float32Array(count);
+    for (let i = 0; i < count; i++) luma[i] = lumaOf(i * 4);
+    detail = new Float32Array(count);
+    if (Math.abs(v.sharpness) > 0.005) {
+      const blurred = boxBlurPlane(luma, width, height, Math.max(1, Math.round(Math.min(width, height) / 900)));
+      const amount = v.sharpness > 0 ? v.sharpness * 1.6 : v.sharpness;
+      for (let i = 0; i < count; i++) detail[i] += (luma[i] - blurred[i]) * amount;
+    }
+    if (Math.abs(v.definition) > 0.005) {
+      const blurred = boxBlurPlane(luma, width, height, Math.max(2, Math.round(Math.min(width, height) / 40)));
+      for (let i = 0; i < count; i++) {
+        const middle = 1 - Math.abs(luma[i] / 127.5 - 1); // wirkt vor allem in den Mitteltönen
+        detail[i] += (luma[i] - blurred[i]) * v.definition * 0.7 * (0.35 + 0.65 * middle);
+      }
+    }
+  }
+  // 3. Licht und Farbe pro Pixel.
+  const exposure = 2 ** (v.exposure * 1.6);
+  const gamma = 2 ** (-v.brightness * 0.9);
+  const contrast = v.contrast >= 0 ? 1 + v.contrast * 1.2 : 1 + v.contrast * 0.9;
+  const black = v.blackPoint * 0.18;
+  const warmRed = 1 + v.warmth * 0.16, warmBlue = 1 - v.warmth * 0.2;
+  const tintGreen = 1 - v.tint * 0.14, tintOther = 1 + v.tint * 0.05;
+  const centerX = width / 2, centerY = height / 2, reach = Math.hypot(centerX, centerY) || 1;
+  for (let i = 0, index = 0; i < count; i++, index += 4) {
+    let r = data[index] / 255, g = data[index + 1] / 255, b = data[index + 2] / 255;
+    if (detail) {
+      const add = detail[i] / 255;
+      r += add; g += add; b += add;
+    }
+    r *= exposure; g *= exposure; b *= exposure;
+    let luma = Math.min(1, Math.max(0, 0.2126 * r + 0.7152 * g + 0.0722 * b));
+    // Brillanz: Schatten aufhellen, Lichter zurücknehmen, etwas mehr Farbe.
+    if (v.brilliance) {
+      const lift = v.brilliance * (0.22 * (1 - smoothStep(0, 0.6, luma)) - 0.14 * smoothStep(0.55, 1, luma));
+      r += lift; g += lift; b += lift;
+    }
+    if (v.highlights) {
+      const shift = v.highlights * 0.3 * smoothStep(0.45, 1, luma);
+      r += shift; g += shift; b += shift;
+    }
+    if (v.shadows) {
+      const shift = v.shadows * 0.3 * (1 - smoothStep(0, 0.55, luma));
+      r += shift; g += shift; b += shift;
+    }
+    if (gamma !== 1) {
+      r = Math.max(0, r) ** gamma; g = Math.max(0, g) ** gamma; b = Math.max(0, b) ** gamma;
+    }
+    if (contrast !== 1) {
+      r = (r - 0.5) * contrast + 0.5; g = (g - 0.5) * contrast + 0.5; b = (b - 0.5) * contrast + 0.5;
+    }
+    if (black > 0) {
+      r = (r - black) / (1 - black); g = (g - black) / (1 - black); b = (b - black) / (1 - black);
+    } else if (black < 0) {
+      r = -black + r * (1 + black); g = -black + g * (1 + black); b = -black + b * (1 + black);
+    }
+    r *= warmRed * tintOther; g *= tintGreen; b *= warmBlue * tintOther;
+    if (v.saturation || v.vibrance || v.brilliance) {
+      luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      const colorful = Math.min(1, Math.max(r, g, b) - Math.min(r, g, b));
+      const factor = 1 + v.saturation + v.vibrance * (v.vibrance > 0 ? 1.2 * (1 - colorful) : 1) + v.brilliance * 0.12;
+      r = luma + (r - luma) * factor; g = luma + (g - luma) * factor; b = luma + (b - luma) * factor;
+    }
+    if (v.vignette) {
+      const x = i % width, y = (i - x) / width;
+      const distance = Math.hypot(x + 0.5 - centerX, y + 0.5 - centerY) / reach;
+      const shade = 1 - v.vignette * 0.75 * smoothStep(0.35, 1, distance);
+      if (v.vignette > 0) { r *= shade; g *= shade; b *= shade; }
+      else { r = 1 - (1 - r) * shade; g = 1 - (1 - g) * shade; b = 1 - (1 - b) * shade; }
+    }
+    data[index] = r * 255; data[index + 1] = g * 255; data[index + 2] = b * 255;
+  }
+  return pixels;
+}
+
+function adjustDefaults() {
+  return Object.fromEntries(photoAdjustments.map(([key]) => [key, 0]));
+}
+
+const adjustFormat = value => (value > 0 ? '+' : value < 0 ? '−' : '') + Math.abs(Math.round(value));
+
+function updateAdjustControls() {
+  const session = adjustSession;
+  if (!session) return;
+  for (const button of adjustDialog.querySelectorAll('[data-adjust]')) {
+    const key = button.dataset.adjust, value = session.values[key];
+    button.setAttribute('aria-pressed', String(key === session.active));
+    button.classList.toggle('changed', Math.abs(value) >= 0.5);
+    button.style.setProperty('--amount', Math.abs(value) / 100);
+    button.querySelector('output').value = adjustFormat(value);
+  }
+  const [, label] = photoAdjustments.find(([key]) => key === session.active);
+  const slider = get('adjustSlider');
+  slider.min = photoAdjustMin[session.active] ?? -100;
+  slider.value = session.values[session.active];
+  slider.setAttribute('aria-label', label);
+  get('adjustName').textContent = label;
+  get('adjustValue').value = adjustFormat(session.values[session.active]);
+  get('adjustApply').disabled = !session.source || session.busy || !photoAdjustActive(session.values);
+}
+
+function drawAdjustPreview() {
+  const session = adjustSession;
+  if (session) session.frame = 0;
+  if (!session?.source) return;
+  const { source } = session;
+  if (adjustPreview.width !== source.width || adjustPreview.height !== source.height) {
+    adjustPreview.width = source.width;
+    adjustPreview.height = source.height;
+  }
+  if (session.showOriginal || !photoAdjustActive(session.values)) adjustContext.putImageData(source, 0, 0);
+  else adjustContext.putImageData(applyPhotoAdjustments(new ImageData(new Uint8ClampedArray(source.data), source.width, source.height), session.values), 0, 0);
+  get('adjustOriginalBadge').hidden = !session.showOriginal;
+}
+
+function scheduleAdjustPreview() {
+  const session = adjustSession;
+  if (!session || session.frame) return;
+  session.frame = requestAnimationFrame(drawAdjustPreview);
+}
+
+get('adjustImageTool').onclick = async () => {
+  const layer = layers[activeLayer];
+  const object = layer?.objects[activeObject];
+  if (object?.type !== 'image' || adjustDialog.open) return;
+  setCornerTool(false);
+  const image = new Image();
+  const session = { layer, object, src: object.src, image, values: adjustDefaults(), active: adjustLastActive };
+  adjustSession = session;
+  adjustPreview.width = adjustPreview.height = 1;
+  get('adjustStatus').textContent = 'Bild wird geladen…';
+  updateAdjustControls();
+  adjustDialog.showModal();
+  adjustDialog.querySelector(`[data-adjust="${session.active}"]`)?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  try {
+    image.src = session.src;
+    await image.decode();
+    if (adjustSession !== session || !adjustDialog.open) return;
+    const scale = Math.min(1, 640 / Math.max(image.naturalWidth, image.naturalHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    session.source = context.getImageData(0, 0, canvas.width, canvas.height);
+    get('adjustStatus').textContent = '';
+    updateAdjustControls();
+    drawAdjustPreview();
+  } catch {
+    if (adjustSession === session) get('adjustStatus').textContent = 'Die Vorschau konnte nicht geladen werden.';
+  }
+};
+
+for (const button of adjustDialog.querySelectorAll('[data-adjust]')) {
+  button.onclick = () => {
+    if (!adjustSession) return;
+    adjustSession.active = button.dataset.adjust;
+    updateAdjustControls();
+    button.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+  };
+}
+get('adjustSlider').addEventListener('input', () => {
+  const session = adjustSession;
+  if (!session) return;
+  let value = get('adjustSlider').valueAsNumber;
+  if (Math.abs(value) < 3) value = 0; // rastet bei 0 ein
+  session.values[session.active] = value;
+  updateAdjustControls();
+  scheduleAdjustPreview();
+});
+get('adjustSlider').addEventListener('dblclick', () => {
+  if (!adjustSession) return;
+  adjustSession.values[adjustSession.active] = 0;
+  updateAdjustControls();
+  scheduleAdjustPreview();
+});
+get('adjustReset').onclick = () => {
+  if (!adjustSession) return;
+  adjustSession.values = adjustDefaults();
+  get('adjustStatus').textContent = '';
+  updateAdjustControls();
+  drawAdjustPreview();
+};
+// Vorher/Nachher: Bild gedrückt halten zeigt das Original.
+const showAdjustOriginal = on => event => {
+  const session = adjustSession;
+  if (!session?.source || session.showOriginal === on) return;
+  if (on) event.preventDefault();
+  session.showOriginal = on;
+  drawAdjustPreview();
+};
+adjustPreview.addEventListener('pointerdown', showAdjustOriginal(true));
+for (const type of ['pointerup', 'pointercancel', 'pointerleave']) adjustPreview.addEventListener(type, showAdjustOriginal(false));
+adjustPreview.addEventListener('contextmenu', event => event.preventDefault());
+
+get('adjustCancel').onclick = () => adjustDialog.close();
+adjustDialog.addEventListener('close', () => {
+  if (adjustDialog.open || !adjustSession) return;
+  if (adjustSession.frame) cancelAnimationFrame(adjustSession.frame);
+  adjustLastActive = adjustSession.active;
+  adjustSession = undefined;
+  adjustPreview.width = adjustPreview.height = 1;
+});
+get('adjustApply').onclick = () => {
+  const session = adjustSession;
+  if (!session?.source || !adjustDialog.open || session.busy) return;
+  const { layer, object, src, image, values } = session;
+  if (!layers.includes(layer) || !layer.objects.includes(object) || object.src !== src) {
+    adjustDialog.close();
+    return;
+  }
+  session.busy = true;
+  updateAdjustControls();
+  get('adjustStatus').textContent = 'Foto wird angepasst…';
+  setTimeout(() => {
+    const canvas = document.createElement('canvas');
+    try {
+      if (adjustSession !== session) return;
+      const shrink = Math.min(1, Math.sqrt(16e6 / (image.naturalWidth * image.naturalHeight)));
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * shrink));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * shrink));
+      const context = canvas.getContext('2d', { willReadFrequently: true });
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      const pixels = applyPhotoAdjustments(context.getImageData(0, 0, canvas.width, canvas.height), values);
+      context.putImageData(pixels, 0, 0);
+      let opaque = true;
+      for (let index = 3; index < pixels.data.length; index += 4) if (pixels.data[index] < 255) { opaque = false; break; }
+      const limit = Math.ceil(imageLimit / 3) * 4 + 64;
+      const photo = /^data:image\/(?:jpeg|webp)/.test(src);
+      let updated = canvas.toDataURL(opaque && photo ? 'image/jpeg' : 'image/png', 0.92);
+      if (updated.length > limit && opaque) updated = canvas.toDataURL('image/jpeg', 0.9);
+      if (!imageData.test(updated) || updated.length > limit) {
+        get('adjustStatus').textContent = 'Das angepasste Foto überschreitet die Bildgrenze von 15 MB.';
+        return;
+      }
+      object.src = updated;
+      adjustDialog.close();
+      renderLayerObjects();
+      renderLayerSettings();
+      recordDocumentHistory();
+      const changed = photoAdjustments.filter(([key]) => Math.abs(values[key]) >= 0.5).map(([, label]) => label);
+      status.textContent = 'Foto angepasst: ' + changed.join(', ') + '.';
+    } catch {
+      get('adjustStatus').textContent = 'Das Foto konnte in dieser Auflösung nicht angepasst werden.';
+    } finally {
+      session.busy = false;
+      canvas.width = canvas.height = 1;
+      if (adjustSession === session) updateAdjustControls();
+    }
+  }, 30);
 };
 
 // Bild zuschneiden: nur ein Ausschnitt wird gezeigt (crop = Anteile, die links/oben/rechts/unten weggeschnitten sind).
@@ -10933,7 +11832,7 @@ function setCornerTool(enabled) {
 
 // Kontextwerkzeuge: nur zeigen, was zur aktuellen Auswahl passt (die Funktionen selbst bleiben unverändert).
 const contextToolIds = ['groupShapes', 'ungroupShapes', 'mirrorShapesH', 'mirrorShapesV', 'arrangeFront',
-  'arrangeForward', 'arrangeBackward', 'arrangeBack', 'explodeTool', 'openImageWand', 'cropImageTool'];
+  'arrangeForward', 'arrangeBackward', 'arrangeBack', 'explodeTool', 'openImageWand', 'cropImageTool', 'straightenImageTool', 'adjustImageTool'];
 function updateContextTools() {
   try {
     for (const id of contextToolIds) {
@@ -11856,7 +12755,7 @@ get('objectRemove').onclick = removeSelectedObjects;
 document.addEventListener('keydown', event => {
   if (event.key !== 'Delete' || event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey ||
       event.shiftKey || event.isComposing || formulaDialog.open || textWidthDialog.open ||
-      imageWandDialog.open || !shapePalette.hidden || event.target.closest?.('dialog, input, textarea, [contenteditable="true"]')) return;
+      imageWandDialog.open || straightenDialog.open || adjustDialog.open || !shapePalette.hidden || event.target.closest?.('dialog, input, textarea, [contenteditable="true"]')) return;
   if (removeSelectedObjects()) event.preventDefault();
 });
 
@@ -24023,6 +24922,16 @@ window.addEventListener('error', event => {
   cropMore.className = 'phone-props-more';
   cropMore.textContent = 'Zuschneiden';
   cropMore.onclick = () => get('cropImageTool')?.click();
+  const straightenMore = document.createElement('button');
+  straightenMore.type = 'button';
+  straightenMore.className = 'phone-props-more';
+  straightenMore.textContent = 'Begradigen';
+  straightenMore.onclick = () => get('straightenImageTool')?.click();
+  const adjustMore = document.createElement('button');
+  adjustMore.type = 'button';
+  adjustMore.className = 'phone-props-more';
+  adjustMore.textContent = 'Anpassen';
+  adjustMore.onclick = () => get('adjustImageTool')?.click();
   const moreRow = document.createElement('div');
   moreRow.className = 'phone-props-actions';
   const fieldsFor = object => {
@@ -24065,7 +24974,7 @@ window.addEventListener('error', event => {
         row.append(name + ' (mm)', input);
         return row;
       }), moreRow);
-      moreRow.replaceChildren(...(object.type === 'image' ? [cropMore] : []), more);
+      moreRow.replaceChildren(...(object.type === 'image' ? [cropMore, straightenMore, adjustMore] : []), more);
     }
     for (const input of rows.querySelectorAll('input')) {
       if (document.activeElement !== input) input.value = get(input.dataset.source).value;
@@ -25328,7 +26237,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <dt>PDF</dt><dd>Bei PDFs mit echtem Text (z.&nbsp;B. aus Word erzeugt) übernimmt ORIGO diesen Text direkt – das ist genauer. Gescannte PDFs werden erkannt. Unter „Seiten“ nur bestimmte Seiten wählen, z.&nbsp;B. <code>1-3, 5</code> (höchstens 100 Seiten).</dd>
         <dt>Genau oder Schnell</dt><dd><strong>Genau</strong> liest besser (Umlaute, ß, ⌀, Ø, ±, Sonderzeichen); <strong>Schnell</strong> braucht weniger Speicher und eignet sich für ältere Geräte.</dd>
         <dt>Offline</dt><dd>Die Erkennung läuft ganz auf deinem Gerät, nichts wird hochgeladen. Beim <strong>ersten Mal</strong> lädt ORIGO die Erkennungsdaten (ca. 25–40 MB) und speichert sie im Browser; danach geht es ohne Internet. Als Datei direkt geöffnet (<code>index.html</code> per Doppelklick) geht die Erkennung nicht – dann über die Internetadresse oder „ORIGO mit lokaler KI starten“ öffnen.</dd>
-        <dt>Grenzen</dt><dd>Gedruckte Schrift klappt gut, Handschrift nur mäßig. Schräg fotografierte Seiten vorher gerade zuschneiden. Fett/kursiv, Tabellenlinien und Bilder werden nicht nachgebaut – dafür gibt es das Original darunter.</dd>
+        <dt>Grenzen</dt><dd>Gedruckte Schrift klappt gut, Handschrift nur mäßig. Schräg fotografierte Seiten vorher gerade ziehen (Bild einfügen, <strong>Begradigen → 4 Ecken</strong>, dann „Grafik speichern unter“). Fett/kursiv, Tabellenlinien und Bilder werden nicht nachgebaut – dafür gibt es das Original darunter.</dd>
         <dt>Lizenzen</dt><dd>Texterkennung: PaddleOCR / PP-OCRv6 (© PaddlePaddle Authors, Apache License 2.0), ONNX Runtime Web (© Microsoft, MIT-Lizenz), PDF-Leser pdf.js (© Mozilla, Apache License 2.0). Die Lizenztexte stehen in <code>ocr/LIZENZEN.txt</code>.</dd>
       </dl>
     </div></details>
@@ -25521,7 +26430,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
       <p>Ist der Abstand nach innen zu groß, wird die Vorschau rot, ein Hinweis erscheint und „Übernehmen“ ist gesperrt. <kbd>Esc</kbd> verwirft die Vorschau, ein zweites <kbd>Esc</kbd> oder der Mauszeiger beendet Offset.</p>
     </div></details>
 
-    <details data-keys="einfügen textfeld tabelle bild foto grafik internet galerie zuschneiden zauberstab hintergrund entfernen formel bruch wurzel nullpunkt kreuz sonderzeichen symbol zeichen durchmesser grad plusminus unicode favoriten omega"><summary>🖼️ Einfügen: Text, Tabelle, Bild, Formel, Sonderzeichen</summary><div>
+    <details data-keys="einfügen textfeld tabelle bild foto grafik internet galerie zuschneiden begradigen schief gerade drehen perspektive entzerren ecken dokument foto anpassen belichtung brillanz glanzlichter schatten kontrast helligkeit schwarzpunkt sättigung lebendigkeit wärme farbton schärfe definition rauschreduzierung rauschen vignette zauberstab hintergrund entfernen formel bruch wurzel nullpunkt kreuz sonderzeichen symbol zeichen durchmesser grad plusminus unicode favoriten omega"><summary>🖼️ Einfügen: Text, Tabelle, Bild, Formel, Sonderzeichen</summary><div>
       <dl>
         <dt>Textfeld</dt><dd>Neues Textfeld; Doppelklick auf ein Objekt fügt dort Text ein. An den Punkten am Rand die Größe ändern, am Griff verschieben. Es gibt nur diese eine Art Textfeld: das „Schreibblatt“ hat einfach ein großes Textfeld über die ganze Seite. Ältere Dokumente mit dem früheren festen Standardtextfeld werden beim Öffnen automatisch umgewandelt.</dd>
         <dt>Nullpunkt</dt><dd>Der rosa Punkt (außen hellrosa, innen weiß) am markierten Objekt zeigt seinen Nullpunkt: Liegt er an einer Ecke oder Seite, ist es der Größen-Griff dort, liegt er in der Mitte, erscheint dort ein eigener rosa Punkt. Welche Ecke oder Mitte das ist, wählst du in den Eigenschaften unter „Position &amp; Größe“ (die neun kleinen Kästchen); X und Y zählen dann von dort.</dd>
@@ -25529,6 +26438,9 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <dt>Bild</dt><dd>Foto oder Grafik (PNG, JPG, SVG …) von deinem Gerät einfügen.</dd>
         <dt>Bild aus dem Internet</dt><dd>Grafiken aus der SvgDraw-Galerie suchen und einfügen.</dd>
         <dt>Bild zuschneiden</dt><dd>Bild wählen, dann die Ränder nach innen ziehen.</dd>
+        <dt>Bild begradigen</dt><dd>Bild wählen, dann Knopf <strong>Begradigen</strong> (schräges Bild über einer Linie; auch im Kontextmenü, in den Eigenschaften und am iPhone unter dem Bild). Wie im Foto-Editor am iPhone: <strong>Begradigen</strong> dreht das Bild fein (±45°, Pfeiltasten in 0,1°-Schritten, Doppelklick auf den Regler = 0°), <strong>Vertikal</strong> und <strong>Horizontal</strong> korrigieren stürzende Linien (Perspektive). Das Gitter hilft beim Ausrichten. Die schrägen Ränder werden automatisch abgeschnitten (abschaltbar, dann bleiben sie durchsichtig). <strong>4 Ecken</strong>: für schräg fotografierte Blätter die vier rosa Punkte auf die Blattecken ziehen (beim Ziehen zeigt eine Lupe die Ecke vergrößert) – daraus wird ein gerades Rechteck. <strong>Rückgängig</strong> holt das alte Bild zurück.</dd>
+        <dt>Foto anpassen</dt><dd>Bild wählen, dann Knopf <strong>Foto anpassen</strong> (drei Schieberegler). Wie am iPhone unter „Anpassen“: <strong>Belichtung, Brillanz, Glanzlichter, Schatten, Kontrast, Helligkeit, Schwarzpunkt, Sättigung, Lebendigkeit, Wärme, Farbton, Schärfe, Definition, Rauschreduzierung</strong> und <strong>Vignette</strong>. Unten in der Reihe einen Regler antippen (der Ring zeigt, wie stark er eingestellt ist), dann am Schieber ziehen (−100 bis +100, Doppelklick = 0). Bild gedrückt halten zeigt das Original zum Vergleich. „Anwenden“ speichert das Foto neu; <strong>Rückgängig</strong> holt das alte zurück.</dd>
+        <dt>Leiste „Foto bearbeiten“</dt><dd>Oben in der Werkzeugleiste: <strong>Zuschneiden</strong>, <strong>Begradigen</strong>, <strong>Foto anpassen</strong> und <strong>Zauberstab</strong> nebeneinander. Die Knöpfe gehen, sobald ein Bild ausgewählt ist.</dd>
         <dt>Zauberstab</dt><dd>Hintergrund oder Farbbereiche eines Bildes entfernen.</dd>
         <dt>Sonderzeichen</dt><dd>Knopf <strong>Ω</strong> neben „Formel“ (am iPhone beim Schreiben in der Textleiste): erst in ein Textfeld klicken, dann ein Zeichen wählen und <strong>Einfügen</strong> (oder Doppelklick). Wie in Word gibt es drei Bereiche: <strong>Technik-Favoriten</strong> (alle Zeichen aus dem Spickzettel: ⌀ Ø ° ± × ² ³ µ ≈ ≤ ≥ ⌒ □, Form- und Lagetoleranzen nach ISO 1101 wie ⏥ ⊥ ∥ ⌖ ◎, dazu Δ π Ω α β φ √ ∞ → § € ©), <strong>Meine Favoriten</strong> (Zeichen wählen und auf ☆ tippen; wird im Browser gespeichert) und <strong>Alle Zeichen</strong> (alle Unicode-Zeichen nach Bereichen wie Pfeile, Mathematik, Griechisch). Die <strong>Suche</strong> findet Namen („Durchmesser“, „Pfeil“, „Grad“), das Zeichen selbst, den Unicode (z. B. 2300) oder den Alt-Code (z. B. 0216); ein einzelner Buchstabe zeigt alle Varianten mit Akzent. Unten stehen die zuletzt verwendeten Zeichen. Am Computer bleibt das Fenster nach dem Einfügen offen.</dd>
         <dt>Formel</dt><dd>Mathematische Formeln mit Brüchen, Wurzeln, Symbolen, griechischen Buchstaben, Hoch- und Tiefzahlen.</dd>
@@ -25927,7 +26839,9 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
     arrangeBack: 'zuerst ein Objekt auswählen (oder es liegt schon ganz hinten)',
     explodeTool: 'zuerst eine Form auswählen, die sich zerlegen lässt',
     openImageWand: 'zuerst ein Bild auswählen',
-    cropImageTool: 'zuerst ein Bild auswählen'
+    cropImageTool: 'zuerst ein Bild auswählen',
+    straightenImageTool: 'zuerst ein Bild auswählen',
+    adjustImageTool: 'zuerst ein Bild auswählen'
   };
   const base = new Map();
   const update = button => {
