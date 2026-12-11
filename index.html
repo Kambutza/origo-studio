@@ -459,6 +459,11 @@ body.marquee-active .text { user-select: none; }
 .ocr-dialog input[name=ocrPdfPages] { width: 11em; margin-inline-start: 6px; border: 1px solid #aab8cb; border-radius: 6px; padding: 4px 8px; }
 .ocr-dialog progress { width: 100%; height: 10px; margin-top: 8px; }
 .ocr-dialog .ocr-info { min-height: 1.2em; margin: 6px 0 0; font-size: .85rem; overflow-wrap: anywhere; }
+.hand-text-dialog .hand-text-label { margin-top: 8px; font-size: .85rem; font-weight: 600; }
+.hand-text-dialog textarea { display: block; width: 100%; box-sizing: border-box; min-height: 74px; margin: 4px 0 8px; padding: 8px 10px; font: 16px/1.35 Calibri, Carlito, Arial, sans-serif; border: 1px solid #aab8cb; border-radius: 6px; resize: vertical; }
+.hand-text-dialog textarea:disabled { background: #f3f6fa; }
+.hand-text-dialog .hand-text-size select { margin-inline-start: 6px; padding: 4px 6px; border: 1px solid #aab8cb; border-radius: 6px; }
+.hand-text-dialog footer button:disabled { opacity: .5; cursor: default; }
 #freehandQuick { color: #236d64; }
 #freehandQuick[aria-pressed=true] { color: white; }
 #addTextBox { color: #235b9b; }
@@ -1683,6 +1688,7 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
     <button id="planModeToggle" type="button" title="Bauplan-Modus: Wand, Baumaß, Tür und Fenster in der Zeichenleiste, Maßstab 1:50/1:100 (gilt für das aktuelle Blatt)" aria-label="Bauplan-Modus" aria-pressed="false"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3z"/><path class="a" d="M3 11h6M13 4v5M13 13v7M17 11h4"/></svg></button>
     <div class="freehand-toolbar" role="group" aria-label="Freihandzeichnen">
       <button id="freehandQuick" type="button" aria-label="Freihandstrich" title="Freihandstrich" aria-pressed="false" aria-controls="freehandSettings"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19.5c2-3 4-3.2 5.5-1.2s3 2 5 0"/><path class="af" d="m12.5 13.5 1-3.5 6.2-6.2 2.5 2.5L16 12.5z"/></svg></button>
+      <button id="freehandToText" type="button" title="Freihandschrift in Text umwandeln (markierte Freihandstriche oder die zuletzt geschriebenen)" aria-label="Freihandschrift in Text umwandeln" aria-haspopup="dialog" aria-controls="handTextDialog"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 8.5c1.3-3 2.8-3.4 3.8-1.6s2 2 3.6-.4c.9-1.4 1.8-1.7 2.6-.4"/><path d="M6 12.5c0 4 1.6 6 5 6.5m-1.8-2 1.8 2-2 1.6"/><path class="a" d="M14 12.5h7M17.5 12.5V21"/></svg></button>
       <div id="freehandSettings" class="freehand-settings" hidden>
         <input id="freehandColor" type="color" value="#000000" aria-label="Freihandfarbe" title="Freihandfarbe">
         <details id="freehandWeightMenu" class="freehand-weight">
@@ -2380,6 +2386,22 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
     <progress id="ocrProgress" max="1" hidden></progress>
     <p id="ocrInfo" class="ocr-info" role="status" aria-live="polite"></p>
     <footer><button id="ocrCancel" type="button">Schließen</button><button id="ocrStart" type="submit">Bild oder PDF wählen …</button></footer>
+  </form>
+</dialog>
+<dialog id="handTextDialog" class="page-dialog ocr-dialog hand-text-dialog" aria-labelledby="handTextTitle">
+  <form id="handTextForm">
+    <h2 id="handTextTitle">Freihandschrift in Text umwandeln</h2>
+    <progress id="handTextProgress" max="1" hidden></progress>
+    <p id="handTextInfo" class="ocr-info" role="status" aria-live="polite"></p>
+    <label for="handTextValue" class="hand-text-label">Erkannter Text – hier korrigieren</label>
+    <textarea id="handTextValue" rows="3" spellcheck="true" autocomplete="off"></textarea>
+    <label class="hand-text-size">Schriftgröße <select id="handTextSize"></select></label>
+    <fieldset><legend>Freihandstriche</legend>
+      <label><input type="radio" name="handTextStrokes" value="delete" checked> Löschen (der Text ersetzt sie)</label>
+      <label><input type="radio" name="handTextStrokes" value="keep"> Behalten</label>
+    </fieldset>
+    <p class="ocr-note">Die Erkennung läuft nur auf diesem Gerät. Ordentliche Druckschrift wird am besten erkannt.</p>
+    <footer><button id="handTextCancel" type="button">Abbrechen</button><button id="handTextApply" type="submit">Als Text einfügen</button></footer>
   </form>
 </dialog>
 <dialog id="tableDialog" class="formula-dialog" aria-labelledby="tableTitle">
@@ -6503,6 +6525,7 @@ function renderLayerSettings() {
   get('layerTools').hidden = gridSelected;
   for (const id of ['addTextBox', 'addTable', 'addImage', 'addShape']) get(id).disabled = false;
   get('freehandQuick').disabled = !layer.visible;
+  get('freehandToText').disabled = gridSelected || !layer.visible;
   if (gridSelected && !shapePalette.hidden) showShapePalette(false);
   const editable = !gridSelected && layer.isBase === true;
   objectList.replaceChildren(new Option('Objekt auswählen', -1, false, activeObject === -1),
@@ -7400,6 +7423,8 @@ get('imageFile').onchange = async event => {
 const freehandPointLimit = 512;
 let freehandArmed = false;
 let freehandStroke;
+// Striche des letzten Freihand-Durchgangs (für „Freihandschrift in Text umwandeln“ ohne Markierung).
+let freehandRecent = [];
 const freehandColor = get('freehandColor');
 const freehandWeightMenu = get('freehandWeightMenu');
 const freehandWeightOptions = get('freehandWeightOptions');
@@ -7510,6 +7535,7 @@ function stopFreehandTool() {
 function startFreehandTool() {
   leavePageForDrawing();
   if (gridSelected || !layers[activeLayer].visible) return;
+  freehandRecent = [];
   setCornerTool(false);
   showShapePalette(false);
   freehandArmed = true;
@@ -7592,7 +7618,9 @@ paper.addEventListener('pointerup', event => {
     }
   }
   recordDocumentHistory();
-  insertLayoutObject(layer, { ...shapePreset('freehand'), x, y, width, height, color, stroke, strokePoints });
+  const freehandObject = { ...shapePreset('freehand'), x, y, width, height, color, stroke, strokePoints };
+  insertLayoutObject(layer, freehandObject);
+  freehandRecent.push(freehandObject);
   recordDocumentHistory();
   status.textContent = 'Freihandstrich eingefügt. Weiterzeichnen oder mit Esc beenden.';
 });
@@ -15221,9 +15249,12 @@ function downloadDocument(data, name) {
   const checkCancel = () => { if (cancelled) throw ocrError('Abgebrochen'); };
   const pause = () => new Promise(resolve => setTimeout(resolve, 0));
   const round = value => Math.round(value * 100) / 100;
+  // Fortschritt erscheint im gerade offenen Dialog (Texterkennung oder Freihandschrift).
+  let progressView;
   const setInfo = (text, part) => {
-    info.textContent = text;
-    if (part === undefined) bar.removeAttribute('value'); else bar.value = Math.max(0, Math.min(1, part));
+    const view = progressView ?? { info, bar };
+    view.info.textContent = text;
+    if (part === undefined) view.bar.removeAttribute('value'); else view.bar.value = Math.max(0, Math.min(1, part));
   };
 
   // Eine Datei aus dem Ordner „ocr“ holen: zuerst aus dem Browser-Speicher (offline), sonst laden und dort ablegen.
@@ -15795,6 +15826,213 @@ function downloadDocument(data, name) {
     } finally {
       cancelled = false;
     }
+  };
+
+  // ---------- Freihandschrift in Text umwandeln ----------
+  // Die markierten Freihandstriche (ohne Markierung: die zuletzt geschriebenen) werden schwarz auf weiß als Bild
+  // gezeichnet und mit derselben Texterkennung gelesen. Den Text kann man vor dem Einfügen korrigieren; er kommt als
+  // Textfeld an die Stelle der Striche, in passender Größe und in der Farbe der Striche. Rückgängig geht in einem Schritt.
+  const handDialog = get('handTextDialog');
+  const handForm = get('handTextForm');
+  const handValue = get('handTextValue');
+  const handSize = get('handTextSize');
+  const handInfo = get('handTextInfo');
+  const handBar = get('handTextProgress');
+  const handApply = get('handTextApply');
+  const handStrokesKey = 'origo-hand-text-strokes';
+  let handJob = null;
+  handSize.replaceChildren(...pointSizes.map(size => new Option(size + ' pt', String(size))));
+  try { if (localStorage.getItem(handStrokesKey) === 'keep') handForm.elements.handTextStrokes.value = 'keep'; } catch {}
+
+  function handStrokes() {
+    const layer = layers[activeLayer];
+    if (gridSelected || !layer) return [];
+    const usable = object => object?.shape === 'freehand' && object.strokePoints?.length > 1;
+    let chosen = selectedShapes().filter(usable);
+    const single = layer.objects[activeObject];
+    if (!chosen.length && usable(single)) chosen = [single];
+    const recent = freehandRecent.filter(object => layer.objects.includes(object) && usable(object));
+    // Nach dem Schreiben ist nur der letzte Strich markiert: dann gelten alle Striche dieses Durchgangs.
+    if (recent.length && (!chosen.length || (chosen.length === 1 && recent.includes(chosen[0])))) chosen = recent;
+    return chosen;
+  }
+
+  function strokeImage(strokes) {
+    const lists = strokes.map(object => ({ object, points: object.strokePoints.map(([px, py]) =>
+      objectPointToPage(object, { x: px / 100 * object.width, y: py / 100 * object.height })) }));
+    const all = lists.flatMap(entry => entry.points);
+    const minX = Math.min(...all.map(point => point.x)), maxX = Math.max(...all.map(point => point.x));
+    const minY = Math.min(...all.map(point => point.y)), maxY = Math.max(...all.map(point => point.y));
+    const width = Math.max(0.5, maxX - minX), height = Math.max(0.5, maxY - minY);
+    const scale = Math.max(2, Math.min(14, 1400 / Math.max(width, height)));
+    const pad = Math.max(3, Math.min(width, height) * 0.25);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(32, Math.round((width + 2 * pad) * scale));
+    canvas.height = Math.max(32, Math.round((height + 2 * pad) * scale));
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    context.fillStyle = '#ffffff';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.strokeStyle = '#000000';
+    context.lineCap = 'round';
+    context.lineJoin = 'round';
+    const at = point => [(point.x - minX + pad) * scale, (point.y - minY + pad) * scale];
+    for (const { object, points } of lists) {
+      context.lineWidth = Math.min(16, Math.max(3, (object.stroke ?? 0.7) * scale, 0.45 * scale));
+      context.beginPath();
+      context.moveTo(...at(points[0]));
+      if (object.brush) for (const point of points.slice(1)) context.lineTo(...at(point));
+      else {
+        // Wie die Freihandlinie auf dem Blatt: über die Mittelpunkte geglättet.
+        for (let index = 1; index < points.length - 1; index++) {
+          const [x, y] = at(points[index]), [nextX, nextY] = at(points[index + 1]);
+          context.quadraticCurveTo(x, y, (x + nextX) / 2, (y + nextY) / 2);
+        }
+        context.lineTo(...at(points.at(-1)));
+      }
+      context.stroke();
+    }
+    return { canvas, scale, bounds: { x: minX, y: minY, width, height } };
+  }
+
+  async function readStrokes({ canvas }, onLine) {
+    const choice = models.precise;
+    const ort = await loadRuntime();
+    const detector = await modelSession(choice.det, 'Texterkennung laden');
+    const reader = await modelSession(choice.rec, 'Texterkennung laden');
+    const characters = await dictionary(choice.dict);
+    checkCancel();
+    setInfo('Schrift wird gesucht …');
+    const boxes = await detectLines(ort, detector, canvas);
+    const found = [];
+    for (let index = 0; index < boxes.length; index++) {
+      checkCancel();
+      const box = boxes[index];
+      const { text, score } = await readLine(ort, reader, characters, canvas, box, false);
+      if (text && score >= 0.3) found.push({ ...box, text });
+      onLine(index + 1, boxes.length);
+      await pause();
+    }
+    // Nichts gefunden (z. B. ein einzelnes kurzes Wort): das ganze Bild als eine Zeile lesen.
+    if (!found.length) {
+      const whole = { x: 0, y: 0, width: canvas.width, height: canvas.height };
+      const { text, score } = await readLine(ort, reader, characters, canvas, whole, false);
+      if (text && score >= 0.3) found.push({ ...whole, text });
+    }
+    // Zu Zeilen ordnen: Kästchen auf gleicher Höhe nebeneinander, Zeilen von oben nach unten.
+    const rows = [];
+    for (const box of found.sort((a, b) => (a.y + a.height / 2) - (b.y + b.height / 2))) {
+      const middle = box.y + box.height / 2;
+      const row = rows.find(entry => Math.abs(entry.middle - middle) < Math.min(entry.height, box.height) * 0.5);
+      if (row) { row.items.push(box); row.height = Math.max(row.height, box.height); }
+      else rows.push({ middle, height: box.height, items: [box] });
+    }
+    return rows.map(row => row.items.sort((a, b) => a.x - b.x).map(box => box.text).join(' '));
+  }
+
+  // Schriftgröße aus der Höhe der Handschrift: eine Zeile mit Ober- und Unterlängen ist etwa eine Schriftgröße hoch.
+  function handPointSize(bounds, rowCount) {
+    const lineMm = bounds.height / Math.max(1, rowCount);
+    return pickPointSize(lineMm / 0.85 / ptToMm);
+  }
+
+  function placeHandText(job, text, size, removeStrokes) {
+    const { layer, strokes, image: { bounds } } = job;
+    if (!layers.includes(layer)) return false;
+    const rows = text.split('\n');
+    const color = /^#[0-9a-f]{6}$/i.test(strokes[0].color ?? '') ? strokes[0].color : '#000000';
+    const style = 'font-size: ' + size + 'pt; color: ' + color + ';';
+    const lineHeight = size * ptToMm * 1.4;
+    const textWidth = Math.max(...rows.map(row => textWidthEm(row || ' ') * size * ptToMm));
+    const width = Math.min(page.width, Math.max(bounds.width, textWidth) * 1.06 + 1);
+    const height = Math.min(page.height, lineHeight * rows.length + 0.6);
+    const x = Math.max(0, Math.min(bounds.x, page.width - width));
+    const y = Math.max(0, Math.min(bounds.y + (bounds.height - height) / 2, page.height - height));
+    recordDocumentHistory();
+    if (removeStrokes) layer.objects = layer.objects.filter(object => !strokes.includes(object));
+    insertLayoutObject(layer, {
+      type: 'text', x: round(x), y: round(y), width: round(width), height: round(height), text,
+      markup: rows.map(row => '<div><span style="' + style + '">' + (row ? escapeHtml(row) : '<br>') + '</span></div>').join('')
+    });
+    freehandRecent = [];
+    recordDocumentHistory();
+    renderLayerSettings();
+    highlightObject();
+    status.textContent = 'Freihandschrift als Text eingefügt' + (removeStrokes ? ', die Striche sind gelöscht' : '') +
+      '. Rückgängig mit Strg+Z.';
+    return true;
+  }
+
+  const handReady = () => { handApply.disabled = running || !handJob || !handValue.value.trim(); };
+  handValue.addEventListener('input', handReady);
+
+  get('freehandToText').onclick = async () => {
+    if (running) return;
+    if (freehandArmed) stopFreehandTool();
+    const strokes = handStrokes();
+    if (!strokes.length) {
+      status.textContent = 'Schreibe zuerst mit „Freihandstrich“ oder markiere die Freihandstriche mit dem Auswahlrahmen.';
+      return;
+    }
+    const image = strokeImage(strokes);
+    const job = handJob = { layer: layers[activeLayer], strokes, image };
+    handValue.value = '';
+    handValue.disabled = true;
+    handSize.value = String(handPointSize(image.bounds, 1));
+    progressView = { info: handInfo, bar: handBar };
+    cancelled = false;
+    running = true;
+    handBar.hidden = false;
+    handReady();
+    handDialog.showModal();
+    setInfo(strokes.length + (strokes.length === 1 ? ' Strich wird' : ' Striche werden') + ' gelesen …');
+    let message;
+    try {
+      const rows = await readStrokes(image, (done, total) => setInfo('Zeile ' + done + ' von ' + total + ' …', done / total));
+      checkCancel();
+      if (handJob !== job) return;
+      handValue.value = rows.join('\n');
+      if (rows.length) handSize.value = String(handPointSize(image.bounds, rows.length));
+      message = rows.length ? 'Erkannt. Prüfe den Text und korrigiere ihn bei Bedarf.' :
+        'Keine Schrift erkannt. Du kannst den Text auch selbst eintippen.';
+    } catch (error) {
+      if (cancelled) message = 'Abgebrochen. Du kannst den Text auch selbst eintippen.';
+      else {
+        console.error(error);
+        message = 'Das hat nicht geklappt: ' + (error?.message || String(error)) + '. Du kannst den Text auch selbst eintippen.';
+      }
+    } finally {
+      running = false;
+      cancelled = false;
+      progressView = undefined;
+      handBar.hidden = true;
+    }
+    if (handJob !== job) return;
+    handInfo.textContent = message;
+    handValue.disabled = false;
+    handReady();
+    handValue.focus();
+    handValue.select();
+  };
+  get('handTextCancel').onclick = () => {
+    if (running) { cancelled = true; setInfo('Wird abgebrochen …'); return; }
+    handDialog.close();
+  };
+  handDialog.addEventListener('cancel', event => {
+    if (!running) return;
+    event.preventDefault();
+    cancelled = true;
+    setInfo('Wird abgebrochen …');
+  });
+  handDialog.addEventListener('close', () => { if (!running) handJob = null; });
+  handForm.onsubmit = event => {
+    event.preventDefault();
+    if (running || !handJob) return;
+    const text = handValue.value.replace(/\r/g, '').replace(/^\s*\n/, '').replace(/\s+$/, '');
+    if (!text.trim()) return handReady();
+    const remove = handForm.elements.handTextStrokes.value !== 'keep';
+    try { localStorage.setItem(handStrokesKey, remove ? 'delete' : 'keep'); } catch {}
+    placeHandText(handJob, text, Number(handSize.value) || 12, remove);
+    handDialog.close();
   };
 }
 
@@ -25106,7 +25344,7 @@ window.addEventListener('error', event => {
     { name: 'Löschen', title: 'Ausgewählte Objekte löschen', kind: 'phone-dock-delete',
       icon: svgNode('<path d="M6 6l12 12M18 6 6 18"/>'),
       run: () => { if (!removeSelectedObjects()) status.textContent = 'Kein Objekt ausgewählt.'; }, pressed: () => false }];
-  for (const [key, name] of [['brushTool', 'Pinsel'], ['eraserTool', 'Radierer'], ['freehandQuick', 'Freihand'], ['lineTool', 'Linie'], ['arrowTool', 'Pfeil'], ['doubleArrowTool', 'Doppelpfeil'], ['smallDimTool', 'Kleinmaß'],
+  for (const [key, name] of [['brushTool', 'Pinsel'], ['eraserTool', 'Radierer'], ['freehandQuick', 'Freihand'], ['freehandToText', 'In Text'], ['lineTool', 'Linie'], ['arrowTool', 'Pfeil'], ['doubleArrowTool', 'Doppelpfeil'], ['smallDimTool', 'Kleinmaß'],
     ['triangle', 'Dreieck'], ['rect', 'Rechteck'], ['polygon', 'Vieleck'], ['ellipse', 'Ellipse'], ['ellipseArc', 'Bogen'],
     ['chordArc', 'Kreisbogen'], ['trimTool', 'Stutzen'], ['extendTool', 'Verlängern'], ['offsetTool', 'Offset'], ['cornerTool', 'Kante brechen'], ['bucketTool', 'Farbeimer'], ['snapPhoneToggle', 'Snap'], ['normDimPhoneToggle', 'Maß']]) {
     const source = railTool(key);
@@ -26620,6 +26858,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <dt>Pinsel</dt><dd>Flächen von Hand bemalen. Beim Anwählen klappt die Pinsel-Leiste auf: <strong>Farbe</strong>, <strong>Breite</strong> von 0,25 bis 20&nbsp;mm (feine Stärken für Details) und <strong>Deckkraft</strong> (100 bis 20&nbsp;%). Ein Strich wird in sich nicht dunkler.</dd>
         <dt>Radierer</dt><dd>Wischt über Pinselstriche der aktiven Ebene und nimmt dort Farbe weg (Größe 2 bis 25&nbsp;mm). Linien, Formen und Text bleiben unberührt.</dd>
         <dt>Freihand</dt><dd>Freier Strich mit Farbe und Linienstärke. Mit <kbd>⇧</kbd> oder „Form erkennen“ wird aus dem Strich eine saubere Form.</dd>
+        <dt>Freihandschrift in Text umwandeln</dt><dd>Der Knopf direkt unter „Freihand“ (Strich mit Pfeil zum T, am iPhone „In Text“ in der Leiste unten). Er nimmt die markierten Freihandstriche – ohne Markierung die zuletzt geschriebenen – und liest sie mit der eingebauten Texterkennung (offline, beim ersten Mal werden ca. 40&nbsp;MB Erkennungsdaten geladen). Den erkannten Text kannst du im Fenster <strong>korrigieren</strong> und die <strong>Schriftgröße</strong> ändern; dann kommt er als Textfeld an dieselbe Stelle, in der Farbe der Striche. Wähle, ob die Striche <strong>gelöscht</strong> oder <strong>behalten</strong> werden. Ordentliche Druckschrift wird am besten erkannt. Rückgängig mit <kbd>Strg</kbd>+<kbd>Z</kbd>.</dd>
         <dt>Linie</dt><dd>Am Startpunkt drücken, bis zum Endpunkt ziehen, loslassen. Mit <kbd>⇧</kbd> in 45°-Schritten.</dd>
         <dt>Farbe und Linienstärke</dt><dd>Bei Linie, Rechteck, Dreieck, Ellipse, Vieleck, Bogen und Kreisbogen klappen beim Anwählen Strichfarbe und Linienstärke daneben auf. Standard ist Schwarz mit 0,5&nbsp;mm. Die Wahl gilt für alle neu gezeichneten Linien und Formen und bleibt gespeichert, bis du sie änderst. Bereits gezeichnete Objekte änderst du in den Eigenschaften.</dd>
         <dt>Pfeil / Doppelpfeil</dt><dd>Stehen in der Leiste <strong>Maß</strong> (zusammen mit Kleinmaß, Pfeil mit Knick und Positionsnummer). An der (ersten) Spitze drücken und ziehen. Der Strich ist bei jedem Zoom so dick wie eine Linie mit derselben Stärke.</dd>
