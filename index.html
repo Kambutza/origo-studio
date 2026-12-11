@@ -336,7 +336,12 @@ body.phone .straighten-dialog .actions #straightenReset { margin-right: 0; }
 #straightenImageTool { color: #b5650d; }
 #adjustImageTool { color: #c2410c; }
 #format > .photo-tools { order: 5; }
-.adjust-dialog { width: min(660px, calc(100% - 24px)); }
+.adjust-dialog { width: min(640px, calc(100% - 24px)); }
+dialog.adjust-dialog[open] { position: fixed; inset: auto 0 12px 0; margin: 0 auto; z-index: 2000; max-height: 46vh; overflow: auto; padding-top: 10px; padding-bottom: 10px; box-shadow: 0 10px 40px rgba(15, 25, 45, .35); }
+body.phone dialog.adjust-dialog[open] { bottom: 6px; width: calc(100% - 12px); }
+.adjust-dialog h2 { margin: 0 0 4px; font-size: 1rem; }
+.adjust-dialog h2 small { font-weight: 400; font-size: .78rem; color: #5b6b82; }
+#adjustCompare[aria-pressed=true] { background: #dbe7fb; }
 .adjust-preview { position: relative; display: grid; place-items: center; min-height: 100px; padding: 8px; border: 1px solid #aab8cb; border-radius: 6px; background: #2b2f36; }
 .adjust-preview canvas { display: block; max-width: 100%; max-height: 46vh; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; background: repeating-conic-gradient(#fff 0% 25%, #dbe2eb 0% 50%) 0 0 / 16px 16px; }
 body.phone .adjust-preview canvas { max-height: 34vh; }
@@ -361,9 +366,12 @@ body.phone .adjust-dialog .straighten-slider { grid-template-columns: minmax(0, 
 body.phone .adjust-name { grid-column: 1 / -1; }
 .adjust-dialog [role=status] { min-height: 1.2em; margin: 6px 0; font-size: .875rem; }
 .adjust-dialog .actions { flex-wrap: nowrap; }
-.adjust-dialog .actions #adjustReset { margin-right: auto; }
-body.phone .adjust-dialog .actions button { flex: 1 1 0; min-width: 0; padding: 8px 4px; font-size: 14px; }
-body.phone .adjust-dialog .actions #adjustReset { margin-right: 0; }
+.adjust-dialog .actions #adjustCompare { margin-right: auto; }
+body.phone .adjust-dialog .actions { flex-wrap: wrap; }
+body.phone .adjust-dialog .actions button { flex: 1 1 40%; min-width: 0; padding: 8px 4px; font-size: 14px; }
+body.phone .adjust-dialog h2 small { display: none; }
+body.photo-adjusting .phone-props { display: none !important; }
+body.phone .adjust-dialog .actions #adjustCompare { margin-right: 0; }
 @media print { .adjust-dialog { display: none !important; } }
 @media print { .straighten-dialog { display: none !important; } }
 .crop-overlay { position: absolute; z-index: 46; box-sizing: border-box; outline: calc(1px / var(--paper-zoom, 1)) dashed #1d1d1d; cursor: move; touch-action: none; user-select: none; -webkit-user-select: none; --grip: 14px; --grip-long: 18px; --grip-w: 4px; }
@@ -2292,9 +2300,7 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
   <div class="actions"><button id="straightenReset" type="button">Zurücksetzen</button><button id="straightenCancel" type="button">Abbrechen</button><button id="straightenApply" type="button" disabled>Anwenden</button></div>
 </dialog>
 <dialog id="adjustDialog" class="formula-dialog adjust-dialog" aria-labelledby="adjustTitle">
-  <h2 id="adjustTitle">Foto anpassen</h2>
-  <div class="adjust-preview"><canvas id="adjustPreview" width="1" height="1" aria-label="Vorschau des angepassten Fotos – gedrückt halten zeigt das Original"></canvas><span id="adjustOriginalBadge" class="adjust-badge" hidden>Original</span></div>
-  <p class="straighten-hint">Regler wählen und ziehen. Bild gedrückt halten zeigt das Original (vorher/nachher).</p>
+  <h2 id="adjustTitle">Foto anpassen <small>– wirkt sofort auf das Bild, später wieder änderbar</small></h2>
   <div class="adjust-list" role="group" aria-label="Regler">
     <button type="button" data-adjust="exposure" aria-pressed="false" title="Belichtung"><span class="adjust-ring"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17"/><path class="fill" d="M12 3.5a8.5 8.5 0 0 0 0 17z"/><path d="M6.5 12h3M8 10.5v3M14.5 12h3"/></svg></span><span class="adjust-label">Belichtung</span><output>0</output></button>
     <button type="button" data-adjust="brilliance" aria-pressed="false" title="Brillanz"><span class="adjust-ring"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path class="fill" d="M12 3.5a8.5 8.5 0 0 1 0 17z"/><path d="M12 7v10M7 12h10M8.5 8.5l7 7M15.5 8.5l-7 7"/></svg></span><span class="adjust-label">Brillanz</span><output>0</output></button>
@@ -2314,7 +2320,7 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
   </div>
   <div class="straighten-slider"><span id="adjustName" class="adjust-name">Belichtung</span><input id="adjustSlider" autofocus type="range" min="-100" max="100" step="1" value="0" aria-label="Belichtung" title="Doppelklick: zurück auf 0"><output id="adjustValue" for="adjustSlider">0</output></div>
   <p id="adjustStatus" role="status"></p>
-  <div class="actions"><button id="adjustReset" type="button">Zurücksetzen</button><button id="adjustCancel" type="button">Abbrechen</button><button id="adjustApply" type="button" disabled>Anwenden</button></div>
+  <div class="actions"><button id="adjustReset" type="button">Zurücksetzen</button><button id="adjustCompare" type="button" aria-pressed="false" title="Gedrückt halten: Bild ohne Anpassungen zeigen">Vorher</button><button id="adjustCancel" type="button">Abbrechen</button><button id="adjustApply" type="button" disabled>Fertig</button></div>
 </dialog>
 <dialog id="webImageDialog" class="formula-dialog web-image-dialog" aria-labelledby="webImageTitle">
   <h2 id="webImageTitle">Bild aus dem Internet</h2>
@@ -4531,6 +4537,8 @@ function readDesignLayers(data) {
           item.src.length <= Math.ceil(imageLimit / 3) * 4 + 64 && imageData.test(item.src)) {
         return { ...base, ...appearance, name: item.name, src: item.src, lockAspect: item.lockAspect !== false,
           crop: readImageCrop(item.crop),
+          ...(typeof item.original === 'string' && item.original.length <= Math.ceil(imageLimit / 3) * 4 + 64 &&
+            imageData.test(item.original) && readPhotoSettings(item.photo) ? { original: item.original, photo: readPhotoSettings(item.photo) } : {}),
           transparency: Number.isInteger(item.transparency) && item.transparency >= 0 && item.transparency <= 100
             ? item.transparency : undefined };
       }
@@ -9356,6 +9364,9 @@ get('wandApply').onclick = () => {
       get('wandStatus').textContent = 'Das bearbeitete Bild überschreitet die Bildgrenze von 15 MB.';
       return;
     }
+    // Zauberstab ändert das fertige Bild: Begradigen/Anpassen sind danach fest eingerechnet.
+    delete object.original;
+    delete object.photo;
     object.src = updated;
     imageWandDialog.close();
     renderLayerObjects();
@@ -9535,7 +9546,7 @@ function updateStraightenControls() {
     slider.setAttribute('aria-label', label);
     get('straightenValue').value = straightenNumber(settings[settings.mode]);
   }
-  get('straightenApply').disabled = !session.source || !straightenChanged(settings);
+  get('straightenApply').disabled = !session.source || session.busy || !(straightenChanged(settings) || session.had);
 }
 
 function drawStraightenPreview() {
@@ -9652,14 +9663,18 @@ get('straightenImageTool').onclick = async () => {
   if (object?.type !== 'image' || straightenDialog.open) return;
   setCornerTool(false);
   const image = new Image();
-  const session = { layer, object, src: object.src, image, settings: straightenDefaults() };
+  // Immer vom Original aus: frühere Einstellungen kommen wieder, nichts wird doppelt verrechnet.
+  const original = object.original ?? object.src, stored = object.photo?.straighten;
+  const settings = stored ? { ...stored, corners: stored.corners.map(point => [...point]) } : straightenDefaults();
+  get('straightenTrim').checked = settings.trim !== false;
+  const session = { layer, object, src: object.src, original, image, settings, had: Boolean(stored) };
   straightenSession = session;
   straightenPreview.width = straightenPreview.height = 1;
   get('straightenStatus').textContent = 'Bild wird geladen…';
   updateStraightenControls();
   straightenDialog.showModal();
   try {
-    image.src = session.src;
+    image.src = original;
     await image.decode();
     if (straightenSession !== session || !straightenDialog.open) return;
     const scale = Math.min(1, 640 / Math.max(image.naturalWidth, image.naturalHeight));
@@ -9768,68 +9783,40 @@ straightenDialog.addEventListener('close', () => {
 get('straightenApply').onclick = () => {
   const session = straightenSession;
   if (!session?.source || !straightenDialog.open || session.busy) return;
-  const { layer, object, src, image, settings } = session;
+  const { layer, object, src, original, image, settings } = session;
   if (!layers.includes(layer) || !layer.objects.includes(object) || object.src !== src) {
     straightenDialog.close();
     return;
   }
   session.busy = true;
-  get('straightenApply').disabled = true;
+  updateStraightenControls();
   get('straightenStatus').textContent = 'Bild wird begradigt…';
-  setTimeout(() => {
-    const input = document.createElement('canvas'), output = document.createElement('canvas');
+  setTimeout(async () => {
     try {
       if (straightenSession !== session) return;
-      input.width = image.naturalWidth;
-      input.height = image.naturalHeight;
-      const inputContext = input.getContext('2d', { willReadFrequently: true });
-      inputContext.drawImage(image, 0, 0);
-      const plan = straightenPlan(settings, input.width, input.height, 16e6);
-      if (!plan) throw new Error('Plan');
-      const pixels = warpImagePixels(inputContext.getImageData(0, 0, input.width, input.height), plan);
-      input.width = input.height = 1;
-      output.width = plan.width;
-      output.height = plan.height;
-      output.getContext('2d').putImageData(pixels, 0, 0);
-      let opaque = true;
-      for (let index = 3; index < pixels.data.length; index += 4) if (pixels.data[index] < 255) { opaque = false; break; }
-      const limit = Math.ceil(imageLimit / 3) * 4 + 64;
-      const photo = /^data:image\/(?:jpeg|webp)/.test(src);
-      let updated = output.toDataURL(opaque && photo ? 'image/jpeg' : 'image/png', 0.92);
-      if (updated.length > limit && opaque) updated = output.toDataURL('image/jpeg', 0.9);
-      if (!imageData.test(updated) || updated.length > limit) {
-        get('straightenStatus').textContent = 'Das begradigte Bild überschreitet die Bildgrenze von 15 MB.';
+      const photo = readPhotoSettings({ straighten: settings, adjust: object.photo?.adjust });
+      const error = await commitPhoto(object, original, photo, image);
+      if (error) {
+        get('straightenStatus').textContent = error;
         return;
       }
-      // Gleiche Pixelgröße (Drehen mit Abschneiden): Rahmen und Zuschnitt bleiben. Sonst neue Form, gleiche Breite, gleiche Mitte.
-      if (plan.width !== image.naturalWidth || plan.height !== image.naturalHeight) {
-        const centerX = object.x + object.width / 2, centerY = object.y + object.height / 2;
-        delete object.crop;
-        object.height = Math.max(1, object.width * plan.height / plan.width);
-        object.x = centerX - object.width / 2;
-        object.y = centerY - object.height / 2;
-      }
-      object.src = updated;
       straightenDialog.close();
-      renderLayerObjects();
-      renderLayerSettings();
-      recordDocumentHistory();
-      status.textContent = settings.mode === 'corners' ? 'Bild entzerrt (vier Ecken).' : 'Bild begradigt.';
+      status.textContent = !photo?.straighten ? 'Begradigen zurückgenommen.' :
+        settings.mode === 'corners' ? 'Bild entzerrt (vier Ecken). Später wieder änderbar.' : 'Bild begradigt. Später wieder änderbar.';
     } catch {
       get('straightenStatus').textContent = 'Das Bild konnte in dieser Auflösung nicht begradigt werden.';
     } finally {
       session.busy = false;
-      input.width = input.height = output.width = output.height = 1;
       if (straightenSession === session) updateStraightenControls();
     }
   }, 30);
 };
 
 // Foto anpassen wie im Foto-Editor am iPhone (Bereich „Anpassen“): 15 Regler von −100 bis +100.
-// Das Ergebnis wird wie beim Zauberstab als neues Bild gespeichert; „Rückgängig“ holt das alte zurück.
+// Live: die Leiste liegt unten, das Bild auf dem Blatt ändert sich beim Ziehen sofort.
+// Nicht-destruktiv: das Original (original) und die Einstellungen (photo) bleiben am Bild gespeichert,
+// src ist das fertig berechnete Bild. Begradigen und Anpassen lassen sich so jederzeit wieder ändern.
 const adjustDialog = get('adjustDialog');
-const adjustPreview = get('adjustPreview');
-const adjustContext = adjustPreview.getContext('2d', { willReadFrequently: true });
 const photoAdjustments = [
   ['exposure', 'Belichtung', '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17"/><path class="fill" d="M12 3.5a8.5 8.5 0 0 0 0 17z"/><path d="M6.5 12h3M8 10.5v3M14.5 12h3"/>'],
   ['brilliance', 'Brillanz', '<circle cx="12" cy="12" r="8.5"/><path class="fill" d="M12 3.5a8.5 8.5 0 0 1 0 17z"/><path d="M12 7v10M7 12h10M8.5 8.5l7 7M15.5 8.5l-7 7"/>'],
@@ -9987,6 +9974,110 @@ function adjustDefaults() {
 
 const adjustFormat = value => (value > 0 ? '+' : value < 0 ? '−' : '') + Math.abs(Math.round(value));
 
+
+// Einstellungen prüfen (auch beim Öffnen einer Datei). Ohne Wirkung → undefined.
+function readPhotoSettings(photo) {
+  if (!photo || typeof photo !== 'object') return undefined;
+  const result = {};
+  const s = photo.straighten;
+  if (s && typeof s === 'object') {
+    const number = (value, limit) => Number.isFinite(value) ? Math.max(-limit, Math.min(limit, value)) : 0;
+    const corners = Array.isArray(s.corners) && s.corners.length === 4 && s.corners.every(point => Array.isArray(point) &&
+      point.length === 2 && point.every(value => Number.isFinite(value) && value >= 0 && value <= 1)) ?
+      s.corners.map(point => [...point]) : [[0, 0], [1, 0], [1, 1], [0, 1]];
+    const straighten = { mode: ['rotate', 'vertical', 'horizontal', 'corners'].includes(s.mode) ? s.mode : 'rotate',
+      rotate: number(s.rotate, 45), vertical: number(s.vertical, 30), horizontal: number(s.horizontal, 30), trim: s.trim !== false, corners };
+    if (straightenChanged(straighten)) result.straighten = straighten;
+  }
+  const a = photo.adjust;
+  if (a && typeof a === 'object') {
+    const adjust = {};
+    for (const key of ['exposure', 'brilliance', 'highlights', 'shadows', 'contrast', 'brightness', 'blackPoint', 'saturation',
+      'vibrance', 'warmth', 'tint', 'sharpness', 'definition', 'noise', 'vignette']) {
+      const value = Math.round(Number(a[key]));
+      if (Number.isFinite(value) && value !== 0) adjust[key] = Math.max(key === 'noise' ? 0 : -100, Math.min(100, value));
+    }
+    if (Object.keys(adjust).length) result.adjust = adjust;
+  }
+  return Object.keys(result).length ? result : undefined;
+}
+
+// Original → begradigen → anpassen. maxPixels begrenzt die Größe (Vorschau klein, Speichern bis 16 MP).
+function renderPhotoPixels(image, photo, maxPixels, adjust = true) {
+  const shrink = Math.min(1, Math.sqrt(maxPixels / (image.naturalWidth * image.naturalHeight)));
+  const canvas = document.createElement('canvas');
+  try {
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * shrink));
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * shrink));
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    let pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+    if (photo?.straighten) {
+      const plan = straightenPlan(photo.straighten, canvas.width, canvas.height, maxPixels);
+      if (!plan) throw new Error('Plan');
+      pixels = warpImagePixels(pixels, plan);
+    }
+    if (adjust && photo?.adjust) applyPhotoAdjustments(pixels, photo.adjust);
+    return pixels;
+  } finally {
+    canvas.width = canvas.height = 1;
+  }
+}
+
+function encodePhotoPixels(pixels, original, quick = false) {
+  const canvas = document.createElement('canvas');
+  try {
+    canvas.width = pixels.width;
+    canvas.height = pixels.height;
+    canvas.getContext('2d').putImageData(pixels, 0, 0);
+    let opaque = true;
+    for (let index = 3; index < pixels.data.length; index += 4) if (pixels.data[index] < 255) { opaque = false; break; }
+    if (quick) return canvas.toDataURL(opaque ? 'image/jpeg' : 'image/png', 0.85);
+    const limit = Math.ceil(imageLimit / 3) * 4 + 64;
+    const photo = /^data:image\/(?:jpeg|webp)/.test(original);
+    let updated = canvas.toDataURL(opaque && photo ? 'image/jpeg' : 'image/png', 0.92);
+    if (updated.length > limit && opaque) updated = canvas.toDataURL('image/jpeg', 0.9);
+    return imageData.test(updated) && updated.length <= limit ? updated : undefined;
+  } finally {
+    canvas.width = canvas.height = 1;
+  }
+}
+
+// Ergebnis ins Bild schreiben. Ändert sich das Seitenverhältnis, bleibt die Breite und die Mitte, der Zuschnitt entfällt.
+async function commitPhoto(object, original, photo, image) {
+  let updated = original;
+  if (photo) {
+    updated = encodePhotoPixels(renderPhotoPixels(image, photo, 16e6), original);
+    if (!updated) return 'Das bearbeitete Bild überschreitet die Bildgrenze von 15 MB.';
+  }
+  const before = new Image(), after = new Image();
+  before.src = object.src;
+  after.src = updated;
+  await Promise.all([before.decode(), after.decode()]);
+  const oldRatio = before.naturalHeight / before.naturalWidth, newRatio = after.naturalHeight / after.naturalWidth;
+  if (Math.abs(newRatio - oldRatio) > oldRatio * 0.002) {
+    const centerX = object.x + object.width / 2, centerY = object.y + object.height / 2;
+    delete object.crop;
+    object.height = Math.max(1, object.width * newRatio);
+    object.x = centerX - object.width / 2;
+    object.y = centerY - object.height / 2;
+  }
+  object.src = updated;
+  if (photo) {
+    object.original = original;
+    object.photo = photo;
+  } else {
+    delete object.original;
+    delete object.photo;
+  }
+  renderLayerObjects();
+  renderLayerSettings();
+  recordDocumentHistory();
+}
+
+const adjustPageImage = session => layerStage.querySelector(
+  `.layout-object[data-layer="${layers.indexOf(session.layer)}"][data-object="${session.layer.objects.indexOf(session.object)}"] > img`);
+
 function updateAdjustControls() {
   const session = adjustSession;
   if (!session) return;
@@ -10001,24 +10092,28 @@ function updateAdjustControls() {
   const slider = get('adjustSlider');
   slider.min = photoAdjustMin[session.active] ?? -100;
   slider.value = session.values[session.active];
-  slider.setAttribute('aria-label', label);
-  get('adjustName').textContent = label;
+  slider.setAttribute('aria-label', label.replace(/­/g, ''));
+  get('adjustName').textContent = label.replace(/­/g, '');
   get('adjustValue').value = adjustFormat(session.values[session.active]);
-  get('adjustApply').disabled = !session.source || session.busy || !photoAdjustActive(session.values);
+  get('adjustApply').disabled = !session.base || session.busy;
+  get('adjustCompare').disabled = !session.base;
 }
 
+// Live auf dem Blatt: kleines Vorschaubild ins Bild-Element, beim Ziehen bei jedem Bildschirmbild neu.
 function drawAdjustPreview() {
   const session = adjustSession;
   if (session) session.frame = 0;
-  if (!session?.source) return;
-  const { source } = session;
-  if (adjustPreview.width !== source.width || adjustPreview.height !== source.height) {
-    adjustPreview.width = source.width;
-    adjustPreview.height = source.height;
+  if (!session?.base) return;
+  const target = adjustPageImage(session);
+  if (!target) return;
+  if (session.showOriginal) {
+    session.baseUrl ??= encodePhotoPixels(session.base, session.original, true);
+    target.src = session.baseUrl;
+    return;
   }
-  if (session.showOriginal || !photoAdjustActive(session.values)) adjustContext.putImageData(source, 0, 0);
-  else adjustContext.putImageData(applyPhotoAdjustments(new ImageData(new Uint8ClampedArray(source.data), source.width, source.height), session.values), 0, 0);
-  get('adjustOriginalBadge').hidden = !session.showOriginal;
+  const pixels = new ImageData(new Uint8ClampedArray(session.base.data), session.base.width, session.base.height);
+  if (photoAdjustActive(session.values)) applyPhotoAdjustments(pixels, session.values);
+  target.src = encodePhotoPixels(pixels, session.original, true);
 }
 
 function scheduleAdjustPreview() {
@@ -10030,39 +10125,40 @@ function scheduleAdjustPreview() {
 get('adjustImageTool').onclick = async () => {
   const layer = layers[activeLayer];
   const object = layer?.objects[activeObject];
-  if (object?.type !== 'image' || adjustDialog.open) return;
+  if (object?.type !== 'image') return;
+  if (adjustDialog.open) finishAdjust(false);
+  if (straightenDialog.open) return;
   setCornerTool(false);
   const image = new Image();
-  const session = { layer, object, src: object.src, image, values: adjustDefaults(), active: adjustLastActive };
+  const original = object.original ?? object.src;
+  const session = { layer, object, src: object.src, original, image, values: { ...adjustDefaults(), ...(object.photo?.adjust ?? {}) },
+    active: adjustLastActive };
   adjustSession = session;
-  adjustPreview.width = adjustPreview.height = 1;
   get('adjustStatus').textContent = 'Bild wird geladen…';
   updateAdjustControls();
-  adjustDialog.showModal();
+  adjustDialog.show();
+  document.body.classList.add('photo-adjusting');
+  adjustPageImage(session)?.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' });
   adjustDialog.querySelector(`[data-adjust="${session.active}"]`)?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  get('adjustSlider').focus({ preventScroll: true });
   try {
-    image.src = session.src;
+    image.src = original;
     await image.decode();
     if (adjustSession !== session || !adjustDialog.open) return;
-    const scale = Math.min(1, 640 / Math.max(image.naturalWidth, image.naturalHeight));
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
-    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
-    const context = canvas.getContext('2d', { willReadFrequently: true });
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
-    session.source = context.getImageData(0, 0, canvas.width, canvas.height);
+    // Grundlage der Live-Vorschau: begradigt, aber noch nicht angepasst.
+    session.base = renderPhotoPixels(image, object.photo, 900 * 900, false);
     get('adjustStatus').textContent = '';
     updateAdjustControls();
     drawAdjustPreview();
   } catch {
-    if (adjustSession === session) get('adjustStatus').textContent = 'Die Vorschau konnte nicht geladen werden.';
+    if (adjustSession === session) get('adjustStatus').textContent = 'Das Bild konnte nicht geladen werden.';
   }
 };
 
 for (const button of adjustDialog.querySelectorAll('[data-adjust]')) {
   button.onclick = () => {
     if (!adjustSession) return;
-    adjustSession.active = button.dataset.adjust;
+    adjustSession.active = adjustLastActive = button.dataset.adjust;
     updateAdjustControls();
     button.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
   };
@@ -10087,72 +10183,78 @@ get('adjustReset').onclick = () => {
   adjustSession.values = adjustDefaults();
   get('adjustStatus').textContent = '';
   updateAdjustControls();
-  drawAdjustPreview();
+  scheduleAdjustPreview();
 };
-// Vorher/Nachher: Bild gedrückt halten zeigt das Original.
+// Vorher/Nachher: Knopf gedrückt halten zeigt das Bild ohne Anpassungen.
+const compareButton = get('adjustCompare');
 const showAdjustOriginal = on => event => {
   const session = adjustSession;
-  if (!session?.source || session.showOriginal === on) return;
+  if (!session?.base || Boolean(session.showOriginal) === on) return;
   if (on) event.preventDefault();
   session.showOriginal = on;
+  compareButton.setAttribute('aria-pressed', String(on));
   drawAdjustPreview();
 };
-adjustPreview.addEventListener('pointerdown', showAdjustOriginal(true));
-for (const type of ['pointerup', 'pointercancel', 'pointerleave']) adjustPreview.addEventListener(type, showAdjustOriginal(false));
-adjustPreview.addEventListener('contextmenu', event => event.preventDefault());
+compareButton.addEventListener('pointerdown', showAdjustOriginal(true));
+for (const type of ['pointerup', 'pointercancel', 'pointerleave']) compareButton.addEventListener(type, showAdjustOriginal(false));
+compareButton.addEventListener('contextmenu', event => event.preventDefault());
+compareButton.addEventListener('keydown', event => { if (event.key === ' ' || event.key === 'Enter') showAdjustOriginal(true)(event); });
+compareButton.addEventListener('keyup', showAdjustOriginal(false));
 
-get('adjustCancel').onclick = () => adjustDialog.close();
-adjustDialog.addEventListener('close', () => {
-  if (adjustDialog.open || !adjustSession) return;
-  if (adjustSession.frame) cancelAnimationFrame(adjustSession.frame);
-  adjustLastActive = adjustSession.active;
+// Beenden: übernehmen (Fertig) oder verwerfen (Abbrechen, Esc).
+function finishAdjust(keep) {
+  const session = adjustSession;
+  if (!session) return;
+  if (keep) {
+    get('adjustApply').click();
+    return;
+  }
+  if (session.frame) cancelAnimationFrame(session.frame);
+  adjustLastActive = session.active;
   adjustSession = undefined;
-  adjustPreview.width = adjustPreview.height = 1;
+  adjustDialog.close();
+  document.body.classList.remove('photo-adjusting');
+  renderLayerObjects(); // zeigt wieder das gespeicherte Bild
+}
+get('adjustCancel').onclick = () => finishAdjust(false);
+adjustDialog.addEventListener('keydown', event => {
+  if (event.key === 'Escape') { event.preventDefault(); finishAdjust(false); }
+});
+adjustDialog.addEventListener('close', () => {
+  if (adjustSession) finishAdjust(false);
 });
 get('adjustApply').onclick = () => {
   const session = adjustSession;
-  if (!session?.source || !adjustDialog.open || session.busy) return;
-  const { layer, object, src, image, values } = session;
+  if (!session?.base || !adjustDialog.open || session.busy) return;
+  const { layer, object, src, original, image, values } = session;
   if (!layers.includes(layer) || !layer.objects.includes(object) || object.src !== src) {
-    adjustDialog.close();
+    finishAdjust(false);
+    return;
+  }
+  const photo = readPhotoSettings({ straighten: object.photo?.straighten, adjust: values });
+  if (JSON.stringify(photo?.adjust ?? {}) === JSON.stringify(object.photo?.adjust ?? {})) {
+    finishAdjust(false);
     return;
   }
   session.busy = true;
   updateAdjustControls();
-  get('adjustStatus').textContent = 'Foto wird angepasst…';
-  setTimeout(() => {
-    const canvas = document.createElement('canvas');
+  get('adjustStatus').textContent = 'Foto wird gespeichert…';
+  setTimeout(async () => {
     try {
       if (adjustSession !== session) return;
-      const shrink = Math.min(1, Math.sqrt(16e6 / (image.naturalWidth * image.naturalHeight)));
-      canvas.width = Math.max(1, Math.round(image.naturalWidth * shrink));
-      canvas.height = Math.max(1, Math.round(image.naturalHeight * shrink));
-      const context = canvas.getContext('2d', { willReadFrequently: true });
-      context.drawImage(image, 0, 0, canvas.width, canvas.height);
-      const pixels = applyPhotoAdjustments(context.getImageData(0, 0, canvas.width, canvas.height), values);
-      context.putImageData(pixels, 0, 0);
-      let opaque = true;
-      for (let index = 3; index < pixels.data.length; index += 4) if (pixels.data[index] < 255) { opaque = false; break; }
-      const limit = Math.ceil(imageLimit / 3) * 4 + 64;
-      const photo = /^data:image\/(?:jpeg|webp)/.test(src);
-      let updated = canvas.toDataURL(opaque && photo ? 'image/jpeg' : 'image/png', 0.92);
-      if (updated.length > limit && opaque) updated = canvas.toDataURL('image/jpeg', 0.9);
-      if (!imageData.test(updated) || updated.length > limit) {
-        get('adjustStatus').textContent = 'Das angepasste Foto überschreitet die Bildgrenze von 15 MB.';
+      const error = await commitPhoto(object, original, photo, image);
+      if (error) {
+        get('adjustStatus').textContent = error;
         return;
       }
-      object.src = updated;
-      adjustDialog.close();
-      renderLayerObjects();
-      renderLayerSettings();
-      recordDocumentHistory();
-      const changed = photoAdjustments.filter(([key]) => Math.abs(values[key]) >= 0.5).map(([, label]) => label);
-      status.textContent = 'Foto angepasst: ' + changed.join(', ') + '.';
+      const changed = photoAdjustments.filter(([key]) => photo?.adjust?.[key]).map(([, label]) => label.replace(/­/g, ''));
+      session.busy = false;
+      finishAdjust(false);
+      status.textContent = changed.length ? 'Foto angepasst: ' + changed.join(', ') + '. Später wieder änderbar.' : 'Anpassungen zurückgenommen.';
     } catch {
       get('adjustStatus').textContent = 'Das Foto konnte in dieser Auflösung nicht angepasst werden.';
     } finally {
       session.busy = false;
-      canvas.width = canvas.height = 1;
       if (adjustSession === session) updateAdjustControls();
     }
   }, 30);
@@ -26438,8 +26540,8 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <dt>Bild</dt><dd>Foto oder Grafik (PNG, JPG, SVG …) von deinem Gerät einfügen.</dd>
         <dt>Bild aus dem Internet</dt><dd>Grafiken aus der SvgDraw-Galerie suchen und einfügen.</dd>
         <dt>Bild zuschneiden</dt><dd>Bild wählen, dann die Ränder nach innen ziehen.</dd>
-        <dt>Bild begradigen</dt><dd>Bild wählen, dann Knopf <strong>Begradigen</strong> (schräges Bild über einer Linie; auch im Kontextmenü, in den Eigenschaften und am iPhone unter dem Bild). Wie im Foto-Editor am iPhone: <strong>Begradigen</strong> dreht das Bild fein (±45°, Pfeiltasten in 0,1°-Schritten, Doppelklick auf den Regler = 0°), <strong>Vertikal</strong> und <strong>Horizontal</strong> korrigieren stürzende Linien (Perspektive). Das Gitter hilft beim Ausrichten. Die schrägen Ränder werden automatisch abgeschnitten (abschaltbar, dann bleiben sie durchsichtig). <strong>4 Ecken</strong>: für schräg fotografierte Blätter die vier rosa Punkte auf die Blattecken ziehen (beim Ziehen zeigt eine Lupe die Ecke vergrößert) – daraus wird ein gerades Rechteck. <strong>Rückgängig</strong> holt das alte Bild zurück.</dd>
-        <dt>Foto anpassen</dt><dd>Bild wählen, dann Knopf <strong>Foto anpassen</strong> (drei Schieberegler). Wie am iPhone unter „Anpassen“: <strong>Belichtung, Brillanz, Glanzlichter, Schatten, Kontrast, Helligkeit, Schwarzpunkt, Sättigung, Lebendigkeit, Wärme, Farbton, Schärfe, Definition, Rauschreduzierung</strong> und <strong>Vignette</strong>. Unten in der Reihe einen Regler antippen (der Ring zeigt, wie stark er eingestellt ist), dann am Schieber ziehen (−100 bis +100, Doppelklick = 0). Bild gedrückt halten zeigt das Original zum Vergleich. „Anwenden“ speichert das Foto neu; <strong>Rückgängig</strong> holt das alte zurück.</dd>
+        <dt>Bild begradigen</dt><dd>Bild wählen, dann Knopf <strong>Begradigen</strong> (schräges Bild über einer Linie; auch im Kontextmenü, in den Eigenschaften und am iPhone unter dem Bild). Wie im Foto-Editor am iPhone: <strong>Begradigen</strong> dreht das Bild fein (±45°, Pfeiltasten in 0,1°-Schritten, Doppelklick auf den Regler = 0°), <strong>Vertikal</strong> und <strong>Horizontal</strong> korrigieren stürzende Linien (Perspektive). Das Gitter hilft beim Ausrichten. Die schrägen Ränder werden automatisch abgeschnitten (abschaltbar, dann bleiben sie durchsichtig). <strong>4 Ecken</strong>: für schräg fotografierte Blätter die vier rosa Punkte auf die Blattecken ziehen (beim Ziehen zeigt eine Lupe die Ecke vergrößert) – daraus wird ein gerades Rechteck. Das Original bleibt gespeichert: nochmal <strong>Begradigen</strong> öffnet die alten Werte, auf 0 stellen nimmt es zurück.</dd>
+        <dt>Foto anpassen</dt><dd>Bild wählen, dann Knopf <strong>Foto anpassen</strong> (drei Schieberegler). Unten erscheint eine Leiste, das Bild auf dem Blatt ändert sich <strong>live</strong> beim Ziehen. Wie am iPhone unter „Anpassen“: <strong>Belichtung, Brillanz, Glanzlichter, Schatten, Kontrast, Helligkeit, Schwarzpunkt, Sättigung, Lebendigkeit, Wärme, Farbton, Schärfe, Definition, Rauschreduzierung</strong> und <strong>Vignette</strong>. Unten in der Reihe einen Regler antippen (der Ring zeigt, wie stark er eingestellt ist), dann am Schieber ziehen (−100 bis +100, Doppelklick = 0). <strong>Vorher</strong> gedrückt halten zeigt das Bild ohne Anpassungen. <strong>Fertig</strong> übernimmt, <strong>Abbrechen</strong> oder <kbd>Esc</kbd> verwirft. Das Original und alle Werte bleiben in der Datei gespeichert: später nochmal <strong>Foto anpassen</strong> öffnen und weiter ändern oder mit <strong>Zurücksetzen</strong> alles zurücknehmen. (Der <strong>Zauberstab</strong> rechnet Begradigen und Anpassen fest ein.) Rückgängig geht auch.</dd>
         <dt>Leiste „Foto bearbeiten“</dt><dd>Oben in der Werkzeugleiste: <strong>Zuschneiden</strong>, <strong>Begradigen</strong>, <strong>Foto anpassen</strong> und <strong>Zauberstab</strong> nebeneinander. Die Knöpfe gehen, sobald ein Bild ausgewählt ist.</dd>
         <dt>Zauberstab</dt><dd>Hintergrund oder Farbbereiche eines Bildes entfernen.</dd>
         <dt>Sonderzeichen</dt><dd>Knopf <strong>Ω</strong> neben „Formel“ (am iPhone beim Schreiben in der Textleiste): erst in ein Textfeld klicken, dann ein Zeichen wählen und <strong>Einfügen</strong> (oder Doppelklick). Wie in Word gibt es drei Bereiche: <strong>Technik-Favoriten</strong> (alle Zeichen aus dem Spickzettel: ⌀ Ø ° ± × ² ³ µ ≈ ≤ ≥ ⌒ □, Form- und Lagetoleranzen nach ISO 1101 wie ⏥ ⊥ ∥ ⌖ ◎, dazu Δ π Ω α β φ √ ∞ → § € ©), <strong>Meine Favoriten</strong> (Zeichen wählen und auf ☆ tippen; wird im Browser gespeichert) und <strong>Alle Zeichen</strong> (alle Unicode-Zeichen nach Bereichen wie Pfeile, Mathematik, Griechisch). Die <strong>Suche</strong> findet Namen („Durchmesser“, „Pfeil“, „Grad“), das Zeichen selbst, den Unicode (z. B. 2300) oder den Alt-Code (z. B. 0216); ein einzelner Buchstabe zeigt alle Varianten mit Akzent. Unten stehen die zuletzt verwendeten Zeichen. Am Computer bleibt das Fenster nach dem Einfügen offen.</dd>
