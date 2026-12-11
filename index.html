@@ -1382,6 +1382,21 @@ body.touch-ui:not(.phone) .snap-rail > .sidebar-toggle { top: 9px !important; }
 .snap-rail .snap-cap { display: none; }
 .snap-rail .snap-sep { flex: none; width: 24px; height: 1px; margin: 5px 0; background: var(--o-border-strong, #b9c6d6); opacity: .8; }
 .snap-rail .snap-phone-toggle { display: none !important; }
+.snap-rail #snapAngle { position: relative; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.snap-angle-badge { position: absolute; right: -4px; bottom: -4px; min-width: 15px; padding: 0 2px; box-sizing: border-box; border-radius: 6px; background: var(--o-surface, #fff); border: 1px solid var(--o-border-strong, #b9c6d6); color: var(--o-muted, #5b6b82); font: 700 8.5px/11px system-ui, sans-serif; text-align: center; pointer-events: none; white-space: nowrap; }
+.snap-rail #snapAngle[aria-pressed=true] .snap-angle-badge { border-color: #12a150; color: #0b7a3b; }
+body.phone .snap-rail .snap-angle-badge { right: 2px; top: 2px; bottom: auto; background: #fff; color: #3d2a6b; border-color: #fff; }
+.snap-angle-menu { position: fixed; z-index: 1300; width: 216px; box-sizing: border-box; padding: 10px; border: 1px solid #dce4ee; border-radius: 10px; background: #fff; box-shadow: 0 8px 28px #0f1e3a38; font: 13px/1.3 system-ui, sans-serif; color: #1d2a3d; }
+.snap-angle-menu[hidden] { display: none; }
+.snap-angle-head { font-weight: 700; margin-bottom: 8px; }
+.snap-angle-presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.snap-angle-presets button { min-width: 0; min-height: 32px; padding: 4px 0; border: 1px solid #dce4ee; border-radius: 6px; background: #f6f8fb; color: inherit; font: inherit; cursor: pointer; }
+.snap-angle-presets button[aria-pressed=true] { background: #12a150; border-color: #12a150; color: #fff; }
+.snap-angle-own { display: flex; align-items: center; gap: 6px; margin-top: 9px; }
+.snap-angle-own input { width: 64px; min-width: 0; padding: 5px 6px; font: inherit; font-size: 16px; border: 1px solid #b9c6d6; border-radius: 6px; }
+.snap-angle-note { margin: 8px 0 0; font-size: 11.5px; color: #5b6b82; }
+.snap-marker.angle-guide path { stroke: #e0662a; }
+.snap-marker.angle-guide text { fill: #b4480f; }
 body:not(.phone) .snap-rail.sidebar-collapsed { width: 44px; min-width: 44px; padding-inline: 0; }
 .touch-ui:not(.phone) .snap-rail.sidebar-collapsed { width: 52px; min-width: 52px; }
 body:not(.phone) .snap-rail.sidebar-collapsed > :not(.sidebar-toggle) { display: none !important; }
@@ -4274,6 +4289,25 @@ function isoAxisPoint(start, raw, strict) {
   const along = length * Math.cos(off);
   const size = snapEnabled ? Math.round(along / snapStep) * snapStep : along;
   return { x: start.x + size * Math.cos(axis), y: start.y + size * Math.sin(axis) };
+}
+
+// Winkel-Fang (wie Polarfang in CAD): Richtung vom Startpunkt auf Vielfache des Winkel-Schritts der Snap-Leiste
+// („Winkel“, einstellbar, Standard 45°), ohne Schalter mit ⇧ auf 45°. Zeigt dabei Hilfslinie und Winkel.
+// Isometrisches Raster: nahe 30°/90°/150° rastet die Richtung ein (mit Einrasten); ⇧ oder Winkel 45° erzwingen die Iso-Achsen.
+function angleSnapPoint(raw, start, event) {
+  window.origoAngleGuide?.(null);
+  const railStep = window.origoAngleSnap?.() ? (window.origoAngleStep?.() || 45) : 0;
+  const step = railStep || (event?.shiftKey ? 45 : 0);
+  if (gridType === 'iso' && (snapEnabled || step) && (!railStep || railStep === 45)) {
+    const axisPoint = isoAxisPoint(start, raw, Boolean(step));
+    if (axisPoint) return axisPoint;
+  }
+  if (!step) return gridSnapPoint(raw);
+  const length = Math.hypot(raw.x - start.x, raw.y - start.y);
+  const unit = step * Math.PI / 180;
+  const angle = Math.round(Math.atan2(raw.y - start.y, raw.x - start.x) / unit) * unit;
+  if (length > 1e-6) window.origoAngleGuide?.(start, angle);
+  return { x: start.x + length * Math.cos(angle), y: start.y + length * Math.sin(angle) };
 }
 
 function fitsPaper(object) {
@@ -20226,17 +20260,8 @@ get('pageTextFrame').onchange = event => {
     if (orthoPoint) return orthoPoint;
     const objectPoint = window.origoObjectSnap?.(raw, start);
     if (objectPoint) return objectPoint;
-    // Winkel-Fang der Snap-Leiste wirkt wie gedrückte Shift-Taste.
-    const angleLock = event.shiftKey || Boolean(window.origoAngleSnap?.());
-    // Isometrisches Raster: nahe 30°/90°/150° rastet die Richtung ein (mit Einrasten), Shift erzwingt sie immer.
-    if (gridType === 'iso' && (snapEnabled || angleLock)) {
-      const axisPoint = isoAxisPoint(start, raw, angleLock);
-      if (axisPoint) return axisPoint;
-    }
-    if (!angleLock) return snapPoint(raw);
-    const length = Math.hypot(raw.x - start.x, raw.y - start.y);
-    const angle = Math.round(Math.atan2(raw.y - start.y, raw.x - start.x) / (Math.PI / 4)) * Math.PI / 4;
-    return { x: start.x + length * Math.cos(angle), y: start.y + length * Math.sin(angle) };
+    // Winkel-Fang der Snap-Leiste (einstellbarer Winkel) oder ⇧, sonst Raster.
+    return angleSnapPoint(raw, start, event);
   };
   const angleOf = (start, end) => {
     // Wie in der Zeichnung: 0° nach rechts, gegen den Uhrzeigersinn.
@@ -20414,7 +20439,7 @@ get('pageTextFrame').onchange = event => {
 // Wie in CAD-Programmen: Beim Zeichnen (Linie, Pfeile, Formen, Kreisbogen) springt der Punkt auf Endpunkte,
 // Mittelpunkte, Zentren, Quadrantenpunkte (0°/90°/180°/270° am Kreis) und Schnittpunkte vorhandener Formen; Lot und Tangente gelten für den zweiten Punkt
 // einer Linie. Ein farbiges Fangsymbol zeigt, wo der Punkt landet. Raster = das bisherige „Einrasten“,
-// Winkel = immer 0°/45°/90° (wie ⇧). F3 schaltet den Objektfang ganz aus und wieder ein.
+// Winkel = Vielfache eines einstellbaren Winkels (Standard 45°, Rechtsklick/langes Drücken: Winkel wählen). F3 schaltet den Objektfang ganz aus und wieder ein.
 // Die Schalter sind eine Einstellung der App (im Browser gemerkt), nicht Teil des Dokuments.
 (() => {
   const drawRail = document.querySelector('.draw-rail');
@@ -20439,7 +20464,11 @@ get('pageTextFrame').onchange = event => {
   const kindName = { end: 'Endpunkt', mid: 'Mittelpunkt', center: 'Zentrum', quad: 'Quadrant', cross: 'Schnittpunkt', perp: 'Lot', tan: 'Tangente', edge: 'Kante' };
   let stored = {};
   try { stored = JSON.parse(localStorage.getItem('origo.snap') || '{}') || {}; } catch {}
-  const state = { on: stored.on !== false, angle: stored.angle === true, ortho: stored.ortho === true };
+  const anglePresets = [5, 10, 15, 22.5, 30, 45, 60, 90];
+  const validAngleStep = value => Number.isFinite(value) && value >= 0.5 && value <= 180;
+  const angleText = value => String(value).replace('.', ',') + '°';
+  const state = { on: stored.on !== false, angle: stored.angle === true, ortho: stored.ortho === true,
+    angleStep: validAngleStep(Number(stored.angleStep)) ? Number(stored.angleStep) : 45 };
   for (const mode of modes) state[mode.key] = typeof stored[mode.key] === 'boolean' ? stored[mode.key] : mode.on;
   const save = () => { try { localStorage.setItem('origo.snap', JSON.stringify(state)); } catch {} };
   const anyObjectSnap = () => state.on && modes.some(mode => state[mode.key]);
@@ -20500,14 +20529,105 @@ get('pageTextFrame').onchange = event => {
     sync();
     status.textContent = 'Raster-Fang ' + (snapEnabled ? 'ein.' : 'aus.');
   };
-  const angleButton = makeButton('snapAngle', 'Winkel', 'Winkel: Linien immer in 0°/45°/90° (wie mit ⇧ gedrückt)',
+  // Winkel-Fang (wie Polarfang in CAD): Linien in Vielfachen eines einstellbaren Winkels (Standard 45°).
+  // Rechtsklick oder langes Drücken (Finger/Stift) auf den Knopf öffnet die Auswahl des Winkels.
+  const angleButton = makeButton('snapAngle', 'Winkel', 'Winkel-Fang',
     '<path d="M4 19h16M4 19 17 6"/><path d="M11 19a7 7 0 0 0-2-5"/>');
-  angleButton.onclick = () => {
-    state.angle = !state.angle;
+  const angleBadge = document.createElement('span');
+  angleBadge.className = 'snap-angle-badge';
+  angleBadge.setAttribute('aria-hidden', 'true');
+  angleButton.append(angleBadge);
+  angleButton.setAttribute('aria-haspopup', 'dialog');
+  const setAngle = (on, step) => {
+    if (step !== undefined) state.angleStep = step;
+    state.angle = on;
     save();
     sync();
-    status.textContent = 'Winkel-Fang ' + (state.angle ? 'ein: Linien in 0°/45°/90°.' : 'aus.');
+    status.textContent = 'Winkel-Fang ' + (on ? 'ein: Linien in ' + angleText(state.angleStep) + '-Schritten' +
+      (state.ortho ? ' (Ortho ist an und geht vor).' : '.') : 'aus.');
   };
+  let angleLongPress = null, angleSkipClick = false;
+  angleButton.onclick = () => {
+    if (angleSkipClick) { angleSkipClick = false; return; }
+    setAngle(!state.angle);
+  };
+  angleButton.addEventListener('contextmenu', event => { event.preventDefault(); openAngleMenu(); });
+  angleButton.addEventListener('pointerdown', event => {
+    angleSkipClick = false;
+    clearTimeout(angleLongPress);
+    if (event.pointerType === 'mouse') return;
+    angleLongPress = setTimeout(() => { angleSkipClick = true; openAngleMenu(); }, 480);
+  });
+  for (const type of ['pointerup', 'pointercancel', 'pointerleave']) angleButton.addEventListener(type, () => clearTimeout(angleLongPress));
+  // Kleines Fenster: feste Winkel und ein eigener Wert.
+  const angleMenu = document.createElement('div');
+  angleMenu.className = 'snap-angle-menu';
+  angleMenu.id = 'snapAngleMenu';
+  angleMenu.hidden = true;
+  angleMenu.setAttribute('role', 'dialog');
+  angleMenu.setAttribute('aria-label', 'Winkel-Schritt wählen');
+  angleMenu.innerHTML = '<div class="snap-angle-head">Winkel-Schritt</div><div class="snap-angle-presets"></div>' +
+    '<label class="snap-angle-own">Eigener Winkel <input id="snapAngleStep" type="text" inputmode="decimal" autocomplete="off" aria-label="Eigener Winkel in Grad"> °</label>' +
+    '<p class="snap-angle-note">Linien rasten in Vielfachen davon ein (0° = nach rechts). Ortho (F8) geht vor.</p>';
+  const anglePresetBox = angleMenu.querySelector('.snap-angle-presets');
+  for (const value of anglePresets) {
+    const choice = document.createElement('button');
+    choice.type = 'button';
+    choice.textContent = angleText(value);
+    choice.dataset.angleStep = String(value);
+    choice.onclick = () => { setAngle(true, value); closeAngleMenu(); };
+    anglePresetBox.append(choice);
+  }
+  const angleInput = angleMenu.querySelector('input');
+  const applyOwnAngle = () => {
+    const value = Math.round(Number(String(angleInput.value).replace(',', '.').replace('°', '').trim()) * 100) / 100;
+    if (!validAngleStep(value)) { angleInput.value = String(state.angleStep).replace('.', ','); return false; }
+    setAngle(true, value);
+    return true;
+  };
+  angleInput.addEventListener('change', applyOwnAngle);
+  angleInput.addEventListener('keydown', event => {
+    event.stopPropagation();
+    if (event.key === 'Enter') { event.preventDefault(); if (applyOwnAngle()) closeAngleMenu(); }
+    if (event.key === 'Escape') { event.preventDefault(); closeAngleMenu(); }
+  });
+  document.body.append(angleMenu);
+  function syncAngleMenu() {
+    for (const choice of anglePresetBox.children)
+      choice.setAttribute('aria-pressed', String(state.angle && Number(choice.dataset.angleStep) === state.angleStep));
+    if (document.activeElement !== angleInput) angleInput.value = String(state.angleStep).replace('.', ',');
+  }
+  function openAngleMenu() {
+    syncAngleMenu();
+    angleMenu.hidden = false;
+    angleButton.setAttribute('aria-expanded', 'true');
+    const box = angleButton.getBoundingClientRect();
+    const width = angleMenu.offsetWidth, height = angleMenu.offsetHeight;
+    const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
+    let left, top;
+    if (!document.body.classList.contains('phone') && box.right + 8 + width <= innerWidth - 8) {
+      left = box.right + 8;
+      top = clamp(box.top - 8, 8, innerHeight - height - 8);
+    } else {
+      left = clamp(box.left + box.width / 2 - width / 2, 8, innerWidth - width - 8);
+      top = box.top - height - 8 >= 8 ? box.top - height - 8 : clamp(box.bottom + 8, 8, innerHeight - height - 8);
+    }
+    angleMenu.style.left = left + 'px';
+    angleMenu.style.top = top + 'px';
+    status.textContent = 'Winkel-Schritt wählen: Linien rasten in Vielfachen davon ein.';
+  }
+  function closeAngleMenu() {
+    if (angleMenu.hidden) return;
+    angleMenu.hidden = true;
+    angleButton.setAttribute('aria-expanded', 'false');
+  }
+  document.addEventListener('pointerdown', event => {
+    if (!angleMenu.hidden && !angleMenu.contains(event.target) && !angleButton.contains(event.target)) {
+      if (document.activeElement === angleInput) applyOwnAngle();
+      closeAngleMenu();
+    }
+  }, true);
+  document.addEventListener('keydown', event => { if (event.key === 'Escape' && !angleMenu.hidden) closeAngleMenu(); });
   // Ortho (wie F8 in CAD): Linie nur waagerecht oder senkrecht; das Ende springt an die nächste Linie oder Formkante.
   const orthoButton = makeButton('snapOrtho', 'Ortho', 'Ortho (F8): Linien nur waagerecht oder senkrecht (90°), Ende rastet an der nächsten Linie oder Kante ein – auch ohne Raster',
     '<path d="M4.5 5v14.5H19"/><path d="M4.5 11.5h11"/><path d="M17.5 7v9" stroke-width="2.4"/>');
@@ -20546,6 +20666,10 @@ get('pageTextFrame').onchange = event => {
     for (const [key, button] of buttons) button.setAttribute('aria-pressed', String(state[key]));
     gridButton.setAttribute('aria-pressed', String(snapEnabled));
     angleButton.setAttribute('aria-pressed', String(state.angle));
+    angleBadge.textContent = angleText(state.angleStep);
+    angleButton.title = 'Winkel-Fang: Linien in Vielfachen von ' + angleText(state.angleStep) +
+      ' (wie Polarfang) – Rechtsklick oder lange drücken: Winkel einstellen';
+    syncAngleMenu();
     orthoButton.setAttribute('aria-pressed', String(state.ortho));
   }
   new MutationObserver(sync).observe(get('snapToggle'), { attributes: true, attributeFilter: ['aria-pressed'] });
@@ -20986,11 +21110,49 @@ get('pageTextFrame').onchange = event => {
 
   // Für die Zeichenwerkzeuge: Fangpunkt (oder null), zeigt dabei das Symbol.
   window.origoObjectSnap = (point, from, options) => {
+    hideGuide();
     const hit = find(point, from, options);
     showMarker(hit);
     return hit ? { x: hit.x, y: hit.y } : null;
   };
   window.origoAngleSnap = () => state.angle;
+  window.origoAngleStep = () => state.angleStep;
+  // Hilfslinie des Winkel-Fangs: gestrichelter Strahl vom Startpunkt in der gefangenen Richtung, Bogen ab 0° und Winkelzahl.
+  const guide = document.createElementNS(ns, 'svg');
+  guide.classList.add('snap-marker', 'angle-guide');
+  guide.setAttribute('preserveAspectRatio', 'none');
+  guide.setAttribute('aria-hidden', 'true');
+  const guideRay = document.createElementNS(ns, 'path');
+  const guideArc = document.createElementNS(ns, 'path');
+  const guideText = document.createElementNS(ns, 'text');
+  guideText.setAttribute('text-anchor', 'middle');
+  guideText.setAttribute('dominant-baseline', 'middle');
+  guide.append(guideRay, guideArc, guideText);
+  function hideGuide() { guide.remove(); }
+  window.origoAngleGuide = (start, angle) => {
+    if (!start) { hideGuide(); return; }
+    const unit = 1 / pxPerMm();
+    const reach = Math.hypot(page.width, page.height) * 2;
+    const r = 26 * unit;
+    const { x, y } = start;
+    const cos = Math.cos(angle), sin = Math.sin(angle);
+    guide.setAttribute('viewBox', `0 0 ${page.width} ${page.height}`);
+    guideRay.setAttribute('d', `M${x} ${y}L${x + reach * cos} ${y + reach * sin}`);
+    guideRay.style.strokeWidth = 1.2 * unit;
+    guideRay.style.strokeDasharray = `${6 * unit} ${4 * unit}`;
+    const deg = ((Math.round(-angle * 180 / Math.PI * 100) / 100) % 360 + 360) % 360;
+    let arc = `M${x} ${y}h${r * 1.25}`;
+    if (deg > 0.01) arc += `M${x + r} ${y}A${r} ${r} 0 0 ${angle < 0 ? 0 : 1} ${x + r * cos} ${y + r * sin}`;
+    guideArc.setAttribute('d', arc);
+    guideArc.style.strokeWidth = 1.2 * unit;
+    const middle = deg > 0.01 ? angle / 2 : -0.35;
+    guideText.setAttribute('x', x + r * 1.65 * Math.cos(middle));
+    guideText.setAttribute('y', y + r * 1.65 * Math.sin(middle));
+    guideText.style.fontSize = 11 * unit + 'px';
+    guideText.style.strokeWidth = 3 * unit + 'px';
+    guideText.textContent = formatMillimeters.format(deg) + '°';
+    if (guide.parentNode !== paper) paper.append(guide);
+  };
   // Ortho: Richtung waagerecht oder senkrecht (die größere Zugrichtung). Entlang dieser Richtung werden alle Linien,
   // Formkanten, Kreise und Bögen geschnitten; das Ende springt an die erste Kante in Zugrichtung.
   // Ohne Kante davor: freie Länge (mit Raster-Fang auf das Rastermaß gerundet). Gibt null, wenn Ortho aus ist.
@@ -21059,6 +21221,7 @@ get('pageTextFrame').onchange = event => {
     return { x: end.x, y: end.y, kind: 'edge', edge: ahead !== undefined };
   }
   window.origoOrthoSnap = (raw, from) => {
+    hideGuide();
     if (!state.ortho || !from) return null;
     // Tangente an einer nahen Rundung geht vor Ortho (dann gilt der Objektfang).
     if (state.tan && anyObjectSnap() && find(raw, from)?.kind === 'tan') return null;
@@ -21067,6 +21230,7 @@ get('pageTextFrame').onchange = event => {
     return { x: hit.x, y: hit.y };
   };
   window.origoObjectSnapHit = (point, from, options) => {
+    hideGuide();
     const hit = find(point, from, options);
     showMarker(hit);
     return hit;
@@ -21086,10 +21250,10 @@ get('pageTextFrame').onchange = event => {
     showMarker(find({ x: (event.clientX - box.left) * page.width / box.width, y: (event.clientY - box.top) * page.height / box.height }));
   }, true);
   const later = () => setTimeout(() => { if (!(window.lineDrawArmed?.() || window.chordArcArmed?.())) hideMarker(); }, 0);
-  for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, () => setTimeout(hideMarker, 0));
+  for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, () => setTimeout(() => { hideMarker(); hideGuide(); }, 0), true);
   paper.addEventListener('pointerleave', event => { if (!event.buttons) hideMarker(); });
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape') later();
+    if (event.key === 'Escape') { later(); hideGuide(); }
     if (event.key === 'F8' && !event.ctrlKey && !event.metaKey && !event.altKey) {
       event.preventDefault();
       setOrtho(!state.ortho);
@@ -21479,7 +21643,13 @@ get('pageTextFrame').onchange = event => {
     return { x: Math.min(page.width, Math.max(0, point.x)), y: Math.min(page.height, Math.max(0, point.y)) };
   }
   const roundTo = value => snapEnabled ? Math.round(value / snapStep) * snapStep : Math.round(value * 2) / 2;
-  const angleSnap = (angle, event) => (event?.shiftKey || window.origoAngleSnap?.()) ? Math.round(angle / (Math.PI / 12)) * Math.PI / 12 : angle;
+  // Richtung von Ø/R: Winkel-Fang der Snap-Leiste im eingestellten Winkel, mit ⇧ in 15°-Schritten.
+  const angleSnap = (angle, event) => {
+    const step = (window.origoAngleSnap?.() ? window.origoAngleStep?.() : 0) || (event?.shiftKey ? 15 : 0);
+    if (!step) return angle;
+    const unit = step * Math.PI / 180;
+    return Math.round(angle / unit) * unit;
+  };
 
   // Linie für ein Maß von S nach E.
   function lineFields(S, E, height = 3) {
@@ -21982,17 +22152,8 @@ get('pageTextFrame').onchange = event => {
     if (orthoPoint) return orthoPoint;
     const objectPoint = window.origoObjectSnap?.(raw, start);
     if (objectPoint) return objectPoint;
-    // Winkel-Fang der Snap-Leiste wirkt wie gedrückte Shift-Taste.
-    const angleLock = event.shiftKey || Boolean(window.origoAngleSnap?.());
-    // Isometrisches Raster: nahe 30°/90°/150° rastet die Richtung ein (mit Einrasten), Shift erzwingt sie immer.
-    if (gridType === 'iso' && (snapEnabled || angleLock)) {
-      const axisPoint = isoAxisPoint(start, raw, angleLock);
-      if (axisPoint) return axisPoint;
-    }
-    if (!angleLock) return snapPoint(raw);
-    const length = Math.hypot(raw.x - start.x, raw.y - start.y);
-    const angle = Math.round(Math.atan2(raw.y - start.y, raw.x - start.x) / (Math.PI / 4)) * Math.PI / 4;
-    return { x: start.x + length * Math.cos(angle), y: start.y + length * Math.sin(angle) };
+    // Winkel-Fang der Snap-Leiste (einstellbarer Winkel) oder ⇧, sonst Raster.
+    return angleSnapPoint(raw, start, event);
   };
   const snapRise = value => snapEnabled ? Number((Math.round(value / snapStep) * snapStep).toFixed(6)) : Math.round(value * 10) / 10;
   window.chordArcSnapRise = snapRise;
@@ -26994,7 +27155,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <dt>Radierer</dt><dd>Wischt über Pinselstriche der aktiven Ebene und nimmt dort Farbe weg (Größe 2 bis 25&nbsp;mm). Linien, Formen und Text bleiben unberührt.</dd>
         <dt>Freihand</dt><dd>Freier Strich mit Farbe und Linienstärke. Mit <kbd>⇧</kbd> oder „Form erkennen“ wird aus dem Strich eine saubere Form.</dd>
         <dt>Freihandschrift in Text umwandeln</dt><dd>Der Knopf direkt unter „Freihand“ (Strich mit Pfeil zum T, am iPhone „In Text“ in der Leiste unten). Er nimmt die markierten Freihandstriche – ohne Markierung die zuletzt geschriebenen – und liest sie mit der eingebauten Texterkennung (offline, beim ersten Mal werden ca. 40&nbsp;MB Erkennungsdaten geladen). Den erkannten Text kannst du im Fenster <strong>korrigieren</strong> und die <strong>Schriftgröße</strong> ändern; dann kommt er als Textfeld an dieselbe Stelle, in der Farbe der Striche. Wähle, ob die Striche <strong>gelöscht</strong> oder <strong>behalten</strong> werden. Ordentliche Druckschrift wird am besten erkannt. Rückgängig mit <kbd>Strg</kbd>+<kbd>Z</kbd>.</dd>
-        <dt>Linie</dt><dd>Am Startpunkt drücken, bis zum Endpunkt ziehen, loslassen. Mit <kbd>⇧</kbd> in 45°-Schritten. Änderst du später den Winkel (Feld <strong>C (°)</strong> oder Drehgriff), dreht die Linie um ihren <strong>Nullpunkt</strong> (rosa Punkt, normalerweise der Startpunkt): der bleibt fest, die Länge bleibt gleich. Soll sie um die Mitte oder das Ende drehen, den Nullpunkt in den Eigenschaften umstellen.</dd>
+        <dt>Linie</dt><dd>Am Startpunkt drücken, bis zum Endpunkt ziehen, loslassen. Mit <kbd>⇧</kbd> in 45°-Schritten, mit dem Snap-Schalter <strong>Winkel</strong> im dort eingestellten Winkel. Änderst du später den Winkel (Feld <strong>C (°)</strong> oder Drehgriff), dreht die Linie um ihren <strong>Nullpunkt</strong> (rosa Punkt, normalerweise der Startpunkt): der bleibt fest, die Länge bleibt gleich. Soll sie um die Mitte oder das Ende drehen, den Nullpunkt in den Eigenschaften umstellen.</dd>
         <dt>Farbe und Linienstärke</dt><dd>Bei Linie, Rechteck, Dreieck, Ellipse, Vieleck, Bogen und Kreisbogen klappen beim Anwählen Strichfarbe und Linienstärke daneben auf. Standard ist Schwarz mit 0,5&nbsp;mm. Die Wahl gilt für alle neu gezeichneten Linien und Formen und bleibt gespeichert, bis du sie änderst. Bereits gezeichnete Objekte änderst du in den Eigenschaften.</dd>
         <dt>Pfeil / Doppelpfeil</dt><dd>Stehen in der Leiste <strong>Maß</strong> (zusammen mit Kleinmaß, Pfeil mit Knick und Positionsnummer). An der (ersten) Spitze drücken und ziehen. Der Strich ist bei jedem Zoom so dick wie eine Linie mit derselben Stärke.</dd>
         <dt>Rechteck, Dreieck, Ellipse, Vieleck</dt><dd>Mit gedrückter Maus bzw. Finger aufziehen. Beim Vieleck lässt sich die Eckenzahl am Griff einstellen.</dd>
@@ -27009,7 +27170,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
       </dl>
     </div></details>
 
-    <details data-keys="snap fang fangen objektfang einrasten endpunkt mittelpunkt zentrum quadrant quadrantenpunkt 0 180 270 schnittpunkt lot senkrecht tangente winkel 45 90 raster cad f3 ortho f8 waagerecht senkrecht nächste kante tabelle"><summary>🎯 Snap-Leiste: Fangen an Endpunkt, Mitte, Schnittpunkt</summary><div>
+    <details data-keys="snap fang fangen objektfang einrasten endpunkt mittelpunkt zentrum quadrant quadrantenpunkt 0 180 270 schnittpunkt lot senkrecht tangente winkel winkelfang polarfang spurfang 15 30 45 90 grad einstellbar raster cad f3 ortho f8 waagerecht senkrecht nächste kante tabelle"><summary>🎯 Snap-Leiste: Fangen an Endpunkt, Mitte, Schnittpunkt</summary><div>
       <p>Die Snap-Leiste liegt rechts neben „Zeichnen“ (am iPhone: Knopf <strong>Snap</strong> in der Werkzeugleiste unten). Ist ein Schalter grün, springt der Punkt beim Zeichnen von Linie, Pfeil, Kleinmaß, Formen und Kreisbogen genau dorthin. Ein grünes Zeichen mit Namen zeigt schon vorher, wo er landet.</p>
       <dl>
         <dt>Fang (oben)</dt><dd>Schaltet alle Fangpunkte auf einmal aus und ein – auch mit <kbd>F3</kbd>.</dd>
@@ -27021,7 +27182,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <dt>⊥ Lot</dt><dd>Der zweite Punkt einer Linie landet so, dass die Linie senkrecht auf einer anderen Linie oder Kante steht.</dd>
         <dt>Tangente</dt><dd>Der zweite Punkt einer Linie (auch Pfeil) landet so, dass die Linie einen Kreis, eine Ellipse oder einen Bogen gerade berührt. Es reicht, mit dem Finger oder der Maus in die Nähe der Rundung zu kommen: Der Punkt springt an den näheren der beiden Berührpunkte. Die Tangente geht dabei vor Quadrant, Ortho, Winkel und Raster.</dd>
         <dt>Raster</dt><dd>Punkte springen auf das Raster des Blatts (gleich wie „Einrasten“ bei Seite &amp; Raster).</dd>
-        <dt>Winkel</dt><dd>Linien immer in 0°, 45° oder 90° – wie mit gedrückter <kbd>⇧</kbd>-Taste.</dd>
+        <dt>Winkel</dt><dd>Winkelfang wie der Polarfang in CAD: Linie, Pfeil, Kreisbogen-Sehne und Knickpfeil laufen vom Startpunkt nur in Vielfachen des eingestellten Winkels (0° = nach rechts, gegen den Uhrzeigersinn). Eine orange gestrichelte Hilfslinie mit Bogen und Gradzahl zeigt die gefangene Richtung. Den Winkel wählst du mit <strong>Rechtsklick</strong> auf den Schalter, am iPad und iPhone mit <strong>langem Drücken</strong>: 5°, 10°, 15°, 22,5°, 30°, 45°, 60°, 90° oder ein eigener Wert (0,5° bis 180°). Das kleine Schild am Schalter zeigt den Winkel; Standard ist 45°. Ist der Schalter an, gilt sein Winkel auch mit <kbd>⇧</kbd>. <strong>Ortho</strong> ist der Sonderfall 90° mit Sprung an die nächste Kante und geht vor, wenn beide an sind.</dd>
         <dt>Ortho</dt><dd>Linien und Pfeile nur waagerecht oder senkrecht (90°), auch ohne Raster. Das Ende springt an die <strong>erste</strong> Linie, Formkante, Tabellenlinie, den ersten Kreis oder Bogen in Zugrichtung – egal wie weit du ziehst. Liegt keine Kante davor, bleibt die Länge frei (mit Raster-Fang auf das Rastermaß gerundet). Ein- und ausschalten auch mit <kbd>F8</kbd>. Ortho geht vor den anderen Fangarten; nur eine Tangente an einer nahen Rundung gewinnt.</dd>
       </dl>
       <p>Auch Tabellen fangen: Außenkanten sowie Spalten- und Zeilenlinien gelten als Kanten, ihre Kreuzungen als Endpunkte. Liegen mehrere Fangpunkte nah beieinander, gewinnt der nächste. Die Schalter merkt sich ORIGO im Browser; sie gehören nicht zum Dokument.</p>
@@ -27246,7 +27407,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <dt>Knopf ist grau</dt><dd>Mit der Maus darüberfahren: der Hinweis sagt, was zuerst nötig ist.</dd>
         <dt>Raster fehlt im Ausdruck</dt><dd>In „Seite &amp; Raster“ den Haken „Raster mitdrucken“ setzen.</dd>
         <dt>Werkzeug zeichnet immer weiter</dt><dd>Zeichenwerkzeuge bleiben aktiv: <kbd>Esc</kbd> oder den Mauszeiger wählen (ganz oben in der Zeichenleiste).</dd>
-        <dt>Linie geht nur waagerecht oder senkrecht</dt><dd><strong>Ortho</strong> ist an (Snap-Leiste, grün): mit <kbd>F8</kbd> oder dem Schalter ausschalten. Springt sie in 45°-Schritten, ist <strong>Winkel</strong> an.</dd>
+        <dt>Linie geht nur waagerecht oder senkrecht</dt><dd><strong>Ortho</strong> ist an (Snap-Leiste, grün): mit <kbd>F8</kbd> oder dem Schalter ausschalten. Springt sie in festen Schritten (z. B. 45° oder 15°), ist <strong>Winkel</strong> an; den Schritt änderst du mit Rechtsklick oder langem Drücken auf den Schalter.</dd>
       </dl>
     </div></details>
   </section>
@@ -27505,7 +27666,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
       ['#snap-perp', 'Lot', 'Zweiter Punkt der Linie steht senkrecht auf der Linie oder dem Kreis.'],
       ['#snap-tan', 'Tangente', 'Zweiter Punkt der Linie berührt Kreis, Ellipse oder Bogen.'],
       ['#snapGrid', 'Raster', 'Punkte springen auf das Raster des Blatts.'],
-      ['#snapAngle', 'Winkel', 'Linien immer in 0°, 45° oder 90° (wie mit ⇧).'],
+      ['#snapAngle', 'Winkel', 'Linien in Vielfachen eines einstellbaren Winkels (Standard 45°); Rechtsklick oder lange drücken zum Einstellen.'],
       ['#snapOrtho', 'Ortho', 'Nur waagerecht oder senkrecht, Ende rastet an der nächsten Kante ein (F8).']
     ]],
     ['Bemaßung', 'Bemaßungs-Leiste', [
@@ -28241,15 +28402,8 @@ body.touch-ui #format > .panel-tools { order: 5; }
     const objectPoint = window.origoObjectSnap?.(raw, from);
     if (objectPoint) return objectPoint;
     if (!from) return gridSnapPoint(raw);
-    const angleLock = event.shiftKey || Boolean(window.origoAngleSnap?.());
-    if (gridType === 'iso' && (snapEnabled || angleLock)) {
-      const axisPoint = isoAxisPoint(from, raw, angleLock);
-      if (axisPoint) return axisPoint;
-    }
-    if (!angleLock) return gridSnapPoint(raw);
-    const length = Math.hypot(raw.x - from.x, raw.y - from.y);
-    const angle = Math.round(Math.atan2(raw.y - from.y, raw.x - from.x) / (Math.PI / 4)) * Math.PI / 4;
-    return { x: from.x + length * Math.cos(angle), y: from.y + length * Math.sin(angle) };
+    // Winkel-Fang der Snap-Leiste (einstellbarer Winkel) oder ⇧, sonst Raster.
+    return angleSnapPoint(raw, from, event);
   };
   const steps = ['Pfeilspitze', 'Knick', 'Ende der Linie'];
   const prompt = () => {
@@ -28460,15 +28614,8 @@ body.touch-ui #format > .panel-tools { order: 5; }
     const objectPoint = window.origoObjectSnap?.(raw, from);
     if (objectPoint) return objectPoint;
     if (!from) return gridSnapPoint(raw);
-    const angleLock = event.shiftKey || Boolean(window.origoAngleSnap?.());
-    if (gridType === 'iso' && (snapEnabled || angleLock)) {
-      const axisPoint = isoAxisPoint(from, raw, angleLock);
-      if (axisPoint) return axisPoint;
-    }
-    if (!angleLock) return gridSnapPoint(raw);
-    const length = Math.hypot(raw.x - from.x, raw.y - from.y);
-    const angle = Math.round(Math.atan2(raw.y - from.y, raw.x - from.x) / (Math.PI / 4)) * Math.PI / 4;
-    return { x: from.x + length * Math.cos(angle), y: from.y + length * Math.sin(angle) };
+    // Winkel-Fang der Snap-Leiste (einstellbarer Winkel) oder ⇧, sonst Raster.
+    return angleSnapPoint(raw, from, event);
   };
   // Nächste freie Nummer auf diesem Blatt (alle Ebenen).
   const nextNumber = () => {
