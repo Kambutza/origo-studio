@@ -382,6 +382,15 @@ body.marquee-active .text { user-select: none; }
 #cropImageTool { color: #1d7a55; }
 #addImage { color: #167451; }
 #addWebImage { color: #1d6fb8; }
+#ocrOpen { color: #1d6fb8; }
+.ocr-dialog { width: min(430px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; }
+.ocr-dialog h2 { margin: 0 0 6px; font-size: 1.15rem; }
+.ocr-dialog .ocr-settings { margin: 0; padding: 0; border: 0; min-width: 0; }
+.ocr-dialog fieldset fieldset { margin: 8px 0; }
+.ocr-dialog .ocr-note { margin: 4px 0; font-size: .82rem; color: #475a74; }
+.ocr-dialog input[name=ocrPdfPages] { width: 11em; margin-inline-start: 6px; border: 1px solid #aab8cb; border-radius: 6px; padding: 4px 8px; }
+.ocr-dialog progress { width: 100%; height: 10px; margin-top: 8px; }
+.ocr-dialog .ocr-info { min-height: 1.2em; margin: 6px 0 0; font-size: .85rem; overflow-wrap: anywhere; }
 #freehandQuick { color: #236d64; }
 #freehandQuick[aria-pressed=true] { color: white; }
 #addTextBox { color: #235b9b; }
@@ -957,7 +966,7 @@ body.page-zoomed .paper .touch-handles .touch-handle { touch-action: none !impor
   [aria-label="Formengruppen"] > #ungroupShapes { order: 3; } #ungroupShapes + .tb-sep { order: 4; }
   #mirrorShapesH { order: 5; } #mirrorShapesV { order: 6; } #mirrorShapesV + .tb-sep { order: 7; }
   #arrangeFront { order: 8; } #arrangeForward { order: 9; } #arrangeBackward { order: 10; } #arrangeBack { order: 11; }
-  .object-tools > #addTextBox { order: 1; } .object-tools > #addTable { order: 2; } .object-tools > #addImage { order: 3; } .object-tools > #addWebImage { order: 3; }
+  .object-tools > #addTextBox { order: 1; } .object-tools > #addTable { order: 2; } .object-tools > #addImage { order: 3; } .object-tools > #addWebImage { order: 3; } .object-tools > #ocrOpen { order: 3; }
   .object-tools > #addShape { order: 4; } .object-tools > #formulaOpen { order: 5; } .object-tools > #symbolOpen { order: 5; } .object-tools > .freehand-toolbar { order: 6; }
 
   .tb-sep { flex: none; align-self: center; width: 1px; height: 22px; margin: 0 5px; background: var(--o-border-strong); opacity: .7; }
@@ -1597,6 +1606,7 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
     <button id="addTable" type="button" title="Tabelle einfügen" aria-label="Tabelle einfügen"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><rect class="af" x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9.5h18M3 14.8h18M9 9.5V20M15 9.5V20"/></svg></button>
     <button id="addImage" type="button" title="Bild einfügen" aria-label="Bild einfügen"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><rect class="af" x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9.5" r="1.7"/><path d="m3.5 17.5 5-5 4 4 2.5-2.5 5.5 5"/></svg></button>
     <button id="addWebImage" type="button" title="Bild aus dem Internet einfügen (SvgDraw-Galerie)" aria-label="Bild aus dem Internet einfügen" aria-haspopup="dialog" aria-controls="webImageDialog"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><rect class="af" x="2.5" y="5" width="13" height="11" rx="1.6"/><path d="m3 14 3.4-3.4 2.8 2.8 1.6-1.6 3.2 3.2"/><circle cx="17.5" cy="15.5" r="4.5"/><path d="M13 15.5h9M17.5 11c-1.4 1.3-1.4 7.7 0 9M17.5 11c1.4 1.3 1.4 7.7 0 9"/></svg></button>
+    <button id="ocrOpen" type="button" title="Text erkennen: Foto, Scan oder PDF als bearbeitbares ORIGO-Dokument (offline)" aria-label="Text aus Bild oder PDF erkennen" aria-haspopup="dialog" aria-controls="ocrDialog"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V4.5A1.5 1.5 0 0 1 4.5 3H8M16 3h3.5A1.5 1.5 0 0 1 21 4.5V8M21 16v3.5a1.5 1.5 0 0 1-1.5 1.5H16M8 21H4.5A1.5 1.5 0 0 1 3 19.5V16"/><path class="a" d="M7.5 7.5h9M12 7.5v9"/></svg></button>
     <button id="addShape" type="button" title="Form einfügen" aria-label="Form einfügen" aria-expanded="false" aria-controls="shapePalette"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><rect class="af" x="3" y="3" width="8" height="8" rx="1.5"/><circle class="af" cx="17" cy="7" r="4"/><path class="af" d="m12 13.5 5 7.5H7z"/></svg></button>
     <button id="planModeToggle" type="button" title="Bauplan-Modus: Wand, Baumaß, Tür und Fenster in der Zeichenleiste, Maßstab 1:50/1:100 (gilt für das aktuelle Blatt)" aria-label="Bauplan-Modus" aria-pressed="false"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3z"/><path class="a" d="M3 11h6M13 4v5M13 13v7M17 11h4"/></svg></button>
     <div class="freehand-toolbar" role="group" aria-label="Freihandzeichnen">
@@ -1610,6 +1620,7 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
       </div>
     </div>
     <input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/svg+xml,.svg" hidden>
+    <input id="ocrFile" type="file" accept="image/*,application/pdf,.pdf" hidden>
   </div>
   <div class="text-tools" role="group" aria-label="Schrift und Absatz">
     <div class="format-group" role="group" aria-label="Zeichenformatierung">
@@ -2228,6 +2239,36 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
   </form>
   </details>
   <div class="actions"><button id="webImageCancel" type="button">Schließen</button></div>
+</dialog>
+<dialog id="ocrDialog" class="page-dialog ocr-dialog" aria-labelledby="ocrTitle">
+  <form id="ocrForm">
+    <h2 id="ocrTitle">Text erkennen (Bild oder PDF)</h2>
+    <p class="ocr-note">Macht aus einem Foto, Scan oder PDF ein bearbeitbares ORIGO-Dokument: Jede erkannte Zeile wird ein Textfeld an derselben Stelle. Die Erkennung (PaddleOCR) läuft nur auf diesem Gerät – nichts wird hochgeladen.</p>
+    <fieldset name="ocrSettings" class="ocr-settings">
+      <fieldset><legend>Genauigkeit</legend>
+        <label><input type="radio" name="ocrQuality" value="precise" checked> Genau (empfohlen)</label>
+        <label><input type="radio" name="ocrQuality" value="fast"> Schnell (kleiner, für ältere Geräte)</label>
+      </fieldset>
+      <fieldset><legend>Original</legend>
+        <label><input type="radio" name="ocrOriginal" value="faint" checked> Blass als Vorlage darunter (wird nicht gedruckt)</label>
+        <label><input type="radio" name="ocrOriginal" value="full"> Normal darunter (wird mitgedruckt, z. B. wegen Bildern)</label>
+        <label><input type="radio" name="ocrOriginal" value="none"> Weglassen, nur Text</label>
+      </fieldset>
+      <fieldset><legend>Ergebnis</legend>
+        <label><input type="radio" name="ocrTarget" value="new" checked> Als neues Dokument öffnen</label>
+        <label><input type="radio" name="ocrTarget" value="append"> Als neue Seiten nach der aktuellen Seite einfügen</label>
+        <label><input type="checkbox" name="ocrParagraphs"> Zeilen zu Absätzen zusammenfassen</label>
+      </fieldset>
+      <fieldset><legend>Nur bei PDF</legend>
+        <label>Seiten<input name="ocrPdfPages" type="text" value="alle" placeholder="alle oder z. B. 1-3, 5" autocomplete="off"></label>
+        <label><input type="checkbox" name="ocrPdfText" checked> Vorhandenen PDF-Text direkt übernehmen (genauer)</label>
+      </fieldset>
+    </fieldset>
+    <p id="ocrSizeNote" class="ocr-note"></p>
+    <progress id="ocrProgress" max="1" hidden></progress>
+    <p id="ocrInfo" class="ocr-info" role="status" aria-live="polite"></p>
+    <footer><button id="ocrCancel" type="button">Schließen</button><button id="ocrStart" type="submit">Bild oder PDF wählen …</button></footer>
+  </form>
 </dialog>
 <dialog id="tableDialog" class="formula-dialog" aria-labelledby="tableTitle">
   <h2 id="tableTitle">Tabelle einfügen</h2>
@@ -14112,6 +14153,617 @@ function downloadDocument(data, name) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+// Texterkennung (offline): Bilder und PDF-Seiten werden auf diesem Gerät mit PaddleOCR (PP-OCRv6, als ONNX-Modell
+// über onnxruntime-web) gelesen und als bearbeitbare ORIGO-Seiten übernommen: jede erkannte Zeile wird ein Textfeld an
+// derselben Stelle, das Original liegt auf Wunsch als blasse Vorlage darunter. PDFs mit eingebettetem Text werden direkt
+// übernommen (genauer als die Erkennung). Die Erkennungsdaten liegen im Ordner „ocr“ neben index.html; sie werden beim
+// ersten Gebrauch geladen und im Browser gespeichert – danach geht es ohne Internet. Nichts verlässt das Gerät.
+{
+  const dialog = get('ocrDialog');
+  const form = get('ocrForm');
+  const fileInput = get('ocrFile');
+  const info = get('ocrInfo');
+  const bar = get('ocrProgress');
+  const startButton = get('ocrStart');
+  const cancelButton = get('ocrCancel');
+  const ocrBase = new URL('ocr/', location.href).href;
+  const cacheName = 'origo-ocr-1';
+  const models = {
+    fast: { det: 'det-tiny.onnx', rec: 'rec-tiny.onnx', dict: 'rec-tiny.json' },
+    precise: { det: 'det-tiny.onnx', rec: 'rec-small.onnx', dict: 'rec-small.json' }
+  };
+  // Ungefähre Größen in MB für den Hinweis beim ersten Mal (Laufzeit 15, Erkennung schnell 6, genau 23, PDF 2).
+  const downloadSize = { runtime: 15, fast: 6, precise: 23, pdf: 2 };
+  const pointSizes = [8, 9, 10, 11, 12, 14, 16, 18, 20, 22, 24, 26, 28, 32, 36, 48, 72];
+  const ptToMm = 25.4 / 72;
+  let running = false;
+  let cancelled = false;
+  let runtime;
+  let pdfLibrary;
+  const sessions = new Map();
+  const dictionaries = new Map();
+  const blobUrls = new Map();
+
+  const ocrError = text => Object.assign(new Error(text), { origoReason: true });
+  const checkCancel = () => { if (cancelled) throw ocrError('Abgebrochen'); };
+  const pause = () => new Promise(resolve => setTimeout(resolve, 0));
+  const round = value => Math.round(value * 100) / 100;
+  const setInfo = (text, part) => {
+    info.textContent = text;
+    if (part === undefined) bar.removeAttribute('value'); else bar.value = Math.max(0, Math.min(1, part));
+  };
+
+  // Eine Datei aus dem Ordner „ocr“ holen: zuerst aus dem Browser-Speicher (offline), sonst laden und dort ablegen.
+  async function ocrFile(name, label) {
+    const url = ocrBase + name;
+    let cache = null;
+    try { if (window.caches && window.isSecureContext) cache = await caches.open(cacheName); } catch { cache = null; }
+    const stored = cache ? await cache.match(url).catch(() => undefined) : undefined;
+    if (stored) return stored.arrayBuffer();
+    let response;
+    try { response = await fetch(url); } catch { response = null; }
+    if (!response?.ok) {
+      throw ocrError(location.protocol === 'file:' ?
+        'Die Texterkennung braucht ORIGO über die Internetadresse oder über „ORIGO mit lokaler KI starten“ (nicht als Datei geöffnet)' :
+        'Die Erkennungsdaten („ocr/' + name + '“) wurden nicht gefunden' + (navigator.onLine ? '' : ' – beim ersten Mal ist Internet nötig'));
+    }
+    const total = Number(response.headers.get('Content-Length')) || 0;
+    const chunks = [];
+    let loaded = 0;
+    if (response.body?.getReader) {
+      const reader = response.body.getReader();
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        loaded += value.length;
+        if (label && total) setInfo(label + ' … ' + Math.round(loaded / 1048576) + ' von ' + Math.round(total / 1048576) + ' MB', loaded / total);
+        if (cancelled) { reader.cancel().catch(() => {}); checkCancel(); }
+      }
+    } else chunks.push(new Uint8Array(await response.arrayBuffer()));
+    const blob = new Blob(chunks, { type: response.headers.get('Content-Type') || 'application/octet-stream' });
+    if (cache) await cache.put(url, new Response(blob, { headers: { 'Content-Type': blob.type } })).catch(() => {});
+    return blob.arrayBuffer();
+  }
+
+  async function ocrScriptUrl(name, label) {
+    if (!blobUrls.has(name)) {
+      const data = await ocrFile(name, label);
+      blobUrls.set(name, URL.createObjectURL(new Blob([data], { type: 'text/javascript' })));
+    }
+    return blobUrls.get(name);
+  }
+
+  function loadRuntime() {
+    runtime ??= (async () => {
+      const script = await ocrScriptUrl('ort.wasm.min.js', 'Erkennung wird vorbereitet');
+      const module = await ocrScriptUrl('ort-wasm-simd-threaded.mjs', 'Erkennung wird vorbereitet');
+      const binary = await ocrFile('ort-wasm-simd-threaded.wasm', 'Rechenkern laden');
+      if (!window.ort) {
+        await new Promise((resolve, reject) => {
+          const element = document.createElement('script');
+          element.src = script;
+          element.onload = resolve;
+          element.onerror = () => reject(ocrError('Der Rechenkern der Texterkennung ließ sich nicht starten'));
+          document.head.append(element);
+        });
+      }
+      const ort = window.ort;
+      ort.env.logLevel = 'error';
+      ort.env.wasm.numThreads = 1;
+      ort.env.wasm.proxy = false;
+      ort.env.wasm.wasmPaths = { mjs: module };
+      ort.env.wasm.wasmBinary = binary;
+      return ort;
+    })().catch(error => { runtime = undefined; throw error; });
+    return runtime;
+  }
+
+  async function modelSession(name, label) {
+    if (!sessions.has(name)) {
+      const ort = await loadRuntime();
+      const data = await ocrFile(name, label);
+      checkCancel();
+      setInfo('Erkennung wird gestartet …');
+      sessions.set(name, await ort.InferenceSession.create(new Uint8Array(data), {
+        executionProviders: ['wasm'], graphOptimizationLevel: 'all' }));
+    }
+    return sessions.get(name);
+  }
+
+  async function dictionary(name) {
+    if (!dictionaries.has(name)) {
+      const list = JSON.parse(new TextDecoder().decode(await ocrFile(name)));
+      dictionaries.set(name, ['', ...list, ' ']);
+    }
+    return dictionaries.get(name);
+  }
+
+  async function loadPdfLibrary() {
+    pdfLibrary ??= (async () => {
+      const library = await import(await ocrScriptUrl('pdf.min.mjs', 'PDF-Leser laden'));
+      library.GlobalWorkerOptions.workerSrc = await ocrScriptUrl('pdf.worker.min.mjs', 'PDF-Leser laden');
+      return library;
+    })().catch(error => { pdfLibrary = undefined; throw error; });
+    return pdfLibrary;
+  }
+
+  // ---------- Erkennung ----------
+  // Bildpunkte als Tensor [1, 3, h, w] in BGR-Reihenfolge (wie PaddleOCR trainiert wurde).
+  function imageTensor(ort, canvas, mean, std) {
+    const { width, height } = canvas;
+    const pixels = canvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, width, height).data;
+    const size = width * height;
+    const data = new Float32Array(3 * size);
+    for (let index = 0; index < size; index++) {
+      const offset = index * 4;
+      data[index] = (pixels[offset + 2] / 255 - mean[0]) / std[0];
+      data[size + index] = (pixels[offset + 1] / 255 - mean[1]) / std[1];
+      data[2 * size + index] = (pixels[offset] / 255 - mean[2]) / std[2];
+    }
+    return new ort.Tensor('float32', data, [1, 3, height, width]);
+  }
+
+  function scaledCanvas(source, sx, sy, sw, sh, width, height) {
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    context.fillStyle = '#ffffff';
+    context.fillRect(0, 0, width, height);
+    context.imageSmoothingQuality = 'high';
+    context.drawImage(source, sx, sy, sw, sh, 0, 0, width, height);
+    return canvas;
+  }
+
+  // Textzeilen finden (DB-Verfahren): Wahrscheinlichkeitskarte → zusammenhängende Flächen → Rahmen leicht vergrößern.
+  async function detectLines(ort, session, page) {
+    const { width, height } = page;
+    let scale = Math.min(1, 1600 / Math.max(width, height));
+    if (Math.max(width, height) * scale < 640) scale = 640 / Math.max(width, height);
+    const w = Math.max(32, Math.round(width * scale / 32) * 32);
+    const h = Math.max(32, Math.round(height * scale / 32) * 32);
+    const input = imageTensor(ort, scaledCanvas(page, 0, 0, width, height, w, h), [0.485, 0.456, 0.406], [0.229, 0.224, 0.225]);
+    const output = await session.run({ [session.inputNames[0]]: input });
+    const map = output[session.outputNames[0]].data;
+    const labels = new Int32Array(w * h);
+    const stack = new Int32Array(w * h);
+    const boxes = [];
+    for (let start = 0; start < w * h; start++) {
+      if (labels[start] || map[start] <= 0.3) continue;
+      let top = 0;
+      stack[top++] = start;
+      labels[start] = 1;
+      let minX = w, minY = h, maxX = 0, maxY = 0, sum = 0, count = 0;
+      while (top) {
+        const index = stack[--top];
+        const x = index % w, y = (index - x) / w;
+        sum += map[index];
+        count++;
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+        for (const next of [x > 0 ? index - 1 : -1, x < w - 1 ? index + 1 : -1, y > 0 ? index - w : -1, y < h - 1 ? index + w : -1]) {
+          if (next >= 0 && !labels[next] && map[next] > 0.3) { labels[next] = 1; stack[top++] = next; }
+        }
+      }
+      const bw = maxX - minX + 1, bh = maxY - minY + 1;
+      if (Math.min(bw, bh) < 3 || sum / count < 0.5) continue;
+      const grow = bw * bh * 1.5 / (2 * (bw + bh));
+      const fx = width / w, fy = height / h;
+      const x0 = Math.max(0, (minX - grow) * fx), y0 = Math.max(0, (minY - grow) * fy);
+      const x1 = Math.min(width, (maxX + 1 + grow) * fx), y1 = Math.min(height, (maxY + 1 + grow) * fy);
+      if (x1 - x0 >= 4 && y1 - y0 >= 4) boxes.push({ x: x0, y: y0, width: x1 - x0, height: y1 - y0 });
+    }
+    return boxes;
+  }
+
+  // Eine Zeile lesen: auf 48 px Höhe bringen, Netz rechnen, CTC-Ergebnis in Zeichen übersetzen.
+  async function readLine(ort, session, characters, page, box, vertical) {
+    const height = 48;
+    let crop;
+    if (vertical) {
+      // Senkrechte Zeile: um 90° gegen den Uhrzeigersinn drehen (wie PaddleOCR).
+      const turned = document.createElement('canvas');
+      turned.width = Math.round(box.height);
+      turned.height = Math.round(box.width);
+      const context = turned.getContext('2d');
+      context.translate(0, turned.height);
+      context.rotate(-Math.PI / 2);
+      context.drawImage(page, box.x, box.y, box.width, box.height, 0, 0, turned.height, turned.width);
+      crop = scaledCanvas(turned, 0, 0, turned.width, turned.height,
+        Math.min(3200, Math.max(16, Math.ceil(height * turned.width / turned.height))), height);
+    } else {
+      crop = scaledCanvas(page, box.x, box.y, box.width, box.height,
+        Math.min(3200, Math.max(16, Math.ceil(height * box.width / box.height))), height);
+    }
+    const input = imageTensor(ort, crop, [0.5, 0.5, 0.5], [0.5, 0.5, 0.5]);
+    const output = (await session.run({ [session.inputNames[0]]: input }))[session.outputNames[0]];
+    const [, steps, classes] = output.dims;
+    const values = output.data;
+    let text = '', last = 0, score = 0, count = 0;
+    for (let step = 0; step < steps; step++) {
+      let best = 0, bestValue = -Infinity;
+      for (let index = 0, offset = step * classes; index < classes; index++) {
+        if (values[offset + index] > bestValue) { bestValue = values[offset + index]; best = index; }
+      }
+      if (best && best !== last && characters[best] !== undefined) { text += characters[best]; score += bestValue; count++; }
+      last = best;
+    }
+    return { text: text.trim(), score: count ? score / count : 0 };
+  }
+
+  // Textfarbe schätzen: die dunkelsten (bzw. bei heller Schrift die hellsten) Bildpunkte der Zeile mitteln.
+  function lineColor(page, box) {
+    const w = Math.max(1, Math.min(200, Math.round(box.width))), h = Math.max(1, Math.min(60, Math.round(box.height)));
+    const pixels = scaledCanvas(page, box.x, box.y, box.width, box.height, w, h).getContext('2d').getImageData(0, 0, w, h).data;
+    const list = [];
+    for (let offset = 0; offset < pixels.length; offset += 4) {
+      list.push([pixels[offset] * 0.299 + pixels[offset + 1] * 0.587 + pixels[offset + 2] * 0.114, offset]);
+    }
+    list.sort((a, b) => a[0] - b[0]);
+    const background = list[Math.floor(list.length * 0.7)][0];
+    const pick = background < 110 ? list.slice(-Math.ceil(list.length * 0.12)) : list.slice(0, Math.ceil(list.length * 0.12));
+    const rgb = [0, 1, 2].map(channel => Math.round(pick.reduce((sum, [, offset]) => sum + pixels[offset + channel], 0) / pick.length));
+    const spread = Math.max(...rgb) - Math.min(...rgb);
+    if (spread < 45 && Math.max(...rgb) < 120) return null;
+    if (spread < 25 && background >= 110) return null;
+    return 'rgb(' + rgb.join(', ') + ')';
+  }
+
+  // ---------- Seite bauen ----------
+  const measure = document.createElement('canvas').getContext('2d');
+  const textWidthEm = text => {
+    measure.font = '100px Calibri, Carlito, Arial, sans-serif';
+    return Math.max(0.3, measure.measureText(text).width / 100);
+  };
+  const escapeHtml = text => text.replace(/[&<>]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[char]);
+  const pickPointSize = points => pointSizes.reduce((best, size) => size <= points * 1.04 ? size : best, pointSizes[0]);
+
+  function pageFormat(widthMm, heightMm) {
+    const landscape = widthMm > heightMm;
+    const sizes = { A5: [148, 210], A4: [210, 297], A3: [297, 420] };
+    let size = 'A4';
+    if (widthMm && heightMm) {
+      const area = widthMm * heightMm;
+      for (const [name, [short, long]] of Object.entries(sizes)) {
+        if (Math.abs(short * long - area) / area < 0.12) size = name;
+      }
+    }
+    const [short, long] = sizes[size];
+    return { size, landscape, width: landscape ? long : short, height: landscape ? short : long };
+  }
+
+  // Zeilen (Lage in mm, Größe in pt) zu ORIGO-Textfeldern; auf Wunsch untereinanderstehende Zeilen zu Absätzen.
+  function textObjects(lines, format, joinParagraphs) {
+    const sorted = lines.filter(line => line.text).sort((a, b) => (a.y + a.lineHeight / 2) - (b.y + b.lineHeight / 2) || a.x - b.x);
+    const blocks = [];
+    for (const line of sorted) {
+      const block = joinParagraphs && !line.rotation && blocks.findLast(entry => {
+        const previous = entry.lines.at(-1);
+        const gap = line.y - previous.y;
+        return !entry.rotation && previous.size === line.size && (previous.color ?? '') === (line.color ?? '') &&
+          Math.abs(previous.x - line.x) < previous.lineHeight * 1.2 &&
+          gap > previous.lineHeight * 0.8 && gap < previous.lineHeight * 1.35;
+      });
+      if (block) block.lines.push(line);
+      else blocks.push({ lines: [line], rotation: line.rotation });
+    }
+    return blocks.map(({ lines: group, rotation }) => {
+      const first = group[0];
+      const style = 'font-size: ' + first.size + 'pt;' + (first.color ? ' color: ' + first.color + ';' : '');
+      let width = Math.max(...group.map(line => line.width)) + 1;
+      let height = first.lineHeight * group.length + 0.6;
+      let x = Math.min(...group.map(line => line.x));
+      let y = first.y;
+      if (rotation) {
+        // Gedrehte Textfelder: Rahmen um die Mitte der erkannten Zeile, um 270° gedreht.
+        const cx = first.cx, cy = first.cy;
+        x = cx - width / 2;
+        y = cy - height / 2;
+      }
+      width = Math.max(2, Math.min(width, format.width));
+      height = Math.max(2, Math.min(height, format.height));
+      x = Math.max(0, Math.min(x, format.width - width));
+      y = Math.max(0, Math.min(y, format.height - height));
+      if (rotation) {
+        // Auch gedreht ganz auf dem Blatt bleiben: Rahmen notfalls quadratisch kleiner machen.
+        const cx = x + width / 2, cy = y + height / 2;
+        const reachX = height / 2, reachY = width / 2;
+        if (cx - reachX < 0 || cx + reachX > format.width || cy - reachY < 0 || cy + reachY > format.height) rotation = 0;
+      }
+      return {
+        type: 'text', x: round(x), y: round(y), width: round(width), height: round(height),
+        ...(rotation ? { rotation } : {}),
+        text: group.map(line => line.text).join('\n'),
+        markup: group.map(line => '<div><span style="' + style + '">' + escapeHtml(line.text) + '</span></div>').join('')
+      };
+    });
+  }
+
+  // Eine Zeile mit Lage in Bildpunkten in ORIGO-Maße umrechnen (Schriftgröße passend zur Breite und Höhe).
+  function placeLine(text, box, map, color, vertical) {
+    const along = vertical ? box.height : box.width;
+    const across = vertical ? box.width : box.height;
+    const byHeight = across * 0.95 * map.scale / ptToMm;
+    const byWidth = along * map.scale / ptToMm / textWidthEm(text);
+    const points = byWidth > byHeight * 0.6 && byWidth < byHeight * 1.4 ? byWidth : byHeight * 0.9;
+    const size = pickPointSize(points);
+    const lineHeight = size * ptToMm * 1.4;
+    const width = Math.max(along * map.scale * 1.06, textWidthEm(text) * size * ptToMm * 1.06);
+    const cx = map.x + (box.x + box.width / 2) * map.scale;
+    const cy = map.y + (box.y + box.height / 2) * map.scale;
+    return { text, size, lineHeight, color, width, cx, cy, rotation: vertical ? 270 : 0,
+      x: map.x + box.x * map.scale, y: cy - lineHeight / 2 };
+  }
+
+  async function recognisePage(page, map, quality, onLine) {
+    const choice = models[quality];
+    const ort = await loadRuntime();
+    const detector = await modelSession(choice.det, 'Texterkennung laden');
+    const reader = await modelSession(choice.rec, 'Texterkennung laden');
+    const characters = await dictionary(choice.dict);
+    checkCancel();
+    const boxes = await detectLines(ort, detector, page);
+    const lines = [];
+    for (let index = 0; index < boxes.length; index++) {
+      checkCancel();
+      const box = boxes[index];
+      const vertical = box.height > box.width * 1.5 && box.width > 6;
+      const { text, score } = await readLine(ort, reader, characters, page, box, vertical);
+      if (text && score >= 0.5) lines.push(placeLine(text, box, map, lineColor(page, box), vertical));
+      onLine(index + 1, boxes.length);
+      if (index % 4 === 3) await pause();
+    }
+    return lines;
+  }
+
+  // PDF-Text direkt übernehmen: Textstücke einer Grundlinie zu Zeilen zusammensetzen.
+  async function pdfTextLines(library, pdfPage, viewport, map) {
+    const content = await pdfPage.getTextContent();
+    const items = [];
+    for (const item of content.items) {
+      if (!item.str?.trim()) continue;
+      const matrix = library.Util.transform(viewport.transform, item.transform);
+      const size = Math.hypot(matrix[2], matrix[3]);
+      if (!(size > 0) || Math.abs(matrix[1]) > size * 0.05 || Math.abs(matrix[2]) > size * 0.05) continue;
+      items.push({ text: item.str, x: matrix[4], base: matrix[5], size, width: item.width * viewport.scale });
+    }
+    items.sort((a, b) => a.base - b.base || a.x - b.x);
+    const rows = [];
+    for (const item of items) {
+      const row = rows.find(entry => Math.abs(entry.base - item.base) < item.size * 0.3 &&
+        item.x - entry.end < item.size * 1.5 && item.x - entry.end > -item.size * 0.5 && Math.abs(entry.size - item.size) < item.size * 0.25);
+      if (row) {
+        const gap = item.x - row.end;
+        row.text += (gap > row.size * 0.15 && !/\s$/.test(row.text) && !/^\s/.test(item.text) ? ' ' : '') + item.text;
+        row.end = Math.max(row.end, item.x + item.width);
+      } else rows.push({ text: item.text, x: item.x, base: item.base, size: item.size, end: item.x + item.width });
+    }
+    return rows.map(row => {
+      const text = row.text.replace(/\s+/g, ' ').trim();
+      const size = pickPointSize(row.size * map.scale / ptToMm);
+      const lineHeight = size * ptToMm * 1.4;
+      const baseline = map.y + row.base * map.scale;
+      return { text, size, lineHeight, color: null, rotation: 0,
+        width: Math.max((row.end - row.x) * map.scale * 1.06, textWidthEm(text) * size * ptToMm * 1.06),
+        x: map.x + row.x * map.scale, y: baseline - size * ptToMm * 1.04 };
+    }).filter(line => line.text);
+  }
+
+  // Seitenbild als JPEG für die Vorlage (höchstens 2200 Bildpunkte lang, damit das Dokument handlich bleibt).
+  function backgroundImage(page) {
+    const scale = Math.min(1, 2200 / Math.max(page.width, page.height));
+    const canvas = scaledCanvas(page, 0, 0, page.width, page.height, Math.round(page.width * scale), Math.round(page.height * scale));
+    return canvas.toDataURL('image/jpeg', 0.85);
+  }
+
+  function buildPage(name, format, page, lines, options) {
+    const layers = [];
+    const map = page.map;
+    if (options.original !== 'none') {
+      layers.push({ name: 'Original', visible: true, objects: [{
+        type: 'image', name: name.slice(0, 120), src: backgroundImage(page.canvas),
+        x: round(map.x), y: round(map.y), width: round(page.canvas.width * map.scale), height: round(page.canvas.height * map.scale),
+        customName: 'Original (Vorlage)', lockPosition: true, lockSize: true,
+        ...(options.original === 'faint' ? { transparency: 65, noPrint: true } : {})
+      }] });
+    }
+    layers.push({ name: 'Ebene 1', visible: true, isBase: true, objects: textObjects(lines, format, options.paragraphs) });
+    return {
+      name: name.slice(0, 60), text: '', markup: '', textFrame: false,
+      layout: { anchor: 'tl', originX: 20, originY: 20, x: 20, y: 20, width: format.width - 40, height: format.height - 40 },
+      pageOrientation: format.landscape ? 'landscape' : 'portrait', ...(format.size !== 'A4' ? { pageSize: format.size } : {}),
+      grid: { visible: false }, layers
+    };
+  }
+
+  function fitMap(format, width, height) {
+    const scale = Math.min(format.width / width, format.height / height);
+    return { scale, x: (format.width - width * scale) / 2, y: (format.height - height * scale) / 2 };
+  }
+
+  function pageNumbers(text, count) {
+    const value = text.trim().toLowerCase();
+    if (!value || value === 'alle') return Array.from({ length: count }, (_, index) => index + 1);
+    const result = new Set();
+    for (const part of value.split(/[,;\s]+/).filter(Boolean)) {
+      const match = /^(\d+)(?:\s*[-–]\s*(\d+))?$/.exec(part);
+      if (!match) throw ocrError('Seitenangabe „' + part + '“ verstehe ich nicht (Beispiel: 1-3, 5)');
+      const from = Number(match[1]), to = Number(match[2] ?? match[1]);
+      for (let page = Math.min(from, to); page <= Math.max(from, to); page++) if (page >= 1 && page <= count) result.add(page);
+    }
+    if (!result.size) throw ocrError('Diese Seiten gibt es im PDF nicht (es hat ' + count + ' Seiten)');
+    return [...result].sort((a, b) => a - b);
+  }
+
+  async function convertFile(file, options) {
+    const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+    const baseName = file.name.replace(/\.[^.]+$/, '') || 'Texterkennung';
+    const results = [];
+    const room = options.target === 'append' ? pageLimit - pages.length : pageLimit;
+    if (room < 1) throw ocrError('Das Dokument hat schon ' + pageLimit + ' Seiten');
+    let lineCount = 0;
+    if (isPdf) {
+      setInfo('PDF wird geöffnet …');
+      const library = await loadPdfLibrary();
+      const loading = library.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false });
+      const pdf = await loading.promise;
+      let numbers = pageNumbers(options.pdfPages, pdf.numPages);
+      if (numbers.length > room) numbers = numbers.slice(0, room);
+      for (const [position, number] of numbers.entries()) {
+        checkCancel();
+        const label = 'Seite ' + number + ' (' + (position + 1) + ' von ' + numbers.length + ')';
+        setInfo(label + ': wird gelesen …', position / numbers.length);
+        const pdfPage = await pdf.getPage(number);
+        const base = pdfPage.getViewport({ scale: 1 });
+        const format = pageFormat(base.width * ptToMm, base.height * ptToMm);
+        const scale = Math.min(3, 2000 / Math.max(base.width, base.height));
+        const viewport = pdfPage.getViewport({ scale });
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(viewport.width);
+        canvas.height = Math.round(viewport.height);
+        const context = canvas.getContext('2d', { willReadFrequently: true });
+        context.fillStyle = '#ffffff';
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        await pdfPage.render({ canvasContext: context, canvas, viewport }).promise;
+        const map = fitMap(format, canvas.width, canvas.height);
+        let lines = options.pdfText ? await pdfTextLines(library, pdfPage, viewport, map) : [];
+        const embedded = lines.reduce((sum, line) => sum + line.text.replace(/\s/g, '').length, 0) >= 10;
+        if (!embedded) {
+          lines = await recognisePage(canvas, map, options.quality, (done, total) =>
+            setInfo(label + ': Zeile ' + done + ' von ' + total, (position + done / total) / numbers.length));
+        }
+        lineCount += lines.length;
+        results.push(buildPage(numbers.length > 1 ? baseName + ' S. ' + number : baseName, format, { canvas, map }, lines, options));
+        pdfPage.cleanup();
+        await pause();
+      }
+      await loading.destroy?.();
+    } else {
+      setInfo('Bild wird gelesen …');
+      let bitmap;
+      try { bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch {
+        throw ocrError('Die Datei „' + file.name + '“ ist kein lesbares Bild (PNG, JPEG, WebP, GIF oder BMP) und kein PDF');
+      }
+      const limit = Math.min(1, 4000 / Math.max(bitmap.width, bitmap.height));
+      const canvas = scaledCanvas(bitmap, 0, 0, bitmap.width, bitmap.height, Math.round(bitmap.width * limit), Math.round(bitmap.height * limit));
+      bitmap.close?.();
+      const format = pageFormat(0, 0);
+      if (canvas.width > canvas.height) Object.assign(format, { landscape: true, width: 297, height: 210 });
+      const map = fitMap(format, canvas.width, canvas.height);
+      const lines = await recognisePage(canvas, map, options.quality, (done, total) => setInfo('Zeile ' + done + ' von ' + total, done / total));
+      lineCount += lines.length;
+      results.push(buildPage(baseName, format, { canvas, map }, lines, options));
+    }
+    return { pages: results, baseName, lineCount };
+  }
+
+  function applyResult({ pages: newPages, baseName, lineCount }, options) {
+    const summary = lineCount + (lineCount === 1 ? ' Textzeile' : ' Textzeilen') + ' auf ' +
+      newPages.length + (newPages.length === 1 ? ' Seite' : ' Seiten');
+    if (options.target === 'append') {
+      const prepared = newPages.map(entry => preparePage(entry));
+      const position = activePage + 1;
+      changePages(() => {
+        pages.splice(position, 0, ...prepared);
+        return position;
+      });
+      propertiesContext = 'page';
+      renderLayerSettings();
+      status.textContent = 'Text erkannt: ' + summary + ' als neue Seiten eingefügt.';
+      return;
+    }
+    const data = newPages.length === 1 ? { version: '0.2', ...newPages[0] } : { version: '0.3', pages: newPages };
+    loadDocumentPages(data, 0);
+    documentRevision++;
+    documentName = baseName + '.ori';
+    documentHandle = undefined;
+    savedDocument = '';
+    resetDocumentHistory();
+    status.textContent = 'Text erkannt: ' + summary + '. Mit „Speichern“ als ' + documentName + ' sichern.';
+  }
+
+  function readOptions() {
+    const values = new FormData(form);
+    return {
+      quality: values.get('ocrQuality') === 'fast' ? 'fast' : 'precise',
+      target: values.get('ocrTarget') === 'append' ? 'append' : 'new',
+      original: ['faint', 'full', 'none'].includes(values.get('ocrOriginal')) ? values.get('ocrOriginal') : 'faint',
+      paragraphs: values.get('ocrParagraphs') === 'on',
+      pdfText: values.get('ocrPdfText') === 'on',
+      pdfPages: String(values.get('ocrPdfPages') ?? '')
+    };
+  }
+
+  function setRunning(on) {
+    running = on;
+    form.querySelector('fieldset[name="ocrSettings"]').disabled = on;
+    startButton.disabled = on;
+    bar.hidden = !on;
+    cancelButton.textContent = on ? 'Abbrechen' : 'Schließen';
+  }
+
+  function firstUseNote() {
+    const quality = readOptions().quality;
+    get('ocrSizeNote').textContent = 'Beim ersten Mal werden die Erkennungsdaten geladen (ca. ' +
+      (downloadSize.runtime + downloadSize[quality] + downloadSize.pdf) + ' MB) und im Browser gespeichert; danach geht es ohne Internet.';
+  }
+
+  get('ocrOpen').onclick = () => {
+    if (running) return dialog.showModal();
+    setRunning(false);
+    setInfo('');
+    bar.hidden = true;
+    firstUseNote();
+    dialog.showModal();
+  };
+  form.onchange = firstUseNote;
+  form.onsubmit = event => {
+    event.preventDefault();
+    if (running) return;
+    if (readOptions().target === 'new' && !mayReplaceDocument()) return;
+    fileInput.value = '';
+    fileInput.click();
+  };
+  cancelButton.onclick = () => {
+    if (running) { cancelled = true; setInfo('Wird abgebrochen …'); return; }
+    dialog.close();
+  };
+  dialog.addEventListener('cancel', event => {
+    if (!running) return;
+    event.preventDefault();
+    cancelled = true;
+    setInfo('Wird abgebrochen …');
+  });
+  fileInput.onchange = async () => {
+    const file = fileInput.files[0];
+    fileInput.value = '';
+    if (!file || running) return;
+    const options = readOptions();
+    cancelled = false;
+    setRunning(true);
+    setInfo('„' + file.name + '“ wird vorbereitet …');
+    try {
+      const result = await convertFile(file, options);
+      checkCancel();
+      setInfo('Seiten werden angelegt …');
+      await pause();
+      applyResult(result, options);
+      setRunning(false);
+      dialog.close();
+    } catch (error) {
+      setRunning(false);
+      const reason = error?.origoReason ? error.message : (error?.message || String(error));
+      setInfo(cancelled ? 'Abgebrochen.' : 'Das hat nicht geklappt: ' + reason + '.');
+      if (!cancelled) console.error(error);
+    } finally {
+      cancelled = false;
+    }
+  };
+}
+
 // Export of the current page (SVG, PNG) or all pages (PDF) besides the native .ori format.
 const exportFormats = {
   ori: { description: 'ORIGO-Dokument', mime: 'application/json', extension: '.ori' },
@@ -24664,6 +25316,19 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <dt>Drucken</dt><dd>Druckt alle Seiten. Das Raster wird nur gedruckt, wenn „Raster mitdrucken“ an ist. Am iPhone notfalls „Speichern unter → PDF“ und dann über „Teilen → Drucken“.</dd>
         <dt>Kopieren, Einfügen, Ausschneiden</dt><dd>Für Objekte und Text, auch mit <kbd>Strg</kbd>+<kbd>C</kbd> / <kbd>V</kbd> / <kbd>X</kbd>. Die eingefügte Kopie behält <strong>alle Einstellungen</strong> des Originals (Farben, Linienstärke, Linienart, Füllung, Schraffur, Schrift …) und liegt genau 5&nbsp;mm tiefer an derselben X-Position. Fügst du dieselbe Kopie noch einmal ein, liegt jede weitere nochmals 5&nbsp;mm tiefer. <strong>Duplizieren</strong> im Kontextmenü macht dasselbe in einem Schritt.</dd>
         <dt>Rückgängig / Wiederholen</dt><dd><kbd>Strg</kbd>+<kbd>Z</kbd> / <kbd>Strg</kbd>+<kbd>Y</kbd> (Mac: <kbd>⌘</kbd>).</dd>
+      </dl>
+    </div></details>
+
+    <details data-keys="text erkennen texterkennung ocr scan scannen foto bild pdf umwandeln abtippen paddleocr offline vorlage original"><summary>🔎 Text erkennen: Bild oder PDF in ORIGO umwandeln</summary><div>
+      <p>Knopf <strong>Text erkennen</strong> (Rahmen mit T, neben „Bild aus dem Internet“; am iPhone im <strong>☰ Menü</strong>): Foto, Scan oder PDF wählen – ORIGO liest den Text und legt ein bearbeitbares Dokument an.</p>
+      <dl>
+        <dt>Ergebnis</dt><dd>Jede erkannte Zeile wird ein <strong>Textfeld</strong> an derselben Stelle, mit passender Schriftgröße (und Farbe, wenn sie farbig ist). Jede PDF-Seite wird eine eigene ORIGO-Seite (A4, bei A3/A5-PDFs in dieser Größe). Mit „Zeilen zu Absätzen zusammenfassen“ werden untereinanderstehende Zeilen ein gemeinsames Textfeld.</dd>
+        <dt>Original</dt><dd>Das Bild bzw. die PDF-Seite liegt auf der Ebene <strong>Original</strong> unter dem Text – gesperrt, damit es beim Bearbeiten nicht verrutscht. „Blass“ wird nicht gedruckt; „Normal“ wird mitgedruckt (gut, wenn Fotos oder Zeichnungen auf der Seite sind). Die Ebene lässt sich in den Ebenen-Einstellungen ausblenden oder löschen.</dd>
+        <dt>PDF</dt><dd>Bei PDFs mit echtem Text (z.&nbsp;B. aus Word erzeugt) übernimmt ORIGO diesen Text direkt – das ist genauer. Gescannte PDFs werden erkannt. Unter „Seiten“ nur bestimmte Seiten wählen, z.&nbsp;B. <code>1-3, 5</code> (höchstens 100 Seiten).</dd>
+        <dt>Genau oder Schnell</dt><dd><strong>Genau</strong> liest besser (Umlaute, ß, ⌀, Ø, ±, Sonderzeichen); <strong>Schnell</strong> braucht weniger Speicher und eignet sich für ältere Geräte.</dd>
+        <dt>Offline</dt><dd>Die Erkennung läuft ganz auf deinem Gerät, nichts wird hochgeladen. Beim <strong>ersten Mal</strong> lädt ORIGO die Erkennungsdaten (ca. 25–40 MB) und speichert sie im Browser; danach geht es ohne Internet. Als Datei direkt geöffnet (<code>index.html</code> per Doppelklick) geht die Erkennung nicht – dann über die Internetadresse oder „ORIGO mit lokaler KI starten“ öffnen.</dd>
+        <dt>Grenzen</dt><dd>Gedruckte Schrift klappt gut, Handschrift nur mäßig. Schräg fotografierte Seiten vorher gerade zuschneiden. Fett/kursiv, Tabellenlinien und Bilder werden nicht nachgebaut – dafür gibt es das Original darunter.</dd>
+        <dt>Lizenzen</dt><dd>Texterkennung: PaddleOCR / PP-OCRv6 (© PaddlePaddle Authors, Apache License 2.0), ONNX Runtime Web (© Microsoft, MIT-Lizenz), PDF-Leser pdf.js (© Mozilla, Apache License 2.0). Die Lizenztexte stehen in <code>ocr/LIZENZEN.txt</code>.</dd>
       </dl>
     </div></details>
 

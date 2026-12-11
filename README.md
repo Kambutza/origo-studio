@@ -30,6 +30,7 @@
 | ✏️ **Frei wie ein Skizzenblock** | Freihand, Pinsel, Radierer und Farbeimer (auch mit Schraffur nach DIN ISO 128 für Schnittflächen). Mit Formerkennung werden gezeichnete Striche zu sauberen Formen. |
 | 📱 **Überall zu Hause** | Maus und Tastatur am Computer, Finger und Apple Pencil auf dem iPad, eine eigene Werkzeugleiste auf dem iPhone. |
 | 📄 **Speichert, was du brauchst** | ORIGO-Dokument zum Weiterarbeiten, Word, PDF, PNG oder SVG. |
+| 🔎 **Text erkennen** | Foto, Scan oder PDF wird ein bearbeitbares ORIGO-Dokument: jede Zeile ein Textfeld an der richtigen Stelle. Die Erkennung (PaddleOCR) läuft offline auf deinem Gerät. |
 | 🔒 **Deine Daten bleiben bei dir** | Alles läuft im Browser. Deine Dokumente speicherst du dort, wo du willst. |
 
 ## Vom Strich zur fertigen Werkstattzeichnung
@@ -117,4 +118,4 @@ Bilder aus der Galerie: SvgDraw, CC BY 4.0, bitte Quelle nennen.
 
 © 2026 SERRES Léon. Alle Rechte vorbehalten.
 
-ORIGO Studio ist **keine** Open-Source-Software. Der Quellcode ist hier nur zum Ansehen öffentlich. Code, Design, Name und Logo dürfen ohne schriftliche Erlaubnis nicht kopiert, verändert, weitergegeben oder in eigenen Projekten verwendet werden. Die App selbst über den Link oben zu benutzen ist natürlich erlaubt. Details stehen in der Datei [LICENSE](LICENSE).
+ORIGO Studio ist **keine** Open-Source-Software. Der Quellcode ist hier nur zum Ansehen öffentlich. Code, Design, Name und Logo dürfen ohne schriftliche Erlaubnis nicht kopiert, verändert, weitergegeben oder in eigenen Projekten verwendet werden. Die App selbst über den Link oben zu benutzen ist natürlich erlaubt. Details stehen in der Datei [LICENSE](LICENSE). Ausgenommen sind die frei lizenzierten Bausteine der Texterkennung im Ordner `ocr` (PaddleOCR-Modelle und PDF.js: Apache 2.0, ONNX Runtime Web: MIT), siehe [ocr/LIZENZEN.txt](ocr/LIZENZEN.txt).
