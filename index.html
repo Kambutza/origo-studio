@@ -1014,12 +1014,14 @@ body.page-zoomed .paper .touch-handles .touch-handle { touch-action: none !impor
 }
 </style>
 <style id="origoToolbar">
-/* Autospeichern-Schalter neben „Speichern unter“: kleiner Schieberegler mit „Auto“ darunter. */
+/* Autospeichern-Schalter: kleiner Schieberegler mit „Auto“ darunter. */
 .autosave-toggle { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; margin: 0 3px; font: 600 9.5px/1 system-ui, sans-serif; color: #5b6676; cursor: pointer; user-select: none; }
 .autosave-toggle .raster-switch { flex: none; width: 30px; min-width: 30px; height: 18px; background: radial-gradient(circle at 9px 50%, white 6px, transparent 6.5px), #9aa6b7; }
 .autosave-toggle .raster-switch:checked { background: radial-gradient(circle at 21px 50%, white 6px, transparent 6.5px), #2563ad; }
 .autosave-toggle:has(:checked) span { color: #2563ad; }
 @media print { .autosave-toggle { display: none !important; } }
+/* Computer/iPad: ganz rechts oben in der Kopfleiste, direkt unter dem Hilfe-Knopf „?“ (iPhone: im Menü ☰). */
+body:not(.phone) .file-tools > #autosaveToggle { position: absolute; top: 54px; right: clamp(10px, 2.4vw, 22px); width: 36px; margin: 0; z-index: 2; }
 /* Einheitliche Werkzeugleiste: gleiche Knopfgröße, 24er-Symbole mit 1,6er Linie, ein Akzent, klare Gruppen */
 @media screen {
   #format { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -26283,7 +26285,7 @@ try { focusEditorAt(); } catch (error) { console.warn(error); }
 renderPages();
 savedDocument = serializeDocument();
 resetDocumentHistory();
-// Autospeichern: Schalter „Auto“ neben „Speichern unter“. Beim allerersten Start an; die letzte Einstellung
+// Autospeichern: Schalter „Auto“ rechts oben unter „Hilfe“ (iPhone: im Menü ☰). Beim allerersten Start an; die letzte Einstellung
 // bleibt im Browser (localStorage). Ist er an, sichert ORIGO jede Änderung nach wenigen Sekunden:
 //  - in die geöffnete .ori-Datei, wenn der Browser das erlaubt (Chrome/Edge, nachdem einmal mit „Speichern“
 //    eine Datei gewählt wurde),
@@ -27383,7 +27385,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <dt>Öffnen</dt><dd>Eine ORIGO-Datei (<code>.ori</code>, ältere auch <code>.json</code>) öffnen – auch Dateien, die eine KI erstellt hat. Geht eine Datei nicht auf, steht unten in der Statuszeile der genaue Grund (Seite, Ebene, Objektnummer).</dd>
         <dt>Speichern</dt><dd>Speichert das Dokument als <code>.ori</code> (bleibt bearbeitbar).</dd>
         <dt>Speichern unter</dt><dd>Neuer Name oder anderes Format: Word (<code>.docx</code>), PDF, PNG oder SVG.</dd>
-        <dt>Autospeichern (Schalter „Auto“)</dt><dd>Neben „Speichern unter“. Beim ersten Start an; ORIGO merkt sich, ob du ihn an- oder ausschaltest. Ist er an, sichert ORIGO jede Änderung nach wenigen Sekunden: direkt in die <code>.ori</code>-Datei, wenn der Browser das erlaubt (Chrome/Edge, nachdem du einmal mit „Speichern“ eine Datei gewählt hast), sonst als Sicherung im Browser. Eine nicht gespeicherte Sicherung bietet ORIGO beim nächsten Start zum <strong>Wiederherstellen</strong> an.</dd>
+        <dt>Autospeichern (Schalter „Auto“)</dt><dd>Ganz rechts oben unter dem Hilfe-Knopf „?“ (iPhone: im Menü ☰). Beim ersten Start an; ORIGO merkt sich, ob du ihn an- oder ausschaltest. Ist er an, sichert ORIGO jede Änderung nach wenigen Sekunden: direkt in die <code>.ori</code>-Datei, wenn der Browser das erlaubt (Chrome/Edge, nachdem du einmal mit „Speichern“ eine Datei gewählt hast), sonst als Sicherung im Browser. Eine nicht gespeicherte Sicherung bietet ORIGO beim nächsten Start zum <strong>Wiederherstellen</strong> an.</dd>
         <dt>Schließen mit ×</dt><dd>Gibt es ungespeicherte Änderungen, fragt der Browser vor dem Schließen nach („Seite verlassen?“). Das Fenster kommt vom Browser selbst und hat keinen „Speichern“-Knopf: zum Speichern „Abbrechen“ wählen und dann „Speichern“. Am iPhone/iPad gibt es diese Rückfrage nicht; dort hilft Autospeichern.</dd>
         <dt>Blattgröße A3, A4, A5</dt><dd>In <strong>Seite &amp; Raster → Seitenformat</strong> DIN A3, A4 oder A5, jeweils hoch oder quer. Jedes Blatt hat seine eigene Größe; gedruckt wird in dieser Größe. <strong>A3 auf einem A4-Drucker:</strong> bei einem A3-Blatt den Haken <strong>A3 auf A4 verkleinert drucken</strong> setzen. Das Blatt wird dann auf 71&nbsp;% verkleinert, ein Plan in 1:50 ist auf dem Papier etwa 1:71 (nicht mehr maßhaltig). Maßhaltig in A3: im Copyshop drucken oder als PDF speichern und dort drucken lassen.</dd>
         <dt>Drucken</dt><dd>Druckt alle Seiten. Das Raster wird nur gedruckt, wenn „Raster mitdrucken“ an ist. Am iPhone notfalls „Speichern unter → PDF“ und dann über „Teilen → Drucken“.</dd>
