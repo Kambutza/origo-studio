@@ -1014,6 +1014,12 @@ body.page-zoomed .paper .touch-handles .touch-handle { touch-action: none !impor
 }
 </style>
 <style id="origoToolbar">
+/* Autospeichern-Schalter neben „Speichern unter“: kleiner Schieberegler mit „Auto“ darunter. */
+.autosave-toggle { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; margin: 0 3px; font: 600 9.5px/1 system-ui, sans-serif; color: #5b6676; cursor: pointer; user-select: none; }
+.autosave-toggle .raster-switch { flex: none; width: 30px; min-width: 30px; height: 18px; background: radial-gradient(circle at 9px 50%, white 6px, transparent 6.5px), #9aa6b7; }
+.autosave-toggle .raster-switch:checked { background: radial-gradient(circle at 21px 50%, white 6px, transparent 6.5px), #2563ad; }
+.autosave-toggle:has(:checked) span { color: #2563ad; }
+@media print { .autosave-toggle { display: none !important; } }
 /* Einheitliche Werkzeugleiste: gleiche Knopfgröße, 24er-Symbole mit 1,6er Linie, ein Akzent, klare Gruppen */
 @media screen {
   #format { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -1034,7 +1040,7 @@ body.page-zoomed .paper .touch-handles .touch-handle { touch-action: none !impor
 
   /* Reihenfolge innerhalb der Gruppen */
   .file-tools > #new { order: 1; } .file-tools > #open { order: 2; } .file-tools > #save { order: 3; }
-  .file-tools > #saveAs { order: 4; } .file-tools > #print { order: 5; } .file-tools > .tb-sep { order: 6; }
+  .file-tools > #saveAs { order: 4; } .file-tools > #autosaveToggle { order: 4; } .file-tools > #print { order: 5; } .file-tools > .tb-sep { order: 6; }
   .file-tools > [data-clipboard=copy] { order: 7; } .file-tools > [data-clipboard=paste] { order: 8; } .file-tools > [data-clipboard=cut] { order: 9; }
   [aria-label="Formengruppen"] > #selectAllShapes { order: 1; } [aria-label="Formengruppen"] > #groupShapes { order: 2; }
   [aria-label="Formengruppen"] > #ungroupShapes { order: 3; } #ungroupShapes + .tb-sep { order: 4; }
@@ -1466,7 +1472,7 @@ body.phone #format .font-tools { width: min(232px, 100%); }
 body.phone #format .text-tools .text-measures { width: min(222px, 100%); }
 body.phone.phone-tools-collapsed #format > :not(.file-tools):not(.object-tools):not(.view-tools):not(:has(#undo)) { display: none !important; }
 /* iPhone-Menü: Neu, Vorlagen, Öffnen, Speichern, Speichern unter und Drucken wie am Computer. */
-body.phone.phone-tools-collapsed #format > .file-tools > :not(#new):not(#templates):not(#open):not(#save):not(#saveAs):not(#print) { display: none !important; }
+body.phone.phone-tools-collapsed #format > .file-tools > :not(#new):not(#templates):not(#open):not(#save):not(#saveAs):not(#autosaveToggle):not(#print) { display: none !important; }
 body.phone .notice { padding: 4px 10px; font-size: 12px; }
 /* iPhone: die Statusleiste sitzt fest am unteren Bildschirmrand (nicht mitten im Blatt, und das Blatt springt nicht). */
 body.phone #status { position: fixed; top: auto; bottom: 0; left: 0; right: 0; z-index: 1050; padding-bottom: max(4px, env(safe-area-inset-bottom)); border-top: 1px solid #cdd7e4; border-bottom: 0; box-shadow: 0 -2px 8px #18253a14; }
@@ -1656,6 +1662,7 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
     <button id="open" type="button" aria-label="Öffnen" title="Öffnen"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18V6a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v2"/><path class="af" d="M3 18.5 6 11h15l-3 7.5z"/></svg></button>
     <button id="save" type="button" aria-label="Speichern" title="Speichern"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7.5 3v4.5h7V3"/><path class="af" d="M7 21v-6.5h10V21"/></svg></button>
     <button id="saveAs" type="button" aria-label="Speichern unter" title="Speichern unter"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v2.5"/><path d="M7.5 3v4.5h7V3M7 21v-6.5h5"/><path class="af" d="M15 21v-2.6l5-5 2.6 2.6-5 5z"/></svg></button>
+    <label id="autosaveToggle" class="autosave-toggle" title="Autospeichern: Änderungen automatisch sichern (an/aus)"><input id="autosave" class="raster-switch" type="checkbox" role="switch" aria-label="Autospeichern" checked><span>Auto</span></label>
     <button type="button" data-clipboard="copy" aria-label="Kopieren" title="Kopieren"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h1"/><rect class="af" x="9" y="9" width="12" height="12" rx="2"/></svg></button>
     <button type="button" data-clipboard="paste" aria-label="Einfügen" title="Einfügen"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2"/><rect class="af" x="9" y="2.5" width="6" height="3.5" rx="1"/><path d="M9 12h6M9 16h4"/></svg></button>
     <button type="button" data-clipboard="cut" aria-label="Ausschneiden" title="Ausschneiden"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><circle class="af" cx="6" cy="6" r="3"/><circle class="af" cx="6" cy="18" r="3"/><path d="M8.2 8.2 20 20M8.2 15.8 20 4"/></svg></button>
@@ -26276,6 +26283,158 @@ try { focusEditorAt(); } catch (error) { console.warn(error); }
 renderPages();
 savedDocument = serializeDocument();
 resetDocumentHistory();
+// Autospeichern: Schalter „Auto“ neben „Speichern unter“. Beim allerersten Start an; die letzte Einstellung
+// bleibt im Browser (localStorage). Ist er an, sichert ORIGO jede Änderung nach wenigen Sekunden:
+//  - in die geöffnete .ori-Datei, wenn der Browser das erlaubt (Chrome/Edge, nachdem einmal mit „Speichern“
+//    eine Datei gewählt wurde),
+//  - sonst (und bis dahin) als Sicherung im Browser (IndexedDB). Eine nicht gespeicherte Sicherung bietet
+//    ORIGO beim nächsten Start zum Wiederherstellen an (hilft z. B. am iPhone, wo es beim Schließen keine Rückfrage gibt).
+// Schließen mit × bei ungespeicherten Änderungen: Der Browser fragt mit seinem eigenen Fenster nach
+// (beforeunload). Einen eigenen Dialog mit „Speichern“-Knopf lassen Browser dort nicht zu.
+(() => {
+  const prefKey = 'origo.autosave';
+  const toggle = get('autosave');
+  if (!toggle) return;
+  try { toggle.checked = localStorage.getItem(prefKey) !== 'off'; } catch { toggle.checked = true; }
+
+  // --- Sicherung im Browser (IndexedDB, ein Eintrag) ---
+  let dbPromise;
+  const openDb = () => dbPromise ??= new Promise((resolve, reject) => {
+    if (typeof indexedDB === 'undefined') { reject(new Error('Kein IndexedDB')); return; }
+    const request = indexedDB.open('origo-autosicherung', 1);
+    request.onupgradeneeded = () => request.result.createObjectStore('backup');
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  const backupStore = async mode => (await openDb()).transaction('backup', mode).objectStore('backup');
+  const done = request => new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  const readBackup = async () => { try { return await done((await backupStore('readonly')).get('current')); } catch { return undefined; } };
+  let backupData = null; // what the browser backup holds now (null: none)
+  const writeBackup = async data => {
+    if (backupData === data) return;
+    backupData = data;
+    try { await done((await backupStore('readwrite')).put({ data, name: documentName, time: Date.now() }, 'current')); }
+    catch { backupData = null; }
+  };
+  const clearBackup = async () => {
+    if (backupData === '') return;
+    backupData = '';
+    try { await done((await backupStore('readwrite')).delete('current')); } catch {}
+  };
+
+  // --- Autospeichern ---
+  let busy = false;
+  let lastChecked;
+  let lastHandle;
+  let failedHandle;
+  async function autosave(fresh = false) {
+    if (!toggle.checked || busy || restoringHistory) return;
+    let data;
+    if (fresh) {
+      try { data = serializeDocument(); } catch { return; }
+    } else {
+      // Changes reach the undo history a moment after they happen; its newest state is the document.
+      if (historyTimer !== undefined || objectDrag) return;
+      data = documentHistory[historyIndex]?.data;
+    }
+    if (documentHandle !== lastHandle) { lastHandle = documentHandle; lastChecked = undefined; }
+    if (!data || (data === lastChecked && !fresh)) return;
+    lastChecked = data;
+    if (data === savedDocument) { await clearBackup(); return; }
+    busy = true;
+    try {
+      const handle = documentHandle;
+      if (handle && handle !== failedHandle && /\.ori$/i.test(handle.name)) {
+        const revision = documentRevision;
+        try {
+          const writable = await handle.createWritable();
+          await writable.write(data);
+          await writable.close();
+          if (revision === documentRevision && handle === documentHandle) {
+            savedDocument = data;
+            status.textContent = 'Automatisch gespeichert: ' + handle.name;
+          }
+        } catch {
+          failedHandle = handle;
+          status.textContent = 'Autospeichern in „' + handle.name + '“ ist nicht möglich. ORIGO sichert die Änderungen im Browser.';
+        }
+      }
+      if (data === savedDocument) await clearBackup();
+      else await writeBackup(data);
+    } finally {
+      busy = false;
+    }
+  }
+  setInterval(() => autosave(), 3000);
+  // App in den Hintergrund (iPhone: wegwischen, Tab wechseln): sofort sichern.
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') autosave(true); });
+  window.addEventListener('pagehide', () => autosave(true));
+
+  toggle.addEventListener('change', () => {
+    try { localStorage.setItem(prefKey, toggle.checked ? 'on' : 'off'); } catch {}
+    lastChecked = undefined;
+    if (toggle.checked) {
+      status.textContent = 'Autospeichern ist an: Änderungen werden automatisch gesichert.';
+      autosave(true);
+    } else {
+      status.textContent = 'Autospeichern ist aus. Speichern mit „Speichern“.';
+    }
+  });
+
+  // Schließen mit × (Tab, Fenster, installierte App) bei ungespeicherten Änderungen: Rückfrage des Browsers.
+  window.addEventListener('beforeunload', event => {
+    let data;
+    try { data = serializeDocument(); } catch { return; }
+    if (data === savedDocument) return;
+    if (toggle.checked) writeBackup(data);
+    event.preventDefault();
+    event.returnValue = '';
+  });
+
+  // Beim Start: nicht gespeicherte Sicherung zum Wiederherstellen anbieten.
+  const offerRestore = async () => {
+    const backup = await readBackup();
+    backupData = backup?.data ?? '';
+    if (!backup?.data || backup.data === savedDocument) return;
+    let parsed;
+    try { parsed = JSON.parse(backup.data); } catch { clearBackup(); return; }
+    if (!documentHasContent(parsed)) { clearBackup(); return; }
+    const dialog = document.createElement('dialog');
+    dialog.className = 'page-dialog';
+    dialog.id = 'autosaveRestoreDialog';
+    const when = new Date(backup.time).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' });
+    dialog.innerHTML = '<form method="dialog"><h2>Ungespeicherte Änderungen gefunden</h2><p></p>' +
+      '<footer><button value="discard" type="submit">Verwerfen</button><button value="restore" type="submit">Wiederherstellen</button></footer></form>';
+    dialog.querySelector('p').textContent = 'ORIGO hat eine automatische Sicherung von „' + (backup.name || defaultDocumentName) +
+      '“ (' + when + ') gefunden, die nicht gespeichert wurde. Wiederherstellen?';
+    document.body.append(dialog);
+    dialog.addEventListener('close', () => {
+      const choice = dialog.returnValue;
+      dialog.remove();
+      if (choice !== 'restore') {
+        if (choice === 'discard') clearBackup();
+        return;
+      }
+      try {
+        loadDocumentPages(parsed, 0);
+        documentRevision++;
+        documentName = backup.name || defaultDocumentName;
+        documentHandle = undefined;
+        savedDocument = '';
+        resetDocumentHistory();
+        status.textContent = 'Wiederhergestellt: ' + documentName + '. Bitte mit „Speichern“ sichern.';
+      } catch {
+        status.textContent = 'Die Sicherung konnte nicht wiederhergestellt werden.';
+      }
+    });
+    dialog.showModal();
+    dialog.querySelector('[value="restore"]').focus();
+  };
+  setTimeout(offerRestore, 400);
+})();
 // Rotes ✘ als letztes Icon der Zeichenleiste: löscht alle ausgewählten Objekte (wie die Entf-Taste).
 (() => {
   const rail = document.querySelector('.draw-rail');
@@ -27224,6 +27383,8 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <dt>Öffnen</dt><dd>Eine ORIGO-Datei (<code>.ori</code>, ältere auch <code>.json</code>) öffnen – auch Dateien, die eine KI erstellt hat. Geht eine Datei nicht auf, steht unten in der Statuszeile der genaue Grund (Seite, Ebene, Objektnummer).</dd>
         <dt>Speichern</dt><dd>Speichert das Dokument als <code>.ori</code> (bleibt bearbeitbar).</dd>
         <dt>Speichern unter</dt><dd>Neuer Name oder anderes Format: Word (<code>.docx</code>), PDF, PNG oder SVG.</dd>
+        <dt>Autospeichern (Schalter „Auto“)</dt><dd>Neben „Speichern unter“. Beim ersten Start an; ORIGO merkt sich, ob du ihn an- oder ausschaltest. Ist er an, sichert ORIGO jede Änderung nach wenigen Sekunden: direkt in die <code>.ori</code>-Datei, wenn der Browser das erlaubt (Chrome/Edge, nachdem du einmal mit „Speichern“ eine Datei gewählt hast), sonst als Sicherung im Browser. Eine nicht gespeicherte Sicherung bietet ORIGO beim nächsten Start zum <strong>Wiederherstellen</strong> an.</dd>
+        <dt>Schließen mit ×</dt><dd>Gibt es ungespeicherte Änderungen, fragt der Browser vor dem Schließen nach („Seite verlassen?“). Das Fenster kommt vom Browser selbst und hat keinen „Speichern“-Knopf: zum Speichern „Abbrechen“ wählen und dann „Speichern“. Am iPhone/iPad gibt es diese Rückfrage nicht; dort hilft Autospeichern.</dd>
         <dt>Blattgröße A3, A4, A5</dt><dd>In <strong>Seite &amp; Raster → Seitenformat</strong> DIN A3, A4 oder A5, jeweils hoch oder quer. Jedes Blatt hat seine eigene Größe; gedruckt wird in dieser Größe. <strong>A3 auf einem A4-Drucker:</strong> bei einem A3-Blatt den Haken <strong>A3 auf A4 verkleinert drucken</strong> setzen. Das Blatt wird dann auf 71&nbsp;% verkleinert, ein Plan in 1:50 ist auf dem Papier etwa 1:71 (nicht mehr maßhaltig). Maßhaltig in A3: im Copyshop drucken oder als PDF speichern und dort drucken lassen.</dd>
         <dt>Drucken</dt><dd>Druckt alle Seiten. Das Raster wird nur gedruckt, wenn „Raster mitdrucken“ an ist. Am iPhone notfalls „Speichern unter → PDF“ und dann über „Teilen → Drucken“.</dd>
         <dt>Kopieren, Einfügen, Ausschneiden</dt><dd>Für Objekte und Text, auch mit <kbd>Strg</kbd>+<kbd>C</kbd> / <kbd>V</kbd> / <kbd>X</kbd>. Die eingefügte Kopie behält <strong>alle Einstellungen</strong> des Originals (Farben, Linienstärke, Linienart, Füllung, Schraffur, Schrift …) und liegt genau 5&nbsp;mm tiefer an derselben X-Position. Fügst du dieselbe Kopie noch einmal ein, liegt jede weitere nochmals 5&nbsp;mm tiefer. <strong>Duplizieren</strong> im Kontextmenü macht dasselbe in einem Schritt.</dd>
