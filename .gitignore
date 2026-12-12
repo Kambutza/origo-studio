@@ -1,0 +1,12 @@
+# Test- und Hilfsdateien, die für die App nicht nötig sind
+bilder-tests/
+pruefung/
+plaene/
+nachbau/
+figuren/
+vorschau/
+profilbild/
+sicherung/
+formicons-vorschau.png
+vorschau.png
+*.zip
