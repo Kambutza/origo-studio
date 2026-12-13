@@ -83,6 +83,20 @@ button[aria-pressed=true] { background: #244c87; border-color: #244c87; color: w
 .freehand-weight-options label { display: flex; align-items: center; gap: 7px; padding: 6px; border-radius: 4px; cursor: pointer; }
 .freehand-weight-options label:hover { background: #e9f2fd; }
 .freehand-weight-sample { display: inline-block; flex: 0 0 27px; height: var(--weight-preview, 2.8px); background: var(--freehand-ink, #000); border-radius: 2px; }
+/* Schreibwerkzeuge (Freihand): Auswahl im normalen ORIGO-Stil, je Werkzeug eine kleine Strichvorschau */
+.freehand-pen summary { gap: 6px; }
+.freehand-pen-sample { display: block; flex: none; width: 54px; height: 16px; overflow: visible; }
+.freehand-pen-name { font-size: .78rem; }
+.freehand-pen-options { min-width: 236px; display: grid; gap: 1px; }
+.freehand-pen-options label { justify-content: space-between; gap: 10px; padding: 5px 8px; font-size: .8rem; }
+.freehand-pen-options label input { position: absolute; opacity: 0; pointer-events: none; }
+.freehand-pen-options label:has(input:checked) { background: var(--o-accent-soft, #e3edfd); color: var(--o-accent, #1d5fd1); font-weight: 600; }
+.freehand-pen-options label:has(input:focus-visible) { outline: 2px solid var(--o-accent, #1d5fd1); outline-offset: -2px; }
+.freehand-pen-options .freehand-pen-sample { width: 96px; height: 20px; }
+body.phone .draw-pop .freehand-weight-options { inset: auto auto calc(100% + 4px) 0; max-height: 60vh; overflow: auto; }
+body.phone .freehand-pen-name { display: none; }
+.object-pen-row:not([hidden]) { display: flex; flex-direction: column; gap: 3px; margin-top: 8px; font-size: .75rem; }
+.object-pen-row select { width: 100%; min-height: 32px; }
 .text-width-run, .text-width-ink { display: inline-block; white-space: nowrap; }
 .text-width-ink { width: max-content; transform: scaleX(var(--text-width-scale, 1)); transform-origin: left center; }
 #textWidthDialog { position: fixed; inset: auto; margin: 0; width: min(270px, calc(100vw - 16px)); }
@@ -1730,6 +1744,10 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
       <button id="freehandQuick" type="button" aria-label="Freihandstrich" title="Freihandstrich" aria-pressed="false" aria-controls="freehandSettings"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19.5c2-3 4-3.2 5.5-1.2s3 2 5 0"/><path class="af" d="m12.5 13.5 1-3.5 6.2-6.2 2.5 2.5L16 12.5z"/></svg></button>
       <button id="freehandToText" type="button" title="Freihandschrift in Text umwandeln (markierte Freihandstriche oder die zuletzt geschriebenen)" aria-label="Freihandschrift in Text umwandeln" aria-haspopup="dialog" aria-controls="handTextDialog"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 8.5c1.3-3 2.8-3.4 3.8-1.6s2 2 3.6-.4c.9-1.4 1.8-1.7 2.6-.4"/><path d="M6 12.5c0 4 1.6 6 5 6.5m-1.8-2 1.8 2-2 1.6"/><path class="a" d="M14 12.5h7M17.5 12.5V21"/></svg></button>
       <div id="freehandSettings" class="freehand-settings" hidden>
+        <details id="freehandPenMenu" class="freehand-weight freehand-pen">
+          <summary aria-label="Schreibwerkzeug" title="Schreibwerkzeug"><svg id="freehandPenSample" class="freehand-pen-sample" aria-hidden="true"></svg><span id="freehandPenName" class="freehand-pen-name"></span></summary>
+          <div id="freehandPenOptions" class="freehand-weight-options freehand-pen-options" role="radiogroup" aria-label="Schreibwerkzeug"></div>
+        </details>
         <input id="freehandColor" type="color" value="#000000" aria-label="Freihandfarbe" title="Freihandfarbe">
         <details id="freehandWeightMenu" class="freehand-weight">
           <summary aria-label="Linienstärke" title="Linienstärke"><span id="freehandWeightSample" class="freehand-weight-sample" aria-hidden="true"></span><span id="freehandWeightValue"></span></summary>
@@ -2083,6 +2101,7 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
           <div class="property-card-body">
             <label class="layer-visibility"><input id="objectContour" class="raster-switch" type="checkbox" role="switch">Kontur anzeigen</label>
             <label id="arrowsOutsideRow" class="layer-visibility" title="Für kleine Maße: Pfeile stehen außen und zeigen nach innen (DIN 406)." hidden><input id="objectArrowsOutside" class="raster-switch" type="checkbox" role="switch">Maßpfeile außen (kleine Maße)</label>
+            <label id="objectPenRow" class="object-pen-row" hidden><span>Schreibwerkzeug</span><select id="objectPen"><option value="fineliner">Fineliner</option><option value="pencil">Bleistift</option><option value="ballpoint">Kugelschreiber</option><option value="fountain">Füller</option><option value="felt">Filzstift</option><option value="marker">Textmarker</option><option value="chalk">Kreide</option><option value="brushpen">Pinselstift</option></select></label>
             <div class="object-coordinates object-line-settings">
             <label>Linienstärke<select id="objectStroke"><option value="0">0</option><option value="0.15">0,15</option><option value="0.25">0,25</option><option value="0.35">0,35</option><option value="0.5">0,5</option><option value="0.7">0,7</option><option value="1">1</option><option value="1.4">1,4</option><option value="2">2</option><option value="3">3</option></select></label>
             <div class="line-style-field">
@@ -4715,7 +4734,9 @@ function readDesignLayers(data) {
           Number.isFinite(item.webLength) ? width - item.webLength : undefined;
         return fitShapeBox({ ...base, ...appearance, shape: item.shape, color: item.color, outline: item.outline === true,
           ...(item.shape === 'freeform' ? readFreeform(item) : {}),
-          ...(item.shape === 'freehand' ? { strokePoints: readFreehandPoints(item.strokePoints, item.brush === true ? brushPointLimit : freehandPointLimit), ...(item.brush === true ? { brush: true } : {}) } : {}),
+          ...(item.shape === 'freehand' ? { strokePoints: readFreehandPoints(item.strokePoints, item.brush === true ? brushPointLimit : freehandPointLimit), ...(item.brush === true ? { brush: true } : {}),
+            ...(item.brush !== true && readFreehandPen(item.pen) ? { pen: item.pen,
+              strokePressure: readFreehandPressure(item.strokePressure, item.strokePoints.length) } : {}) } : {}),
           groupId: typeof item.groupId === 'string' && /^[a-z0-9-]{1,64}$/i.test(item.groupId) ? item.groupId : undefined,
           stroke, rotation: normalizeRotation(item.rotation),
           ...(item.shape === 'symmetricWeb' ? { webSpan, webGap: item.webGap } : {}),
@@ -5874,6 +5895,14 @@ function drawShapeBase(object) {
   svg.setAttribute('aria-hidden', 'true');
   if (!preview && object.shape === 'line' && isNormDim(object)) return drawNormDim(svg, object);
   if (!preview && object.shape === 'line' && isPlanObject(object)) return drawPlanLine(svg, object);
+  if (object.shape === 'freehand' && !preview && !object.brush && readFreehandPen(object.pen) && object.strokePoints) {
+    const width = Math.max(0.01, object.width), height = Math.max(0.01, object.height);
+    const points = object.strokePoints.map(([px, py]) => [px / 100 * width, py / 100 * height]);
+    const round = value => Math.round(value * 1000) / 1000;
+    appendFreehandPenMarks(svg, freehandPenMarks(points, object.strokePressure, object.pen, object.stroke ?? 0.7), object.color,
+      (x, y) => round(x / width * 100) + ' ' + round(y / height * 100), 96 / 25.4, true);
+    return svg;
+  }
   if (object.shape === 'freehand') {
     const path = document.createElementNS(ns, 'path');
     path.setAttribute('d', object.brush && object.strokePoints ? brushStrokePath(object.strokePoints) :
@@ -6862,6 +6891,8 @@ function renderLayerSettings() {
   }
   stroke.value = String(strokeValue);
   stroke.disabled = joint;
+  get('objectPenRow').hidden = object.shape !== 'freehand' || object.brush === true;
+  get('objectPen').value = readFreehandPen(object.pen) ?? 'fineliner';
   get('objectContour').checked = !object.noContour;
   get('objectNoPrint').checked = Boolean(object.noPrint);
   get('objectLockPosition').checked = object.lockPosition === true;
@@ -7684,6 +7715,173 @@ const freehandWeightMenu = get('freehandWeightMenu');
 const freehandWeightOptions = get('freehandWeightOptions');
 const freehandSettingsKey = 'origo-freehand-style';
 let freehandWeight = 0.7;
+let freehandPen = 'fineliner';
+
+// ---- Schreibwerkzeuge für Freihandstriche ------------------------------------------------------
+// Jedes Werkzeug zeichnet aus denselben Punkten eigene Striche: Farbe und Linienstärke bleiben immer frei wählbar.
+// Gespeichert wird nur der Name (pen) und, wo vorhanden, der Stiftdruck je Punkt (strokePressure, 0 bis 1).
+const freehandPens = [
+  { id: 'fineliner', name: 'Fineliner', hint: 'Gleichmäßige Linie (wie bisher)' },
+  { id: 'pencil', name: 'Bleistift', hint: 'Heller und leicht körnig' },
+  { id: 'ballpoint', name: 'Kugelschreiber', hint: 'Fein, wird mit mehr Druck etwas kräftiger' },
+  { id: 'fountain', name: 'Füller', hint: 'Breite je nach Schreibrichtung, Druck und Tempo' },
+  { id: 'felt', name: 'Filzstift', hint: 'Satte Farbe mit weichem Rand' },
+  { id: 'marker', name: 'Textmarker', hint: 'Dreimal so breit und durchscheinend' },
+  { id: 'chalk', name: 'Kreide', hint: 'Rau und körnig' },
+  { id: 'brushpen', name: 'Pinselstift', hint: 'Schwillt mit Druck an, spitze Enden' }
+];
+const freehandPenIds = new Set(freehandPens.map(pen => pen.id));
+function readFreehandPen(value) {
+  return freehandPenIds.has(value) && value !== 'fineliner' ? value : undefined;
+}
+function readFreehandPressure(value, count) {
+  if (!Array.isArray(value) || value.length !== count ||
+      !value.every(item => Number.isFinite(item) && item >= 0 && item <= 1)) return undefined;
+  return value.slice();
+}
+
+// Punkte in mm → Liste von Strichen { points, widths?, width, opacity, dash, cap, extra }.
+function freehandPenMarks(points, pressure, pen, stroke) {
+  const count = points.length;
+  const pressureAt = index => Number.isFinite(pressure?.[index]) ? pressure[index] : 0.6;
+  let seed = 0;
+  for (const [x, y] of points.slice(0, 8)) seed = (seed * 31 + Math.round(x * 97 + y * 13)) >>> 0;
+  const random = () => {
+    seed = (seed + 0x6D2B79F5) >>> 0;
+    let t = seed;
+    t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+  const lengths = [0];
+  for (let index = 1; index < count; index++) {
+    lengths.push(lengths[index - 1] + Math.hypot(points[index][0] - points[index - 1][0], points[index][1] - points[index - 1][1]));
+  }
+  const total = lengths.at(-1) || 1;
+  const taper = (index, reach) => {
+    const span = Math.min(total * 0.22, reach);
+    return span > 0 ? Math.min(1, lengths[index] / span, (total - lengths[index]) / span) : 1;
+  };
+  const normal = index => {
+    const a = points[Math.max(0, index - 1)], b = points[Math.min(count - 1, index + 1)];
+    const dx = b[0] - a[0], dy = b[1] - a[1], length = Math.hypot(dx, dy) || 1;
+    return [-dy / length, dx / length];
+  };
+  // Parallel versetzte, leicht zitternde Linie (für Körnung von Bleistift und Kreide).
+  const strand = (offset, wobble) => {
+    let drift = 0;
+    return points.map((point, index) => {
+      drift = drift * 0.85 + (random() - 0.5) * wobble;
+      const [nx, ny] = normal(index);
+      return [point[0] + nx * (offset + drift), point[1] + ny * (offset + drift)];
+    });
+  };
+  const grain = (scale, length = 8) => Array.from({ length }, (_, index) =>
+    Math.max(0.04, scale * (index % 2 ? 0.15 + random() * 0.45 : 0.5 + random() * 2.2)));
+  const variable = factor => {
+    const widths = points.map((_, index) => Math.max(stroke * 0.08, factor(index)));
+    return { points, widths, width: stroke, opacity: 1, cap: 'round' };
+  };
+  switch (pen) {
+    case 'pencil': {
+      const k = Math.max(0.18, stroke * 0.8);
+      return [
+        { points, width: stroke * 0.85, opacity: 0.45, cap: 'round' },
+        { points: strand(-stroke * 0.18, stroke * 0.08), width: stroke * 0.45, opacity: 0.7, dash: grain(k), cap: 'butt', extra: true },
+        { points: strand(stroke * 0.2, stroke * 0.08), width: stroke * 0.4, opacity: 0.6, dash: grain(k), cap: 'butt', extra: true }
+      ];
+    }
+    case 'ballpoint':
+      return [variable(index => stroke * (0.72 + 0.32 * pressureAt(index)) * (0.55 + 0.45 * taper(index, 1.2)))];
+    case 'fountain': {
+      const nib = 40 * Math.PI / 180;
+      return [variable(index => {
+        const a = points[Math.max(0, index - 1)], b = points[Math.min(count - 1, index + 1)];
+        const angle = Math.atan2(b[1] - a[1], b[0] - a[0]);
+        const direction = 0.3 + 0.7 * Math.abs(Math.sin(angle + nib));
+        return stroke * 1.35 * direction * (0.6 + 0.55 * pressureAt(index)) * (0.45 + 0.55 * taper(index, stroke * 3 + 1));
+      })];
+    }
+    case 'felt':
+      return [
+        { points, width: stroke * 1.4, opacity: 0.25, cap: 'round', extra: true },
+        { points, width: stroke * 0.95, opacity: 0.92, cap: 'round' }
+      ];
+    case 'marker':
+      return [{ points, width: stroke * 3, opacity: 0.4, cap: 'butt' }];
+    case 'chalk': {
+      const k = Math.max(0.2, stroke * 0.9);
+      return [
+        { points, width: stroke * 0.9, opacity: 0.3, dash: grain(k * 0.6, 12), cap: 'butt' },
+        { points: strand(-stroke * 0.3, stroke * 0.12), width: stroke * 0.4, opacity: 0.85, dash: grain(k, 10), cap: 'butt', extra: true },
+        { points: strand(0, stroke * 0.12), width: stroke * 0.45, opacity: 0.85, dash: grain(k, 12), cap: 'butt', extra: true },
+        { points: strand(stroke * 0.3, stroke * 0.12), width: stroke * 0.4, opacity: 0.85, dash: grain(k, 10), cap: 'butt', extra: true }
+      ];
+    }
+    case 'brushpen':
+      return [variable(index => stroke * 1.9 * (0.12 + 0.95 * Math.pow(pressureAt(index), 1.4)) *
+        (0.08 + 0.92 * Math.sqrt(Math.max(0, taper(index, stroke * 5 + 2)))))];
+    default:
+      return [{ points, width: stroke, opacity: 1, cap: 'round' }];
+  }
+}
+
+// Zeichnet die Striche eines Werkzeugs in ein SVG. map(x, y) rechnet mm in die Koordinaten des SVG um,
+// unit rechnet mm in Strichbreite um (am Blatt Bildschirm-Pixel mit vector-effect, sonst mm).
+function appendFreehandPenMarks(svg, marks, color, map, unit, nonScaling) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const smooth = (list, from = 0, to = list.length - 1) => {
+    let data = 'M' + (from === 0 ? map(...list[0]) : map((list[from - 1][0] + list[from][0]) / 2, (list[from - 1][1] + list[from][1]) / 2));
+    for (let index = Math.max(1, from); index <= to; index++) {
+      if (index === list.length - 1) { data += ' L' + map(...list[index]); break; }
+      const next = list[index + 1];
+      data += ' Q' + map(...list[index]) + ' ' + map((list[index][0] + next[0]) / 2, (list[index][1] + next[1]) / 2);
+    }
+    return data;
+  };
+  const add = (data, width, mark) => {
+    const path = document.createElementNS(ns, 'path');
+    path.setAttribute('d', data);
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', color);
+    path.setAttribute('stroke-width', String(Math.max(0.01, width * unit)));
+    path.setAttribute('stroke-linecap', mark.cap ?? 'round');
+    path.setAttribute('stroke-linejoin', 'round');
+    if (mark.opacity < 1) path.setAttribute('stroke-opacity', String(mark.opacity));
+    if (mark.dash) path.setAttribute('stroke-dasharray', mark.dash.map(value => +(value * unit).toFixed(3)).join(' '));
+    if (mark.extra) path.dataset.penExtra = '';
+    if (nonScaling) path.setAttribute('vector-effect', 'non-scaling-stroke');
+    svg.append(path);
+  };
+  for (const mark of marks) {
+    const list = mark.points;
+    if (list.length < 2) continue;
+    if (!mark.widths) { add(smooth(list), mark.width, mark); continue; }
+    // Wechselnde Breite: aufeinanderfolgende Abschnitte mit gleicher (gerundeter) Breite bilden einen Pfad.
+    const step = Math.max(0.02, mark.width * 0.06);
+    let start = 0;
+    const level = index => Math.round(mark.widths[index] / step);
+    for (let index = 1; index <= list.length; index++) {
+      if (index < list.length && level(index) === level(start)) continue;
+      add(smooth(list, start, Math.min(list.length - 1, index)), level(start) * step, mark);
+      start = index;
+    }
+  }
+}
+
+function freehandPenPreview(svg, pen, color, stroke) {
+  svg.replaceChildren();
+  svg.setAttribute('viewBox', '0 0 30 6');
+  svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+  const points = [], pressure = [];
+  for (let index = 0; index <= 60; index++) {
+    const t = index / 60;
+    points.push([1.5 + t * 27, 3 + Math.sin(t * Math.PI * 2 - 0.6) * 1.3]);
+    pressure.push(0.35 + 0.6 * Math.sin(t * Math.PI));
+  }
+  appendFreehandPenMarks(svg, freehandPenMarks(points, pressure, pen, Math.min(stroke, pen === 'marker' ? 0.9 : 1.6)),
+    color, (x, y) => `${x.toFixed(2)} ${y.toFixed(2)}`, 1, false);
+}
 for (const width of shapeStrokeWidths.filter(width => width > 0)) {
   const label = document.createElement('label');
   const radio = document.createElement('input');
@@ -7707,20 +7905,53 @@ try {
   const saved = JSON.parse(localStorage.getItem(freehandSettingsKey));
   if (/^#[0-9a-f]{6}$/i.test(saved?.color)) freehandColor.value = saved.color;
   if (shapeStrokeWidths.includes(saved?.stroke) && saved.stroke > 0) freehandWeight = saved.stroke;
+  if (freehandPenIds.has(saved?.pen)) freehandPen = saved.pen;
 } catch {}
+const freehandPenMenu = get('freehandPenMenu');
+const freehandPenOptions = get('freehandPenOptions');
+for (const pen of freehandPens) {
+  const label = document.createElement('label');
+  label.title = pen.hint;
+  const radio = document.createElement('input');
+  radio.type = 'radio';
+  radio.name = 'freehand-pen';
+  radio.value = pen.id;
+  const name = document.createElement('span');
+  name.textContent = pen.name;
+  const sample = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  sample.classList.add('freehand-pen-sample');
+  sample.setAttribute('aria-hidden', 'true');
+  label.append(radio, name, sample);
+  freehandPenOptions.append(label);
+  radio.onchange = () => {
+    freehandPen = pen.id;
+    rememberFreehandStyle();
+    freehandPenMenu.open = false;
+    freehandPenMenu.querySelector('summary').focus();
+    status.textContent = 'Schreibwerkzeug: ' + pen.name + '.';
+  };
+}
 
 function refreshFreehandStyle() {
   get('freehandSettings').style.setProperty('--freehand-ink', freehandColor.value);
   get('freehandWeightSample').style.setProperty('--weight-preview', freehandWeight * 4 + 'px');
   get('freehandWeightValue').textContent = formatMillimeters.format(freehandWeight) + ' mm';
   for (const choice of freehandWeightOptions.querySelectorAll('input')) choice.checked = Number(choice.value) === freehandWeight;
+  const current = freehandPens.find(pen => pen.id === freehandPen) ?? freehandPens[0];
+  get('freehandPenName').textContent = current.name;
+  get('freehandPenMenu').querySelector('summary').title = 'Schreibwerkzeug: ' + current.name;
+  freehandPenPreview(get('freehandPenSample'), current.id, freehandColor.value, freehandWeight);
+  for (const choice of freehandPenOptions.querySelectorAll('input')) {
+    choice.checked = choice.value === freehandPen;
+    freehandPenPreview(choice.parentElement.querySelector('svg'), choice.value, freehandColor.value, freehandWeight);
+  }
 }
 
 function rememberFreehandStyle() {
   refreshFreehandStyle();
   try {
     localStorage.setItem(freehandSettingsKey, JSON.stringify({
-      color: freehandColor.value, stroke: freehandWeight
+      color: freehandColor.value, stroke: freehandWeight, pen: freehandPen
     }));
   } catch {}
 }
@@ -7729,7 +7960,10 @@ refreshFreehandStyle();
 freehandColor.oninput = rememberFreehandStyle;
 document.addEventListener('pointerdown', event => {
   if (freehandWeightMenu.open && !freehandWeightMenu.contains(event.target)) freehandWeightMenu.open = false;
+  if (freehandPenMenu.open && !freehandPenMenu.contains(event.target)) freehandPenMenu.open = false;
 });
+freehandPenMenu.addEventListener('toggle', () => { if (freehandPenMenu.open) freehandWeightMenu.open = false; });
+freehandWeightMenu.addEventListener('toggle', () => { if (freehandWeightMenu.open) freehandPenMenu.open = false; });
 get('freehandQuick').onclick = () => { if (!freehandArmed) startFreehandTool(); };
 
 // Linie und Formen der Zeichenleiste: eigene Strichfarbe und Linienstärke für neu gezeichnete Objekte,
@@ -7782,6 +8016,7 @@ function stopFreehandTool() {
   freehandArmed = false;
   paper.classList.remove('freehand-active');
   freehandWeightMenu.open = false;
+  freehandPenMenu.open = false;
   get('freehandSettings').hidden = true;
   get('freehandQuick').setAttribute('aria-pressed', 'false');
 }
@@ -7805,11 +8040,33 @@ function addFreehandPoint(event) {
   const x = Math.max(0, Math.min(page.width, (event.clientX - bounds.left) * page.width / bounds.width));
   const y = Math.max(0, Math.min(page.height, (event.clientY - bounds.top) * page.height / bounds.height));
   const previous = points.at(-1);
-  if (previous && Math.hypot(previous[0] - x, previous[1] - y) < 0.18) return;
+  const distance = previous ? Math.hypot(previous[0] - x, previous[1] - y) : 0;
+  if (previous && distance < 0.18) return;
+  // Druck: echter Stiftdruck (Apple Pencil, Grafiktablett), sonst aus dem Tempo (schnell = leichter Strich).
+  const last = freehandStroke.pressures.at(-1) ?? 0.6;
+  let pressure;
+  if (event.pointerType === 'pen' && event.pressure > 0) pressure = previous ? last * 0.4 + event.pressure * 0.6 : event.pressure;
+  else {
+    const time = event.timeStamp - (freehandStroke.time ?? event.timeStamp);
+    const target = previous && time > 0 ? Math.max(0.2, Math.min(1, 1.05 - distance / time * 1.5)) : 0.6;
+    pressure = previous ? last * 0.75 + target * 0.25 : 0.6;
+  }
+  freehandStroke.time = event.timeStamp;
   if (points.length >= freehandPointLimit) {
-    freehandStroke.points = points.filter((_, index) => index % 2 === 0 || index === points.length - 1);
+    const keep = index => index % 2 === 0 || index === points.length - 1;
+    freehandStroke.points = points.filter((_, index) => keep(index));
+    freehandStroke.pressures = freehandStroke.pressures.filter((_, index) => keep(index));
   }
   freehandStroke.points.push([x, y]);
+  freehandStroke.pressures.push(Math.max(0, Math.min(1, pressure)));
+}
+
+// Vorschau beim Zeichnen: schon mit dem gewählten Schreibwerkzeug.
+function drawFreehandGhost() {
+  const { preview, points, pressures, pen, color, stroke } = freehandStroke;
+  if (points.length < 2) return;
+  preview.replaceChildren();
+  appendFreehandPenMarks(preview, freehandPenMarks(points, pressures, pen, stroke), color, (x, y) => x + ' ' + y, 1, false);
 }
 
 paper.addEventListener('pointerdown', event => {
@@ -7822,16 +8079,12 @@ paper.addEventListener('pointerdown', event => {
   const preview = document.createElementNS(ns, 'svg');
   preview.classList.add('freehand-ghost');
   preview.setAttribute('viewBox', `0 0 ${page.width} ${page.height}`);
-  const path = document.createElementNS(ns, 'path');
-  path.setAttribute('fill', 'none');
   const color = freehandColor.value;
   const stroke = freehandWeight;
-  path.setAttribute('stroke', color);
-  path.setAttribute('stroke-width', String(stroke));
-  path.setAttribute('stroke-linecap', 'round');
-  preview.append(path);
+  const pen = freehandPen;
   paper.append(preview);
-  freehandStroke = { pointer: event.pointerId, bounds: paper.getBoundingClientRect(), layer, color, stroke, points: [], preview, path };
+  freehandStroke = { pointer: event.pointerId, bounds: paper.getBoundingClientRect(), layer, color, stroke, pen,
+    points: [], pressures: [], preview };
   try { paper.setPointerCapture(event.pointerId); } catch {}
   addFreehandPoint(event);
 }, true);
@@ -7840,13 +8093,13 @@ paper.addEventListener('pointermove', event => {
   if (freehandStroke?.pointer !== event.pointerId) return;
   const samples = event.getCoalescedEvents?.();
   for (const sample of samples?.length ? samples : [event]) addFreehandPoint(sample);
-  if (freehandStroke.points.length > 1) freehandStroke.path.setAttribute('d', freehandPath(freehandStroke.points));
+  if (freehandStroke.points.length > 1) drawFreehandGhost();
 });
 
 paper.addEventListener('pointerup', event => {
   if (freehandStroke?.pointer !== event.pointerId) return;
   addFreehandPoint(event);
-  const { points, layer, color, stroke } = freehandStroke;
+  const { points, pressures, layer, color, stroke, pen } = freehandStroke;
   clearFreehandStroke();
   if (points.length < 2 || layer !== layers[activeLayer] || gridSelected || !layer.visible) {
     status.textContent = 'Kein Freihandstrich eingefügt.';
@@ -7872,7 +8125,8 @@ paper.addEventListener('pointerup', event => {
     }
   }
   recordDocumentHistory();
-  const freehandObject = { ...shapePreset('freehand'), x, y, width, height, color, stroke, strokePoints };
+  const freehandObject = { ...shapePreset('freehand'), x, y, width, height, color, stroke, strokePoints,
+    ...(readFreehandPen(pen) ? { pen, strokePressure: pressures.map(value => Math.round(value * 100) / 100) } : {}) };
   insertLayoutObject(layer, freehandObject);
   freehandRecent.push(freehandObject);
   recordDocumentHistory();
@@ -11348,6 +11602,15 @@ for (const id of ['holeExternal', 'holeView', 'holeBlind', 'holeKind', 'holeSize
     renderDesignLayers();
   };
 }
+get('objectPen').onchange = event => {
+  const object = layers[activeLayer].objects[activeObject];
+  if (object?.shape !== 'freehand' || object.brush) return;
+  const targets = selectedShapes().filter(item => item.shape === 'freehand' && !item.brush);
+  for (const item of targets.includes(object) ? targets : [object]) {
+    if (readFreehandPen(event.target.value)) item.pen = event.target.value; else delete item.pen;
+  }
+  renderLayerObjects();
+};
 get('objectStroke').onchange = event => {
   const object = layers[activeLayer].objects[activeObject];
   const value = Number(event.target.value);
@@ -16302,7 +16565,7 @@ function downloadDocument(data, name) {
   function handStrokes() {
     const layer = layers[activeLayer];
     if (gridSelected || !layer) return [];
-    const usable = object => object?.shape === 'freehand' && object.strokePoints?.length > 1;
+    const usable = object => object?.shape === 'freehand' && object.strokePoints?.length > 1 && object.pen !== 'marker';
     let chosen = selectedShapes().filter(usable);
     const single = layer.objects[activeObject];
     if (!chosen.length && usable(single)) chosen = [single];
@@ -20252,7 +20515,7 @@ get('pageTextFrame').onchange = event => {
   const delay = 3000;
   let timer;
   let inside = false;
-  const busy = () => inside || freehandWeightMenu.open || settings.contains(document.activeElement);
+  const busy = () => inside || freehandWeightMenu.open || freehandPenMenu.open || settings.contains(document.activeElement);
   const schedule = () => {
     clearTimeout(timer);
     timer = setTimeout(() => {
@@ -20280,6 +20543,7 @@ get('pageTextFrame').onchange = event => {
   settings.addEventListener('pointerleave', () => { inside = false; schedule(); });
   for (const type of ['input', 'change', 'pointerdown']) settings.addEventListener(type, schedule);
   freehandWeightMenu.addEventListener('toggle', schedule);
+  freehandPenMenu.addEventListener('toggle', schedule);
 })();
 
 // ---- Zeichenleiste (senkrecht, rechts neben „Seiten“) -----------------------------------------
@@ -21162,6 +21426,7 @@ get('pageTextFrame').onchange = event => {
       for (const part of svg.querySelectorAll('line, polyline, polygon, rect, circle, ellipse, path')) {
         if (part.closest('defs, clipPath, mask, marker, pattern, text, symbol')) continue;
         if (part.getAttribute('stroke') === 'none' && part.getAttribute('fill') === 'none') continue;
+        if (part.hasAttribute('data-pen-extra')) continue;
         let m = base;
         const chain = [];
         for (let node = part; node && node !== svg; node = node.parentNode) chain.unshift(node);
@@ -27879,12 +28144,13 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
       </dl>
     </div></details>
 
-    <details data-keys="malen pinsel radierer freihand linie strich farbe stärke dicke breite rechteck kreis ellipse dreieck vieleck polygon bogen kreisbogen band ring farbeimer füllen schraffur schraffieren schnitt form knoten bezier"><summary>✏️ Zeichnen: Pinsel, Linien, Formen, Farbeimer</summary><div>
+    <details data-keys="malen pinsel radierer freihand schreibwerkzeug bleistift kugelschreiber füller filzstift textmarker kreide pinselstift stift druck linie strich farbe stärke dicke breite rechteck kreis ellipse dreieck vieleck polygon bogen kreisbogen band ring farbeimer füllen schraffur schraffieren schnitt form knoten bezier"><summary>✏️ Zeichnen: Pinsel, Linien, Formen, Farbeimer</summary><div>
       <p>Die Zeichenleiste liegt links neben dem Blatt (am iPhone unten). Rechts daneben liegt die Snap-Leiste zum genauen Fangen von Punkten (siehe unten).</p>
       <dl>
         <dt>Pinsel</dt><dd>Flächen von Hand bemalen. Beim Anwählen klappt die Pinsel-Leiste auf: <strong>Farbe</strong>, <strong>Breite</strong> von 0,25 bis 20&nbsp;mm (feine Stärken für Details) und <strong>Deckkraft</strong> (100 bis 20&nbsp;%). Ein Strich wird in sich nicht dunkler.</dd>
         <dt>Radierer</dt><dd>Wischt über Pinselstriche der aktiven Ebene und nimmt dort Farbe weg (Größe 2 bis 25&nbsp;mm). Linien, Formen und Text bleiben unberührt.</dd>
         <dt>Freihand</dt><dd>Freier Strich mit Farbe und Linienstärke. Mit <kbd>⇧</kbd> oder „Form erkennen“ wird aus dem Strich eine saubere Form.</dd>
+        <dt>Schreibwerkzeuge</dt><dd>Beim Anwählen von „Freihand“ klappt links neben Farbe und Stärke die Auswahl <strong>Schreibwerkzeug</strong> auf, jedes mit einer kleinen Strichvorschau: <strong>Fineliner</strong> (gleichmäßig, wie bisher), <strong>Bleistift</strong> (heller, leicht körnig), <strong>Kugelschreiber</strong> (fein, mit mehr Druck etwas kräftiger), <strong>Füller</strong> (Breite je nach Schreibrichtung, Druck und Tempo), <strong>Filzstift</strong> (satt mit weichem Rand), <strong>Textmarker</strong> (dreimal so breit und durchscheinend), <strong>Kreide</strong> (rau und körnig) und <strong>Pinselstift</strong> (schwillt mit dem Druck an, spitze Enden). Farbe und Linienstärke sind bei jedem Werkzeug frei wählbar. Mit Apple Pencil oder Grafiktablett zählt der echte Stiftdruck, mit Maus oder Finger das Tempo: langsam wird der Strich kräftiger, schnell feiner. Das Werkzeug wird mit jedem Strich in der .ori-Datei gespeichert; bei einem markierten Strich kannst du es in den Eigenschaften unter <strong>Schreibwerkzeug</strong> nachträglich ändern. „Freihandschrift in Text umwandeln“ liest alle Werkzeuge außer dem Textmarker.</dd>
         <dt>Freihandschrift in Text umwandeln</dt><dd>Der Knopf direkt unter „Freihand“ (Strich mit Pfeil zum T, am iPhone „In Text“ in der Leiste unten). Er nimmt die markierten Freihandstriche – ohne Markierung die zuletzt geschriebenen – und liest sie mit der eingebauten Texterkennung (offline, beim ersten Mal werden ca. 40&nbsp;MB Erkennungsdaten geladen). Den erkannten Text kannst du im Fenster <strong>korrigieren</strong> und die <strong>Schriftgröße</strong> ändern; dann kommt er als Textfeld an dieselbe Stelle, in der Farbe der Striche. Wähle, ob die Striche <strong>gelöscht</strong> oder <strong>behalten</strong> werden. Ordentliche Druckschrift wird am besten erkannt. Rückgängig mit <kbd>Strg</kbd>+<kbd>Z</kbd>.</dd>
         <dt>Linie</dt><dd>Am Startpunkt drücken, bis zum Endpunkt ziehen, loslassen. Mit <kbd>⇧</kbd> in 45°-Schritten, mit dem Snap-Schalter <strong>Winkel</strong> im dort eingestellten Winkel. Änderst du später den Winkel (Feld <strong>C (°)</strong> oder Drehgriff), dreht die Linie um ihren <strong>Nullpunkt</strong> (rosa Punkt, normalerweise der Startpunkt): der bleibt fest, die Länge bleibt gleich. Soll sie um die Mitte oder das Ende drehen, den Nullpunkt in den Eigenschaften umstellen.</dd>
         <dt>Farbe und Linienstärke</dt><dd>Bei Linie, Rechteck, Dreieck, Ellipse, Vieleck, Bogen und Kreisbogen klappen beim Anwählen Strichfarbe und Linienstärke daneben auf. Standard ist Schwarz mit 0,5&nbsp;mm. Die Wahl gilt für alle neu gezeichneten Linien und Formen und bleibt gespeichert, bis du sie änderst. Bereits gezeichnete Objekte änderst du in den Eigenschaften.</dd>
