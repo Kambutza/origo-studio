@@ -2101,7 +2101,7 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
           <div class="property-card-body">
             <label class="layer-visibility"><input id="objectContour" class="raster-switch" type="checkbox" role="switch">Kontur anzeigen</label>
             <label id="arrowsOutsideRow" class="layer-visibility" title="Für kleine Maße: Pfeile stehen außen und zeigen nach innen (DIN 406)." hidden><input id="objectArrowsOutside" class="raster-switch" type="checkbox" role="switch">Maßpfeile außen (kleine Maße)</label>
-            <label id="objectPenRow" class="object-pen-row" hidden><span>Schreibwerkzeug</span><select id="objectPen"><option value="fineliner">Fineliner</option><option value="pencil">Bleistift</option><option value="ballpoint">Kugelschreiber</option><option value="fountain">Füller</option><option value="felt">Filzstift</option><option value="marker">Textmarker</option><option value="chalk">Kreide</option><option value="brushpen">Pinselstift</option></select></label>
+            <label id="objectPenRow" class="object-pen-row" hidden><span>Schreibwerkzeug</span><select id="objectPen"><option value="fineliner">Fineliner</option><option value="pencil">Bleistift</option><option value="ballpoint">Kugelschreiber</option><option value="fountain">Füller</option><option value="felt">Filzstift</option><option value="marker">Textmarker</option><option value="chalk">Kreide</option><option value="brushpen">Pinselstift</option><option value="stitch">Naht</option></select></label>
             <div class="object-coordinates object-line-settings">
             <label>Linienstärke<select id="objectStroke"><option value="0">0</option><option value="0.15">0,15</option><option value="0.25">0,25</option><option value="0.35">0,35</option><option value="0.5">0,5</option><option value="0.7">0,7</option><option value="1">1</option><option value="1.4">1,4</option><option value="2">2</option><option value="3">3</option></select></label>
             <div class="line-style-field">
@@ -7728,7 +7728,8 @@ const freehandPens = [
   { id: 'felt', name: 'Filzstift', hint: 'Satte Farbe mit weichem Rand' },
   { id: 'marker', name: 'Textmarker', hint: 'Dreimal so breit und durchscheinend' },
   { id: 'chalk', name: 'Kreide', hint: 'Rau und körnig' },
-  { id: 'brushpen', name: 'Pinselstift', hint: 'Schwillt mit Druck an, spitze Enden' }
+  { id: 'brushpen', name: 'Pinselstift', hint: 'Schwillt mit Druck an, spitze Enden' },
+  { id: 'stitch', name: 'Naht', hint: 'Gestrichelt wie eine Steppnaht, ruhig geglättet' }
 ];
 const freehandPenIds = new Set(freehandPens.map(pen => pen.id));
 function readFreehandPen(value) {
@@ -7817,6 +7818,16 @@ function freehandPenMarks(points, pressure, pen, stroke) {
         { points: strand(0, stroke * 0.12), width: stroke * 0.45, opacity: 0.85, dash: grain(k, 12), cap: 'butt', extra: true },
         { points: strand(stroke * 0.3, stroke * 0.12), width: stroke * 0.4, opacity: 0.85, dash: grain(k, 10), cap: 'butt', extra: true }
       ];
+    }
+    case 'stitch': {
+      // Steppnaht: gleichmäßige, rund abgeschlossene Striche. Die Linie wird geglättet (ruhige Hand),
+      // Strich- und Lückenlänge wachsen mit der Stärke (mit runden Enden sichtbar etwa 3 : 1,2).
+      let smooth = points.map(point => point.slice());
+      for (let pass = 0; pass < 4; pass++) {
+        smooth = smooth.map((point, index) => index === 0 || index === smooth.length - 1 ? point :
+          [(smooth[index - 1][0] + 2 * point[0] + smooth[index + 1][0]) / 4, (smooth[index - 1][1] + 2 * point[1] + smooth[index + 1][1]) / 4]);
+      }
+      return [{ points: smooth, width: stroke, opacity: 1, dash: [stroke * 2, stroke * 2.2], cap: 'round' }];
     }
     case 'brushpen':
       return [variable(index => stroke * 1.9 * (0.12 + 0.95 * Math.pow(pressureAt(index), 1.4)) *
@@ -28151,13 +28162,13 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
       </dl>
     </div></details>
 
-    <details data-keys="malen pinsel radierer freihand schreibwerkzeug bleistift kugelschreiber füller filzstift textmarker kreide pinselstift stift druck linie strich farbe stärke dicke breite rechteck kreis ellipse dreieck vieleck polygon bogen kreisbogen band ring farbeimer füllen schraffur schraffieren schnitt form knoten bezier"><summary>✏️ Zeichnen: Pinsel, Linien, Formen, Farbeimer</summary><div>
+    <details data-keys="malen pinsel radierer freihand schreibwerkzeug bleistift kugelschreiber füller filzstift textmarker kreide pinselstift naht steppnaht gestrichelt stift druck linie strich farbe stärke dicke breite rechteck kreis ellipse dreieck vieleck polygon bogen kreisbogen band ring farbeimer füllen schraffur schraffieren schnitt form knoten bezier"><summary>✏️ Zeichnen: Pinsel, Linien, Formen, Farbeimer</summary><div>
       <p>Die Zeichenleiste liegt links neben dem Blatt (am iPhone unten). Rechts daneben liegt die Snap-Leiste zum genauen Fangen von Punkten (siehe unten).</p>
       <dl>
         <dt>Pinsel</dt><dd>Flächen von Hand bemalen. Beim Anwählen klappt die Pinsel-Leiste auf: <strong>Farbe</strong>, <strong>Breite</strong> von 0,25 bis 20&nbsp;mm (feine Stärken für Details) und <strong>Deckkraft</strong> (100 bis 20&nbsp;%). Ein Strich wird in sich nicht dunkler.</dd>
         <dt>Radierer</dt><dd>Wischt über Pinselstriche der aktiven Ebene und nimmt dort Farbe weg (Größe 2 bis 25&nbsp;mm). Linien, Formen und Text bleiben unberührt.</dd>
         <dt>Freihand</dt><dd>Freier Strich mit Farbe und Linienstärke. Mit <kbd>⇧</kbd> oder „Form erkennen“ wird aus dem Strich eine saubere Form.</dd>
-        <dt>Schreibwerkzeuge</dt><dd>Beim Anwählen von „Freihand“ klappt links neben Farbe und Stärke die Auswahl <strong>Schreibwerkzeug</strong> auf, jedes mit einer kleinen Strichvorschau: <strong>Fineliner</strong> (gleichmäßig, wie bisher), <strong>Bleistift</strong> (heller, leicht körnig), <strong>Kugelschreiber</strong> (fein, mit mehr Druck etwas kräftiger), <strong>Füller</strong> (Breite je nach Schreibrichtung, Druck und Tempo), <strong>Filzstift</strong> (satt mit weichem Rand), <strong>Textmarker</strong> (dreimal so breit und durchscheinend), <strong>Kreide</strong> (rau und körnig) und <strong>Pinselstift</strong> (schwillt mit dem Druck an, spitze Enden). Farbe und Linienstärke sind bei jedem Werkzeug frei wählbar. Mit Apple Pencil oder Grafiktablett zählt der echte Stiftdruck, mit Maus oder Finger das Tempo: langsam wird der Strich kräftiger, schnell feiner. Das Werkzeug wird mit jedem Strich in der .ori-Datei gespeichert; bei einem markierten Strich kannst du es in den Eigenschaften unter <strong>Schreibwerkzeug</strong> nachträglich ändern. „Freihandschrift in Text umwandeln“ liest alle Werkzeuge außer dem Textmarker.</dd>
+        <dt>Schreibwerkzeuge</dt><dd>Beim Anwählen von „Freihand“ klappt links neben Farbe und Stärke die Auswahl <strong>Schreibwerkzeug</strong> auf, jedes mit einer kleinen Strichvorschau: <strong>Fineliner</strong> (gleichmäßig, wie bisher), <strong>Bleistift</strong> (heller, leicht körnig), <strong>Kugelschreiber</strong> (fein, mit mehr Druck etwas kräftiger), <strong>Füller</strong> (Breite je nach Schreibrichtung, Druck und Tempo), <strong>Filzstift</strong> (satt mit weichem Rand), <strong>Textmarker</strong> (dreimal so breit und durchscheinend), <strong>Kreide</strong> (rau und körnig), <strong>Pinselstift</strong> (schwillt mit dem Druck an, spitze Enden) und <strong>Naht</strong> (gestrichelt wie eine Steppnaht: kurze Striche mit runden Enden, die Linie wird ruhig geglättet; Strich- und Lückenlänge wachsen mit der Stärke). Farbe und Linienstärke sind bei jedem Werkzeug frei wählbar. Mit Apple Pencil oder Grafiktablett zählt der echte Stiftdruck, mit Maus oder Finger das Tempo: langsam wird der Strich kräftiger, schnell feiner. Das Werkzeug wird mit jedem Strich in der .ori-Datei gespeichert; bei einem markierten Strich kannst du es in den Eigenschaften unter <strong>Schreibwerkzeug</strong> nachträglich ändern. „Freihandschrift in Text umwandeln“ liest alle Werkzeuge außer dem Textmarker.</dd>
         <dt>Freihandschrift in Text umwandeln</dt><dd>Der Knopf direkt unter „Freihand“ (Strich mit Pfeil zum T, am iPhone „In Text“ in der Leiste unten). Er nimmt die markierten Freihandstriche – ohne Markierung die zuletzt geschriebenen – und liest sie mit der eingebauten Texterkennung (offline, beim ersten Mal werden ca. 40&nbsp;MB Erkennungsdaten geladen). Den erkannten Text kannst du im Fenster <strong>korrigieren</strong> und die <strong>Schriftgröße</strong> ändern; dann kommt er als Textfeld an dieselbe Stelle, in der Farbe der Striche. Wähle, ob die Striche <strong>gelöscht</strong> oder <strong>behalten</strong> werden. Ordentliche Druckschrift wird am besten erkannt. Rückgängig mit <kbd>Strg</kbd>+<kbd>Z</kbd>.</dd>
         <dt>Linie</dt><dd>Am Startpunkt drücken, bis zum Endpunkt ziehen, loslassen. Mit <kbd>⇧</kbd> in 45°-Schritten, mit dem Snap-Schalter <strong>Winkel</strong> im dort eingestellten Winkel. Änderst du später den Winkel (Feld <strong>C (°)</strong> oder Drehgriff), dreht die Linie um ihren <strong>Nullpunkt</strong> (rosa Punkt, normalerweise der Startpunkt): der bleibt fest, die Länge bleibt gleich. Soll sie um die Mitte oder das Ende drehen, den Nullpunkt in den Eigenschaften umstellen.</dd>
         <dt>Farbe und Linienstärke</dt><dd>Bei Linie, Rechteck, Dreieck, Ellipse, Vieleck, Bogen und Kreisbogen klappen beim Anwählen Strichfarbe und Linienstärke daneben auf. Standard ist Schwarz mit 0,5&nbsp;mm. Die Wahl gilt für alle neu gezeichneten Linien und Formen und bleibt gespeichert, bis du sie änderst. Bereits gezeichnete Objekte änderst du in den Eigenschaften.</dd>
