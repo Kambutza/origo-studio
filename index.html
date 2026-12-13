@@ -7723,7 +7723,8 @@ let freehandPen = 'fineliner';
 const freehandPens = [
   { id: 'fineliner', name: 'Fineliner', hint: 'Gleichmäßige Linie (wie bisher)' },
   { id: 'pencil', name: 'Bleistift', hint: 'Heller und leicht körnig' },
-  { id: 'ballpoint', name: 'Kugelschreiber', hint: 'Fein, wird mit mehr Druck etwas kräftiger' },
+  // Kugelschreiber: Voreinstellung ist echtes Kugelschreiber-Blau (aus einem Foto gemessen, Papier auf Weiß abgeglichen).
+  { id: 'ballpoint', name: 'Kugelschreiber', hint: 'Fein, wird mit mehr Druck etwas kräftiger, Kugelschreiber-Blau', color: '#0b2585' },
   { id: 'fountain', name: 'Füller', hint: 'Breite je nach Schreibrichtung, Druck und Tempo' },
   { id: 'felt', name: 'Filzstift', hint: 'Satte Farbe mit weichem Rand' },
   { id: 'marker', name: 'Textmarker', hint: 'Dreimal so breit und durchscheinend' },
@@ -7936,6 +7937,7 @@ for (const pen of freehandPens) {
   freehandPenOptions.append(label);
   radio.onchange = () => {
     freehandPen = pen.id;
+    if (pen.color) freehandColor.value = pen.color;
     rememberFreehandStyle();
     freehandPenMenu.open = false;
     freehandPenMenu.querySelector('summary').focus();
@@ -7954,7 +7956,8 @@ function refreshFreehandStyle() {
   freehandPenPreview(get('freehandPenSample'), current.id, freehandColor.value, freehandWeight);
   for (const choice of freehandPenOptions.querySelectorAll('input')) {
     choice.checked = choice.value === freehandPen;
-    freehandPenPreview(choice.parentElement.querySelector('svg'), choice.value, freehandColor.value, freehandWeight);
+    const preset = freehandPens.find(pen => pen.id === choice.value)?.color;
+    freehandPenPreview(choice.parentElement.querySelector('svg'), choice.value, preset ?? freehandColor.value, freehandWeight);
   }
 }
 
@@ -28168,7 +28171,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <dt>Pinsel</dt><dd>Flächen von Hand bemalen. Beim Anwählen klappt die Pinsel-Leiste auf: <strong>Farbe</strong>, <strong>Breite</strong> von 0,25 bis 20&nbsp;mm (feine Stärken für Details) und <strong>Deckkraft</strong> (100 bis 20&nbsp;%). Ein Strich wird in sich nicht dunkler.</dd>
         <dt>Radierer</dt><dd>Wischt über Pinselstriche der aktiven Ebene und nimmt dort Farbe weg (Größe 2 bis 25&nbsp;mm). Linien, Formen und Text bleiben unberührt.</dd>
         <dt>Freihand</dt><dd>Freier Strich mit Farbe und Linienstärke. Mit <kbd>⇧</kbd> oder „Form erkennen“ wird aus dem Strich eine saubere Form.</dd>
-        <dt>Schreibwerkzeuge</dt><dd>Beim Anwählen von „Freihand“ klappt links neben Farbe und Stärke die Auswahl <strong>Schreibwerkzeug</strong> auf, jedes mit einer kleinen Strichvorschau: <strong>Fineliner</strong> (gleichmäßig, wie bisher), <strong>Bleistift</strong> (heller, leicht körnig), <strong>Kugelschreiber</strong> (fein, mit mehr Druck etwas kräftiger), <strong>Füller</strong> (Breite je nach Schreibrichtung, Druck und Tempo), <strong>Filzstift</strong> (satt mit weichem Rand), <strong>Textmarker</strong> (dreimal so breit und durchscheinend), <strong>Kreide</strong> (rau und körnig), <strong>Pinselstift</strong> (schwillt mit dem Druck an, spitze Enden) und <strong>Naht</strong> (gestrichelt wie eine Steppnaht: kurze Striche mit runden Enden, die Linie wird ruhig geglättet; Strich- und Lückenlänge wachsen mit der Stärke). Farbe und Linienstärke sind bei jedem Werkzeug frei wählbar. Mit Apple Pencil oder Grafiktablett zählt der echte Stiftdruck, mit Maus oder Finger das Tempo: langsam wird der Strich kräftiger, schnell feiner. Das Werkzeug wird mit jedem Strich in der .ori-Datei gespeichert; bei einem markierten Strich kannst du es in den Eigenschaften unter <strong>Schreibwerkzeug</strong> nachträglich ändern. „Freihandschrift in Text umwandeln“ liest alle Werkzeuge außer dem Textmarker.</dd>
+        <dt>Schreibwerkzeuge</dt><dd>Beim Anwählen von „Freihand“ klappt links neben Farbe und Stärke die Auswahl <strong>Schreibwerkzeug</strong> auf, jedes mit einer kleinen Strichvorschau: <strong>Fineliner</strong> (gleichmäßig, wie bisher), <strong>Bleistift</strong> (heller, leicht körnig), <strong>Kugelschreiber</strong> (fein, mit mehr Druck etwas kräftiger; beim Anwählen wird die Farbe auf Kugelschreiber-Blau gestellt, die du danach ändern kannst), <strong>Füller</strong> (Breite je nach Schreibrichtung, Druck und Tempo), <strong>Filzstift</strong> (satt mit weichem Rand), <strong>Textmarker</strong> (dreimal so breit und durchscheinend), <strong>Kreide</strong> (rau und körnig), <strong>Pinselstift</strong> (schwillt mit dem Druck an, spitze Enden) und <strong>Naht</strong> (gestrichelt wie eine Steppnaht: kurze Striche mit runden Enden, die Linie wird ruhig geglättet; Strich- und Lückenlänge wachsen mit der Stärke). Farbe und Linienstärke sind bei jedem Werkzeug frei wählbar. Mit Apple Pencil oder Grafiktablett zählt der echte Stiftdruck, mit Maus oder Finger das Tempo: langsam wird der Strich kräftiger, schnell feiner. Das Werkzeug wird mit jedem Strich in der .ori-Datei gespeichert; bei einem markierten Strich kannst du es in den Eigenschaften unter <strong>Schreibwerkzeug</strong> nachträglich ändern. „Freihandschrift in Text umwandeln“ liest alle Werkzeuge außer dem Textmarker.</dd>
         <dt>Freihandschrift in Text umwandeln</dt><dd>Der Knopf direkt unter „Freihand“ (Strich mit Pfeil zum T, am iPhone „In Text“ in der Leiste unten). Er nimmt die markierten Freihandstriche – ohne Markierung die zuletzt geschriebenen – und liest sie mit der eingebauten Texterkennung (offline, beim ersten Mal werden ca. 40&nbsp;MB Erkennungsdaten geladen). Den erkannten Text kannst du im Fenster <strong>korrigieren</strong> und die <strong>Schriftgröße</strong> ändern; dann kommt er als Textfeld an dieselbe Stelle, in der Farbe der Striche. Wähle, ob die Striche <strong>gelöscht</strong> oder <strong>behalten</strong> werden. Ordentliche Druckschrift wird am besten erkannt. Rückgängig mit <kbd>Strg</kbd>+<kbd>Z</kbd>.</dd>
         <dt>Linie</dt><dd>Am Startpunkt drücken, bis zum Endpunkt ziehen, loslassen. Mit <kbd>⇧</kbd> in 45°-Schritten, mit dem Snap-Schalter <strong>Winkel</strong> im dort eingestellten Winkel. Änderst du später den Winkel (Feld <strong>C (°)</strong> oder Drehgriff), dreht die Linie um ihren <strong>Nullpunkt</strong> (rosa Punkt, normalerweise der Startpunkt): der bleibt fest, die Länge bleibt gleich. Soll sie um die Mitte oder das Ende drehen, den Nullpunkt in den Eigenschaften umstellen.</dd>
         <dt>Farbe und Linienstärke</dt><dd>Bei Linie, Rechteck, Dreieck, Ellipse, Vieleck, Bogen und Kreisbogen klappen beim Anwählen Strichfarbe und Linienstärke daneben auf. Standard ist Schwarz mit 0,5&nbsp;mm. Die Wahl gilt für alle neu gezeichneten Linien und Formen und bleibt gespeichert, bis du sie änderst. Bereits gezeichnete Objekte änderst du in den Eigenschaften.</dd>
