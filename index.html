@@ -25361,7 +25361,8 @@ window.handToolActive = () => handToolOn || handSpace;
 // 1. Abstand in mm eingeben (bleibt gemerkt). 2. Linie oder Form antippen; bei Formen „Ganze Kontur“ oder
 // „Einzelne Kante“ (die Kante direkt antippen). 3. Die Vorschau zeigt den Versatz: Linie waagrecht oben, senkrecht
 // rechts, Formen außen. 4. Seite antippen (bei Formen: in die Form = innen, daneben = außen), dann „OK“
-// oder Enter. „Abbrechen“ (unter OK), Esc oder der Mauszeiger beenden Offset sofort. Das Werkzeug bleibt aktiv bis Esc, Mauszeiger oder ein anderes Werkzeug.
+// oder Enter. Danach ist Offset beendet und der Mauszeiger aktiv. „Abbrechen“ (unter OK), Esc, der Mauszeiger oder ein
+// anderes Werkzeug beenden Offset ohne Kopie.
 (() => {
   const rail = document.querySelector('.draw-rail');
   if (!rail || typeof polygonVertices !== 'function' || typeof lineGeometry !== 'function') return;
@@ -25413,7 +25414,7 @@ body.phone .draw-pop.offset-options .offset-flip { width: auto; }
   button.className = 'rail-quick';
   button.style.order = '10';
   button.style.setProperty('--quick-order', '10');
-  button.title = 'Offset: Linie, Kontur, Kante oder Kreis parallel kopieren. Bleibt aktiv bis Esc oder Mauszeiger.';
+  button.title = 'Offset: Linie, Kontur, Kante oder Kreis parallel kopieren. OK erstellt die Kopie und beendet Offset.';
   button.setAttribute('aria-label', 'Offset (parallel kopieren)');
   button.setAttribute('aria-pressed', 'false');
   button.setAttribute('aria-controls', 'offsetOptions');
@@ -25509,7 +25510,9 @@ body.phone .draw-pop.offset-options .offset-flip { width: auto; }
       const bars = [...document.querySelectorAll('.phone-dock, .phone-pager, .phone-props')].map(bar => bar.getBoundingClientRect())
         .filter(box => box.height > 0 && box.bottom >= innerHeight - 120);
       const top = bars.length ? Math.min(...bars.map(box => box.top)) : innerHeight - 80;
-      options.style.setProperty('bottom', Math.max(8, innerHeight - top + 8) + 'px', 'important');
+      // Nie über den oberen Rand hinaus (iPhone quer: wenig Höhe).
+      const bottom = Math.min(Math.max(8, innerHeight - top + 8), innerHeight - options.offsetHeight - 4);
+      options.style.setProperty('bottom', Math.max(4, bottom) + 'px', 'important');
       return;
     }
     options.style.removeProperty('bottom');
@@ -25914,9 +25917,13 @@ body.phone .draw-pop.offset-options .offset-flip { width: auto; }
     target = null;
     renderDesignLayers();
     recordDocumentHistory();
-    refresh();
-    status.textContent = 'Offset ' + format(state.distance) + ' mm erstellt. Nächste Linie oder Form antippen' +
-      (touchUi() ? ' – Mauszeiger beendet.' : ' – Esc oder Mauszeiger beendet.');
+    finish('Offset ' + format(state.distance) + ' mm erstellt.');
+  }
+  // OK und Abbrechen beenden Offset: Leiste zu, Mauszeiger (Auswahl) aktiv.
+  function finish(text) {
+    disarm();
+    get('pointerTool')?.click();
+    status.textContent = text;
   }
   confirmButton.onclick = confirmOffset;
   const flipSide = () => {
@@ -25928,7 +25935,7 @@ body.phone .draw-pop.offset-options .offset-flip { width: auto; }
   };
   flipButton.onclick = flipSide;
   // Abbrechen beendet Offset sofort ganz (auch mit Vorschau), die Leiste verschwindet.
-  cancelButton.onclick = () => { disarm(); status.textContent = 'Offset beendet.'; };
+  cancelButton.onclick = () => finish('Offset abgebrochen.');
 
   const readDistance = () => {
     const value = distanceInput.valueAsNumber;
@@ -28067,7 +28074,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <dt>Computer</dt><dd>Klicken wählt aus, Ziehen verschiebt. <strong>Rechtsklick</strong> öffnet das Kontextmenü. <strong>Mausrad</strong> zoomt zum Mauszeiger hin, <strong>Mausrad gedrückt halten</strong> wird zur Hand und verschiebt das Blatt (das Werkzeug bleibt gewählt). Die <strong>Hand</strong> neben dem Mauszeiger (Taste <kbd>H</kbd>) verschiebt das Blatt mit gedrückter linker Maustaste; <strong>Leertaste gedrückt halten</strong> wirkt vorübergehend als Hand. <kbd>⇧</kbd> + Mausrad verschiebt seitlich. Am Trackpad: zwei Finger wischen verschiebt, zusammenziehen zoomt. <kbd>F1</kbd> öffnet diese Hilfe.</dd>
         <dt>iPad</dt><dd>Antippen wählt aus. <strong>Lange drücken</strong> wirkt wie ein Rechtsklick (Menü) oder greift ein Objekt zum Verschieben. Mit <strong>zwei Fingern</strong> zoomen und verschieben. Der Apple Pencil zeichnet.</dd>
         <dt>iPhone</dt><dd>Oben: <strong>☰ Menü</strong> (Datei, Einfügen, Schrift, Ansicht), <strong>ORIGO Studio</strong> (wie Esc), Rückgängig, Wiederholen und <strong>?</strong> Hilfe. Unten liegt die Werkzeugleiste – seitlich wischen für mehr Werkzeuge. <strong>Formen</strong> (neben Text) öffnet alle fertigen Formen wie „Form einfügen“ am Computer. Maße des gewählten Objekts erscheinen über der Leiste.</dd>
-        <dt>Werkzeug beenden</dt><dd>Zeichenwerkzeuge (auch Stutzen, Verlängern, Offset, Kante brechen und die Werkzeuge der Maß-Leiste) bleiben aktiv, bis du <kbd>Esc</kbd> drückst oder den <strong>Mauszeiger</strong> (Auswahl) wählst. Den Mauszeiger gibt es oben bei den Formengruppen und zusätzlich <strong>ganz oben in der Zeichenleiste</strong> (auch eingeklappt sichtbar). Am iPhone heißt er „Auswahl“ und steht vorne in der Werkzeugleiste unten.</dd>
+        <dt>Werkzeug beenden</dt><dd>Zeichenwerkzeuge (auch Stutzen, Verlängern, Kante brechen und die Werkzeuge der Maß-Leiste) bleiben aktiv, bis du <kbd>Esc</kbd> drückst oder den <strong>Mauszeiger</strong> (Auswahl) wählst. Den Mauszeiger gibt es oben bei den Formengruppen und zusätzlich <strong>ganz oben in der Zeichenleiste</strong> (auch eingeklappt sichtbar). Am iPhone heißt er „Auswahl“ und steht vorne in der Werkzeugleiste unten.</dd>
         <dt>Hand (Blatt verschieben)</dt><dd>Gleich neben dem Mauszeiger – oben bei den Formengruppen, ganz oben in der Zeichenleiste und am iPhone in der Werkzeugleiste unten nach „Auswahl“. Solange die Hand gewählt ist, verschiebt Ziehen mit Maus, Finger oder Stift das Blatt, auch wenn du auf einem Objekt anfängst – so wird nichts aus Versehen verschoben. Taste <kbd>H</kbd> schaltet sie ein und aus, <kbd>Leertaste</kbd> gedrückt halten wirkt vorübergehend als Hand. <kbd>Esc</kbd>, der Mauszeiger oder ein anderes Werkzeug beenden sie. Zwei Finger zoomen auch mit der Hand.</dd>
         <dt>Graue Knöpfe</dt><dd>Ein grauer Knopf geht gerade nicht, z.&nbsp;B. „Gruppieren“ ohne zwei ausgewählte Objekte. Fährst du mit der Maus darüber, steht im Hinweis der Grund („geht gerade nicht: zuerst …“).</dd>
       </dl>
@@ -28320,13 +28327,13 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <li><strong>Offset</strong> wählen (Symbol mit schwarzer Ecke, gestrichelter paralleler Ecke und rotem Pfeil, in der Zeichenleiste direkt unter „Verlängern“) und den <strong>Abstand in mm</strong> eingeben. Der Abstand bleibt für die nächsten Offsets eingestellt.</li>
         <li>Eine <strong>Linie</strong> oder <strong>Form</strong> antippen. Bei Rechteck und Vieleck in der unteren Zeile der Offset-Leiste <strong>Ganze Kontur</strong> (Symbol Rechteck mit Eckpunkten) oder <strong>Einzelne Kante</strong> (Symbol Linie mit zwei Endpunkten) wählen; im Modus „Einzelne Kante“ die gewünschte Kante direkt antippen. Die gewählte Kante ist orange hervorgehoben.</li>
         <li>Die <strong>gestrichelte Vorschau</strong> zeigt die Kopie: bei einer waagrechten Linie oberhalb, bei einer senkrechten rechts, bei Formen außen. Passt sie dort nicht aufs Blatt, nimmt ORIGO gleich die andere Seite.</li>
-        <li>Die gewünschte <strong>Seite antippen</strong> – bei Formen <strong>in die Form</strong> = nach innen, <strong>daneben</strong> = nach außen. Mit der Maus zeigt eine <strong>blasse Vorschau</strong> schon vor dem Klick, wohin die Kopie auf der Seite unter dem Mauszeiger käme. Oder <strong>⇅ Seite</strong> drücken (Taste <kbd>W</kbd>), das wechselt die Seite. Dann rechts <strong>OK</strong> drücken (oder <kbd>Enter</kbd>).</li>
+        <li>Die gewünschte <strong>Seite antippen</strong> – bei Formen <strong>in die Form</strong> = nach innen, <strong>daneben</strong> = nach außen. Mit der Maus zeigt eine <strong>blasse Vorschau</strong> schon vor dem Klick, wohin die Kopie auf der Seite unter dem Mauszeiger käme. Oder <strong>⇅ Seite</strong> drücken (Taste <kbd>W</kbd>), das wechselt die Seite. Dann rechts <strong>OK</strong> drücken (oder <kbd>Enter</kbd>). Die Kopie wird erstellt, Offset ist damit beendet, die Leiste schließt sich und der <strong>Mauszeiger</strong> ist wieder aktiv. Für die nächste Kopie Offset erneut wählen.</li>
       </ol>
       <dl>
         <dt>Linie</dt><dd>Parallele Kopie mit derselben Länge, der Abstand ist senkrecht zur Linie gemessen.</dd>
         <dt>Einzelne Kante</dt><dd>Nur diese Kante wird als eigene Linie mit derselben Länge kopiert, ohne Verbindung zu den Nachbarkanten.</dd>
         <dt>Ganze Kontur</dt><dd>Alle Kanten werden versetzt und zu einer geschlossenen Form verbunden. Beispiel: 5&nbsp;mm außen macht ein Rechteck 10&nbsp;mm breiter und 10&nbsp;mm höher.</dd>
-        <dt>Offset-Leiste</dt><dd>Oben <strong>Abstand (mm)</strong>, darunter die beiden Modus-Symbole und <strong>⇅ Seite</strong>, rechts <strong>OK</strong> und darunter <strong>Abbrechen</strong>. Abbrechen beendet Offset. Bei einer einzelnen Linie oder einem Kreis sind die Modus-Symbole ausgegraut, weil es dort nur eine Möglichkeit gibt.</dd>
+        <dt>Offset-Leiste</dt><dd>Oben <strong>Abstand (mm)</strong>, darunter die beiden Modus-Symbole und <strong>⇅ Seite</strong>, rechts <strong>OK</strong> und darunter <strong>Abbrechen</strong>. Beide beenden Offset und schalten auf den Mauszeiger: OK mit Kopie, Abbrechen ohne. Bei einer einzelnen Linie oder einem Kreis sind die Modus-Symbole ausgegraut, weil es dort nur eine Möglichkeit gibt.</dd>
         <dt>Kreis</dt><dd>Ein Kreis mit gleichem Mittelpunkt, der Radius wird um den Abstand größer (außen) oder kleiner (innen). Bei einer Ellipse ändern sich beide Halbachsen um den Abstand.</dd>
       </dl>
       <p>Die Kopie muss ganz auf dem Blatt liegen. Ragt sie auf der gewählten Seite über den Blattrand, oder ist der Abstand nach innen zu groß, wird die Vorschau rot, ein Hinweis erscheint und <strong>OK</strong> ist gesperrt. <strong>Abbrechen</strong> (unter OK), <kbd>Esc</kbd> oder der <strong>Mauszeiger</strong> beenden Offset sofort, auch mit Vorschau. Die Offset-Leiste verschwindet dann.</p>
