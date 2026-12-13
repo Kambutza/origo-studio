@@ -1339,6 +1339,13 @@ body:not(.touch-ui):not(.phone) .workspace > .page-sidebar, body:not(.touch-ui):
 @media (min-width: 1051px) { body:not(.touch-ui):not(.phone) .workspace > .properties-panel { position: relative; } }
 /* Mausrad gedrückt halten: Hand verschiebt das Blatt (das Werkzeug bleibt gewählt). */
 body.middle-panning, body.middle-panning * { cursor: grabbing !important; }
+/* Hand-Werkzeug (H) oder Leertaste gedrückt: offene Hand über dem Blatt, beim Ziehen greifende Hand. */
+body.hand-tool-active:not(.middle-panning) .surface, body.hand-tool-active:not(.middle-panning) .surface * { cursor: grab !important; }
+body.hand-tool-active .surface .paper, body.hand-tool-active .surface .paper * { touch-action: none; }
+#format #handTool[aria-pressed=true], #format #handTool[aria-pressed=true]:hover:not(:disabled),
+.draw-rail #railHandTool[aria-pressed=true], .draw-rail #railHandTool[aria-pressed=true]:hover:not(:disabled) { background: var(--o-accent-soft, #e6eefb); border-color: #b6cbef; color: #133f86; box-shadow: none; }
+.draw-rail #railHandTool { order: -10; }
+body.phone .draw-rail #railHandTool { display: none !important; }
 /* Mausrad: nur das Blatt bewegt sich, die Seitenleisten (Seiten, Zeichnen, Eigenschaften) bleiben unter der Kopfzeile stehen. */
 body:not(.touch-ui):not(.phone) .workspace > .page-sidebar, body:not(.touch-ui):not(.phone) .workspace > .page-sidebar.sidebar-collapsed,
 body:not(.touch-ui):not(.phone) .workspace > .draw-rail {
@@ -1695,7 +1702,7 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
     <button id="trimTool" type="button" aria-label="Linie stutzen" title="Linie stutzen" aria-pressed="false"><svg class="tb-icon trim-icon" viewBox="0 0 24 24" aria-hidden="true"><path class="d" d="M7.8 1.6v10.6" stroke-width="1.3"/><path d="M7.8 13.8v8.6" stroke-width="1.4"/><path class="bl" d="M4.3 9.8Q3.6 10.5 4.5 11L12.1 13.8 12.9 12ZM4.3 15.8Q3.6 15.1 4.5 14.6L12.1 11.8 12.9 13.6Z"/><path d="M12.4 12.8 16.3 11M12.4 12.8l3.9 1.8" stroke-width="1.7"/><circle cx="12.5" cy="12.8" r=".6" fill="#fff" stroke="none"/><circle class="r" cx="17.9" cy="10.3" r="1.8" stroke-width="1.3"/><circle class="r" cx="17.9" cy="15.3" r="1.8" stroke-width="1.3"/></svg></button>
     <button id="trimFixTool" type="button" aria-label="Schnell stutzen" title="Schnell stutzen: Linienstück direkt antippen – es wird bis zu den nächsten Schnittpunkten entfernt. Bleibt aktiv bis Esc oder Mauszeiger." aria-pressed="false"><svg class="tb-icon trim-icon trimfix-icon" viewBox="0 0 24 24" aria-hidden="true"><g transform="translate(-1.2 1.6) scale(.9)"><path class="d" d="M7.8 1.6v10.6" stroke-width="1.3"/><path d="M7.8 13.8v8.6" stroke-width="1.4"/><path class="bl" d="M4.3 9.8Q3.6 10.5 4.5 11L12.1 13.8 12.9 12ZM4.3 15.8Q3.6 15.1 4.5 14.6L12.1 11.8 12.9 13.6Z"/><path d="M12.4 12.8 16.3 11M12.4 12.8l3.9 1.8" stroke-width="1.7"/><circle cx="12.5" cy="12.8" r=".6" fill="#fff" stroke="none"/><circle class="r" cx="17.9" cy="10.3" r="1.8" stroke-width="1.3"/><circle class="r" cx="17.9" cy="15.3" r="1.8" stroke-width="1.3"/></g><path class="rf" d="M20.6 .6 16.4 5.6h2.7l-1.7 4.2 4.9-5.9h-2.8l1.8-3.3Z"/></svg></button>
     <button id="extendTool" type="button" aria-label="Linie verlängern" title="Linie verlängern" aria-pressed="false"><svg class="tb-icon extend-icon" viewBox="0 0 24 24" aria-hidden="true"><g transform="translate(-2.4 0)"><path class="rf" d="M6 9.6V6.8H4.5l2.2-3.1 2.2 3.1H7.4v2.8Z"/><path d="M9.7 8.6V22" stroke-width="1.6"/><path d="M22.3 4.6H20.7Q19.6 4.5 18.8 3.8L16.5 1.9Q15.6 1.2 14.6 1.6L11.1 3.3Q10 4 9.4 5.4 8.9 6.6 9 7.6 9 8.3 9.6 8.5M22.3 8.3H20.4Q19.5 8.3 18.7 8.7 17.7 9.3 16.6 8.9 15 8.2 13.6 8.3L10.6 8.8" stroke-width="1.15"/><path d="M9.8 8.1Q10.3 7 12 6.7 13.4 6.4 14.6 6.1 15.4 5.6 15.8 4.4" stroke-width="1"/><ellipse cx="11.1" cy="8.2" rx="1.1" ry=".75" transform="rotate(-15 11.1 8.2)" stroke-width="1"/></g></svg></button>
-    <button id="explodeTool" type="button" aria-label="In einzelne Konturteile zerlegen" title="In einzelne Konturteile zerlegen" disabled><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5V3h5.5M15.5 3H21v5.5M21 15.5V21h-5.5M8.5 21H3v-5.5"/><path class="a" d="M12 8v2M12 14v2M8 12h2M14 12h2"/></svg></button><span class="tb-sep" aria-hidden="true"></span>
+    <button id="explodeTool" type="button" aria-label="In einzelne Konturteile zerlegen" title="In einzelne Konturteile zerlegen" disabled><svg class="tb-icon explode-icon" viewBox="0 0 24 24" aria-hidden="true"><path class="af" d="M1.5 3h3.4l2.8 5 2.8-5h3.4L9.4 10.9V21H6V10.9Z"/><rect x="15.2" y="11.5" width="5.6" height="10.5" rx="1" fill="#d8322c" stroke="#7a1414" stroke-width="1.1"/><path d="M15.2 14.3h5.6M15.2 19.2h5.6" stroke="#7a1414" stroke-width=".9"/><path d="M18 11.5Q17.6 8 20.3 6.6" stroke-width="1.2"/><path class="k" d="M21.2 2.6l.7 1.9 1.9.7-1.9.7-.7 1.9-.7-1.9-1.9-.7 1.9-.7z"/></svg></button><span class="tb-sep" aria-hidden="true"></span>
     <button id="cornerTool" type="button" class="corner-shortcut" aria-label="Kante brechen (Fase, Radius, Radius innen)" title="Kante brechen: Fase, Radius oder Radius innen – an der Ecke ziehen" aria-pressed="false"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-8.5M12.5 4H21"/><path class="a" d="M4 12.5A8.5 8.5 0 0 1 12.5 4"/><path class="d" d="M4 12.5V4h8.5"/></svg></button><span id="cornerOptions" class="corner-options" role="group" aria-label="Art der Kante und Maß" hidden><button type="button" class="corner-kind" data-corner-kind="chamfer" aria-label="Fase" title="Fase" aria-pressed="false"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V10.5M10.5 4H21"/><path class="a" d="M4 10.5 10.5 4"/><path class="d" d="M4 10.5V4h6.5"/></svg></button><button type="button" class="corner-kind" data-corner-kind="radius" aria-label="Radius" title="Radius" aria-pressed="false"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-8.5M12.5 4H21"/><path class="a" d="M4 12.5A8.5 8.5 0 0 1 12.5 4"/><path class="d" d="M4 12.5V4h8.5"/></svg></button><button type="button" class="corner-kind" data-corner-kind="inner" aria-label="Radius innen" title="Radius innen (Ecke nach innen runden)" aria-pressed="false"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-8.5M12.5 4H21"/><path class="a" d="M4 12.5A8.5 8.5 0 0 0 12.5 4"/><path class="d" d="M4 12.5V4h8.5"/></svg></button><label id="cornerMeasure" class="corner-measure-inline" title="Maß für Antippen der Ecke oder zweier Kanten"><span id="cornerMeasureLabel">Radius (mm)</span><input id="cornerSize" type="number" min="0" max="100" step="any" value="3"></label></span><span class="tb-sep" aria-hidden="true"></span>
   </div>
   <div class="format-group photo-tools" role="group" aria-label="Foto bearbeiten">
@@ -12784,6 +12791,8 @@ function explodablePieces(object) {
   if (object.shape === 'cornerJoint') pieces = object.joint.pieces;
   else if (object.shape === 'doubleLine') {
     pieces = [stroke / 2, object.width - stroke / 2].map(x => ({ points: [x, 0, x, object.height], color, stroke }));
+  } else if (object.shape === 'curvedBand') {
+    pieces = curvedBandPieces(object, color, stroke);
   } else {
     const corners = polygonCornerGeometry(object);
     if (!corners) return [];
@@ -12795,7 +12804,47 @@ function explodablePieces(object) {
   return pieces.filter(piece => jointArmLength(piece) > 1e-7);
 }
 
+// Gebogenes Band zerlegen: Innen- und Außenbogen als Kreisbögen, dazu die beiden Endkanten als Linien.
+// Geschlossener Ring (360°): Außen- und Innenkreis. Innenradius 0: ein Bogen und zwei Linien zur Mitte.
+function curvedBandPieces(object, color, stroke) {
+  const { width: w, height: h, bandRadius: inner, bandThickness: thickness } = object;
+  if (!Number.isFinite(inner) || !Number.isFinite(thickness) || !(w > 0) || !(h > 0)) return [];
+  const outer = inner + thickness, sweep = curvedBandAngle(object), alpha = sweep * Math.PI / 360;
+  const center = { x: w / 2, y: h - outer };
+  const at = (radius, angle) => ({ x: center.x + radius * Math.sin(angle), y: center.y + radius * Math.cos(angle) });
+  const radii = inner > 0 ? [outer, inner] : [outer];
+  if (sweep >= 360 - 1e-6) {
+    return radii.map(radius => ({ points: [center.x, center.y, center.x + radius, center.y], color, stroke, bandCircle: { center, radius } }));
+  }
+  const pieces = radii.map(radius => {
+    const a = at(radius, -alpha), b = at(radius, alpha);
+    return { points: [a.x, a.y, b.x, b.y], color, stroke, bandArc: { mid: at(radius, 0) } };
+  });
+  const edge = (from, to) => ({ points: [from.x, from.y, to.x, to.y], color, stroke });
+  if (inner > 0) pieces.push(edge(at(inner, alpha), at(outer, alpha)), edge(at(outer, -alpha), at(inner, -alpha)));
+  else pieces.push(edge(center, at(outer, alpha)), edge(center, at(outer, -alpha)));
+  return pieces;
+}
+
+function curvedBandPieceObject(object, piece) {
+  const part = { ...object, type: 'shape', outline: true, customName: undefined, color: piece.color, stroke: piece.stroke };
+  for (const key of ['bandRadius', 'bandThickness', 'bandAngle', 'edgeTrims', 'sides', 'cornerCuts']) delete part[key];
+  const [x, y, endX, endY] = piece.points;
+  if (piece.bandCircle) {
+    const center = objectPointToPage(object, piece.bandCircle.center);
+    const size = 2 * piece.bandCircle.radius / 0.94;
+    Object.assign(part, { shape: 'ellipseArc', x: center.x - size / 2, y: center.y - size / 2, width: size, height: size,
+      rotation: 0, arcStart: 0, arcSweep: 360 });
+    return fitsPaper(part) ? part : null;
+  }
+  const a = objectPointToPage(object, { x, y }), b = objectPointToPage(object, { x: endX, y: endY });
+  part.shape = 'chordArc';
+  if (!setChordArc(part, a, b, chordArcRise(a, b, objectPointToPage(object, piece.bandArc.mid)))) return null;
+  return fitsPaper(part) ? part : null;
+}
+
 function separateContourPiece(object, piece) {
+  if (piece.bandArc || piece.bandCircle) return curvedBandPieceObject(object, piece);
   const length = jointArmLength(piece);
   if (piece.radius || length < 1) {
     const single = { ...object, shape: 'cornerJoint', customName: undefined,
@@ -17318,6 +17367,12 @@ const touchUi = (() => {
       startGesture(region, [sameRegion[0][0], event.pointerId]);
       return;
     }
+    // Hand-Werkzeug (oder Leertaste): ein Finger oder der Stift verschiebt das Blatt überall, auch auf Objekten.
+    if (region === paper && window.handToolActive?.() && !event.target.closest('input, select, textarea')) {
+      hide();
+      startGesture(region, [event.pointerId]);
+      return;
+    }
     // One finger on the grey area beside the sheet scrolls the sheet area.
     if (region === paper && !paper.contains(event.target) &&
         !event.target.closest('button, input, select, textarea, label, a, [contenteditable="true"]')) {
@@ -20077,6 +20132,25 @@ get('pageTextFrame').onchange = event => {
   const lineTools = document.createElement('div');
   lineTools.className = 'rail-shapes rail-line-tools';
   lineTools.append(get('trimTool'), get('trimFixTool'), get('extendTool'));
+  // Konturen zerlegen: zusätzlich in der Zeichenleiste (löst den oberen Knopf aus, zeigt dessen Zustand).
+  const explodeSource = get('explodeTool');
+  if (explodeSource) {
+    const explode = document.createElement('button');
+    explode.type = 'button';
+    explode.id = 'railExplodeTool';
+    explode.className = 'rail-quick';
+    explode.style.setProperty('--quick-order', '8');
+    const syncExplode = () => {
+      explode.innerHTML = explodeSource.innerHTML;
+      explode.title = explodeSource.disabled ? 'Konturen zerlegen: zuerst eine Form auswählen' : explodeSource.title;
+      explode.setAttribute('aria-label', explodeSource.getAttribute('aria-label') || explodeSource.title);
+      explode.disabled = explodeSource.disabled;
+    };
+    syncExplode();
+    new MutationObserver(syncExplode).observe(explodeSource, { attributes: true, childList: true, subtree: true });
+    explode.addEventListener('click', () => explodeSource.click());
+    lineTools.append(explode);
+  }
   rail.append(sep(), lineTools);
   // 4. Kante brechen (Umschalter und Maß klappen rechts daneben aus)
   const cornerOptions = get('cornerOptions');
@@ -22505,7 +22579,7 @@ get('pageTextFrame').onchange = event => {
   button.innerHTML = '<svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true">' +
     '<path class="af" d="M5.5 3 18.5 13l-5.6.9 3.2 6.4-2.6 1.3-3.2-6.4L6.2 19z"/></svg>';
   group.prepend(button);
-  const drawing = () => ['line-tool-active', 'chord-arc-tool-active', 'freehand-active', 'corner-tool-active']
+  const drawing = () => ['line-tool-active', 'chord-arc-tool-active', 'freehand-active', 'corner-tool-active', 'hand-tool-active']
     .some(name => paper.classList.contains(name));
   const sync = () => button.setAttribute('aria-pressed', String(!drawing()));
   new MutationObserver(sync).observe(paper, { attributes: true, attributeFilter: ['class'] });
@@ -22545,6 +22619,141 @@ get('pageTextFrame').onchange = event => {
   new MutationObserver(sync).observe(main, { attributes: true, attributeFilter: ['aria-pressed'] });
   sync();
   button.addEventListener('click', () => main.click());
+})();
+
+// Hand (Blatt verschieben) gleich neben dem Mauszeiger: oben bei den Formengruppen, ganz oben in der Zeichenleiste
+// (auch eingeklappt) und am iPhone in der Werkzeugleiste unten nach „Auswahl“. Umschaltbar wie in Grafikprogrammen:
+// solange die Hand gewählt ist, verschiebt Ziehen (Maus, Finger, Stift) das Blatt statt Objekte zu wählen.
+// Taste H schaltet sie ein und aus, Leertaste gedrückt halten wirkt vorübergehend als Hand. Esc, der Mauszeiger
+// oder ein anderes Werkzeug beenden sie. Das Verschieben selbst ist dasselbe wie beim gedrückten Mausrad.
+let handToolOn = false, handSpace = false, handPan = null, handClickUntil = 0;
+window.handToolActive = () => handToolOn || handSpace;
+(() => {
+  const group = document.querySelector('#format > [aria-label="Formengruppen"]');
+  const pointer = get('pointerTool');
+  if (!group || !pointer || get('handTool')) return;
+  const icon = '<svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12.5V5.6a1.4 1.4 0 0 1 2.8 0V11"/><path d="M10.8 10.6V3.9a1.4 1.4 0 0 1 2.8 0v6.7"/><path d="M13.6 10.6V5.2a1.4 1.4 0 0 1 2.8 0V11.2"/><path d="M16.4 9.8V7.6a1.4 1.4 0 0 1 2.8 0v6.2a7.2 7.2 0 0 1-7.2 7.2h-.9a6.2 6.2 0 0 1-4.8-2.3l-3.4-4.3a1.45 1.45 0 0 1 2.2-1.9L8 15.6v-3.1"/></svg>';
+  const make = id => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.id = id;
+    button.dataset.handTool = '';
+    button.title = 'Hand: Blatt verschieben – ziehen mit Maus, Finger oder Stift (H). Leertaste gedrückt halten: vorübergehend Hand.';
+    button.setAttribute('aria-label', 'Hand – Blatt verschieben');
+    button.setAttribute('aria-pressed', 'false');
+    button.innerHTML = icon;
+    return button;
+  };
+  const main = make('handTool');
+  pointer.after(main);
+  const buttons = [main];
+  const rail = document.querySelector('.draw-rail');
+  const railPointer = get('railPointerTool');
+  if (rail && railPointer) {
+    const railButton = make('railHandTool');
+    railButton.className = 'rail-quick';
+    railPointer.after(railButton);
+    buttons.push(railButton);
+  }
+  const showCursor = () => document.body.classList.toggle('hand-tool-active', handToolOn || handSpace);
+  const setHand = on => {
+    on = Boolean(on);
+    if (on && !handToolOn) pointer.click(); // beendet ein laufendes Zeichenwerkzeug
+    handToolOn = on;
+    paper.classList.toggle('hand-tool-active', on);
+    for (const button of buttons) button.setAttribute('aria-pressed', String(on));
+    showCursor();
+    if (on) status.textContent = document.body.classList.contains('phone') ?
+      'Hand: mit dem Finger das Blatt verschieben (auch auf Objekten). „Auswahl“ beendet.' :
+      'Hand: Blatt ziehen zum Verschieben (auch auf Objekten). Esc, H oder Mauszeiger beendet.';
+  };
+  window.setHandTool = setHand;
+  for (const button of buttons) button.addEventListener('click', () => {
+    const on = !handToolOn;
+    setHand(on);
+    if (!on) status.textContent = 'Hand beendet – Objekte antippen oder anklicken zum Markieren und Verschieben.';
+  });
+  pointer.addEventListener('click', () => { if (handToolOn) setHand(false); });
+  // Ein anderes Werkzeug (Zeichenleiste, Formengruppen, Formen-Menü, iPhone-Leiste) beendet die Hand.
+  window.addEventListener('click', event => {
+    if (!handToolOn) return;
+    const button = event.target.closest?.('button');
+    if (!button || !button.closest('.draw-rail, .phone-dock, #format > [aria-label="Formengruppen"], #shapePalette')) return;
+    if (button.matches('[data-hand-tool], #pointerTool, #railPointerTool, .sidebar-toggle, .phone-dock-hand, .phone-dock-delete, ' +
+      '#railDeleteSelected, [aria-label="Snap"], [aria-label="Maß"]')) return;
+    setHand(false);
+  }, true);
+  // Startet doch ein Zeichenwerkzeug (z. B. über ein Menü), endet die Hand ebenfalls.
+  new MutationObserver(() => {
+    if (handToolOn && ['line-tool-active', 'chord-arc-tool-active', 'freehand-active', 'corner-tool-active']
+      .some(name => paper.classList.contains(name))) setHand(false);
+  }).observe(paper, { attributes: true, attributeFilter: ['class'] });
+
+  const typing = target => Boolean(target?.closest?.('input, select, textarea, [contenteditable="true"], [contenteditable=""]') ||
+    target?.isContentEditable || document.querySelector('dialog[open]'));
+  window.addEventListener('keydown', event => {
+    if (event.key === 'Escape') { if (handToolOn) setHand(false); return; }
+    if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing || typing(event.target)) return;
+    if (event.code === 'Space' || event.key === ' ') {
+      event.preventDefault();
+      if (!handSpace) { handSpace = true; showCursor(); }
+      return;
+    }
+    if ((event.key === 'h' || event.key === 'H') && !event.shiftKey && !event.repeat) {
+      event.preventDefault();
+      setHand(!handToolOn);
+      if (!handToolOn) status.textContent = 'Hand beendet.';
+    }
+  }, true);
+  window.addEventListener('keyup', event => {
+    if (event.code !== 'Space' && event.key !== ' ') return;
+    if (!handSpace) return;
+    handSpace = false;
+    showCursor();
+    if (!typing(event.target)) event.preventDefault(); // kein „Klick“ auf einen Knopf, der gerade den Fokus hat
+  }, true);
+  window.addEventListener('blur', () => { handSpace = false; showCursor(); });
+
+  // Maus (und Stift ohne Touch-Bedienung): linke Taste gedrückt ziehen verschiebt das Blatt.
+  const onSurface = event => surface.contains(event.target) && !event.target.closest?.('input, select, textarea, dialog');
+  const end = () => {
+    if (!handPan) return;
+    try { surface.releasePointerCapture(handPan.id); } catch {}
+    handPan = null;
+    handClickUntil = Date.now() + 350;
+    document.body.classList.remove('middle-panning');
+  };
+  window.addEventListener('pointerdown', event => {
+    if (!window.handToolActive() || event.button !== 0 || !onSurface(event)) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (zoomLocked) { zoomLockedNotice(); return; }
+    liveZoomEnd();
+    handPan = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    try { surface.setPointerCapture(event.pointerId); } catch {}
+    document.body.classList.add('middle-panning');
+  }, true);
+  window.addEventListener('pointermove', event => {
+    if (!handPan || event.pointerId !== handPan.id) return;
+    event.stopImmediatePropagation();
+    if (!(event.buttons & 1)) { end(); return; }
+    scrollViewBy(handPan.x - event.clientX, handPan.y - event.clientY);
+    handPan.x = event.clientX;
+    handPan.y = event.clientY;
+  }, true);
+  for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, event => {
+    if (!handPan || event.pointerId !== handPan.id) return;
+    event.stopImmediatePropagation();
+    end();
+  }, true);
+  window.addEventListener('blur', end);
+  // Mit der Hand wird nichts angeklickt, markiert oder doppelt angeklickt.
+  for (const type of ['mousedown', 'mouseup', 'click', 'dblclick']) window.addEventListener(type, event => {
+    if (event.button !== 0 || !onSurface(event)) return;
+    if (!window.handToolActive() && Date.now() > handClickUntil) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, true);
 })();
 
 // Formen der Zeichenleiste (Dreieck, Rechteck, Vieleck, Ellipse, Bogen) aufziehen wie den Pfeil:
@@ -25736,13 +25945,17 @@ window.addEventListener('error', event => {
   const svgNode = path => { const box = document.createElement('div'); box.innerHTML = svg(path); return box.firstChild; };
   const tools = [{ name: 'Auswahl', icon: svgNode('<path d="M5.5 3 18.5 13l-5.6.9 3.2 6.4-2.6 1.3-3.2-6.4L6.2 19z"/>'),
     run: () => get('pointerTool')?.click(), pressed: () => get('pointerTool')?.getAttribute('aria-pressed') !== 'false', source: get('pointerTool') },
+    // Hand gleich nach Auswahl: ein Finger verschiebt dann das Blatt (auch auf Objekten), Auswahl beendet sie.
+    ...(get('handTool') ? [{ name: 'Hand', title: get('handTool').title, kind: 'phone-dock-tool phone-dock-hand',
+      icon: get('handTool').querySelector('svg')?.cloneNode(true), source: get('handTool'), run: () => get('handTool').click(),
+      pressed: () => get('handTool').getAttribute('aria-pressed') === 'true' }] : []),
     // Rotes ✘ direkt neben Auswahl: löscht die ausgewählten Objekte (wie das ✘ der Zeichenleiste und die Entf-Taste).
     { name: 'Löschen', title: 'Ausgewählte Objekte löschen', kind: 'phone-dock-delete',
       icon: svgNode('<path d="M6 6l12 12M18 6 6 18"/>'),
       run: () => { if (!removeSelectedObjects()) status.textContent = 'Kein Objekt ausgewählt.'; }, pressed: () => false }];
   for (const [key, name] of [['brushTool', 'Pinsel'], ['eraserTool', 'Radierer'], ['freehandQuick', 'Freihand'], ['freehandToText', 'In Text'], ['lineTool', 'Linie'], ['arrowTool', 'Pfeil'], ['doubleArrowTool', 'Doppelpfeil'], ['smallDimTool', 'Kleinmaß'],
     ['triangle', 'Dreieck'], ['rect', 'Rechteck'], ['polygon', 'Vieleck'], ['ellipse', 'Ellipse'], ['ellipseArc', 'Bogen'],
-    ['chordArc', 'Kreisbogen'], ['trimTool', 'Stutzen'], ['trimFixTool', 'Schnell stutzen'], ['extendTool', 'Verlängern'], ['offsetTool', 'Offset'], ['cornerTool', 'Kante brechen'], ['bucketTool', 'Farbeimer'], ['snapPhoneToggle', 'Snap'], ['normDimPhoneToggle', 'Maß']]) {
+    ['chordArc', 'Kreisbogen'], ['trimTool', 'Stutzen'], ['trimFixTool', 'Schnell stutzen'], ['extendTool', 'Verlängern'], ['offsetTool', 'Offset'], ['explodeTool', 'Zerlegen'], ['cornerTool', 'Kante brechen'], ['bucketTool', 'Farbeimer'], ['snapPhoneToggle', 'Snap'], ['normDimPhoneToggle', 'Maß']]) {
     const source = railTool(key);
     if (!source) continue;
     tools.push({ name, title: source.title, icon: source.querySelector('svg')?.cloneNode(true), source, tool: true,
@@ -27361,10 +27574,11 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
 
     <details open data-keys="maus finger stift pencil tippen klicken rechtsklick kontextmenü lange drücken zoomen grau ausgegraut deaktiviert geht nicht"><summary>👆 Bedienen am Computer, iPad und iPhone</summary><div>
       <dl>
-        <dt>Computer</dt><dd>Klicken wählt aus, Ziehen verschiebt. <strong>Rechtsklick</strong> öffnet das Kontextmenü. <strong>Mausrad</strong> zoomt zum Mauszeiger hin, <strong>Mausrad gedrückt halten</strong> wird zur Hand und verschiebt das Blatt (das Werkzeug bleibt gewählt). <kbd>⇧</kbd> + Mausrad verschiebt seitlich. Am Trackpad: zwei Finger wischen verschiebt, zusammenziehen zoomt. <kbd>F1</kbd> öffnet diese Hilfe.</dd>
+        <dt>Computer</dt><dd>Klicken wählt aus, Ziehen verschiebt. <strong>Rechtsklick</strong> öffnet das Kontextmenü. <strong>Mausrad</strong> zoomt zum Mauszeiger hin, <strong>Mausrad gedrückt halten</strong> wird zur Hand und verschiebt das Blatt (das Werkzeug bleibt gewählt). Die <strong>Hand</strong> neben dem Mauszeiger (Taste <kbd>H</kbd>) verschiebt das Blatt mit gedrückter linker Maustaste; <strong>Leertaste gedrückt halten</strong> wirkt vorübergehend als Hand. <kbd>⇧</kbd> + Mausrad verschiebt seitlich. Am Trackpad: zwei Finger wischen verschiebt, zusammenziehen zoomt. <kbd>F1</kbd> öffnet diese Hilfe.</dd>
         <dt>iPad</dt><dd>Antippen wählt aus. <strong>Lange drücken</strong> wirkt wie ein Rechtsklick (Menü) oder greift ein Objekt zum Verschieben. Mit <strong>zwei Fingern</strong> zoomen und verschieben. Der Apple Pencil zeichnet.</dd>
         <dt>iPhone</dt><dd>Oben: <strong>☰ Menü</strong> (Datei, Einfügen, Schrift, Ansicht), <strong>ORIGO Studio</strong> (wie Esc), Rückgängig, Wiederholen und <strong>?</strong> Hilfe. Unten liegt die Werkzeugleiste – seitlich wischen für mehr Werkzeuge. <strong>Formen</strong> (neben Text) öffnet alle fertigen Formen wie „Form einfügen“ am Computer. Maße des gewählten Objekts erscheinen über der Leiste.</dd>
         <dt>Werkzeug beenden</dt><dd>Zeichenwerkzeuge (auch Stutzen, Verlängern, Offset, Kante brechen und die Werkzeuge der Maß-Leiste) bleiben aktiv, bis du <kbd>Esc</kbd> drückst oder den <strong>Mauszeiger</strong> (Auswahl) wählst. Den Mauszeiger gibt es oben bei den Formengruppen und zusätzlich <strong>ganz oben in der Zeichenleiste</strong> (auch eingeklappt sichtbar). Am iPhone heißt er „Auswahl“ und steht vorne in der Werkzeugleiste unten.</dd>
+        <dt>Hand (Blatt verschieben)</dt><dd>Gleich neben dem Mauszeiger – oben bei den Formengruppen, ganz oben in der Zeichenleiste und am iPhone in der Werkzeugleiste unten nach „Auswahl“. Solange die Hand gewählt ist, verschiebt Ziehen mit Maus, Finger oder Stift das Blatt, auch wenn du auf einem Objekt anfängst – so wird nichts aus Versehen verschoben. Taste <kbd>H</kbd> schaltet sie ein und aus, <kbd>Leertaste</kbd> gedrückt halten wirkt vorübergehend als Hand. <kbd>Esc</kbd>, der Mauszeiger oder ein anderes Werkzeug beenden sie. Zwei Finger zoomen auch mit der Hand.</dd>
         <dt>Graue Knöpfe</dt><dd>Ein grauer Knopf geht gerade nicht, z.&nbsp;B. „Gruppieren“ ohne zwei ausgewählte Objekte. Fährst du mit der Maus darüber, steht im Hinweis der Grund („geht gerade nicht: zuerst …“).</dd>
       </dl>
     </div></details>
@@ -27372,7 +27586,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
     <details data-keys="zoom zoomen vergrößern verkleinern einpassen fixieren festhalten schloss lupe"><summary>🔍 Ansicht: Seitenbreite, Ganze Seite, Ansicht sperren</summary><div>
       <p>Die drei Knöpfe stehen in der Leiste gleich neben Rückgängig/Wiederholen (am iPhone im <strong>☰ Menü</strong>).</p>
       <dl>
-        <dt>Zoomen und Verschieben mit der Maus</dt><dd><strong>Mausrad drehen</strong> zoomt – die Stelle unter dem Mauszeiger bleibt stehen. <strong>Mausrad gedrückt halten</strong> und ziehen: Der Zeiger wird zur Hand und schiebt das Blatt; danach geht es mit demselben Werkzeug weiter. <kbd>⇧</kbd> + Mausrad schiebt seitlich. Am Trackpad bleibt es wie gewohnt: zwei Finger wischen verschiebt, zusammenziehen zoomt.</dd>
+        <dt>Zoomen und Verschieben mit der Maus</dt><dd><strong>Mausrad drehen</strong> zoomt – die Stelle unter dem Mauszeiger bleibt stehen. <strong>Mausrad gedrückt halten</strong> und ziehen: Der Zeiger wird zur Hand und schiebt das Blatt; danach geht es mit demselben Werkzeug weiter. Ohne Mausrad: das <strong>Hand-Werkzeug</strong> neben dem Mauszeiger wählen (<kbd>H</kbd>) oder die <kbd>Leertaste</kbd> gedrückt halten und mit der linken Maustaste ziehen. <kbd>⇧</kbd> + Mausrad schiebt seitlich. Am Trackpad bleibt es wie gewohnt: zwei Finger wischen verschiebt, zusammenziehen zoomt.</dd>
         <dt>Seitenbreite</dt><dd>Zoomt das Blatt so, dass es die ganze Fensterbreite füllt. Die Stelle, die oben zu sehen war, bleibt oben.</dd>
         <dt>Ganze Seite</dt><dd>Zoomt so, dass das komplette Blatt zu sehen ist – von oben bis unten.</dd>
         <dt>Ansicht sperren (Schloss)</dt><dd>Das Blatt bleibt genau so stehen: kein Zoomen und kein Verschieben – weder mit Mausrad, gedrücktem Mausrad, Wischen noch zwei Fingern. Zeichnen, Schreiben und Objekte bearbeiten gehen ganz normal weiter. Ist das Schloss <strong>blau und zu</strong>, ist die Ansicht gesperrt; nochmals antippen gibt sie wieder frei. Seitenbreite und Ganze Seite funktionieren auch gesperrt und halten dann die neue Ansicht fest.</dd>
@@ -27585,10 +27799,24 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
       <p><strong>Mehrere Linien nacheinander:</strong> Das Werkzeug bleibt nach dem Verlängern aktiv. Für jede Linie markierst du wieder zuerst die Begrenzung und klickst dann die Linie an, die verlängert wird. Eine markierte Begrenzung noch einmal antippen löst sie wieder. Der <strong>Punkt vorne in der Statusleiste</strong> zeigt, was dran ist: <strong>blau</strong> = Begrenzung markieren, <strong>hellblau</strong> = zweite Begrenzung markiert, <strong>grün</strong> = jetzt verlängern. Beenden mit <strong>Esc</strong> oder dem <strong>Mauszeiger</strong> oben in der Zeichenleiste (auf iPad und iPhone nur mit dem Mauszeiger).</p>
     </div></details>
 
-    <details data-keys="fase rundung radius abrunden ecke kante brechen zerlegen konturteile"><summary>📐 Kante brechen, Zerlegen</summary><div>
+    <details data-keys="fase rundung radius abrunden ecke kante brechen"><summary>📐 Kante brechen</summary><div>
       <dl>
         <dt>Kante brechen</dt><dd>Zuerst eine Form auswählen, dann das Werkzeug wählen: <strong>Fase</strong>, <strong>Radius</strong> oder <strong>Radius innen</strong>. An der Ecke ziehen oder ein Maß eingeben und die Ecke (oder zwei Kanten) antippen. Esc oder Mauszeiger beendet.</dd>
-        <dt>In Konturteile zerlegen</dt><dd>Macht aus einer Form einzelne Linien, die du dann einzeln stutzen, verlängern oder löschen kannst.</dd>
+      </dl>
+    </div></details>
+
+    <details data-keys="zerlegen konturen konturteile sprengen dynamit auflösen einzelne linien bögen band ring explode"><summary>🧨 Konturen zerlegen</summary><div>
+      <p>Macht aus einer Form ihre <strong>einzelnen Konturteile</strong>: gerade Kanten werden Linien, runde Ecken und Bögen werden Kreisbögen. Jedes Teil lässt sich danach einzeln auswählen, stutzen, verlängern, verschieben oder löschen.</p>
+      <ol>
+        <li>Die Form auswählen (auch mehrere auf einmal).</li>
+        <li><strong>Konturen zerlegen</strong> tippen: Symbol mit <strong>Y-Kontur und roter Dynamitstange</strong>. Es steht in der Zeichenleiste links unter Stutzen und Verlängern (auch eingeklappt), oben im Menü „Objekte bearbeiten“ und am iPhone in der Werkzeugleiste unten als <strong>Zerlegen</strong> (nach Offset).</li>
+        <li>Die Teile bleiben zunächst gemeinsam ausgewählt. Eine freie Stelle antippen, dann ein Teil einzeln anklicken.</li>
+      </ol>
+      <dl>
+        <dt>Was wird zu was?</dt><dd><strong>Rechteck, Dreieck, Vieleck</strong> und andere eckige Formen: je Kante eine Linie; gebrochene Ecken (Fase, Radius) werden eigene Teile. <strong>Doppellinie</strong>: zwei Linien.</dd>
+        <dd><strong>Gebogenes Band</strong>: zwei Kreisbögen (innen und außen) und zwei Linien (die Endkanten). Hat das Band den Innenradius 0, gibt es einen Bogen und zwei Linien zur Mitte. Ein geschlossener Ring (360°) wird zu zwei Kreisen.</dd>
+        <dt>Knopf ausgegraut?</dt><dd>Dann ist nichts ausgewählt, oder die Form besteht nur aus einem Teil (z. B. eine einzelne Linie oder ein Kreis) und lässt sich nicht weiter zerlegen. Auf einer ausgeblendeten Ebene lässt sich nichts zerlegen.</dd>
+        <dt>Rückgängig</dt><dd>Zerlegen lässt sich wie jeder Schritt mit Rückgängig (Strg+Z) zurücknehmen.</dd>
       </dl>
     </div></details>
 
@@ -27679,6 +27907,8 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <dt><kbd>Strg</kbd>+<kbd>A</kbd></dt><dd>Alles auswählen</dd>
         <dt><kbd>Entf</kbd></dt><dd>Ausgewählte Objekte löschen</dd>
         <dt><kbd>Esc</kbd></dt><dd>Werkzeug beenden, Auswahl aktivieren</dd>
+        <dt><kbd>H</kbd></dt><dd>Hand: Blatt verschieben ein / aus</dd>
+        <dt><kbd>Leertaste</kbd> gedrückt halten</dt><dd>Vorübergehend Hand: ziehen verschiebt das Blatt</dd>
         <dt>Pfeiltasten</dt><dd>Ausgewähltes Objekt verschieben</dd>
         <dt><kbd>Alt</kbd>+<kbd>↑</kbd> / <kbd>↓</kbd></dt><dd>Eine Ebene nach vorne / hinten (mit <kbd>⇧</kbd> ganz)</dd>
         <dt><kbd>⇧</kbd> beim Zeichnen</dt><dd>Linien in 45°-Schritten, gleichmäßige Formen</dd>
@@ -27733,6 +27963,8 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
           <tr><th scope="row"><kbd>Esc</kbd></th><td>Werkzeug beenden, zurück zum Mauszeiger · Auswahl aufheben · Menü oder Fenster schließen</td></tr>
           <tr><th scope="row">Mausrad drehen</th><td>Blatt zoomen, zum Mauszeiger hin (auch mit <kbd>Strg</kbd>; nicht bei gesperrter Ansicht)</td></tr>
           <tr><th scope="row">Mausrad gedrückt halten und ziehen</th><td>Hand: Blatt verschieben – das gewählte Werkzeug bleibt aktiv</td></tr>
+          <tr><th scope="row"><kbd>H</kbd></th><td>Hand-Werkzeug ein / aus: Ziehen verschiebt das Blatt (Esc oder Mauszeiger beendet)</td></tr>
+          <tr><th scope="row"><kbd>Leertaste</kbd> gedrückt halten und ziehen</th><td>Vorübergehend Hand: Blatt verschieben – das gewählte Werkzeug bleibt aktiv</td></tr>
           <tr><th scope="row"><kbd>⇧</kbd> + Mausrad</th><td>Blatt seitlich verschieben</td></tr>
         </tbody></table></section>
       <section class="hl-group"><h4>Objekte auswählen, verschieben, anordnen</h4>
@@ -27880,6 +28112,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
     ]],
     ['Auswählen und Anordnen', 'Kopfleiste', [
       ['#pointerTool', 'Mauszeiger', 'Objekte markieren und verschieben; beendet jedes Zeichenwerkzeug (Esc).'],
+      ['#handTool', 'Hand', 'Blatt verschieben: ziehen mit Maus, Finger oder Stift (H). Leertaste gedrückt halten wirkt vorübergehend als Hand.'],
       ['#selectAllShapes', 'Alle Formen auswählen', 'Alle Formen der aktiven Ebene markieren.'],
       ['#groupShapes', 'Gruppieren', 'Mehrere ausgewählte Objekte zu einer Gruppe verbinden.'],
       ['#ungroupShapes', 'Gruppierung aufheben', 'Gruppe wieder in einzelne Objekte teilen.'],
@@ -27889,7 +28122,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
       ['#arrangeForward', 'Eine Stufe nach vorne', 'Objekt eine Stufe nach vorne (Alt+↑).'],
       ['#arrangeBackward', 'Eine Stufe nach hinten', 'Objekt eine Stufe nach hinten (Alt+↓).'],
       ['#arrangeBack', 'In den Hintergrund', 'Objekt ganz nach hinten (Alt+⇧+↓).'],
-      ['#explodeTool', 'Zerlegen', 'Form in einzelne Linien und Bögen zerlegen.'],
+      ['#explodeTool', 'Konturen zerlegen', 'Symbol mit Y-Kontur und Dynamitstange: Form in einzelne Linien und Bögen zerlegen – auch ein gebogenes Band in zwei Kreisbögen und zwei Linien.'],
       ['#railDeleteSelected', 'Löschen', 'Ausgewählte Objekte löschen (Entf).']
     ]],
     ['Zeichnen', 'Zeichenleiste links (iPhone: Leiste unten)', [
@@ -28055,7 +28288,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
   // Hier wird nach Knöpfen gesucht, die oben noch fehlen (z. B. ganz neue Werkzeuge).
   const SCAN = '#format, .draw-rail, #snapRail, #normDimRail, #shapePalette, #propertiesPanel .property-shortcuts, ' +
     '#propertiesPanel .raster-types, #layerProperties, #cornerOptions, #bucketOptions, #adjustDialog, #straightenDialog';
-  const SKIP = '.sidebar-toggle, .group-aspect-lock, [data-rail-shape], #railPointerTool, #symbolOpenText, #fontColorMenuButton, ' +
+  const SKIP = '.sidebar-toggle, .group-aspect-lock, [data-rail-shape], #railPointerTool, #railHandTool, #symbolOpenText, #fontColorMenuButton, ' +
     '[class*="phone"], #snapPhoneToggle, #normDimPhoneToggle, #trimToolTop, #trimFixToolTop, #extendToolTop, #offsetToolTop, #cornerToolTop';
   const PROPS = ['fill', 'fill-opacity', 'fill-rule', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-linecap', 'stroke-linejoin',
     'stroke-dasharray', 'stroke-dashoffset', 'stroke-miterlimit', 'opacity', 'transform', 'transform-origin', 'transform-box',
