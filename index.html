@@ -11558,11 +11558,29 @@ function rotateShapeGroup(group, angle, pivot) {
 
 const shapeClipboardType = 'web application/x-origo-shapes';
 
+// Bildgröße des zuletzt von ORIGO mitkopierten Formbilds: Liegt nach einem Fensterwechsel genau dieses Bild
+// in der Zwischenablage, wird statt des Bilds die echte Kopie eingefügt (gleich wie Strg+V ohne Fensterwechsel).
+let ownShapeImageSize = '';
+async function isOwnShapeImage(blob) {
+  if (!ownShapeImageSize || !copiedShapes.length || !blob) return false;
+  try {
+    const bitmap = await createImageBitmap(blob);
+    const size = bitmap.width + 'x' + bitmap.height;
+    bitmap.close?.();
+    return size === ownShapeImageSize;
+  } catch {
+    return false;
+  }
+}
 async function pasteDrawingClipboardImage(image, layer) {
   let shapes;
   try { shapes = await readClipboardShapes(await navigator.clipboard.read()); } catch {}
   if (gridSelected || layer !== layers[activeLayer]) return;
   if (shapes) return pasteLayoutShapes(shapes);
+  if (await isOwnShapeImage(image)) {
+    ownShapeClipboard = true;
+    return pasteLayoutShapes();
+  }
   return pasteClipboardImage(image, layer);
 }
 
@@ -11631,6 +11649,7 @@ async function clipboardShapePng(group) {
     const scale = Math.min(3, 4096 / Math.max(width, height));
     canvas.width = Math.max(1, Math.ceil(width * scale));
     canvas.height = Math.max(1, Math.ceil(height * scale));
+    ownShapeImageSize = canvas.width + 'x' + canvas.height;
     canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
     return await new Promise((resolve, reject) => canvas.toBlob(blob =>
       blob ? resolve(blob) : reject(new Error('PNG konnte nicht erzeugt werden')), 'image/png'));
@@ -11677,12 +11696,15 @@ async function pasteLayoutShapes(clipboardText) {
       const shapes = await readClipboardShapes(items);
       if (shapes) clipboardText = shapes;
       const image = shapes ? null : await clipboardImage(items);
-      if (image && !gridSelected && layers[activeLayer] === layer) return pasteClipboardImage(image, layer);
+      if (image && await isOwnShapeImage(image)) clipboardText = null;
+      else if (image && !gridSelected && layers[activeLayer] === layer) return pasteClipboardImage(image, layer);
     } catch {
       // Some browsers allow plain-text clipboard access only.
     }
     try {
-      clipboardText ??= await navigator.clipboard.readText();
+      if (clipboardText === undefined) clipboardText = await navigator.clipboard.readText();
+      // Leere Zwischenablage (oder nur ein Bild, das nicht gelesen werden darf): die gemerkte ORIGO-Kopie einfügen.
+      if (!clipboardText && copiedShapes.length) clipboardText = null;
     } catch {
       // A copy made in this document can still be pasted without clipboard permission.
     }
