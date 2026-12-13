@@ -435,6 +435,11 @@ body.marquee-active .text { user-select: none; }
 .layer-picker { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 6px; }
 .layer-picker button { display: grid; place-items: center; padding: 7px 8px; }
 .layer-picker svg { width: 23px; height: 23px; }
+/* Auf-/Zuklappen der gewählten Gruppe in „Objekt in dieser Ebene“ (Knopf neben der Liste, nur bei einer Gruppe). */
+.layer-picker:has(> #objectGroupToggle:not([hidden])) { grid-template-columns: minmax(0, 1fr) auto auto; }
+#objectGroupToggle[hidden] { display: none !important; }
+#objectGroupToggle svg { transition: transform .15s; }
+#objectGroupToggle[aria-expanded="false"] svg { transform: rotate(-90deg); }
 #layerVisibilityRow { margin-top: 8px; }
 #layerName::selection { background: #2864bc; color: white; }
 .layer-settings input[type=text] { border: 1px solid #aab8cb; border-radius: 6px; padding: 6px 8px; }
@@ -3503,6 +3508,13 @@ let activeObject = -1;
 const extraShapes = new Set();
 let copiedShapes = [];
 let shapesStoredLocally = false;
+// Solange ORIGO selbst zuletzt in die Zwischenablage kopiert hat (und das Fenster nicht verlassen wurde),
+// fügt Strg+V die gemerkte Kopie direkt ein – mit allen Eigenschaften und in Originalgröße. Sonst würde der
+// Browser ohne Lese-Erlaubnis nur das mitkopierte Bild (PNG) liefern, und die Kopie käme als Bild an.
+let ownShapeClipboard = false;
+addEventListener('blur', () => { ownShapeClipboard = false; });
+document.addEventListener('copy', () => { ownShapeClipboard = false; }, true);
+document.addEventListener('cut', () => { ownShapeClipboard = false; }, true);
 
 function selectedShapes() {
   const objects = layers[activeLayer].objects;
@@ -3936,6 +3948,7 @@ function copyMenuObjects() {
   copiedShapes = structuredClone(group);
   pasteRepeat = { key: '', count: 0 };
   shapesStoredLocally = true;
+  ownShapeClipboard = true;
   const payload = JSON.stringify({ origoShapes: 1, objects: copiedShapes });
   navigator.clipboard?.writeText(payload).then(() => { shapesStoredLocally = false; }, () => {});
   status.textContent = group.length === 1 ? 'Objekt kopiert.' : group.length + ' Objekte kopiert.';
@@ -4174,6 +4187,8 @@ paper.addEventListener('keydown', event => {
 
 // Objekt, das in der Liste „Objekt in dieser Ebene“ innerhalb einer aufgeklappten Gruppe gewählt wurde.
 var objectListMember;
+// Gruppen (Kennung), die in der Liste zugeklappt wurden; sonst klappt eine gewählte Gruppe auf.
+var objectListClosed = new Set();
 function selectOnlyObject(index) {
   objectListMember = undefined;
   extraShapes.clear();
@@ -6695,10 +6710,11 @@ function objectListOptions(layer) {
     if (listed.has(id)) return;
     listed.add(id);
     number++;
-    const open = active?.groupId === id;
+    const mine = active?.groupId === id;
+    const open = mine && !objectListClosed.has(id);
     const memberPicked = open && objectListMember === active;
     options.push(new Option((open ? '▾ ' : '▸ ') + 'Gruppe' + (numbered ? ' ' + number : '') + ' (' + counts.get(id) + ' Objekte)',
-      'g' + index, false, open && !memberPicked));
+      'g' + index, false, mine && !memberPicked));
     if (!open) return;
     objects.forEach((member, memberIndex) => {
       if (member.groupId === id) options.push(new Option('\u00a0\u00a0\u00a0\u00a0' + objectName(member, memberIndex), memberIndex, false,
@@ -6706,6 +6722,34 @@ function objectListOptions(layer) {
     });
   });
   return options;
+}
+// Knopf ▾/▸ neben der Liste: klappt die gewählte Gruppe auf und zu (Maus, Finger, Pencil).
+function syncObjectGroupToggle(layer) {
+  let button = get('objectGroupToggle');
+  if (!button) {
+    button = document.createElement('button');
+    button.type = 'button';
+    button.id = 'objectGroupToggle';
+    button.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" ' +
+      'stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+    get('objectRename').before(button);
+    button.onclick = () => {
+      const id = layers[activeLayer].objects[activeObject]?.groupId;
+      if (!id) return;
+      if (objectListClosed.has(id)) objectListClosed.delete(id);
+      else objectListClosed.add(id);
+      renderLayerSettings();
+      status.textContent = objectListClosed.has(id) ? 'Gruppe in der Objektliste zugeklappt.' :
+        'Gruppe in der Objektliste aufgeklappt – darunter stehen ihre Objekte.';
+    };
+  }
+  const id = layer.objects[activeObject]?.groupId;
+  const grouped = Boolean(id) && layer.objects.filter(object => object.groupId === id).length > 1;
+  button.hidden = !grouped || Boolean(renamingObject);
+  const open = grouped && !objectListClosed.has(id);
+  button.setAttribute('aria-expanded', String(open));
+  button.title = open ? 'Gruppe zuklappen (Objekte der Gruppe ausblenden)' : 'Gruppe aufklappen (Objekte der Gruppe zeigen)';
+  button.setAttribute('aria-label', button.title);
 }
 function renderLayerSettings() {
   const layer = layers[activeLayer];
@@ -6720,6 +6764,7 @@ function renderLayerSettings() {
   if (gridSelected && !shapePalette.hidden) showShapePalette(false);
   const editable = !gridSelected && layer.isBase === true;
   objectList.replaceChildren(...objectListOptions(layer));
+  syncObjectGroupToggle(layer);
   objectList.disabled = !layer.objects.length;
   const selectedObject = renameableObject();
   if (renamingObject !== selectedObject) renamingObject = undefined;
@@ -9493,7 +9538,12 @@ document.addEventListener('paste', event => {
   const data = event.clipboardData;
   if (!data || event.target.closest?.('dialog, input, textarea, select')) return;
   const image = [...data.files].find(file => imageMimes.includes(file.type) || isSvgFile(file));
-  if (image) {
+  if (ownShapeClipboard && copiedShapes.length && !gridSelected && !currentTextField() &&
+      !event.target.closest?.('[contenteditable="true"]')) {
+    event.preventDefault();
+    event.stopPropagation();
+    pasteLayoutShapes();
+  } else if (image) {
     event.preventDefault();
     event.stopPropagation();
     if (!gridSelected && !currentTextField()) pasteDrawingClipboardImage(image, layers[activeLayer]);
@@ -11595,6 +11645,7 @@ async function copyLayoutShapes() {
   copiedShapes = structuredClone(group);
   pasteRepeat = { key: '', count: 0 };
   shapesStoredLocally = false;
+  ownShapeClipboard = true;
   const payload = JSON.stringify({ origoShapes: 1, objects: copiedShapes });
   try {
     const png = clipboardShapePng(group);
@@ -11618,6 +11669,7 @@ async function copyLayoutShapes() {
 async function pasteLayoutShapes(clipboardText) {
   const layer = layers[activeLayer];
   let group = copiedShapes;
+  if (ownShapeClipboard && copiedShapes.length) clipboardText = null;
   if (clipboardText === undefined) {
     try {
       const clipboard = navigator.clipboard;
@@ -11635,7 +11687,7 @@ async function pasteLayoutShapes(clipboardText) {
       // A copy made in this document can still be pasted without clipboard permission.
     }
   }
-  if (clipboardText !== undefined && !shapesStoredLocally) {
+  if (clipboardText != null && !shapesStoredLocally) {
     try {
       const data = JSON.parse(clipboardText);
       if (data?.origoShapes !== 1 || !Array.isArray(data.objects) || !data.objects.length ||
@@ -27754,7 +27806,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <dt>Schließen mit ×</dt><dd>Gibt es ungespeicherte Änderungen, fragt der Browser vor dem Schließen nach („Seite verlassen?“). Das Fenster kommt vom Browser selbst und hat keinen „Speichern“-Knopf: zum Speichern „Abbrechen“ wählen und dann „Speichern“. Am iPhone/iPad gibt es diese Rückfrage nicht; dort hilft Autospeichern.</dd>
         <dt>Blattgröße A3, A4, A5</dt><dd>In <strong>Seite &amp; Raster → Seitenformat</strong> DIN A3, A4 oder A5, jeweils hoch oder quer. Jedes Blatt hat seine eigene Größe; gedruckt wird in dieser Größe. <strong>A3 auf einem A4-Drucker:</strong> bei einem A3-Blatt den Haken <strong>A3 auf A4 verkleinert drucken</strong> setzen. Das Blatt wird dann auf 71&nbsp;% verkleinert, ein Plan in 1:50 ist auf dem Papier etwa 1:71 (nicht mehr maßhaltig). Maßhaltig in A3: im Copyshop drucken oder als PDF speichern und dort drucken lassen.</dd>
         <dt>Drucken</dt><dd>Druckt alle Seiten. Das Raster wird nur gedruckt, wenn „Raster mitdrucken“ an ist. Am iPhone notfalls „Speichern unter → PDF“ und dann über „Teilen → Drucken“.</dd>
-        <dt>Kopieren, Einfügen, Ausschneiden</dt><dd>Für Objekte und Text, auch mit <kbd>Strg</kbd>+<kbd>C</kbd> / <kbd>V</kbd> / <kbd>X</kbd>. Die eingefügte Kopie behält <strong>alle Einstellungen</strong> des Originals (Farben, Linienstärke, Linienart, Füllung, Schraffur, Schrift …) und liegt genau 5&nbsp;mm tiefer an derselben X-Position. Fügst du dieselbe Kopie noch einmal ein, liegt jede weitere nochmals 5&nbsp;mm tiefer. <strong>Duplizieren</strong> im Kontextmenü macht dasselbe in einem Schritt.</dd>
+        <dt>Kopieren, Einfügen, Ausschneiden</dt><dd>Für Objekte und Text, auch mit <kbd>Strg</kbd>+<kbd>C</kbd> / <kbd>V</kbd> / <kbd>X</kbd>. Die eingefügte Kopie ist eine <strong>genaue Kopie</strong> des Originals: gleiche Größe, Drehung, Farben, Linienstärke, Linienart, Füllung, Schraffur, Schrift und alle Formwerte, Gruppen bleiben Gruppen (nur eine Sperre von Position oder Größe kommt nicht mit). Sie bleibt eine echte Form und wird nicht zum Bild. Sie liegt genau 5&nbsp;mm tiefer an derselben X-Position. Fügst du dieselbe Kopie noch einmal ein, liegt jede weitere nochmals 5&nbsp;mm tiefer. <strong>Duplizieren</strong> im Kontextmenü macht dasselbe in einem Schritt.</dd>
         <dt>Rückgängig / Wiederholen</dt><dd><kbd>Strg</kbd>+<kbd>Z</kbd> / <kbd>Strg</kbd>+<kbd>Y</kbd> (Mac: <kbd>⌘</kbd>).</dd>
       </dl>
     </div></details>
@@ -27797,7 +27849,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <dt>Größe sperren</dt><dd>In den Eigenschaften unter „Weitere“: Die Größe bleibt fest. Die Anfasspunkte verschwinden, Breite und Höhe sind grau, auch eine Gruppe mit gesperrtem Teil lässt sich nicht skalieren. Verschieben, Drehen und Bearbeiten gehen weiter.</dd>
         <dt>Proportionen sperren</dt><dd>In den Eigenschaften unter „Weitere“: Breite und Höhe ändern sich immer zusammen.</dd>
         <dt>„Weitere“ bei einer Gruppe</dt><dd>Ist eine Gruppe gewählt, gelten <strong>Proportionen sperren</strong>, <strong>Position sperren</strong>, <strong>Größe sperren</strong> und <strong>Im Druck ausblenden</strong> für die ganze Gruppe. Proportionen sperren ist bei einer Gruppe standardmäßig an und gehört zur Gruppe selbst: es ist dasselbe wie das Schloss am Gruppenrahmen und wird mit der Datei gespeichert.</dd>
-        <dt>Gruppe in „Objekt in dieser Ebene“</dt><dd>Eine Gruppe steht in der Liste als ein Eintrag <strong>▸ Gruppe (… Objekte)</strong>. Wählt man sie, wird die ganze Gruppe ausgewählt und die Liste klappt auf (<strong>▾</strong>): darunter stehen eingerückt die Objekte der Gruppe. Ein Objekt daraus zeigt seine eigenen Eigenschaften, die Gruppe bleibt dabei gewählt.</dd>
+        <dt>Gruppe in „Objekt in dieser Ebene“</dt><dd>Eine Gruppe steht in der Liste als ein Eintrag <strong>▸ Gruppe (… Objekte)</strong>. Wählt man sie, wird die ganze Gruppe ausgewählt und die Liste klappt auf (<strong>▾</strong>): darunter stehen eingerückt die Objekte der Gruppe. Ein Objekt daraus zeigt seine eigenen Eigenschaften, die Gruppe bleibt dabei gewählt. Der Knopf <strong>▾/▸</strong> rechts neben der Liste klappt die gewählte Gruppe zu und wieder auf.</dd>
         <dt>Spiegeln</dt><dd>Horizontal (links ↔ rechts) oder vertikal (oben ↔ unten).</dd>
         <dt>Vordergrund / Hintergrund</dt><dd>Reihenfolge der Objekte ändern (<kbd>Alt</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd>, mit <kbd>⇧</kbd> ganz nach vorne/hinten).</dd>
         <dt>Löschen</dt><dd>Rotes ✕ in der Zeichenleiste oder <kbd>Entf</kbd>.</dd>
