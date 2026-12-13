@@ -96,6 +96,13 @@ button[aria-pressed=true] { background: #244c87; border-color: #244c87; color: w
 body.phone .draw-pop .freehand-weight-options { inset: auto auto calc(100% + 4px) 0; max-height: 60vh; overflow: auto; }
 body.phone .freehand-pen-name { display: none; }
 .freehand-settings .freehand-swatch { flex: none; width: 22px; height: 22px; min-width: 0; padding: 0; border: 2px solid #fff; border-radius: 50%; background: var(--swatch) !important; box-shadow: 0 0 0 1px #9aa8bb; cursor: pointer; }
+.freehand-fineliner summary { padding: 0 5px; gap: 3px; }
+.freehand-fineliner-dot { display: block; width: 20px; height: 20px; border-radius: 50%; background: conic-gradient(#e7b52a, #e27500, #b41e00, #c11573, #752189, #5042a3, #1e7dbf, #203b97, #2b8d60, #e3df5f, #e7b52a); box-shadow: 0 0 0 1px #9aa8bb; }
+.freehand-fineliner-options { min-width: 0; display: grid; grid-template-columns: repeat(5, 26px); gap: 8px; padding: 8px 10px 10px; }
+.freehand-fineliner-options .freehand-swatch { width: 26px; height: 26px; }
+body.phone .draw-pop .freehand-fineliner-options { left: auto; right: 0; grid-template-columns: repeat(5, 30px); }
+body.phone .draw-pop .freehand-fineliner-options .freehand-swatch { width: 30px; height: 30px; }
+.freehand-fineliner-title { grid-column: 1 / -1; font-size: .75rem; color: var(--o-muted, #5b6b82); }
 .freehand-settings .freehand-swatch[aria-pressed=true] { border-color: #fff !important; box-shadow: 0 0 0 2px var(--o-accent, #1d5fd1); }
 .object-pen-row:not([hidden]) { display: flex; flex-direction: column; gap: 3px; margin-top: 8px; font-size: .75rem; }
 .object-pen-row select { width: 100%; min-height: 32px; }
@@ -1755,6 +1762,10 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
         <button id="freehandPencilGrey" class="freehand-swatch" type="button" data-color="#5a5a5a" data-name="Bleistift-Grau" title="Bleistift-Grau (#5A5A5A)" aria-label="Farbe Bleistift-Grau" style="--swatch: #5a5a5a"></button>
         <button id="freehandInkBlue" class="freehand-swatch" type="button" data-color="#1f4fb5" data-name="Tintenblau" title="Tintenblau (#1F4FB5)" aria-label="Farbe Tintenblau" style="--swatch: #1f4fb5"></button>
         <button id="freehandInkBlack" class="freehand-swatch" type="button" data-color="#14161c" data-name="Tintenschwarz" title="Tintenschwarz (#14161C)" aria-label="Farbe Tintenschwarz" style="--swatch: #14161c"></button>
+        <details id="freehandFinelinerMenu" class="freehand-weight freehand-fineliner">
+          <summary aria-label="Fineliner-Farben" title="Fineliner-Farben"><span class="freehand-fineliner-dot" aria-hidden="true"></span></summary>
+          <div class="freehand-weight-options freehand-fineliner-options" role="group" aria-label="Fineliner-Farben"><div class="freehand-fineliner-title">Fineliner-Farben</div><button class="freehand-swatch" type="button" data-color="#e7b52a" data-name="Fineliner Gelb" title="Gelb (#E7B52A)" aria-label="Fineliner-Farbe Gelb" style="--swatch: #e7b52a"></button><button class="freehand-swatch" type="button" data-color="#e27500" data-name="Fineliner Orange" title="Orange (#E27500)" aria-label="Fineliner-Farbe Orange" style="--swatch: #e27500"></button><button class="freehand-swatch" type="button" data-color="#b41e00" data-name="Fineliner Rot" title="Rot (#B41E00)" aria-label="Fineliner-Farbe Rot" style="--swatch: #b41e00"></button><button class="freehand-swatch" type="button" data-color="#c11573" data-name="Fineliner Pink" title="Pink (#C11573)" aria-label="Fineliner-Farbe Pink" style="--swatch: #c11573"></button><button class="freehand-swatch" type="button" data-color="#752189" data-name="Fineliner Violett" title="Violett (#752189)" aria-label="Fineliner-Farbe Violett" style="--swatch: #752189"></button><button class="freehand-swatch" type="button" data-color="#5042a3" data-name="Fineliner Lila" title="Lila (#5042A3)" aria-label="Fineliner-Farbe Lila" style="--swatch: #5042a3"></button><button class="freehand-swatch" type="button" data-color="#1e7dbf" data-name="Fineliner Hellblau" title="Hellblau (#1E7DBF)" aria-label="Fineliner-Farbe Hellblau" style="--swatch: #1e7dbf"></button><button class="freehand-swatch" type="button" data-color="#203b97" data-name="Fineliner Blau" title="Blau (#203B97)" aria-label="Fineliner-Farbe Blau" style="--swatch: #203b97"></button><button class="freehand-swatch" type="button" data-color="#2b8d60" data-name="Fineliner Grün" title="Grün (#2B8D60)" aria-label="Fineliner-Farbe Grün" style="--swatch: #2b8d60"></button><button class="freehand-swatch" type="button" data-color="#262827" data-name="Fineliner Schwarz" title="Schwarz (#262827)" aria-label="Fineliner-Farbe Schwarz" style="--swatch: #262827"></button><button class="freehand-swatch" type="button" data-color="#e3df5f" data-name="Fineliner Hellgrün" title="Hellgrün (#E3DF5F)" aria-label="Fineliner-Farbe Hellgrün" style="--swatch: #e3df5f"></button><button class="freehand-swatch" type="button" data-color="#ed9a51" data-name="Fineliner Apricot" title="Apricot (#ED9A51)" aria-label="Fineliner-Farbe Apricot" style="--swatch: #ed9a51"></button><button class="freehand-swatch" type="button" data-color="#e45f49" data-name="Fineliner Lachs" title="Lachs (#E45F49)" aria-label="Fineliner-Farbe Lachs" style="--swatch: #e45f49"></button><button class="freehand-swatch" type="button" data-color="#e75785" data-name="Fineliner Rosa" title="Rosa (#E75785)" aria-label="Fineliner-Farbe Rosa" style="--swatch: #e75785"></button><button class="freehand-swatch" type="button" data-color="#96d6a0" data-name="Fineliner Mint" title="Mint (#96D6A0)" aria-label="Fineliner-Farbe Mint" style="--swatch: #96d6a0"></button></div>
+        </details>
         <details id="freehandWeightMenu" class="freehand-weight">
           <summary aria-label="Linienstärke" title="Linienstärke"><span id="freehandWeightSample" class="freehand-weight-sample" aria-hidden="true"></span><span id="freehandWeightValue"></span></summary>
           <div id="freehandWeightOptions" class="freehand-weight-options" role="group" aria-label="Linienstärke"></div>
@@ -7720,7 +7731,9 @@ const freehandColor = get('freehandColor');
 const freehandWeightMenu = get('freehandWeightMenu');
 const freehandWeightOptions = get('freehandWeightOptions');
 const freehandSettingsKey = 'origo-freehand-style';
-let freehandWeight = 0.7;
+// Freihand: Standardstärke 0,4 mm (typischer Fineliner); 0,4 steht nur hier in der Auswahl.
+const freehandWidths = [...shapeStrokeWidths.filter(width => width > 0), 0.4].sort((a, b) => a - b);
+let freehandWeight = 0.4;
 let freehandPen = 'fineliner';
 
 // ---- Schreibwerkzeuge für Freihandstriche ------------------------------------------------------
@@ -7899,7 +7912,7 @@ function freehandPenPreview(svg, pen, color, stroke) {
   appendFreehandPenMarks(svg, freehandPenMarks(points, pressure, pen, Math.min(stroke, pen === 'marker' ? 0.9 : 1.6)),
     color, (x, y) => `${x.toFixed(2)} ${y.toFixed(2)}`, 1, false);
 }
-for (const width of shapeStrokeWidths.filter(width => width > 0)) {
+for (const width of freehandWidths) {
   const label = document.createElement('label');
   const radio = document.createElement('input');
   radio.type = 'radio';
@@ -7921,7 +7934,7 @@ for (const width of shapeStrokeWidths.filter(width => width > 0)) {
 try {
   const saved = JSON.parse(localStorage.getItem(freehandSettingsKey));
   if (/^#[0-9a-f]{6}$/i.test(saved?.color)) freehandColor.value = saved.color;
-  if (shapeStrokeWidths.includes(saved?.stroke) && saved.stroke > 0) freehandWeight = saved.stroke;
+  if (saved?.v === 2 && freehandWidths.includes(saved.stroke)) freehandWeight = saved.stroke;
   if (freehandPenIds.has(saved?.pen)) freehandPen = saved.pen;
 } catch {}
 const freehandPenMenu = get('freehandPenMenu');
@@ -7971,7 +7984,7 @@ function rememberFreehandStyle() {
   refreshFreehandStyle();
   try {
     localStorage.setItem(freehandSettingsKey, JSON.stringify({
-      color: freehandColor.value, stroke: freehandWeight, pen: freehandPen
+      v: 2, color: freehandColor.value, stroke: freehandWeight, pen: freehandPen
     }));
   } catch {}
 }
@@ -7983,12 +7996,15 @@ for (const swatch of document.querySelectorAll('#freehandSettings .freehand-swat
   swatch.onclick = () => {
     freehandColor.value = swatch.dataset.color;
     rememberFreehandStyle();
+    get('freehandFinelinerMenu').open = false;
     status.textContent = 'Farbe: ' + swatch.dataset.name + '.';
   };
 }
 document.addEventListener('pointerdown', event => {
   if (freehandWeightMenu.open && !freehandWeightMenu.contains(event.target)) freehandWeightMenu.open = false;
   if (freehandPenMenu.open && !freehandPenMenu.contains(event.target)) freehandPenMenu.open = false;
+  const fineliner = get('freehandFinelinerMenu');
+  if (fineliner.open && !fineliner.contains(event.target)) fineliner.open = false;
 });
 freehandPenMenu.addEventListener('toggle', () => { if (freehandPenMenu.open) freehandWeightMenu.open = false; });
 freehandWeightMenu.addEventListener('toggle', () => { if (freehandWeightMenu.open) freehandPenMenu.open = false; });
@@ -20543,7 +20559,7 @@ get('pageTextFrame').onchange = event => {
   const delay = 3000;
   let timer;
   let inside = false;
-  const busy = () => inside || freehandWeightMenu.open || freehandPenMenu.open || settings.contains(document.activeElement);
+  const busy = () => inside || freehandWeightMenu.open || freehandPenMenu.open || get('freehandFinelinerMenu').open || settings.contains(document.activeElement);
   const schedule = () => {
     clearTimeout(timer);
     timer = setTimeout(() => {
@@ -20572,6 +20588,7 @@ get('pageTextFrame').onchange = event => {
   for (const type of ['input', 'change', 'pointerdown']) settings.addEventListener(type, schedule);
   freehandWeightMenu.addEventListener('toggle', schedule);
   freehandPenMenu.addEventListener('toggle', schedule);
+  get('freehandFinelinerMenu').addEventListener('toggle', schedule);
 })();
 
 // ---- Zeichenleiste (senkrecht, rechts neben „Seiten“) -----------------------------------------
@@ -28185,7 +28202,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <dt>Pinsel</dt><dd>Flächen von Hand bemalen. Beim Anwählen klappt die Pinsel-Leiste auf: <strong>Farbe</strong>, <strong>Breite</strong> von 0,25 bis 20&nbsp;mm (feine Stärken für Details) und <strong>Deckkraft</strong> (100 bis 20&nbsp;%). Ein Strich wird in sich nicht dunkler.</dd>
         <dt>Radierer</dt><dd>Wischt über Pinselstriche der aktiven Ebene und nimmt dort Farbe weg (Größe 2 bis 25&nbsp;mm). Linien, Formen und Text bleiben unberührt.</dd>
         <dt>Freihand</dt><dd>Freier Strich mit Farbe und Linienstärke. Mit <kbd>⇧</kbd> oder „Form erkennen“ wird aus dem Strich eine saubere Form.</dd>
-        <dt>Schreibwerkzeuge</dt><dd>Beim Anwählen von „Freihand“ klappt links neben Farbe und Stärke die Auswahl <strong>Schreibwerkzeug</strong> auf, jedes mit einer kleinen Strichvorschau: <strong>Fineliner</strong> (gleichmäßig, wie bisher), <strong>Bleistift</strong> (heller, leicht körnig), <strong>Kugelschreiber</strong> (fein, mit mehr Druck etwas kräftiger), <strong>Füller</strong> (Breite je nach Schreibrichtung, Druck und Tempo), <strong>Filzstift</strong> (satt mit weichem Rand), <strong>Textmarker</strong> (dreimal so breit und durchscheinend), <strong>Kreide</strong> (rau und körnig), <strong>Pinselstift</strong> (schwillt mit dem Druck an, spitze Enden) und <strong>Naht</strong> (gestrichelt wie eine Steppnaht: kurze Striche mit runden Enden, die Linie wird ruhig geglättet; Strich- und Lückenlänge wachsen mit der Stärke). Farbe und Linienstärke sind unabhängig vom Werkzeug: Ein Wechsel des Werkzeugs ändert sie nie, es gilt immer, was du zuletzt gewählt hast. Die runden Knöpfe neben dem Farbfeld stellen mit einem Tipp eine typische Schreibfarbe ein: <strong>Kugelschreiber-Blau</strong> (#0B2585), <strong>Bleistift-Grau</strong> (#5A5A5A), <strong>Tintenblau</strong> (#1F4FB5, Füller) und <strong>Tintenschwarz</strong> (#14161C). Mit Apple Pencil oder Grafiktablett zählt der echte Stiftdruck, mit Maus oder Finger das Tempo: langsam wird der Strich kräftiger, schnell feiner. Das Werkzeug wird mit jedem Strich in der .ori-Datei gespeichert; bei einem markierten Strich kannst du es in den Eigenschaften unter <strong>Schreibwerkzeug</strong> nachträglich ändern. „Freihandschrift in Text umwandeln“ liest alle Werkzeuge außer dem Textmarker.</dd>
+        <dt>Schreibwerkzeuge</dt><dd>Beim Anwählen von „Freihand“ klappt links neben Farbe und Stärke die Auswahl <strong>Schreibwerkzeug</strong> auf, jedes mit einer kleinen Strichvorschau: <strong>Fineliner</strong> (gleichmäßig, wie bisher), <strong>Bleistift</strong> (heller, leicht körnig), <strong>Kugelschreiber</strong> (fein, mit mehr Druck etwas kräftiger), <strong>Füller</strong> (Breite je nach Schreibrichtung, Druck und Tempo), <strong>Filzstift</strong> (satt mit weichem Rand), <strong>Textmarker</strong> (dreimal so breit und durchscheinend), <strong>Kreide</strong> (rau und körnig), <strong>Pinselstift</strong> (schwillt mit dem Druck an, spitze Enden) und <strong>Naht</strong> (gestrichelt wie eine Steppnaht: kurze Striche mit runden Enden, die Linie wird ruhig geglättet; Strich- und Lückenlänge wachsen mit der Stärke). Farbe und Linienstärke (Standard 0,4&nbsp;mm) sind unabhängig vom Werkzeug: Ein Wechsel des Werkzeugs ändert sie nie, es gilt immer, was du zuletzt gewählt hast. Die runden Knöpfe neben dem Farbfeld stellen mit einem Tipp eine typische Schreibfarbe ein: <strong>Kugelschreiber-Blau</strong> (#0B2585), <strong>Bleistift-Grau</strong> (#5A5A5A), <strong>Tintenblau</strong> (#1F4FB5, Füller) und <strong>Tintenschwarz</strong> (#14161C). Der bunte Knopf daneben klappt die <strong>Fineliner-Farben</strong> auf: 15 Farben eines typischen Fineliner-Sets (Gelb, Orange, Rot, Pink, Violett, Lila, Hellblau, Blau, Grün, Schwarz, Hellgrün, Apricot, Lachs, Rosa, Mint). Auch sie ändern nur die Farbe. Mit Apple Pencil oder Grafiktablett zählt der echte Stiftdruck, mit Maus oder Finger das Tempo: langsam wird der Strich kräftiger, schnell feiner. Das Werkzeug wird mit jedem Strich in der .ori-Datei gespeichert; bei einem markierten Strich kannst du es in den Eigenschaften unter <strong>Schreibwerkzeug</strong> nachträglich ändern. „Freihandschrift in Text umwandeln“ liest alle Werkzeuge außer dem Textmarker.</dd>
         <dt>Freihandschrift in Text umwandeln</dt><dd>Der Knopf direkt unter „Freihand“ (Strich mit Pfeil zum T, am iPhone „In Text“ in der Leiste unten). Er nimmt die markierten Freihandstriche – ohne Markierung die zuletzt geschriebenen – und liest sie mit der eingebauten Texterkennung (offline, beim ersten Mal werden ca. 40&nbsp;MB Erkennungsdaten geladen). Den erkannten Text kannst du im Fenster <strong>korrigieren</strong> und die <strong>Schriftgröße</strong> ändern; dann kommt er als Textfeld an dieselbe Stelle, in der Farbe der Striche. Wähle, ob die Striche <strong>gelöscht</strong> oder <strong>behalten</strong> werden. Ordentliche Druckschrift wird am besten erkannt. Rückgängig mit <kbd>Strg</kbd>+<kbd>Z</kbd>.</dd>
         <dt>Linie</dt><dd>Am Startpunkt drücken, bis zum Endpunkt ziehen, loslassen. Mit <kbd>⇧</kbd> in 45°-Schritten, mit dem Snap-Schalter <strong>Winkel</strong> im dort eingestellten Winkel. Änderst du später den Winkel (Feld <strong>C (°)</strong> oder Drehgriff), dreht die Linie um ihren <strong>Nullpunkt</strong> (rosa Punkt, normalerweise der Startpunkt): der bleibt fest, die Länge bleibt gleich. Soll sie um die Mitte oder das Ende drehen, den Nullpunkt in den Eigenschaften umstellen.</dd>
         <dt>Farbe und Linienstärke</dt><dd>Bei Linie, Rechteck, Dreieck, Ellipse, Vieleck, Bogen und Kreisbogen klappen beim Anwählen Strichfarbe und Linienstärke daneben auf. Standard ist Schwarz mit 0,5&nbsp;mm. Die Wahl gilt für alle neu gezeichneten Linien und Formen und bleibt gespeichert, bis du sie änderst. Bereits gezeichnete Objekte änderst du in den Eigenschaften.</dd>
