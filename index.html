@@ -13235,6 +13235,33 @@ function pointerOnEditorText(event) {
   }
   return false;
 }
+// Gruppen: Die ganze Rechteckfläche einer Gruppe (auch die leeren Stellen zwischen ihren Objekten) greift die Gruppe.
+// Liefert das Element eines Mitglieds, über das die normale Auswahl und das Verschieben laufen – oder null.
+function groupAreaAt(clientX, clientY) {
+  const layer = layers[activeLayer];
+  if (!layer?.visible) return null;
+  const bounds = paper.getBoundingClientRect();
+  if (!bounds.width || !bounds.height) return null;
+  const x = (clientX - bounds.left) * page.width / bounds.width, y = (clientY - bounds.top) * page.height / bounds.height;
+  const objects = layer.objects;
+  const seen = new Set();
+  // Von oben nach unten: liegen Gruppen übereinander, gewinnt die vorderste.
+  for (let index = objects.length - 1; index >= 0; index--) {
+    const id = objects[index].groupId;
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    const members = objects.filter(object => object.groupId === id);
+    if (members.length < 2) continue;
+    const box = resizeGroupBounds(members);
+    if (!(x >= box.left && x <= box.right && y >= box.top && y <= box.bottom)) continue;
+    const elements = members.map(member => layerStage.querySelector(
+      `.layout-object[data-layer="${activeLayer}"][data-object="${objects.indexOf(member)}"]`)).filter(Boolean);
+    // Lieber eine Form oder ein Bild als eine Tabelle oder ein gerade bearbeitetes Textfeld.
+    return elements.find(element => element.firstElementChild?.tagName !== 'TABLE' &&
+      !objectTextBox.contains(element) && !element.contains(objectTextBox)) ?? null;
+  }
+  return null;
+}
 paper.addEventListener('pointerdown', event => {
   if (event.button !== 0 || gridSelected || !document.body.classList.contains('design') || freehandArmed ||
       cornerToolEnabled || edgeToolBoundaries || !layers[activeLayer].visible ||
@@ -13249,6 +13276,18 @@ paper.addEventListener('pointerdown', event => {
     event.preventDefault();
     event.stopImmediatePropagation();
     shape.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, composed: true,
+      pointerId: event.pointerId, pointerType: event.pointerType, isPrimary: event.isPrimary, button: event.button,
+      buttons: event.buttons, clientX: event.clientX, clientY: event.clientY, screenX: event.screenX, screenY: event.screenY,
+      ctrlKey: event.ctrlKey, shiftKey: event.shiftKey, altKey: event.altKey, metaKey: event.metaKey }));
+    return;
+  }
+  // Leere Stelle im Rahmen einer Gruppe: wie ein Klick auf die Gruppe selbst (auswählen und verschieben).
+  // Shift zieht hier weiter einen Auswahlrahmen; Strg/Cmd nimmt die Gruppe wie gewohnt in die Auswahl auf oder heraus.
+  const groupElement = !event.shiftKey && groupAreaAt(event.clientX, event.clientY);
+  if (groupElement) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    groupElement.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, composed: true,
       pointerId: event.pointerId, pointerType: event.pointerType, isPrimary: event.isPrimary, button: event.button,
       buttons: event.buttons, clientX: event.clientX, clientY: event.clientY, screenX: event.screenX, screenY: event.screenY,
       ctrlKey: event.ctrlKey, shiftKey: event.shiftKey, altKey: event.altKey, metaKey: event.metaKey }));
@@ -27650,12 +27689,13 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
       </dl>
     </div></details>
 
-    <details data-keys="markieren selektieren mehrfachauswahl rahmen gruppe gruppieren gruppenrahmen schloss proportion seitenverhältnis sperren festhalten fixieren spiegeln reihenfolge vordergrund hintergrund löschen entfernen"><summary>🖱️ Auswählen, Anordnen, Gruppieren, Sperren</summary><div>
+    <details data-keys="markieren selektieren mehrfachauswahl rahmen gruppe gruppieren gruppenrahmen gruppe-verschieben gruppenfläche greifen schloss proportion seitenverhältnis sperren festhalten fixieren spiegeln reihenfolge vordergrund hintergrund löschen entfernen"><summary>🖱️ Auswählen, Anordnen, Gruppieren, Sperren</summary><div>
       <dl>
         <dt>Mauszeiger</dt><dd>Objekte markieren, verschieben und an den Griffen in der Größe ändern. Ecken-Griffe halten die Proportion; mit <kbd>⇧ Umschalt</kbd> frei. Ist <strong>Einrasten</strong> (Raster) an, springt die gezogene Kante oder Ecke aufs Raster – bei Formen, Textfeldern, Tabellen und Bildern, solange sie nicht schräg gedreht sind (0°, 90°, 180°, 270°).</dd>
         <dt>Mehrere auswählen</dt><dd>Mit <kbd>Strg</kbd> oder <kbd>⇧</kbd> weitere Objekte dazuklicken, einen Rahmen aufziehen, oder im Kontextmenü „Mehrfach auswählen“ (praktisch am iPad/iPhone).</dd>
         <dt>Alle Formen auswählen</dt><dd>Markiert alle Formen der aktiven Ebene.</dd>
         <dt>Gruppieren / aufheben</dt><dd>Mehrere Objekte (Formen, Texte, Tabellen, Bilder) zu einer Gruppe verbinden. Eine gewählte Gruppe bekommt einen gestrichelten <strong>Gruppenrahmen</strong> mit 8 Griffen: daran wird die ganze Gruppe größer oder kleiner, die gegenüberliegende Ecke bzw. Kante bleibt stehen.</dd>
+        <dt>Gruppe greifen und verschieben</dt><dd>Die <strong>ganze Fläche</strong> im Gruppenrahmen greift die Gruppe – auch die leeren Stellen zwischen den Objekten. Irgendwo hineinklicken oder -tippen wählt die Gruppe, Ziehen verschiebt sie (Maus, Finger, Pencil). Die 8 Griffe am Rahmen bleiben fürs Skalieren. <kbd>Strg</kbd>/<kbd>⌘</kbd>-Klick nimmt die Gruppe in die Auswahl auf oder heraus; mit <kbd>⇧</kbd> zieht man dort weiter einen Auswahlrahmen.</dd>
         <dt>Schloss am Gruppenrahmen</dt><dd>Zu = Seitenverhältnis bleibt beim Ziehen gleich (Standard). Offen = Breite und Höhe frei. <kbd>⇧</kbd> beim Ziehen schaltet vorübergehend um.</dd>
         <dt>Position sperren</dt><dd>In den Eigenschaften unter „Weitere“: Das Objekt bleibt fest an seinem Platz (Maus, Finger, Pencil, Pfeiltasten, auch in einer Mehrfachauswahl oder Gruppe), lässt sich aber weiter auswählen und bearbeiten. Haken entfernen = wieder frei. Kopien sind nicht gesperrt.</dd>
         <dt>Größe sperren</dt><dd>In den Eigenschaften unter „Weitere“: Die Größe bleibt fest. Die Anfasspunkte verschwinden, Breite und Höhe sind grau, auch eine Gruppe mit gesperrtem Teil lässt sich nicht skalieren. Verschieben, Drehen und Bearbeiten gehen weiter.</dd>
