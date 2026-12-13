@@ -27,7 +27,7 @@
 |---|---|
 | ⚡ **Sofort startklar** | Kein Download, kein Konto, keine Installation. Link öffnen, loslegen. |
 | 📐 **Präzise wie ein CAD** | Raster, Einrasten, frei setzbarer Nullpunkt und Maße in Millimetern. Bemaßungspfeile, Kleinmaß, Mittellinien und Gewinde sind eingebaut. |
-| ✏️ **Frei wie ein Skizzenblock** | Freihand mit neun Schreibwerkzeugen (Fineliner, Bleistift, Kugelschreiber, Füller, Filzstift, Textmarker, Kreide, Pinselstift, Naht; Stiftdruck beim Apple Pencil), Pinsel, Radierer und Farbeimer (auch mit Schraffur nach DIN ISO 128 für Schnittflächen). Mit Formerkennung werden gezeichnete Striche zu sauberen Formen. |
+| ✏️ **Frei wie ein Skizzenblock** | Freihand mit neun Schreibwerkzeugen (Fineliner, Bleistift, Kugelschreiber, Füller, Filzstift, Textmarker, Kreide, Pinselstift, Naht; Stiftdruck beim Apple Pencil, Deckkraft je Stift), Radierer für alle Striche und Linien und Farbeimer (auch mit Schraffur nach DIN ISO 128 für Schnittflächen). Mit Formerkennung werden gezeichnete Striche zu sauberen Formen. |
 | 📱 **Überall zu Hause** | Maus und Tastatur am Computer, Finger und Apple Pencil auf dem iPad, eine eigene Werkzeugleiste auf dem iPhone. |
 | 📄 **Speichert, was du brauchst** | ORIGO-Dokument zum Weiterarbeiten, Word, PDF, PNG oder SVG. |
 | 🔎 **Text erkennen** | Foto, Scan oder PDF wird ein bearbeitbares ORIGO-Dokument: jede Zeile ein Textfeld an der richtigen Stelle. Die Erkennung (PaddleOCR) läuft offline auf deinem Gerät. |
