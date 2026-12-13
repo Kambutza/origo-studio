@@ -3563,7 +3563,10 @@ get('groupShapes').onclick = () => {
   selectShapeSet(group);
   renderDesignLayers();
   recordDocumentHistory();
-  status.textContent = group.length + (group.every(object => object.type === 'shape') ? ' Formen' : ' Objekte') + ' gruppiert.';
+  // Danach ist sofort der Mauszeiger aktiv (beendet ein laufendes Werkzeug wie Stutzen, Hand oder Linie).
+  get('pointerTool')?.click();
+  status.textContent = group.length + (group.every(object => object.type === 'shape') ? ' Formen' : ' Objekte') +
+    ' gruppiert. Mauszeiger ist aktiv.';
 };
 get('ungroupShapes').onclick = () => {
   if (get('ungroupShapes').disabled) return;
@@ -3576,7 +3579,8 @@ get('ungroupShapes').onclick = () => {
   selectShapeSet(group);
   renderDesignLayers();
   recordDocumentHistory();
-  status.textContent = 'Gruppierung aufgehoben.';
+  get('pointerTool')?.click();
+  status.textContent = 'Gruppierung aufgehoben. Mauszeiger ist aktiv.';
 };
 // Mirroring: the selection is flipped around its own centre. Each shape gets the opposite rotation and its content is
 // flipped in its own box: freeforms by their nodes, other shapes by a mirrored twin (e.g. arrow left ↔ right)
@@ -25018,7 +25022,7 @@ window.handToolActive = () => handToolOn || handSpace;
 // 1. Abstand in mm eingeben (bleibt gemerkt). 2. Linie oder Form antippen; bei Formen „Ganze Kontur“ oder
 // „Einzelne Kante“ (die Kante direkt antippen). 3. Die Vorschau zeigt den Versatz: Linie waagrecht oben, senkrecht
 // rechts, Formen außen. 4. Seite antippen (bei Formen: in die Form = innen, daneben = außen), dann „OK“
-// oder Enter. „Abbrechen“ (unter OK) verwirft die Vorschau, ohne Vorschau beendet es Offset. Das Werkzeug bleibt aktiv bis Esc, Mauszeiger oder ein anderes Werkzeug.
+// oder Enter. „Abbrechen“ (unter OK), Esc oder der Mauszeiger beenden Offset sofort. Das Werkzeug bleibt aktiv bis Esc, Mauszeiger oder ein anderes Werkzeug.
 (() => {
   const rail = document.querySelector('.draw-rail');
   if (!rail || typeof polygonVertices !== 'function' || typeof lineGeometry !== 'function') return;
@@ -25143,9 +25147,9 @@ body.phone .draw-pop.offset-options .offset-flip { width: auto; }
   const cancelButton = document.createElement('button');
   cancelButton.type = 'button';
   cancelButton.className = 'offset-cancel';
-  // Abbrechen (unter OK): verwirft die Vorschau; ohne Vorschau beendet es Offset.
+  // Abbrechen (unter OK): beendet Offset, wie Esc und der Mauszeiger.
   cancelButton.textContent = 'Abbrechen';
-  cancelButton.title = 'Vorschau verwerfen (Esc). Ohne Vorschau: Offset beenden.';
+  cancelButton.title = 'Offset beenden (Esc)';
   // Seite wechseln: Offset auf die andere Seite der Linie (bei Formen: innen/außen) legen.
   const flipButton = document.createElement('button');
   flipButton.type = 'button';
@@ -25584,10 +25588,8 @@ body.phone .draw-pop.offset-options .offset-flip { width: auto; }
     prompt();
   };
   flipButton.onclick = flipSide;
-  cancelButton.onclick = () => {
-    if (!target) { disarm(); status.textContent = 'Offset beendet.'; return; }
-    target = null; refresh(); prompt();
-  };
+  // Abbrechen beendet Offset sofort ganz (auch mit Vorschau), die Leiste verschwindet.
+  cancelButton.onclick = () => { disarm(); status.textContent = 'Offset beendet.'; };
 
   const readDistance = () => {
     const value = distanceInput.valueAsNumber;
@@ -25626,6 +25628,7 @@ body.phone .draw-pop.offset-options .offset-flip { width: auto; }
     target = null;
     hover = null;
     button.setAttribute('aria-pressed', 'false');
+    if (options.contains(document.activeElement)) document.activeElement.blur();
     options.hidden = true;
     paper.classList.remove('offset-tool-active', 'line-tool-active');
     overlay.remove();
@@ -25667,6 +25670,9 @@ body.phone .draw-pop.offset-options .offset-flip { width: auto; }
     } else prompt();
   }
   window.stopOffsetTool = disarm;
+  // Die Leiste gehört nur zum aktiven Offset: wird sie sonst irgendwie wieder sichtbar, gleich wieder schließen.
+  new MutationObserver(() => { if (!armed && !options.hidden) options.hidden = true; })
+    .observe(options, { attributes: true, attributeFilter: ['hidden'] });
   window.offsetToolArmed = () => armed;
   const lineArmed = window.lineDrawArmed;
   window.lineDrawArmed = () => armed || Boolean(lineArmed?.());
@@ -25704,7 +25710,6 @@ body.phone .draw-pop.offset-options .offset-flip { width: auto; }
     if (event.key === 'Escape') {
       event.preventDefault();
       event.stopImmediatePropagation();
-      if (target) { target = null; refresh(); prompt(); return; }
       disarm();
       status.textContent = 'Offset beendet.';
       return;
@@ -27785,7 +27790,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <dt>Mauszeiger</dt><dd>Objekte markieren, verschieben und an den Griffen in der Größe ändern. Ecken-Griffe halten die Proportion; mit <kbd>⇧ Umschalt</kbd> frei. Ist <strong>Einrasten</strong> (Raster) an, springt die gezogene Kante oder Ecke aufs Raster – bei Formen, Textfeldern, Tabellen und Bildern, solange sie nicht schräg gedreht sind (0°, 90°, 180°, 270°).</dd>
         <dt>Mehrere auswählen</dt><dd>Mit <kbd>Strg</kbd> oder <kbd>⇧</kbd> weitere Objekte dazuklicken, einen Rahmen aufziehen, oder im Kontextmenü „Mehrfach auswählen“ (praktisch am iPad/iPhone).</dd>
         <dt>Alle Formen auswählen</dt><dd>Markiert alle Formen der aktiven Ebene.</dd>
-        <dt>Gruppieren / aufheben</dt><dd>Mehrere Objekte (Formen, Texte, Tabellen, Bilder) zu einer Gruppe verbinden. Eine gewählte Gruppe bekommt einen gestrichelten <strong>Gruppenrahmen</strong> mit 8 Griffen: daran wird die ganze Gruppe größer oder kleiner, die gegenüberliegende Ecke bzw. Kante bleibt stehen.</dd>
+        <dt>Gruppieren / aufheben</dt><dd>Mehrere Objekte (Formen, Texte, Tabellen, Bilder) zu einer Gruppe verbinden. Eine gewählte Gruppe bekommt einen gestrichelten <strong>Gruppenrahmen</strong> mit 8 Griffen: daran wird die ganze Gruppe größer oder kleiner, die gegenüberliegende Ecke bzw. Kante bleibt stehen. Nach dem Gruppieren (und nach dem Aufheben) ist sofort der <strong>Mauszeiger</strong> aktiv; ein laufendes Werkzeug wird beendet.</dd>
         <dt>Gruppe greifen und verschieben</dt><dd>Die <strong>ganze Fläche</strong> im Gruppenrahmen greift die Gruppe – auch die leeren Stellen zwischen den Objekten. Irgendwo hineinklicken oder -tippen wählt die Gruppe, Ziehen verschiebt sie (Maus, Finger, Pencil). Die 8 Griffe am Rahmen bleiben fürs Skalieren. <kbd>Strg</kbd>/<kbd>⌘</kbd>-Klick nimmt die Gruppe in die Auswahl auf oder heraus; mit <kbd>⇧</kbd> zieht man dort weiter einen Auswahlrahmen.</dd>
         <dt>Schloss am Gruppenrahmen</dt><dd>Zu = Seitenverhältnis bleibt beim Ziehen gleich (Standard). Offen = Breite und Höhe frei. <kbd>⇧</kbd> beim Ziehen schaltet vorübergehend um.</dd>
         <dt>Position sperren</dt><dd>In den Eigenschaften unter „Weitere“: Das Objekt bleibt fest an seinem Platz (Maus, Finger, Pencil, Pfeiltasten, auch in einer Mehrfachauswahl oder Gruppe), lässt sich aber weiter auswählen und bearbeiten. Haken entfernen = wieder frei. Kopien sind nicht gesperrt.</dd>
@@ -27981,10 +27986,10 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <dt>Linie</dt><dd>Parallele Kopie mit derselben Länge, der Abstand ist senkrecht zur Linie gemessen.</dd>
         <dt>Einzelne Kante</dt><dd>Nur diese Kante wird als eigene Linie mit derselben Länge kopiert, ohne Verbindung zu den Nachbarkanten.</dd>
         <dt>Ganze Kontur</dt><dd>Alle Kanten werden versetzt und zu einer geschlossenen Form verbunden. Beispiel: 5&nbsp;mm außen macht ein Rechteck 10&nbsp;mm breiter und 10&nbsp;mm höher.</dd>
-        <dt>Offset-Leiste</dt><dd>Oben <strong>Abstand (mm)</strong>, darunter die beiden Modus-Symbole und <strong>⇅ Seite</strong>, rechts <strong>OK</strong> und darunter <strong>Abbrechen</strong>. Abbrechen ohne Vorschau beendet Offset. Bei einer einzelnen Linie oder einem Kreis sind die Modus-Symbole ausgegraut, weil es dort nur eine Möglichkeit gibt.</dd>
+        <dt>Offset-Leiste</dt><dd>Oben <strong>Abstand (mm)</strong>, darunter die beiden Modus-Symbole und <strong>⇅ Seite</strong>, rechts <strong>OK</strong> und darunter <strong>Abbrechen</strong>. Abbrechen beendet Offset. Bei einer einzelnen Linie oder einem Kreis sind die Modus-Symbole ausgegraut, weil es dort nur eine Möglichkeit gibt.</dd>
         <dt>Kreis</dt><dd>Ein Kreis mit gleichem Mittelpunkt, der Radius wird um den Abstand größer (außen) oder kleiner (innen). Bei einer Ellipse ändern sich beide Halbachsen um den Abstand.</dd>
       </dl>
-      <p>Die Kopie muss ganz auf dem Blatt liegen. Ragt sie auf der gewählten Seite über den Blattrand, oder ist der Abstand nach innen zu groß, wird die Vorschau rot, ein Hinweis erscheint und <strong>OK</strong> ist gesperrt. <kbd>Esc</kbd> oder <strong>Abbrechen</strong> (unter OK) verwirft die Vorschau, ein zweites <kbd>Esc</kbd> oder der Mauszeiger beendet Offset.</p>
+      <p>Die Kopie muss ganz auf dem Blatt liegen. Ragt sie auf der gewählten Seite über den Blattrand, oder ist der Abstand nach innen zu groß, wird die Vorschau rot, ein Hinweis erscheint und <strong>OK</strong> ist gesperrt. <strong>Abbrechen</strong> (unter OK), <kbd>Esc</kbd> oder der <strong>Mauszeiger</strong> beenden Offset sofort, auch mit Vorschau. Die Offset-Leiste verschwindet dann.</p>
     </div></details>
 
     <details data-keys="einfügen textfeld tabelle bild foto grafik internet galerie zuschneiden begradigen schief gerade drehen perspektive entzerren ecken dokument foto anpassen belichtung brillanz glanzlichter schatten kontrast helligkeit schwarzpunkt sättigung lebendigkeit wärme farbton schärfe definition rauschreduzierung rauschen vignette zauberstab hintergrund entfernen formel bruch wurzel nullpunkt kreuz sonderzeichen symbol zeichen durchmesser grad plusminus unicode favoriten omega"><summary>🖼️ Einfügen: Text, Tabelle, Bild, Formel, Sonderzeichen</summary><div>
