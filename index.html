@@ -26057,13 +26057,13 @@ window.handToolActive = () => handToolOn || handSpace;
   new MutationObserver(update).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 })();
 
-// Offset (Zeichenleiste nach „Kante brechen“, iPhone: Werkzeugleiste unten): kopiert eine Linie, die ganze Kontur
-// eines Rechtecks oder Vielecks oder eine einzelne Kante parallel im eingestellten Abstand. Das Original bleibt.
-// 1. Abstand in mm eingeben (bleibt gemerkt). 2. Linie oder Form antippen; bei Formen „Ganze Kontur“ oder
-// „Einzelne Kante“ (die Kante direkt antippen). 3. Die Vorschau zeigt den Versatz: Linie waagrecht oben, senkrecht
-// rechts, Formen außen. 4. Seite antippen (bei Formen: in die Form = innen, daneben = außen), dann „OK“
-// oder Enter. Danach ist Offset beendet und der Mauszeiger aktiv. „Abbrechen“ (unter OK), Esc, der Mauszeiger oder ein
-// anderes Werkzeug beenden Offset ohne Kopie.
+// Offset (Zeichenleiste nach „Verlängern“, iPhone: Werkzeugleiste unten) – CAD-Ablauf ohne dauerhafte Leiste:
+// 1. Linie oder Form auswählen und Offset tippen (ist nichts ausgewählt: zuerst ein Objekt antippen).
+// 2. Ein kleiner Dialog fragt den Abstand in mm (letzter Wert vorbelegt) und „Ganze Kontur“ oder „Nur diese Kante“.
+//    Bei Linien, die mit anderen Linien verbunden sind (z. B. nach „Zerlegen“), heißt „Ganze Kontur“: alle verbundenen Linien.
+// 3. Nach OK zeigt die Vorschau beide Seiten. Auf die gewünschte Seite tippen.
+// 4. Die Kopie wird erstellt, alles schließt sich und der Mauszeiger ist aktiv.
+// Esc, Abbrechen, der Mauszeiger oder jeder andere Knopf beenden Offset in jedem Schritt ohne Kopie.
 (() => {
   const rail = document.querySelector('.draw-rail');
   if (!rail || typeof polygonVertices !== 'function' || typeof lineGeometry !== 'function') return;
@@ -26078,34 +26078,31 @@ window.handToolActive = () => handToolOn || handSpace;
 
   const style = document.createElement('style');
   style.textContent = `
-/* Nach Skizze: oben „Abstand (mm) [__]“, darunter Kontur | Einzelnes Element | ⇅ Seite, rechts groß „OK“. */
-.draw-pop.offset-options { display: grid !important; grid-template-columns: auto auto; align-items: stretch; gap: 5px 8px !important; padding: 7px 8px; }
-.offset-options > .corner-measure-inline { grid-column: 1; grid-row: 1; margin-inline-start: 2px; }
-.offset-options .offset-row { grid-column: 1; grid-row: 2; display: flex; align-items: center; gap: 3px; }
-.offset-options .offset-modes { display: flex; gap: 3px; }
-.offset-options .offset-hint:empty { display: none; }
-.draw-pop.offset-options .offset-mode { border-color: var(--o-border, #dce4ee); }
-.draw-pop.offset-options .offset-mode[aria-pressed=true] { border-color: var(--o-accent, #1d5fd1); }
-.draw-pop.offset-options .offset-mode:disabled { opacity: .35; cursor: default; }
-.draw-pop.offset-options .offset-flip { width: auto; padding: 0 9px; font-size: 12px; white-space: nowrap; }
-.offset-options .offset-mode .tb-icon .dot { fill: currentColor; stroke: none; }
-.offset-options .offset-hint { grid-column: 1 / -1; grid-row: 3; max-width: 260px; font-size: 12px; line-height: 1.25; color: #b42318; }
-.offset-options .offset-confirm { grid-column: 2; grid-row: 1; min-width: 86px; padding: 0 14px; border: 1px solid var(--o-accent, #1d5fd1); border-radius: 8px; background: var(--o-accent, #1d5fd1); color: #fff; font-size: 16px; font-weight: 700; white-space: nowrap; cursor: pointer; }
-.offset-options .offset-confirm:disabled { opacity: .4; cursor: default; }
-.offset-options .offset-cancel { grid-column: 2; grid-row: 2; min-width: 86px; padding: 0 10px; border: 1px solid var(--o-border-strong, #b9c6d6); border-radius: 8px; background: transparent; color: #2a3950; font-size: 13px; white-space: nowrap; cursor: pointer; }
-.offset-options .offset-cancel:disabled { opacity: .35; cursor: default; }
+.offset-pill { gap: 8px !important; padding: 5px 6px 5px 12px; font-size: 13px; color: #2a3950; max-width: min(420px, calc(100vw - 16px)); }
+.offset-pill .offset-pill-text { line-height: 1.3; }
+.offset-pill .offset-pill-text.error { color: #b42318; }
+.offset-pill .offset-pill-cancel { flex: none; height: 32px; padding: 0 12px; border: 1px solid var(--o-border-strong, #b9c6d6); border-radius: 8px; background: transparent; color: #2a3950; font-size: 13px; cursor: pointer; }
+body.phone .offset-pill .offset-pill-cancel { height: 38px; }
+.offset-dialog { width: min(340px, calc(100vw - 24px)); }
+.offset-dialog h2 { margin: 0 0 12px; font-size: 1.1rem; }
+.offset-dialog .offset-distance { display: flex !important; align-items: center; gap: 10px; }
+.offset-dialog .offset-distance input { width: 100px; height: 36px; box-sizing: border-box; padding: 0 8px; font-size: 16px; border: 1px solid var(--o-border-strong, #b9c6d6); border-radius: 6px; }
+.offset-dialog fieldset { margin: 14px 0 0 !important; }
+.offset-dialog fieldset label { display: flex !important; align-items: center; gap: 8px; min-height: 30px; }
+.offset-dialog fieldset svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; flex: none; }
+.offset-dialog fieldset svg .dot { fill: currentColor; stroke: none; }
+.offset-dialog .offset-error { min-height: 1em; margin: 10px 0 0; color: #b42318; font-size: 13px; }
+.offset-dialog .offset-error:empty { display: none; }
+.offset-dialog footer button { min-width: 92px; height: 36px; }
 .paper.offset-tool-active, .paper.offset-tool-active * { cursor: crosshair; }
 .offset-overlay { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; z-index: 45; }
 .offset-overlay * { fill: none; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; }
 .offset-overlay .offset-hover { stroke: #f59e0b; stroke-width: 4px; stroke-opacity: .35; }
 .offset-overlay .offset-pick { stroke: #f59e0b; stroke-width: 6px; stroke-opacity: .6; }
-.offset-overlay .offset-ghost { stroke: var(--o-accent, #1d5fd1); stroke-width: 2px; stroke-dasharray: 7 4; }
-.offset-overlay .offset-ghost.invalid { stroke: #d32020; }
-body.phone .offset-options .offset-hint { max-width: none; }
-body.phone .draw-pop.offset-options .offset-mode { width: 40px; height: 40px; }
-body.phone .draw-pop.offset-options .offset-flip { width: auto; }
-.offset-overlay .offset-ghost.alt { stroke-opacity: .4; stroke-dasharray: 3 4; }
-@media print { .offset-overlay { display: none !important; } }`;
+.offset-overlay .offset-ghost { stroke: var(--o-accent, #1d5fd1); stroke-width: 2px; stroke-dasharray: 7 4; stroke-opacity: .55; }
+.offset-overlay .offset-ghost.active { stroke-width: 3px; stroke-opacity: 1; stroke-dasharray: none; }
+.offset-overlay .offset-ghost.invalid { stroke: #d32020; stroke-opacity: .5; }
+@media print { .offset-overlay, .offset-pill { display: none !important; } }`;
   document.head.append(style);
 
   // Knopf in der Zeichenleiste direkt unter „Verlängern“, vor „Kante brechen“ (auch eingeklappt sichtbar).
@@ -26115,10 +26112,9 @@ body.phone .draw-pop.offset-options .offset-flip { width: auto; }
   button.className = 'rail-quick';
   button.style.order = '10';
   button.style.setProperty('--quick-order', '10');
-  button.title = 'Offset: Linie, Kontur, Kante oder Kreis parallel kopieren. OK erstellt die Kopie und beendet Offset.';
+  button.title = 'Offset: Linie oder Form wählen, Abstand eingeben, Seite antippen – fertig.';
   button.setAttribute('aria-label', 'Offset (parallel kopieren)');
   button.setAttribute('aria-pressed', 'false');
-  button.setAttribute('aria-controls', 'offsetOptions');
   // Symbol: schwarze Ecke, darüber/links die gestrichelte parallele Kopie, roter Pfeil zeigt den Abstand.
   button.innerHTML = '<svg class="tb-icon offset-icon" viewBox="0 0 24 24" aria-hidden="true"><path class="d" d="M4.5 15.5V5.8h15.1"/><path d="M7.4 18V9.9h12" stroke-width="1.8"/><path class="r" d="M13.1 9.4V8.3" stroke-width="1.3"/><path class="rf" d="M11.7 8.6 13.1 6.6l1.4 2Z"/></svg>';
   const separator = document.createElement('span');
@@ -26131,100 +26127,61 @@ body.phone .draw-pop.offset-options .offset-flip { width: auto; }
   new MutationObserver(() => { if (rail.classList.contains('sidebar-collapsed')) button.inert = false; })
     .observe(rail, { attributes: true, attributeFilter: ['class'] });
 
-  // Einstellungen neben dem Knopf (iPhone: über der Werkzeugleiste unten).
-  const options = document.createElement('div');
-  options.id = 'offsetOptions';
-  options.className = 'draw-pop offset-options';
-  options.setAttribute('role', 'group');
-  options.setAttribute('aria-label', 'Offset');
-  options.hidden = true;
-  const distanceLabel = document.createElement('label');
-  distanceLabel.className = 'corner-measure-inline';
-  distanceLabel.title = 'Abstand der Kopie zum Original (senkrecht gemessen)';
-  distanceLabel.append('Abstand (mm)');
-  const distanceInput = document.createElement('input');
-  distanceInput.type = 'number';
-  distanceInput.min = '0';
-  distanceInput.max = '1000';
-  distanceInput.step = 'any';
-  distanceInput.inputMode = 'decimal';
-  distanceInput.setAttribute('aria-label', 'Abstand in Millimetern');
-  distanceInput.value = String(state.distance);
-  distanceLabel.append(distanceInput);
-  const modes = document.createElement('div');
-  modes.className = 'offset-modes';
-  modes.setAttribute('role', 'group');
-  modes.setAttribute('aria-label', 'Bei Rechteck und Vieleck');
-  const modeButton = (mode, label, title, icon) => {
-    const item = document.createElement('button');
-    item.type = 'button';
-    item.className = 'corner-kind offset-mode';
-    item.dataset.offsetMode = mode;
-    item.innerHTML = '<svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true">' + icon + '</svg>';
-    item.setAttribute('aria-label', label);
-    item.title = label + ': ' + title;
-    item.onclick = () => {
-      state.mode = mode;
-      remember();
-      if (target?.kind === 'shape' && mode === 'edge' && target.pickPoint) target.edge = nearestEdgeIndex(target.info, target.pickPoint);
-      refresh();
-      prompt();
-    };
-    return item;
+  // Hinweis-Leiste nur während „Objekt antippen“ und „Seite antippen“: Text und Abbrechen.
+  const pill = document.createElement('div');
+  pill.id = 'offsetOptions';
+  pill.className = 'draw-pop offset-pill';
+  pill.setAttribute('role', 'status');
+  pill.hidden = true;
+  const pillText = document.createElement('span');
+  pillText.className = 'offset-pill-text';
+  const pillCancel = document.createElement('button');
+  pillCancel.type = 'button';
+  pillCancel.className = 'offset-pill-cancel';
+  pillCancel.textContent = 'Abbrechen';
+  pillCancel.title = 'Offset beenden (Esc)';
+  pill.append(pillText, pillCancel);
+  document.body.append(pill);
+  const say = (text, error = false) => {
+    pillText.textContent = text;
+    pillText.classList.toggle('error', error);
+    status.textContent = 'Offset: ' + text;
   };
-  // Symbole nach Skizze: Rechteck mit Eckpunkten = ganze Kontur, Linie mit zwei Endpunkten = einzelne Kante.
-  modes.append(modeButton('contour', 'Ganze Kontur', 'Alle Kanten versetzen und zu einer geschlossenen Kontur verbinden',
-      '<rect x="4.5" y="7" width="15" height="10" rx=".4"/><circle class="dot" cx="4.5" cy="7" r="1.9"/><circle class="dot" cx="19.5" cy="7" r="1.9"/><circle class="dot" cx="4.5" cy="17" r="1.9"/><circle class="dot" cx="19.5" cy="17" r="1.9"/>'),
-    modeButton('edge', 'Einzelne Kante', 'Nur eine Kante als eigene Linie kopieren – die Kante direkt antippen',
-      '<path d="M5 12h14"/><circle class="dot" cx="4.5" cy="12" r="1.9"/><circle class="dot" cx="19.5" cy="12" r="1.9"/>'));
-  const hint = document.createElement('span');
-  hint.className = 'offset-hint';
-  hint.setAttribute('role', 'status');
-  const confirmButton = document.createElement('button');
-  confirmButton.type = 'button';
-  confirmButton.className = 'offset-confirm';
-  confirmButton.textContent = 'OK';
-  confirmButton.title = 'Offset erstellen (Enter)';
-  const cancelButton = document.createElement('button');
-  cancelButton.type = 'button';
-  cancelButton.className = 'offset-cancel';
-  // Abbrechen (unter OK): beendet Offset, wie Esc und der Mauszeiger.
-  cancelButton.textContent = 'Abbrechen';
-  cancelButton.title = 'Offset beenden (Esc)';
-  // Seite wechseln: Offset auf die andere Seite der Linie (bei Formen: innen/außen) legen.
-  const flipButton = document.createElement('button');
-  flipButton.type = 'button';
-  flipButton.className = 'corner-kind offset-mode offset-flip';
-  flipButton.textContent = '⇅ Seite';
-  flipButton.title = 'Offset auf die andere Seite legen (Taste W). Oder einfach auf die gewünschte Seite klicken.';
-  flipButton.setAttribute('aria-label', 'Seite wechseln');
-  const row = document.createElement('div');
-  row.className = 'offset-row';
-  row.append(modes, flipButton);
-  options.append(distanceLabel, row, confirmButton, cancelButton, hint);
-  document.body.append(options);
-
   const place = () => {
-    if (options.hidden) return;
+    if (pill.hidden) return;
     if (document.body.classList.contains('phone')) {
-      // iPhone: direkt über der Werkzeugleiste unten (über ihrer ganzen Höhe, auch den Punkten).
       const bars = [...document.querySelectorAll('.phone-dock, .phone-pager, .phone-props')].map(bar => bar.getBoundingClientRect())
         .filter(box => box.height > 0 && box.bottom >= innerHeight - 120);
       const top = bars.length ? Math.min(...bars.map(box => box.top)) : innerHeight - 80;
-      // Nie über den oberen Rand hinaus (iPhone quer: wenig Höhe).
-      const bottom = Math.min(Math.max(8, innerHeight - top + 8), innerHeight - options.offsetHeight - 4);
-      options.style.setProperty('bottom', Math.max(4, bottom) + 'px', 'important');
+      const bottom = Math.min(Math.max(8, innerHeight - top + 8), innerHeight - pill.offsetHeight - 4);
+      pill.style.setProperty('bottom', Math.max(4, bottom) + 'px', 'important');
       return;
     }
-    options.style.removeProperty('bottom');
+    pill.style.removeProperty('bottom');
     const box = button.getBoundingClientRect();
-    options.style.left = (window.origoPopX?.(box, options) ?? Math.max(box.right, window.origoPopEdge?.() ?? 0) + 8) + 'px';
-    options.style.top = Math.max(4, Math.min(box.top + box.height / 2 - options.offsetHeight / 2, innerHeight - options.offsetHeight - 4)) + 'px';
+    pill.style.left = (window.origoPopX?.(box, pill) ?? Math.max(box.right, window.origoPopEdge?.() ?? 0) + 8) + 'px';
+    pill.style.top = Math.max(4, Math.min(box.top + box.height / 2 - pill.offsetHeight / 2, innerHeight - pill.offsetHeight - 4)) + 'px';
   };
   addEventListener('resize', place);
-  new ResizeObserver(place).observe(document.body);
-  new ResizeObserver(place).observe(options);
+  new ResizeObserver(place).observe(pill);
   addEventListener('scroll', place, true);
+
+  // Dialog: Abstand und Art.
+  const dialog = document.createElement('dialog');
+  dialog.className = 'page-dialog offset-dialog';
+  dialog.id = 'offsetDialog';
+  dialog.innerHTML = '<form method="dialog"><h2>Offset</h2>' +
+    '<label class="offset-distance">Abstand (mm)<input name="distance" type="number" min="0" max="1000" step="any" inputmode="decimal" required></label>' +
+    '<fieldset class="offset-kind"><legend>Was versetzen?</legend>' +
+    '<label><input type="radio" name="mode" value="contour"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="7" width="15" height="10"/><circle class="dot" cx="4.5" cy="7" r="1.9"/><circle class="dot" cx="19.5" cy="7" r="1.9"/><circle class="dot" cx="4.5" cy="17" r="1.9"/><circle class="dot" cx="19.5" cy="17" r="1.9"/></svg><span class="offset-contour-label">Ganze Kontur</span></label>' +
+    '<label><input type="radio" name="mode" value="edge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><circle class="dot" cx="4.5" cy="12" r="1.9"/><circle class="dot" cx="19.5" cy="12" r="1.9"/></svg><span class="offset-edge-label">Nur diese Kante</span></label>' +
+    '</fieldset><p class="offset-error" role="alert"></p>' +
+    '<footer><button type="button" value="cancel" class="offset-dialog-cancel">Abbrechen</button><button type="submit" value="ok">OK</button></footer></form>';
+  document.body.append(dialog);
+  const form = dialog.querySelector('form');
+  const distanceInput = form.elements.distance;
+  const kindSet = dialog.querySelector('.offset-kind');
+  const dialogError = dialog.querySelector('.offset-error');
 
   // ---- Geometrie (alles in mm auf dem Blatt) ----
   const unit = vector => {
@@ -26408,47 +26365,113 @@ body.phone .draw-pop.offset-options .offset-flip { width: auto; }
     return { points, copy };
   }
 
-  function compute() {
+
+  // Zusammenhängende Linien (z. B. nach „Zerlegen“): Kette über gemeinsame Endpunkte, ohne Abzweigungen.
+  function chainInfo(object) {
+    const list = candidates().filter(item => item.info.kind === 'line');
+    const own = list.find(item => item.object === object);
+    if (!own) return null;
+    const tolerance = 0.05;
+    const same = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) <= tolerance;
+    const degree = point => list.reduce((count, item) => count + (same(item.info.start, point) ? 1 : 0) + (same(item.info.end, point) ? 1 : 0), 0);
+    const used = new Set([own.object]);
+    const segments = [{ object: own.object, start: own.info.start, end: own.info.end }];
+    const grow = forward => {
+      for (;;) {
+        const tip = forward ? segments[segments.length - 1].end : segments[0].start;
+        if (degree(tip) !== 2) return;
+        const next = list.find(item => !used.has(item.object) && (same(item.info.start, tip) || same(item.info.end, tip)));
+        if (!next) return;
+        used.add(next.object);
+        const startsHere = same(next.info.start, tip);
+        if (forward) segments.push({ object: next.object, start: tip, end: startsHere ? next.info.end : next.info.start });
+        else segments.unshift({ object: next.object, start: startsHere ? next.info.end : next.info.start, end: tip });
+      }
+    };
+    grow(true);
+    grow(false);
+    if (segments.length < 2) return null;
+    const closed = segments.length > 2 && same(segments[segments.length - 1].end, segments[0].start);
+    const points = segments.map(segment => segment.start);
+    if (!closed) points.push(segments[segments.length - 1].end);
+    const area = closed ? signedArea(points) : 0;
+    if (closed && Math.abs(area) < 1e-9) return null;
+    return { kind: 'chain', segments, points, closed, area, world: points,
+      edges: segments.map(({ start, end }) => ({ start, end })) };
+  }
+  // Seite +1: bei geschlossener Kette außen, bei offener Kette links der Laufrichtung (wie bei einer Linie).
+  const chainNormal = (info, index) => {
+    const { start, end } = info.edges[index];
+    const axis = unit(minusPoint(end, start));
+    const factor = info.closed && info.area < 0 ? -1 : 1;
+    return { x: factor * axis.y, y: -factor * axis.x };
+  };
+  function chainResult(info, side) {
+    const shift = side * state.distance;
+    const count = info.edges.length;
+    const normals = info.edges.map((edge, index) => chainNormal(info, index));
+    const points = [];
+    const vertices = info.closed ? count : count + 1;
+    for (let index = 0; index < vertices; index++) {
+      const base = info.points[index];
+      const before = index > 0 ? normals[index - 1] : info.closed ? normals[count - 1] : null;
+      const after = index < count ? normals[index] : null;
+      if (!before || !after) { const n = before ?? after; points.push({ x: base.x + shift * n.x, y: base.y + shift * n.y }); continue; }
+      const denominator = 1 + dot2d(before, after);
+      if (denominator < 1e-9) return { points: [], error: true };
+      points.push({ x: base.x + shift * (before.x + after.x) / denominator, y: base.y + shift * (before.y + after.y) / denominator });
+    }
+    const copies = [];
+    let valid = true;
+    info.segments.forEach((segment, index) => {
+      const start = points[index], end = points[(index + 1) % points.length];
+      if (dot2d(minusPoint(end, start), minusPoint(segment.end, segment.start)) <= 1e-6) valid = false;
+      copies.push(lineObject(start, end, segment.object));
+    });
+    return { points, closed: info.closed, copies, error: !valid };
+  }
+
+  // Ergebnis für eine Seite (+1 / -1): Vorschaupunkte und die neuen Objekte.
+  function compute(side) {
     if (!target) return null;
     const { object, info } = target;
     if (!validDistance(state.distance)) return { error: 'Gib einen Abstand größer als 0 mm ein.' };
-    let points, copy, closed = false;
-    if (info.kind === 'line') {
-      const shift = { x: info.normal.x * target.side * state.distance, y: info.normal.y * target.side * state.distance };
+    let points, copies, closed = false;
+    if (info.kind === 'chain') {
+      const result = chainResult(info, side);
+      if (result.error) return { points: result.points, closed: result.closed, error: 'Auf dieser Seite ergibt der Abstand keine gültige Kontur.' };
+      ({ points, copies, closed } = result);
+    } else if (info.kind === 'line') {
+      const shift = { x: info.normal.x * side * state.distance, y: info.normal.y * side * state.distance };
       points = [offsetPoint(info.start, shift, 1), offsetPoint(info.end, shift, 1)];
-      copy = { ...structuredClone(object), ...clean, x: object.x + shift.x, y: object.y + shift.y };
+      copies = [{ ...structuredClone(object), ...clean, x: object.x + shift.x, y: object.y + shift.y }];
     } else if (info.kind === 'round') {
-      // Kreis: Radius ± Abstand, gleicher Mittelpunkt. Ellipse: beide Halbachsen ± Abstand.
-      const shift = target.side * state.distance;
+      const shift = side * state.distance;
       const stroke = object.stroke ?? 0.25;
       const rx = info.rx + shift, ry = info.ry + shift;
       closed = true;
-      if (rx <= 0.001 || ry <= 0.001) {
-        return { points: [], closed, error: 'Innen ist der Kreis dafür zu klein. Wähle einen kleineren Abstand oder außen.' };
-      }
+      if (rx <= 0.001 || ry <= 0.001) return { points: [], closed, error: 'Innen ist der Kreis dafür zu klein.' };
       const width = 2 * rx + stroke, height = 2 * ry + stroke;
-      copy = { ...structuredClone(object), ...clean, x: object.x + object.width / 2 - width / 2,
+      const copy = { ...structuredClone(object), ...clean, x: object.x + object.width / 2 - width / 2,
         y: object.y + object.height / 2 - height / 2, width, height };
       points = roundInfo(copy)?.world ?? [];
-    } else if (state.mode === 'edge') {
+      copies = [copy];
+    } else if (target.mode === 'edge') {
       const edge = info.edges[target.edge] ?? info.edges[0];
       const normal = outwardNormal(info, edge);
-      const shift = target.side * state.distance;
+      const shift = side * state.distance;
       points = [offsetPoint(edge.start, normal, shift), offsetPoint(edge.end, normal, shift)];
-      copy = lineObject(points[0], points[1], object);
+      copies = [lineObject(points[0], points[1], object)];
     } else {
-      if (hasCuts(object)) return { error: 'Ganze Kontur geht nur bei Formen ohne gebrochene oder gestutzte Kanten. Wähle „Einzelne Kante“.' };
-      const result = contourResult(object, info, target.side);
+      if (hasCuts(object)) return { error: 'Ganze Kontur geht nur bei Formen ohne gebrochene oder gestutzte Kanten. Wähle „Nur diese Kante“.' };
+      const result = contourResult(object, info, side);
       closed = true;
-      if (result.error) {
-        return { points: result.points, closed, error: target.side < 0 ?
-          'Innen ergibt dieser Abstand keine gültige Kontur. Wähle einen kleineren Abstand oder außen.' :
-          'Dieser Abstand ergibt keine gültige Kontur. Wähle einen kleineren Abstand.' };
-      }
-      ({ points, copy } = result);
+      if (result.error) return { points: result.points, closed, error: side < 0 ? 'Innen ergibt dieser Abstand keine gültige Kontur.' : 'Dieser Abstand ergibt keine gültige Kontur.' };
+      points = result.points;
+      copies = [result.copy];
     }
-    if (!fitsPaper(copy)) return { points, closed, paper: true, error: 'Auf dieser Seite ragt der Offset über den Blattrand. „⇅ Seite“ drücken, auf die andere Seite klicken oder kleineren Abstand wählen.' };
-    return { points, closed, copy };
+    if (!copies.every(copy => fitsPaper(copy))) return { points, closed, error: 'Auf dieser Seite ragt der Offset über den Blattrand.' };
+    return { points, closed, copies };
   }
 
   // ---- Vorschau ----
@@ -26456,10 +26479,10 @@ body.phone .draw-pop.offset-options .offset-flip { width: auto; }
   overlay.classList.add('offset-overlay');
   overlay.setAttribute('aria-hidden', 'true');
   overlay.setAttribute('preserveAspectRatio', 'none');
+  let phase = null; // null | 'pick' | 'dialog' | 'side'
   let target = null;
   let hover = null;
-  let hoverSide = 0; // Seite unter dem Mauszeiger: zeigt dort blass, wohin ein Klick den Offset legt
-  let armed = false;
+  let hoverSide = 0;
   let press = null;
   const pathFor = (points, closed) => points.length ? 'M' + points.map(p => p.x.toFixed(4) + ' ' + p.y.toFixed(4)).join('L') + (closed ? 'Z' : '') : '';
   const pathElement = (d, className) => {
@@ -26468,231 +26491,74 @@ body.phone .draw-pop.offset-options .offset-flip { width: auto; }
     element.setAttribute('class', className);
     return element;
   };
-  function targetAlive() {
-    const layer = layers[activeLayer];
-    if (target && (!layer?.visible || gridSelected || !layer.objects.includes(target.object))) target = null;
-    if (target) {
-      // Das Objekt kann inzwischen verschoben oder geändert worden sein: Geometrie neu lesen.
-      const info = targetInfo(target.object);
-      if (!info || info.kind !== target.info.kind) target = null;
-      else {
-        target.info = info;
-        if (target.edge >= info.edges.length) target.edge = 0;
-      }
-    }
-    return target;
-  }
+  const pickedEdges = () => {
+    if (!target) return [];
+    const { info } = target;
+    if (info.kind === 'round') return [info.world];
+    if (info.kind === 'shape' && target.mode === 'edge') { const e = info.edges[target.edge] ?? info.edges[0]; return [[e.start, e.end]]; }
+    if (info.kind === 'shape') return [info.world];
+    return info.edges.map(e => [e.start, e.end]);
+  };
   function refresh() {
-    if (!armed) { overlay.remove(); return; }
-    targetAlive();
+    if (!phase) { overlay.remove(); return; }
     if (overlay.parentNode !== paper) paper.append(overlay);
     Object.assign(overlay.style, { width: page.width + 'mm', height: page.height + 'mm' });
     overlay.setAttribute('viewBox', `0 0 ${page.width} ${page.height}`);
     const items = [];
-    if (hover && (!target || hover.object !== target.object || (target.info.kind === 'shape' && state.mode === 'edge'))) {
+    if (phase === 'pick' && hover) {
       const edge = hover.info.edges[hover.edge];
       if (hover.info.kind === 'round') items.push(pathElement(pathFor(hover.info.world, true), 'offset-hover'));
       else if (edge) items.push(pathElement(pathFor([edge.start, edge.end]), 'offset-hover'));
     }
-    let result = null;
     if (target) {
-      const { info } = target;
-      if (info.kind === 'line') items.push(pathElement(pathFor([info.start, info.end]), 'offset-pick'));
-      else if (info.kind === 'shape' && state.mode === 'edge') {
-        const edge = info.edges[target.edge];
-        items.push(pathElement(pathFor([edge.start, edge.end]), 'offset-pick'));
-      } else items.push(pathElement(pathFor(info.world, true), 'offset-pick'));
-      if (hoverSide && hoverSide !== target.side) {
-        const side = target.side;
-        target.side = hoverSide;
-        const other = compute();
-        target.side = side;
-        if (other?.points?.length) items.push(pathElement(pathFor(other.points, other.closed), 'offset-ghost alt' + (other.error ? ' invalid' : '')));
+      const closedPick = target.info.kind === 'round' || (target.info.kind === 'shape' && target.mode !== 'edge');
+      for (const points of pickedEdges()) items.push(pathElement(pathFor(points, closedPick), 'offset-pick'));
+      if (phase === 'side') {
+        for (const side of [1, -1]) {
+          const result = compute(side);
+          if (result?.points?.length) items.push(pathElement(pathFor(result.points, result.closed),
+            'offset-ghost' + (result.error ? ' invalid' : '') + (side === hoverSide ? ' active' : '')));
+        }
       }
-      result = compute();
-      if (result?.points?.length) items.push(pathElement(pathFor(result.points, result.closed), 'offset-ghost' + (result.error ? ' invalid' : '')));
     }
     overlay.replaceChildren(...items);
-    hint.textContent = result?.error ?? (!validDistance(state.distance) ? 'Gib einen Abstand größer als 0 mm ein.' : '');
-    confirmButton.disabled = !result || Boolean(result.error);
-    flipButton.disabled = !target;
-    const modesOff = Boolean(target) && target.info.kind !== 'shape';
-    for (const item of modes.querySelectorAll('[data-offset-mode]')) {
-      item.disabled = modesOff;
-      item.setAttribute('aria-pressed', String(!modesOff && item.dataset.offsetMode === state.mode));
-    }
-    place();
   }
-  let refreshFrame = 0;
-  const scheduleRefresh = () => {
-    if (!armed || refreshFrame) return;
-    refreshFrame = requestAnimationFrame(() => { refreshFrame = 0; refresh(); });
-  };
-  // Neu zeichnen der Ebenen (Rückgängig, Seitenwechsel, Verschieben): Vorschau nachführen.
-  const stage = get('layerStage');
-  if (stage) new MutationObserver(scheduleRefresh).observe(stage, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
 
-  const prompt = () => {
-    if (!armed) return;
-    const end = touchUi() ? '' : ' Esc beendet.';
-    if (!target) {
-      status.textContent = 'Offset ' + format(state.distance) + ' mm: eine Linie, ein Rechteck, ein Vieleck oder einen Kreis antippen.' + end;
-      return;
-    }
-    const result = compute();
-    if (result?.error) { status.textContent = 'Offset: ' + result.error; return; }
-    if (target.info.kind === 'line') {
-      status.textContent = 'Offset: auf die gewünschte Seite der Linie tippen (oder „⇅ Seite“), dann „OK“' + (touchUi() ? '.' : ' oder Enter.');
-    } else {
-      status.textContent = 'Offset: in die Form tippen = innen, daneben = außen' +
-        (state.mode === 'edge' && target.info.kind === 'shape' ? '; eine andere Kante direkt antippen' : '') +
-        (target.info.kind === 'round' && !target.info.circle ? ' (Ellipse: beide Halbachsen ändern sich um den Abstand)' : '') + '. Dann „OK“' + (touchUi() ? '.' : ' oder Enter.');
-    }
-  };
-
-  function pick(object, info, edge, point) {
-    let side = 1;
+  // Auf welcher Seite liegt der Punkt? (+1 / -1, 0 = unklar)
+  function sideAt(point) {
+    const { info } = target;
     if (info.kind === 'line') {
-      // Waagrechte Linie: oben, senkrechte Linie: rechts.
-      const horizontal = Math.abs(info.axis.x) >= Math.abs(info.axis.y);
-      side = horizontal ? (info.normal.y < 0 ? 1 : -1) : (info.normal.x > 0 ? 1 : -1);
+      const value = dot2d(minusPoint(point, info.start), info.normal);
+      return Math.abs(value) > 1e-6 ? Math.sign(value) : 0;
     }
-    target = { object, info, kind: info.kind, edge: edge ?? 0, side, pickPoint: point };
-    // Passt die Vorschau auf der üblichen Seite nicht aufs Blatt, die andere Seite nehmen (wenn sie passt).
-    if (compute()?.paper) {
-      target.side = -side;
-      if (compute()?.error) target.side = side;
+    if (info.kind === 'chain') {
+      if (info.closed) return insidePolygon(point, info.points) ? -1 : 1;
+      let best = 0, distance = Infinity;
+      info.edges.forEach((edge, index) => { const d = segmentDistance(point, edge.start, edge.end); if (d < distance) { distance = d; best = index; } });
+      const value = dot2d(minusPoint(point, info.edges[best].start), chainNormal(info, best));
+      return Math.abs(value) > 1e-6 ? Math.sign(value) : 0;
     }
-    hover = null;
-    hoverSide = 0;
-    refresh();
-    prompt();
+    if (info.kind === 'shape' && target.mode === 'edge') {
+      const edge = info.edges[target.edge] ?? info.edges[0];
+      const value = dot2d(minusPoint(point, edge.start), outwardNormal(info, edge));
+      return Math.abs(value) > 1e-6 ? Math.sign(value) : 0;
+    }
+    return insidePolygon(point, info.world) ? -1 : 1;
   }
 
-  function tap(clientX, clientY) {
-    const layer = layers[activeLayer];
-    if (gridSelected || !layer?.visible) { status.textContent = 'Offset: zuerst eine sichtbare Ebene wählen.'; return; }
-    targetAlive();
-    const box = paper.getBoundingClientRect();
-    const point = { x: (clientX - box.left) * page.width / box.width, y: (clientY - box.top) * page.height / box.height };
-    const tolerance = (touchUi() ? 14 : 8) * page.width / box.width;
-    const list = candidates();
-    const hit = edgeAt(point, tolerance, list);
-    if (!target) {
-      if (hit) { pick(hit.object, hit.info, hit.edge, point); return; }
-      const around = shapeAround(point, list);
-      if (around) { pick(around.object, around.info, nearestEdgeIndex(around.info, point), point); return; }
-      status.textContent = 'Offset: hier ist keine Linie – direkt auf eine Linie, ein Rechteck, ein Vieleck oder einen Kreis tippen.';
-      return;
-    }
-    if (hit && hit.object !== target.object) { pick(hit.object, hit.info, hit.edge, point); return; }
-    if (hit && target.info.kind === 'shape' && state.mode === 'edge' && hit.edge !== target.edge) {
-      target.edge = hit.edge;
-      target.pickPoint = point;
-      target.side = 1; // neu gewählte Kante: Vorschau zuerst außen
-      refresh();
-      prompt();
-      return;
-    }
-    if (target.info.kind === 'line') {
-      const value = dot2d(minusPoint(point, target.info.start), target.info.normal);
-      if (Math.abs(value) > 1e-6) target.side = Math.sign(value);
-    } else target.side = insidePolygon(point, target.info.world) ? -1 : 1;
-    refresh();
-    prompt();
-  }
-
-  function confirmOffset() {
-    targetAlive();
-    const result = compute();
-    if (!result || result.error) {
-      status.textContent = result?.error ? 'Offset: ' + result.error : 'Offset: zuerst eine Linie oder Form antippen.';
-      return;
-    }
-    const layer = layers[activeLayer];
-    const index = layer.objects.indexOf(target.object);
-    if (index < 0) { target = null; refresh(); return; }
-    recordDocumentHistory();
-    selectOnlyObject(-1);
-    layer.objects.splice(index + 1, 0, result.copy);
-    target = null;
-    renderDesignLayers();
-    recordDocumentHistory();
-    finish('Offset ' + format(state.distance) + ' mm erstellt.');
-  }
-  // OK und Abbrechen beenden Offset: Leiste zu, Mauszeiger (Auswahl) aktiv.
-  function finish(text) {
-    disarm();
-    get('pointerTool')?.click();
-    status.textContent = text;
-  }
-  confirmButton.onclick = confirmOffset;
-  const flipSide = () => {
-    if (!targetAlive()) return;
-    target.side = -target.side;
-    hoverSide = 0;
-    refresh();
-    prompt();
+  const showPill = text => {
+    pill.hidden = false;
+    say(text);
+    place();
   };
-  flipButton.onclick = flipSide;
-  // Abbrechen beendet Offset sofort ganz (auch mit Vorschau), die Leiste verschwindet.
-  cancelButton.onclick = () => finish('Offset abgebrochen.');
-
-  const readDistance = () => {
-    const value = distanceInput.valueAsNumber;
-    if (validDistance(value)) {
-      state.distance = value;
-      remember();
-    } else state.distance = NaN;
-    refresh();
-    prompt(); // Statuszeile sofort zum neuen Abstand passend (keine alte Blattrand-Meldung stehen lassen)
+  const sideText = () => {
+    const what = target.info.kind === 'shape' && target.mode !== 'edge' || target.info.kind === 'round' || target.info.kind === 'chain' && target.info.closed
+      ? 'in die Form tippen = innen, daneben = außen' : 'auf die gewünschte Seite tippen';
+    return format(state.distance) + ' mm – ' + what + '.';
   };
-  distanceInput.addEventListener('input', readDistance);
-  distanceInput.addEventListener('change', () => {
-    if (!validDistance(state.distance)) {
-      const fallback = validDistance(saved.distance) ? saved.distance : 5;
-      state.distance = (() => { try { return JSON.parse(localStorage.getItem(storeKey) || '{}').distance; } catch { return fallback; } })();
-      if (!validDistance(state.distance)) state.distance = fallback;
-      distanceInput.value = String(state.distance);
-      refresh();
-    }
-  });
-  distanceInput.addEventListener('keydown', event => {
-    if (event.key !== 'Enter' || event.isComposing) return;
-    event.preventDefault();
-    readDistance();
-    distanceInput.blur();
-    paper.focus({ preventScroll: true });
-    // Mit Vorschau: Enter im Abstandsfeld übernimmt gleich den Offset.
-    if (target && !confirmButton.disabled) confirmOffset();
-    else prompt();
-  });
 
-  function disarm() {
-    press = null;
-    if (!armed) return;
-    armed = false;
-    target = null;
-    hover = null;
-    button.setAttribute('aria-pressed', 'false');
-    if (options.contains(document.activeElement)) document.activeElement.blur();
-    options.hidden = true;
-    paper.classList.remove('offset-tool-active', 'line-tool-active');
-    overlay.remove();
-  }
-  // Andere Werkzeuge beenden Kante brechen über setCornerTool – dabei endet auch Offset.
-  const cornerToolSwitch = setCornerTool;
-  setCornerTool = function (...args) {
-    disarm();
-    return cornerToolSwitch.apply(this, args);
-  };
-  function arm() {
-    leavePageForDrawing();
-    const layer = layers[activeLayer];
-    if (gridSelected || !layer?.visible) {
-      status.textContent = 'Offset: zuerst eine sichtbare Ebene wählen.';
-      return;
-    }
+  // ---- Ablauf ----
+  function stopOthers() {
     window.stopLineDraw?.();
     window.stopChordArcDraw?.();
     window.stopShapeDraw?.();
@@ -26701,90 +26567,180 @@ body.phone .draw-pop.offset-options .offset-flip { width: auto; }
     if (freehandArmed) stopFreehandTool();
     cornerToolSwitch(false);
     showShapePalette(false);
-    armed = true;
+  }
+  function start() {
+    leavePageForDrawing();
+    const layer = layers[activeLayer];
+    if (gridSelected || !layer?.visible) { status.textContent = 'Offset: zuerst eine sichtbare Ebene wählen.'; return; }
+    stopOthers();
+    phase = 'pick';
     target = null;
-    distanceInput.value = String(validDistance(state.distance) ? state.distance : 5);
     button.setAttribute('aria-pressed', 'true');
-    options.hidden = false;
     paper.classList.add('offset-tool-active', 'line-tool-active');
-    // Eine bereits gewählte Linie oder Form gleich übernehmen.
     const selected = layer.objects[activeObject];
     const info = targetInfo(selected);
+    if (info) { choose(selected, info, 0, null); return; }
+    showPill('Linie oder Form antippen.');
     refresh();
-    if (info) {
-      const center = info.kind === 'line' ? { x: (info.start.x + info.end.x) / 2, y: (info.start.y + info.end.y) / 2 } : null;
-      pick(selected, info, 0, center);
-    } else prompt();
   }
-  window.stopOffsetTool = disarm;
-  // Die Leiste gehört nur zum aktiven Offset: wird sie sonst irgendwie wieder sichtbar, gleich wieder schließen.
-  new MutationObserver(() => { if (!armed && !options.hidden) options.hidden = true; })
-    .observe(options, { attributes: true, attributeFilter: ['hidden'] });
-  window.offsetToolArmed = () => armed;
-  const lineArmed = window.lineDrawArmed;
-  window.lineDrawArmed = () => armed || Boolean(lineArmed?.());
-  button.addEventListener('click', () => {
-    if (armed) { disarm(); status.textContent = 'Offset beendet.'; }
-    else arm();
+  function choose(object, info, edge, point) {
+    target = { object, info, edge: edge ?? 0, pickPoint: point, mode: state.mode, lineInfo: null };
+    if (info.kind === 'line') {
+      const chain = chainInfo(object);
+      if (chain) target.chain = chain;
+    }
+    hover = null;
+    openDialog();
+  }
+  function openDialog() {
+    phase = 'dialog';
+    pill.hidden = true;
+    refresh();
+    const { info } = target;
+    const choice = info.kind === 'shape' || Boolean(target.chain);
+    kindSet.hidden = !choice;
+    dialog.querySelector('.offset-contour-label').textContent = target.chain ? 'Ganze Kontur (alle ' + target.chain.segments.length + ' verbundenen Linien)' : 'Ganze Kontur';
+    dialog.querySelector('.offset-edge-label').textContent = target.chain ? 'Nur diese Linie' : 'Nur diese Kante';
+    const mode = info.kind === 'shape' && hasCuts(target.object) ? 'edge' : state.mode;
+    for (const radio of form.elements.mode) radio.checked = radio.value === mode;
+    distanceInput.value = String(validDistance(state.distance) ? state.distance : 5);
+    dialogError.textContent = '';
+    selectOnlyObject(-1);
+    if (!dialog.open) dialog.showModal();
+    distanceInput.focus();
+    distanceInput.select();
+  }
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    if (phase !== 'dialog' || !target) return;
+    const value = distanceInput.valueAsNumber;
+    if (!validDistance(value)) { dialogError.textContent = 'Gib einen Abstand größer als 0 mm (höchstens 1000 mm) ein.'; distanceInput.focus(); return; }
+    state.distance = value;
+    if (!kindSet.hidden) state.mode = form.elements.mode.value === 'edge' ? 'edge' : 'contour';
+    remember();
+    target.mode = state.mode;
+    if (target.chain) target.info = target.mode === 'contour' ? target.chain : targetInfo(target.object);
+    if (target.info.kind === 'shape' && target.mode === 'edge' && target.pickPoint) target.edge = nearestEdgeIndex(target.info, target.pickPoint);
+    const results = [compute(1), compute(-1)];
+    if (results.every(result => !result || result.error)) {
+      dialogError.textContent = (results.find(result => result?.error)?.error ?? 'Das geht hier nicht.') + ' Wähle einen kleineren Abstand.';
+      return;
+    }
+    phase = 'side';
+    dialog.close();
+    hoverSide = 0;
+    showPill(sideText() + (target.info.kind === 'shape' && target.mode === 'edge' ? ' Andere Kante: direkt antippen.' : ''));
+    refresh();
   });
-  // Ein anderes Werkzeug beendet Offset.
-  rail.addEventListener('click', event => {
-    const other = event.target.closest('button');
-    if (other && other !== button && !other.closest('.sidebar-toggle')) disarm();
-  }, true);
-  get('addShape')?.addEventListener('click', () => disarm());
-  get('pointerTool')?.addEventListener('click', () => disarm(), true);
-  for (const name of ['startLineDraw', 'startChordArcDraw', 'startFreehandTool', 'startShapeDraw']) {
-    const original = window[name];
-    if (typeof original !== 'function') continue;
-    window[name] = function (...args) {
-      disarm();
-      return original.apply(this, args);
-    };
-  }
-  for (const name of ['stopBucketTool', 'stopBrushTool']) {
-    // Farbeimer, Pinsel und Radierer beenden beim Einschalten die anderen Werkzeuge über diese Aufrufe.
-    const original = window[name];
-    if (typeof original !== 'function') continue;
-    window[name] = function (...args) {
-      disarm();
-      return original.apply(this, args);
-    };
+  dialog.querySelector('.offset-dialog-cancel').addEventListener('click', () => finish('Offset abgebrochen.'));
+  dialog.addEventListener('cancel', event => { event.preventDefault(); finish('Offset abgebrochen.'); });
+
+  function create(side) {
+    const result = compute(side);
+    if (!result || result.error) { say((result?.error ?? 'Das geht hier nicht.') + ' Andere Seite antippen oder Abbrechen.', true); return; }
+    const layer = layers[activeLayer];
+    const objects = target.info.kind === 'chain' ? target.info.segments.map(segment => segment.object) : [target.object];
+    const index = Math.max(...objects.map(object => layer.objects.indexOf(object)));
+    if (index < 0) { finish('Offset: Das Objekt gibt es nicht mehr.'); return; }
+    recordDocumentHistory();
+    selectOnlyObject(-1);
+    layer.objects.splice(index + 1, 0, ...result.copies);
+    renderDesignLayers();
+    recordDocumentHistory();
+    finish('Offset ' + format(state.distance) + ' mm erstellt.');
   }
 
-  document.addEventListener('keydown', event => {
-    if (!armed) return;
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      event.stopImmediatePropagation();
+  function tap(clientX, clientY) {
+    const box = paper.getBoundingClientRect();
+    const point = { x: (clientX - box.left) * page.width / box.width, y: (clientY - box.top) * page.height / box.height };
+    const tolerance = (touchUi() ? 14 : 8) * page.width / box.width;
+    if (phase === 'pick') {
+      const list = candidates();
+      const hit = edgeAt(point, tolerance, list);
+      if (hit) { choose(hit.object, hit.info, hit.edge, point); return; }
+      const around = shapeAround(point, list);
+      if (around) { choose(around.object, around.info, nearestEdgeIndex(around.info, point), point); return; }
+      say('Hier ist keine Linie – direkt auf eine Linie, ein Rechteck, ein Vieleck oder einen Kreis tippen.', true);
+      return;
+    }
+    if (phase !== 'side' || !target) return;
+    if (target.info.kind === 'shape' && target.mode === 'edge') {
+      const hit = edgeAt(point, tolerance, [{ object: target.object, info: target.info }]);
+      if (hit && hit.edge !== target.edge && hit.distance < tolerance * 0.6) { target.edge = hit.edge; refresh(); return; }
+    }
+    const side = sideAt(point);
+    if (side) create(side);
+  }
+
+  function disarm() {
+    press = null;
+    if (!phase) return;
+    phase = null;
+    target = null;
+    hover = null;
+    hoverSide = 0;
+    button.setAttribute('aria-pressed', 'false');
+    pill.hidden = true;
+    if (dialog.open) dialog.close();
+    paper.classList.remove('offset-tool-active', 'line-tool-active');
+    overlay.remove();
+  }
+  // Beenden: Leiste zu, Mauszeiger (Auswahl) aktiv.
+  function finish(text) {
+    disarm();
+    get('pointerTool')?.click();
+    status.textContent = text;
+  }
+  pillCancel.addEventListener('click', () => finish('Offset abgebrochen.'));
+
+  const cornerToolSwitch = setCornerTool;
+  setCornerTool = function (...args) {
+    disarm();
+    return cornerToolSwitch.apply(this, args);
+  };
+  window.stopOffsetTool = disarm;
+  window.offsetToolArmed = () => Boolean(phase);
+  const lineArmed = window.lineDrawArmed;
+  window.lineDrawArmed = () => Boolean(phase) || Boolean(lineArmed?.());
+  button.addEventListener('click', () => {
+    if (phase) finish('Offset beendet.');
+    else start();
+  });
+  // Jeder andere Knopf (Menü, Werkzeug, Rückgängig …) beendet Offset, damit nie etwas hängen bleibt.
+  document.addEventListener('click', event => {
+    if (!phase) return;
+    const hit = event.target.closest?.('button, a, summary, select, [role=menuitem], [role=tab]');
+    if (!hit || pill.contains(hit) || dialog.contains(hit) || paper.contains(hit) || hit === button || hit.id === 'offsetToolTop' ||
+      hit.getAttribute('aria-label') === 'Offset' || hit.closest('.phone-pager, .sidebar-toggle')) return;
+    disarm();
+  }, true);
+  get('addShape')?.addEventListener('click', () => disarm());
+  for (const name of ['startLineDraw', 'startChordArcDraw', 'startFreehandTool', 'startShapeDraw', 'stopBucketTool', 'stopBrushTool']) {
+    const original = window[name];
+    if (typeof original !== 'function') continue;
+    window[name] = function (...args) {
       disarm();
-      status.textContent = 'Offset beendet.';
-      return;
-    }
-    if ((event.key === 'w' || event.key === 'W') && target && !event.ctrlKey && !event.metaKey && !event.altKey &&
-      (event.target === distanceInput || !event.target.closest?.('input, textarea, select, [contenteditable="true"]'))) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      flipSide();
-      return;
-    }
-    if (event.key === 'Enter' && target && !event.isComposing && !event.target.closest?.('input, textarea, select, [contenteditable="true"]')) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      confirmOffset();
-    }
+      return original.apply(this, args);
+    };
+  }
+  document.addEventListener('keydown', event => {
+    if (!phase || event.key !== 'Escape' || dialog.open) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    finish('Offset abgebrochen.');
   }, true);
 
   // Antippen auf dem Blatt (vor dem Auswahlrahmen und dem Verschieben von Objekten).
+  const active = () => phase === 'pick' || phase === 'side';
   document.addEventListener('pointerdown', event => {
-    if (!armed || event.button !== 0 || !paper.contains(event.target) || event.target.closest('input, select, textarea')) return;
+    if (!active() || event.button !== 0 || !paper.contains(event.target) || event.target.closest('input, select, textarea')) return;
     if (press && press.pointer !== event.pointerId) { press = null; return; } // zweiter Finger: Zoomen
     event.preventDefault();
     event.stopImmediatePropagation();
     press = { pointer: event.pointerId, x: event.clientX, y: event.clientY };
   }, true);
   document.addEventListener('pointerup', event => {
-    if (!armed || press?.pointer !== event.pointerId) return;
+    if (!active() || press?.pointer !== event.pointerId) return;
     const { x, y } = press;
     press = null;
     event.preventDefault();
@@ -26792,35 +26748,40 @@ body.phone .draw-pop.offset-options .offset-flip { width: auto; }
     if (Math.hypot(event.clientX - x, event.clientY - y) > 12) return;
     try { tap(x, y); } catch (error) {
       console.warn('Offset', error);
-      status.textContent = 'Offset: Das hat hier nicht geklappt.';
+      finish('Offset: Das hat hier nicht geklappt.');
     }
   }, true);
   document.addEventListener('pointercancel', event => { if (press?.pointer === event.pointerId) press = null; }, true);
-  // Maus: Linie oder Kante unter dem Zeiger leicht hervorheben.
+  // Maus: Linie unter dem Zeiger (Objekt wählen) bzw. die Seite unter dem Zeiger (Seite wählen) hervorheben.
   let hoverFrame = 0;
   paper.addEventListener('pointermove', event => {
-    if (!armed || event.pointerType !== 'mouse' || hoverFrame) return;
+    if (!active() || event.pointerType !== 'mouse' || hoverFrame) return;
     const { clientX, clientY } = event;
     hoverFrame = requestAnimationFrame(() => {
       hoverFrame = 0;
-      if (!armed) return;
+      if (!active()) return;
       const box = paper.getBoundingClientRect();
       const point = { x: (clientX - box.left) * page.width / box.width, y: (clientY - box.top) * page.height / box.height };
-      const next = edgeAt(point, 8 * page.width / box.width);
-      let side = 0;
-      if (targetAlive() && (!next || next.object === target.object)) {
-        if (target.info.kind === 'line') {
-          const value = dot2d(minusPoint(point, target.info.start), target.info.normal);
-          side = Math.abs(value) > 1e-6 ? Math.sign(value) : 0;
-        } else side = insidePolygon(point, target.info.world) ? -1 : 1;
+      if (phase === 'pick') {
+        const next = edgeAt(point, 8 * page.width / box.width);
+        if (next?.object === hover?.object && next?.edge === hover?.edge) return;
+        hover = next;
+      } else {
+        const side = sideAt(point);
+        if (side === hoverSide) return;
+        hoverSide = side;
       }
-      if (next?.object === hover?.object && next?.edge === hover?.edge && side === hoverSide) return;
-      hover = next;
-      hoverSide = side;
       refresh();
     });
   });
   paper.addEventListener('pointerleave', () => { if (hover || hoverSide) { hover = null; hoverSide = 0; refresh(); } });
+  // Neu zeichnen (Zoomen, Seitenwechsel): Vorschau nachführen.
+  const stage = get('layerStage');
+  let refreshFrame = 0;
+  if (stage) new MutationObserver(() => {
+    if (!phase || refreshFrame) return;
+    refreshFrame = requestAnimationFrame(() => { refreshFrame = 0; refresh(); });
+  }).observe(stage, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
 
   // Oben im Menü „Objekte bearbeiten“ wie Stutzen, Verlängern und Kante brechen ein Knopf, der diesen auslöst.
   const top = document.querySelector('#format > .drawing-tools');
@@ -29023,22 +28984,23 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
       </dl>
     </div></details>
 
-    <details data-keys="offset parallel versetzen abstand kontur innen außen kopie"><summary>⇉ Offset (parallel kopieren)</summary><div>
-      <p>Kopiert eine <strong>Linie</strong>, die <strong>ganze Kontur</strong> eines Rechtecks, Vielecks oder <strong>Kreises</strong> oder eine <strong>einzelne Kante</strong> parallel im gewünschten Abstand. Das Original bleibt erhalten.</p>
+    <details data-keys="offset parallel versetzen abstand kontur innen außen kopie verbundene linien zerlegt"><summary>⇉ Offset (parallel kopieren)</summary><div>
+      <p>Kopiert eine <strong>Linie</strong>, die <strong>ganze Kontur</strong> eines Rechtecks, Vielecks oder <strong>Kreises</strong>, eine <strong>einzelne Kante</strong> oder mehrere <strong>verbundene Linien</strong> parallel im gewünschten Abstand. Das Original bleibt erhalten.</p>
       <ol>
-        <li><strong>Offset</strong> wählen (Symbol mit schwarzer Ecke, gestrichelter paralleler Ecke und rotem Pfeil, in der Zeichenleiste direkt unter „Verlängern“) und den <strong>Abstand in mm</strong> eingeben. Der Abstand bleibt für die nächsten Offsets eingestellt.</li>
-        <li>Eine <strong>Linie</strong> oder <strong>Form</strong> antippen. Bei Rechteck und Vieleck in der unteren Zeile der Offset-Leiste <strong>Ganze Kontur</strong> (Symbol Rechteck mit Eckpunkten) oder <strong>Einzelne Kante</strong> (Symbol Linie mit zwei Endpunkten) wählen; im Modus „Einzelne Kante“ die gewünschte Kante direkt antippen. Die gewählte Kante ist orange hervorgehoben.</li>
-        <li>Die <strong>gestrichelte Vorschau</strong> zeigt die Kopie: bei einer waagrechten Linie oberhalb, bei einer senkrechten rechts, bei Formen außen. Passt sie dort nicht aufs Blatt, nimmt ORIGO gleich die andere Seite.</li>
-        <li>Die gewünschte <strong>Seite antippen</strong> – bei Formen <strong>in die Form</strong> = nach innen, <strong>daneben</strong> = nach außen. Mit der Maus zeigt eine <strong>blasse Vorschau</strong> schon vor dem Klick, wohin die Kopie auf der Seite unter dem Mauszeiger käme. Oder <strong>⇅ Seite</strong> drücken (Taste <kbd>W</kbd>), das wechselt die Seite. Dann rechts <strong>OK</strong> drücken (oder <kbd>Enter</kbd>). Die Kopie wird erstellt, Offset ist damit beendet, die Leiste schließt sich und der <strong>Mauszeiger</strong> ist wieder aktiv. Für die nächste Kopie Offset erneut wählen.</li>
+        <li>Die <strong>Linie oder Form auswählen</strong> und <strong>Offset</strong> tippen (Symbol mit schwarzer Ecke, gestrichelter paralleler Ecke und rotem Pfeil, in der Zeichenleiste direkt unter „Verlängern“). Ist nichts ausgewählt, fragt ORIGO zuerst: <em>Linie oder Form antippen</em>.</li>
+        <li>Ein kleines Fenster fragt den <strong>Abstand in mm</strong> (der letzte Wert ist schon eingetragen) und – wenn es eine Wahl gibt – <strong>Ganze Kontur</strong> oder <strong>Nur diese Kante</strong>. Dann <strong>OK</strong> (oder <kbd>Enter</kbd>).</li>
+        <li>Die Vorschau zeigt <strong>beide Seiten</strong> gestrichelt. Mit der Maus wird die Seite unter dem Zeiger kräftig hervorgehoben.</li>
+        <li>Auf die gewünschte <strong>Seite tippen</strong> – bei Formen <strong>in die Form</strong> = nach innen, <strong>daneben</strong> = nach außen. Die Kopie wird sofort erstellt, Offset ist beendet und der <strong>Mauszeiger</strong> ist wieder aktiv. Für die nächste Kopie Offset erneut wählen.</li>
       </ol>
       <dl>
         <dt>Linie</dt><dd>Parallele Kopie mit derselben Länge, der Abstand ist senkrecht zur Linie gemessen.</dd>
-        <dt>Einzelne Kante</dt><dd>Nur diese Kante wird als eigene Linie mit derselben Länge kopiert, ohne Verbindung zu den Nachbarkanten.</dd>
+        <dt>Verbundene Linien</dt><dd>Hängt die Linie an ihren Enden mit weiteren Linien zusammen (z.&nbsp;B. eine mit <strong>Zerlegen</strong> aufgeteilte Form), bietet das Fenster <strong>Ganze Kontur (alle verbundenen Linien)</strong> oder <strong>Nur diese Linie</strong>. Bei der ganzen Kontur werden alle Linien versetzt und an den Ecken sauber verbunden; ist der Linienzug geschlossen, heißt in die Form tippen = innen.</dd>
+        <dt>Nur diese Kante</dt><dd>Nur eine Kante einer Form wird als eigene Linie mit derselben Länge kopiert. Es gilt die angetippte Kante; in der Seitenwahl kann man noch eine andere Kante direkt antippen.</dd>
         <dt>Ganze Kontur</dt><dd>Alle Kanten werden versetzt und zu einer geschlossenen Form verbunden. Beispiel: 5&nbsp;mm außen macht ein Rechteck 10&nbsp;mm breiter und 10&nbsp;mm höher.</dd>
-        <dt>Offset-Leiste</dt><dd>Oben <strong>Abstand (mm)</strong>, darunter die beiden Modus-Symbole und <strong>⇅ Seite</strong>, rechts <strong>OK</strong> und darunter <strong>Abbrechen</strong>. Beide beenden Offset und schalten auf den Mauszeiger: OK mit Kopie, Abbrechen ohne. Bei einer einzelnen Linie oder einem Kreis sind die Modus-Symbole ausgegraut, weil es dort nur eine Möglichkeit gibt.</dd>
         <dt>Kreis</dt><dd>Ein Kreis mit gleichem Mittelpunkt, der Radius wird um den Abstand größer (außen) oder kleiner (innen). Bei einer Ellipse ändern sich beide Halbachsen um den Abstand.</dd>
+        <dt>Beenden</dt><dd><strong>Abbrechen</strong> (im Fenster oder in der Hinweis-Leiste), <kbd>Esc</kbd>, der <strong>Mauszeiger</strong> oder jeder andere Knopf beenden Offset in jedem Schritt ohne Kopie. Dabei schließt sich alles.</dd>
       </dl>
-      <p>Die Kopie muss ganz auf dem Blatt liegen. Ragt sie auf der gewählten Seite über den Blattrand, oder ist der Abstand nach innen zu groß, wird die Vorschau rot, ein Hinweis erscheint und <strong>OK</strong> ist gesperrt. <strong>Abbrechen</strong> (unter OK), <kbd>Esc</kbd> oder der <strong>Mauszeiger</strong> beenden Offset sofort, auch mit Vorschau. Die Offset-Leiste verschwindet dann.</p>
+      <p>Die Kopie muss ganz auf dem Blatt liegen. Passt sie auf einer Seite nicht (über den Blattrand oder nach innen zu groß), ist diese Seite in der Vorschau rot und ein Antippen dort zeigt nur einen Hinweis. Passt sie auf keiner Seite, sagt es schon das Fenster.</p>
     </div></details>
 
     <details data-keys="einfügen textfeld tabelle bild foto grafik internet galerie zuschneiden begradigen schief gerade drehen perspektive entzerren ecken dokument foto anpassen belichtung brillanz glanzlichter schatten kontrast helligkeit schwarzpunkt sättigung lebendigkeit wärme farbton schärfe definition rauschreduzierung rauschen vignette zauberstab hintergrund entfernen formel bruch wurzel nullpunkt kreuz sonderzeichen symbol zeichen durchmesser grad plusminus unicode favoriten omega"><summary>🖼️ Einfügen: Text, Tabelle, Bild, Formel, Sonderzeichen</summary><div>
@@ -29193,8 +29155,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
           <tr><th scope="row"><kbd>F3</kbd></th><td>Objektfang (Snap-Leiste) aus- und wieder einschalten</td></tr>
           <tr><th scope="row"><kbd>F8</kbd></th><td>Ortho: nur waagerecht / senkrecht, aus- und einschalten</td></tr>
           <tr><th scope="row"><kbd>⇧</kbd> + Klick (Stutzen)</th><td>Angeklickte Linie wird zweite Begrenzung</td></tr>
-          <tr><th scope="row"><kbd>W</kbd> (Offset)</th><td>Seite wechseln, auf die kopiert wird</td></tr>
-          <tr><th scope="row"><kbd>Enter</kbd></th><td>Offset bestätigen · Bild-Zuschnitt übernehmen</td></tr>
+          <tr><th scope="row"><kbd>Enter</kbd></th><td>Offset-Fenster bestätigen · Bild-Zuschnitt übernehmen</td></tr>
           <tr><th scope="row">Zahl + <kbd>Enter</kbd> (Wand)</th><td>Länge der Wand eintippen, z. B. 4,5 = 4,50 m</td></tr>
           <tr><th scope="row"><kbd>Enter</kbd>, <kbd>Esc</kbd> oder Doppelklick (Wand)</th><td>Wandzug beenden</td></tr>
         </tbody></table></section>
@@ -29345,7 +29306,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
       ['#trimTool', 'Linie stutzen', 'Linienstück bis zum nächsten Schnittpunkt wegschneiden.'],
       ['#trimFixTool', 'Schnell stutzen', 'Linienstück direkt antippen – weg bis zu den nächsten Schnittpunkten.'],
       ['#extendTool', 'Linie verlängern', 'Linie bis zur nächsten Kante verlängern.'],
-      ['#offsetTool', 'Offset', 'Linie, Kontur, Kante oder Kreis im Abstand parallel kopieren (W = Seite wechseln).'],
+      ['#offsetTool', 'Offset', 'Linie oder Form wählen, Abstand eingeben, Seite antippen: parallele Kopie (auch verbundene Linien).'],
       ['#cornerTool', 'Kante brechen', 'Ecke einer Form mit Fase oder Radius versehen.'],
       ['#bucketTool', 'Farbeimer', 'In eine Fläche tippen, um sie zu färben oder zu schraffieren.']
     ]],
