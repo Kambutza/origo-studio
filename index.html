@@ -3521,11 +3521,29 @@ function selectShapeSet(group, primary = group[0]) {
   for (const shape of group) if (shape !== primary) extraShapes.add(shape);
 }
 
+// Die ausgewählte Gruppe (alle Objekte mit derselben Gruppen-Kennung, mindestens zwei) – sonst leer.
+function selectedGroup() {
+  const items = selectedShapes();
+  const id = items[0]?.groupId;
+  return items.length > 1 && id && items.every(object => object.groupId === id) ? items : [];
+}
+// Proportionen einer Gruppe: standardmäßig gesperrt; „groupAspectFree“ an den Mitgliedern gibt Breite und Höhe frei.
+const groupAspectLocked = group => !group.some(object => object.groupAspectFree === true);
+function setGroupAspectLocked(group, locked) {
+  for (const object of group) {
+    if (locked) delete object.groupAspectFree;
+    else object.groupAspectFree = true;
+  }
+}
+
 // Gruppen aus importierten SVGs (Datei oder Galerie) beginnen mit „svg-“: nur bei ihnen wächst die Strichbreite mit.
 const isSvgImport = object => typeof object?.groupId === 'string' && object.groupId.startsWith('svg-');
 function assignShapeGroup(shapes, prefix = '') {
   const id = prefix + crypto.randomUUID();
-  for (const shape of shapes) shape.groupId = id;
+  for (const shape of shapes) {
+    shape.groupId = id;
+    delete shape.groupAspectFree;
+  }
 }
 
 get('selectAllShapes').onclick = () => {
@@ -3551,7 +3569,10 @@ get('ungroupShapes').onclick = () => {
   if (get('ungroupShapes').disabled) return;
   const group = selectedShapes();
   recordDocumentHistory();
-  for (const shape of group) delete shape.groupId;
+  for (const shape of group) {
+    delete shape.groupId;
+    delete shape.groupAspectFree;
+  }
   selectShapeSet(group);
   renderDesignLayers();
   recordDocumentHistory();
@@ -4147,7 +4168,10 @@ paper.addEventListener('keydown', event => {
   get('selectAllShapes').click();
 });
 
+// Objekt, das in der Liste „Objekt in dieser Ebene“ innerhalb einer aufgeklappten Gruppe gewählt wurde.
+var objectListMember;
 function selectOnlyObject(index) {
+  objectListMember = undefined;
   extraShapes.clear();
   // Das feste Standardtextfeld gibt es nicht mehr: es kann nicht mehr ausgewählt werden.
   activeObject = index === standardObject ? -1 : index;
@@ -4644,6 +4668,7 @@ function readDesignLayers(data) {
         lockPosition: item.lockPosition === true ? true : undefined,
         lockSize: item.lockSize === true ? true : undefined,
         bucketFill: item.bucketFill === true ? true : undefined,
+        groupAspectFree: item.groupAspectFree === true && typeof item.groupId === 'string' ? true : undefined,
         groupId: typeof item.groupId === 'string' && /^[a-z0-9-]{1,64}$/i.test(item.groupId) ? item.groupId : undefined };
       const appearance = {
         color: /^#[0-9a-f]{6}$/i.test(item.color) ? item.color : undefined,
@@ -6646,6 +6671,38 @@ function showChordArcMeasures(object, force) {
   if (force || document.activeElement !== field) field.value = String(Math.round(object.arcHeight * 1000) / 1000);
 }
 
+// Liste „Objekt in dieser Ebene“: Eine Gruppe steht als ein Eintrag „Gruppe“ da. Ist sie gewählt, klappt sie auf und
+// zeigt darunter (eingerückt) ihre Objekte; ein Objekt daraus zeigt dessen Eigenschaften, die Gruppe bleibt gewählt.
+function objectListOptions(layer) {
+  const objects = layer.objects;
+  const active = objects[activeObject];
+  const counts = new Map();
+  for (const object of objects) if (object.groupId) counts.set(object.groupId, (counts.get(object.groupId) ?? 0) + 1);
+  const numbered = [...counts.values()].filter(count => count > 1).length > 1;
+  const options = [new Option('Objekt auswählen', -1, false, activeObject === -1)];
+  const listed = new Set();
+  let number = 0;
+  objects.forEach((object, index) => {
+    const id = object.groupId;
+    if (!id || counts.get(id) < 2) {
+      options.push(new Option(objectName(object, index), index, false, index === activeObject));
+      return;
+    }
+    if (listed.has(id)) return;
+    listed.add(id);
+    number++;
+    const open = active?.groupId === id;
+    const memberPicked = open && objectListMember === active;
+    options.push(new Option((open ? '▾ ' : '▸ ') + 'Gruppe' + (numbered ? ' ' + number : '') + ' (' + counts.get(id) + ' Objekte)',
+      'g' + index, false, open && !memberPicked));
+    if (!open) return;
+    objects.forEach((member, memberIndex) => {
+      if (member.groupId === id) options.push(new Option('\u00a0\u00a0\u00a0\u00a0' + objectName(member, memberIndex), memberIndex, false,
+        memberPicked && memberIndex === activeObject));
+    });
+  });
+  return options;
+}
 function renderLayerSettings() {
   const layer = layers[activeLayer];
   layerList.replaceChildren(...layers.map((entry, index) => new Option(entry.name +
@@ -6658,8 +6715,7 @@ function renderLayerSettings() {
   get('freehandToText').disabled = gridSelected || !layer.visible;
   if (gridSelected && !shapePalette.hidden) showShapePalette(false);
   const editable = !gridSelected && layer.isBase === true;
-  objectList.replaceChildren(new Option('Objekt auswählen', -1, false, activeObject === -1),
-    ...layer.objects.map((object, index) => new Option(objectName(object, index), index, false, index === activeObject)));
+  objectList.replaceChildren(...objectListOptions(layer));
   objectList.disabled = !layer.objects.length;
   const selectedObject = renameableObject();
   if (renamingObject !== selectedObject) renamingObject = undefined;
@@ -6796,6 +6852,15 @@ function renderLayerSettings() {
   get('imageTransparency').value = object.transparency ?? 0;
   get('imageTransparencyValue').value = (object.transparency ?? 0) + ' %';
   get('objectAspect').checked = object.type === 'image' ? object.lockAspect !== false : Boolean(object.lockAspect);
+  // Gruppe gewählt: „Weitere“ gilt für die ganze Gruppe (Proportionen standardmäßig gesperrt).
+  const settingsGroup = selectedGroup();
+  if (settingsGroup.length) {
+    get('objectAspectRow').hidden = false;
+    get('objectAspect').checked = groupAspectLocked(settingsGroup);
+    get('objectNoPrint').checked = settingsGroup.every(item => item.noPrint === true);
+    get('objectLockPosition').checked = settingsGroup.some(item => item.lockPosition === true);
+    get('objectLockSize').checked = settingsGroup.some(item => item.lockSize === true);
+  }
   get('objectShapeRow').hidden = object.type !== 'shape' || joint || chordArc;
   get('polygonSidesRow').hidden = object.shape !== 'polygon';
   get('curvedBandRow').hidden = object.shape !== 'curvedBand';
@@ -7157,7 +7222,17 @@ layerList.onchange = () => {
   if (currentTextField() === editor) focusEditorAt();
 };
 objectList.onchange = () => {
-  selectOnlyObject(Number(objectList.value));
+  const objects = layers[activeLayer].objects;
+  if (objectList.value.startsWith('g')) {
+    const id = objects[Number(objectList.value.slice(1))]?.groupId;
+    const group = objects.filter(object => object.groupId === id);
+    if (group.length) selectShapeSet(group);
+    else selectOnlyObject(-1);
+    if (group.length) status.textContent = 'Gruppe ausgewählt (' + group.length + ' Objekte) – die Liste zeigt jetzt ihre Objekte.';
+  } else {
+    selectOnlyObject(Number(objectList.value));
+    if (objects[activeObject]?.groupId) objectListMember = objects[activeObject];
+  }
   renderLayerSettings();
   highlightObject();
   if (activeObject === standardObject) focusEditorAt();
@@ -10890,6 +10965,14 @@ for (const id of boltMeasurementOrder) {
   });
 }
 get('objectAspect').onchange = event => {
+  const group = selectedGroup();
+  if (group.length) {
+    setGroupAspectLocked(group, event.target.checked);
+    highlightObject();
+    status.textContent = event.target.checked ? 'Gruppe: Proportionen gesperrt – die Größe ändert sich proportional.' :
+      'Gruppe: Proportionen frei – Breite und Höhe lassen sich einzeln ziehen.';
+    return;
+  }
   const object = layers[activeLayer].objects[activeObject];
   if (object && supportsObjectAspect(object)) object.lockAspect = event.target.checked;
 };
@@ -10949,7 +11032,8 @@ get('objectLineGrid').onchange = event => {
 get('objectNoPrint').onchange = event => {
   const object = layers[activeLayer].objects[activeObject];
   if (!object) return;
-  object.noPrint = event.target.checked;
+  const group = selectedGroup();
+  for (const item of group.length ? group : [object]) item.noPrint = event.target.checked;
   renderLayerObjects();
 };
 get('objectFillEnabled').onchange = event => {
@@ -11054,7 +11138,9 @@ function storeObjectText() {
   const stripPreview = value => sizePreview ? value.replaceAll(sizeSentinel, '') : value;
   shownTextObject.text = stripPreview(objectTextBox.innerText);
   shownTextObject.markup = cleanMarkup(stripPreview(objectTextBox.innerHTML)).innerHTML;
-  objectList.selectedOptions[0].textContent = objectName(shownTextObject, activeObject);
+  const shownOption = objectList.selectedOptions[0];
+  if (shownOption?.value === String(activeObject)) shownOption.textContent =
+    (shownOption.textContent.startsWith('\u00a0') ? '\u00a0\u00a0\u00a0\u00a0' : '') + objectName(shownTextObject, activeObject);
 }
 get('objectShape').onchange = event => {
   const object = layers[activeLayer].objects[activeObject];
@@ -17653,8 +17739,8 @@ const touchUi = (() => {
     return handle;
   });
   // Schloss: gesperrt = proportional (Standard), offen = Breite und Höhe frei.
-  const aspectKey = 'origo-group-aspect';
-  let aspectLocked = localStorage.getItem(aspectKey) !== 'free';
+  // Der Zustand gehört zur Gruppe selbst (wie „Proportionen sperren“ unter „Weitere“).
+  let aspectLocked = true;
   const lock = document.createElement('button');
   lock.type = 'button';
   lock.tabIndex = -1;
@@ -17678,8 +17764,9 @@ const touchUi = (() => {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     try { lock.setPointerCapture(event.pointerId); } catch {}
     aspectLocked = !aspectLocked;
-    localStorage.setItem(aspectKey, aspectLocked ? 'locked' : 'free');
+    setGroupAspectLocked(group(), aspectLocked);
     showLock();
+    if (selectedGroup().length) get('objectAspect').checked = aspectLocked;
     status.textContent = aspectLocked ? 'Gruppe: Seitenverhältnis gesperrt – die Größe ändert sich proportional.' :
       'Gruppe: Seitenverhältnis frei – Breite und Höhe lassen sich einzeln ziehen.';
   });
@@ -17724,6 +17811,10 @@ const touchUi = (() => {
     if (drag) return;
     const items = group();
     frame.hidden = !items.length;
+    if (items.length && aspectLocked !== groupAspectLocked(items)) {
+      aspectLocked = groupAspectLocked(items);
+      showLock();
+    }
     const sizeLocked = items.some(object => object.lockSize === true);
     for (const handle of handles) handle.hidden = sizeLocked;
     lock.hidden = sizeLocked;
@@ -26195,7 +26286,7 @@ window.addEventListener('error', event => {
       get('objectWidth') && !get('objectWidth').disabled;
     props.hidden = !usable;
     if (!usable) { shownKey = ''; return; }
-    propsTitle.textContent = object.shape === 'chordArc' ? 'Kreisbogen' : (objectList.selectedOptions[0]?.textContent || 'Objekt');
+    propsTitle.textContent = object.shape === 'chordArc' ? 'Kreisbogen' : (objectList.selectedOptions[0]?.textContent.replace(/^[▾▸\s]+/, '') || 'Objekt');
     const fields = fieldsFor(object);
     const key = activeLayer + ':' + activeObject + ':' + object.type + ':' + fields.map(f => f[1]).join();
     if (key !== shownKey) {
@@ -27689,7 +27780,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
       </dl>
     </div></details>
 
-    <details data-keys="markieren selektieren mehrfachauswahl rahmen gruppe gruppieren gruppenrahmen gruppe-verschieben gruppenfläche greifen schloss proportion seitenverhältnis sperren festhalten fixieren spiegeln reihenfolge vordergrund hintergrund löschen entfernen"><summary>🖱️ Auswählen, Anordnen, Gruppieren, Sperren</summary><div>
+    <details data-keys="markieren selektieren mehrfachauswahl rahmen gruppe gruppieren gruppenrahmen gruppe-verschieben gruppenfläche greifen gruppenliste aufklappen proportionen schloss proportion seitenverhältnis sperren festhalten fixieren spiegeln reihenfolge vordergrund hintergrund löschen entfernen"><summary>🖱️ Auswählen, Anordnen, Gruppieren, Sperren</summary><div>
       <dl>
         <dt>Mauszeiger</dt><dd>Objekte markieren, verschieben und an den Griffen in der Größe ändern. Ecken-Griffe halten die Proportion; mit <kbd>⇧ Umschalt</kbd> frei. Ist <strong>Einrasten</strong> (Raster) an, springt die gezogene Kante oder Ecke aufs Raster – bei Formen, Textfeldern, Tabellen und Bildern, solange sie nicht schräg gedreht sind (0°, 90°, 180°, 270°).</dd>
         <dt>Mehrere auswählen</dt><dd>Mit <kbd>Strg</kbd> oder <kbd>⇧</kbd> weitere Objekte dazuklicken, einen Rahmen aufziehen, oder im Kontextmenü „Mehrfach auswählen“ (praktisch am iPad/iPhone).</dd>
@@ -27700,6 +27791,8 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <dt>Position sperren</dt><dd>In den Eigenschaften unter „Weitere“: Das Objekt bleibt fest an seinem Platz (Maus, Finger, Pencil, Pfeiltasten, auch in einer Mehrfachauswahl oder Gruppe), lässt sich aber weiter auswählen und bearbeiten. Haken entfernen = wieder frei. Kopien sind nicht gesperrt.</dd>
         <dt>Größe sperren</dt><dd>In den Eigenschaften unter „Weitere“: Die Größe bleibt fest. Die Anfasspunkte verschwinden, Breite und Höhe sind grau, auch eine Gruppe mit gesperrtem Teil lässt sich nicht skalieren. Verschieben, Drehen und Bearbeiten gehen weiter.</dd>
         <dt>Proportionen sperren</dt><dd>In den Eigenschaften unter „Weitere“: Breite und Höhe ändern sich immer zusammen.</dd>
+        <dt>„Weitere“ bei einer Gruppe</dt><dd>Ist eine Gruppe gewählt, gelten <strong>Proportionen sperren</strong>, <strong>Position sperren</strong>, <strong>Größe sperren</strong> und <strong>Im Druck ausblenden</strong> für die ganze Gruppe. Proportionen sperren ist bei einer Gruppe standardmäßig an und gehört zur Gruppe selbst: es ist dasselbe wie das Schloss am Gruppenrahmen und wird mit der Datei gespeichert.</dd>
+        <dt>Gruppe in „Objekt in dieser Ebene“</dt><dd>Eine Gruppe steht in der Liste als ein Eintrag <strong>▸ Gruppe (… Objekte)</strong>. Wählt man sie, wird die ganze Gruppe ausgewählt und die Liste klappt auf (<strong>▾</strong>): darunter stehen eingerückt die Objekte der Gruppe. Ein Objekt daraus zeigt seine eigenen Eigenschaften, die Gruppe bleibt dabei gewählt.</dd>
         <dt>Spiegeln</dt><dd>Horizontal (links ↔ rechts) oder vertikal (oben ↔ unten).</dd>
         <dt>Vordergrund / Hintergrund</dt><dd>Reihenfolge der Objekte ändern (<kbd>Alt</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd>, mit <kbd>⇧</kbd> ganz nach vorne/hinten).</dd>
         <dt>Löschen</dt><dd>Rotes ✕ in der Zeichenleiste oder <kbd>Entf</kbd>.</dd>
