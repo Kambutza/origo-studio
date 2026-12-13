@@ -119,6 +119,9 @@ body.phone .draw-pop .freehand-fineliner-options .freehand-swatch { width: 30px;
 .freehand-opacity svg path { fill: #2a3950; stroke: none; }
 .freehand-opacity select { height: 30px; border: 0; background: transparent; font-size: .75rem; font-variant-numeric: tabular-nums; }
 .draw-pop .freehand-opacity { height: 32px; }
+.path-node-menu { position: fixed; z-index: 1200; display: grid; min-width: 180px; }
+.path-node-menu[hidden] { display: none !important; }
+.path-node-menu button { text-align: left; }
 .freehand-settings .freehand-swatch[aria-pressed=true] { border-color: #fff !important; box-shadow: 0 0 0 2px var(--o-accent, #1d5fd1); }
 .object-pen-row:not([hidden]) { display: flex; flex-direction: column; gap: 3px; margin-top: 8px; font-size: .75rem; }
 .object-pen-row select { width: 100%; min-height: 32px; }
@@ -461,6 +464,7 @@ body.marquee-active .text { user-select: none; }
 .path-live-overlay { position: absolute; overflow: visible; z-index: 40; pointer-events: none; }
 .path-live-overlay.adding { pointer-events: auto; cursor: crosshair; }
 .path-live-overlay [data-point], .path-live-overlay [data-part] { pointer-events: auto; cursor: grab; }
+.path-live-overlay .path-live-curve { cursor: copy; }
 .path-live-bar { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 60; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px;
   padding: 8px 12px; background: #fff; border: 1px solid #bccde0; border-radius: 10px; box-shadow: 0 6px 24px #18253a33; max-width: calc(100vw - 24px); }
 .path-live-bar[hidden] { display: none; }
@@ -581,6 +585,11 @@ body.marquee-active .text { user-select: none; }
 .shape-palette-heading { grid-column: 1 / -1; padding: 2px 5px; border-radius: 3px; background: #edf2f8; font-size: .75rem; font-weight: 600; }
 .shape-palette button { display: grid; place-items: center; height: 25px; min-width: 0; padding: 2px; border-radius: 4px; }
 .shape-palette svg { width: 19px; height: 19px; }
+.shape-palette button { position: relative; }
+.shape-palette .node-badge { position: absolute; top: 1px; right: 1px; display: grid; place-items: center; width: 13px; height: 13px; border-radius: 4px; background: #fff; box-shadow: 0 0 0 1px #9fb4d3; pointer-events: auto; }
+.shape-palette .node-badge svg, .shape-palette button .node-badge svg { width: 11px !important; height: 11px !important; fill: none; stroke: #1f5fbf; stroke-width: 1; overflow: visible; }
+.shape-palette .node-badge rect { fill: #fff; stroke-width: 1.1; }
+.shape-palette .node-badge circle { fill: #1f5fbf; stroke: none; }
 .layer-visibility { display: flex; align-items: center; gap: 6px; }
 .layer-stage { display: contents; pointer-events: none; }
 .layout-object { position: absolute; overflow: hidden; }
@@ -3373,6 +3382,7 @@ const sectorAngleValue = value => Number.isFinite(value) && value >= 1 && value 
 const balloonNumberValue = value => Number.isInteger(value) && value >= 1 && value <= 9999 ? value : 1;
 const balloonAngleValue = value => Number.isFinite(value) && value >= 0 && value <= 360 ? value : 35;
 const shapePalette = get('shapePalette');
+const pointEditableShapes = new Set(['freeform']);
 const shapeButton = get('addShape');
 function showShapePalette(show) {
   shapePalette.hidden = !show;
@@ -3419,9 +3429,9 @@ const shapePaletteIconMarkup = {
   triangleRight: '<path class="f" d="M19.5 4.5v15h-15Z"/><path class="t" d="M19.5 16.5h-3v3"/>',
   ellipse: '<circle class="f" cx="12" cy="12" r="8.5"/><path class="t" d="M12 10.6v2.8M10.6 12h2.8"/>',
   curvedBand: '<path class="f" d="M3.5 4.5Q12 13 20.5 4.5l-.9 10.6Q12 26 4.4 15.1Z"/>',
-  freeform: '<path class="d" d="M4.5 18.5 6.5 7.5M19.5 8.5 14 4"/><path d="M4.5 18.5C6.5 7.5 14 4 19.5 8.5"/>' +
-    '<rect class="p" x="3" y="17" width="3" height="3" rx=".6"/><rect class="p" x="18" y="7" width="3" height="3" rx=".6"/>' +
-    '<circle class="s" cx="6.5" cy="7.5" r="1.4"/><circle class="s" cx="14" cy="4" r="1.4"/>',
+  freeform: '<path class="f" d="M9.48 4.8 C10.74 4.75 10.97 8.27 12.36 8.04 C13.75 7.81 16.63 3.23 17.76 3.36 C18.89 3.49 19.43 7.1 19.2 8.76 C18.97 10.42 16.45 11.82 16.32 13.26 C16.19 14.7 18.97 16.54 18.48 17.4 C17.99 18.26 15.19 17.94 13.44 18.48 C11.69 19.02 9.7 21.05 8.04 20.64 C6.38 20.23 4.08 17.99 3.54 15.96 C3 13.93 3.81 10.25 4.8 8.4 C5.79 6.55 8.22 4.85 9.48 4.8Z"/>' +
+    '<rect class="p" x="16.36" y="1.96" width="2.8" height="2.8" rx=".6"/><rect class="p" x="14.92" y="11.86" width="2.8" height="2.8" rx=".6"/>' +
+    '<rect class="p" x="6.64" y="19.24" width="2.8" height="2.8" rx=".6"/>',
   polygon: '<path class="f" d="M12 3.2 19.8 7.6v8.8L12 20.8l-7.8-4.4V7.6Z"/>' +
     '<circle class="p" cx="12" cy="3.2" r="1.5"/><circle class="p" cx="19.8" cy="7.6" r="1.5"/><circle class="p" cx="19.8" cy="16.4" r="1.5"/>' +
     '<circle class="p" cx="12" cy="20.8" r="1.5"/><circle class="p" cx="4.2" cy="16.4" r="1.5"/><circle class="p" cx="4.2" cy="7.6" r="1.5"/>',
@@ -3483,6 +3493,16 @@ for (const [label, entries] of shapeGroups) {
     button.title = name;
     button.setAttribute('aria-label', name);
     button.append(shapePaletteIcon(key) ?? drawShape({ shape: key, color: '#000000', outline: closed }));
+    // Kleines Knoten-Zeichen: diese Form lässt sich Punkt für Punkt bearbeiten.
+    if (pointEditableShapes.has(key)) {
+      button.title = name + ' · Punkte bearbeitbar';
+      button.setAttribute('aria-label', name + ', Punkte bearbeitbar');
+      const badge = document.createElement('span');
+      badge.className = 'node-badge';
+      badge.title = 'Punkte bearbeitbar';
+      badge.innerHTML = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 9.5 10.5 2.5"/><rect x="3.6" y="4" width="4" height="4" rx=".6"/><circle cx="1.5" cy="9.5" r="1.1"/><circle cx="10.5" cy="2.5" r="1.1"/></svg>';
+      button.append(badge);
+    }
     button.onclick = () => {
       if (key === 'freehand') {
         startFreehandTool();
@@ -8454,9 +8474,11 @@ document.addEventListener('keydown', event => {
 }, true);
 
 function defaultFreeform() {
+  // Startfigur: organische Form mit Ein- und Ausbuchtungen (zehn weiche Knoten).
   return { pathClosed: true, pathNodes: [
-    [10, 52, 10, 80, 10, 24], [44, 12, 24, 12, 65, 12],
-    [90, 40, 78, 16, 95, 55], [72, 87, 90, 78, 45, 98]
+    [36, 10, 29, 10.3, 43, 9.7], [52, 28, 44.3, 29.3, 59.7, 26.7], [82, 2, 75.7, 1.3, 88.3, 2.7],
+    [90, 32, 91.3, 22.8, 88.7, 41.2], [74, 57, 74.7, 49, 73.3, 65], [86, 80, 88.7, 75.2, 83.3, 84.8],
+    [58, 86, 67.7, 83, 48.3, 89], [28, 98, 37.2, 100, 18.8, 95.7], [3, 72, 6, 83.3, 0, 60.7], [10, 30, 4.5, 40.3, 15.5, 19.7]
   ] };
 }
 
@@ -8858,7 +8880,11 @@ function renderLivePath() {
   };
   const items = [make('rect', { x: -10000, y: -10000, width: 20000, height: 20000, fill: 'transparent', 'data-backdrop': '' }),
     make('path', { d: parts.map(part => freeformPath(part.nodes.map(at), part.closed)).join(' '), fill: 'none',
-      stroke: '#2864bc', 'stroke-width': 1 * k, 'stroke-dasharray': `${4 * k} ${3 * k}`, 'pointer-events': 'none' })];
+      stroke: '#2864bc', 'stroke-width': 1 * k, 'stroke-dasharray': `${4 * k} ${3 * k}`, 'pointer-events': 'none' }),
+    // Unsichtbarer breiter Streifen auf der Kurve: Doppelklick, Rechtsklick oder lange drücken fügt dort einen Knoten ein.
+    make('path', { d: freeformPath(nodes.map(at), parts[livePath.part].closed), fill: 'none', stroke: 'transparent',
+      'stroke-width': (document.body.classList.contains('touch-ui') ? 30 : 12) * k, 'pointer-events': 'stroke',
+      'data-curve': '', class: 'path-live-curve' })];
   parts.forEach((part, index) => {
     if (index === livePath.part) return;
     for (const node of part.nodes.map(at)) items.push(make('circle', { cx: node[0], cy: node[1], r: 3.5 * k, fill: '#fff',
@@ -8951,6 +8977,26 @@ function livePathPointerDown(event) {
     return;
   }
   const marker = event.target.closest('[data-point]');
+  const onCurve = !marker && event.target.closest('[data-curve]');
+  if (event.pointerType !== 'mouse' && (marker || onCurve)) {
+    // Lang drücken öffnet das Knoten-Menü, doppelt tippen auf die Kurve fügt einen Knoten ein.
+    clearTimeout(livePath.press?.timer);
+    const target = event.target, x = event.clientX, y = event.clientY;
+    const last = livePath.lastTap;
+    if (last && event.timeStamp - last.time < 400 && Math.hypot(x - last.x, y - last.y) < 24 && livePathTapOnCurve(event)) {
+      livePath.lastTap = null;
+      insertLivePathNodeAt(livePathPoint(event));
+      return;
+    }
+    livePath.lastTap = { time: event.timeStamp, x, y };
+    livePath.press = { pointer: event.pointerId, x, y, timer: setTimeout(() => {
+      if (!livePath?.press) return;
+      livePath.press = null;
+      livePath.drag = null;
+      target.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2, clientX: x, clientY: y }));
+    }, 550) };
+  }
+  if (onCurve) return;
   if (!marker) {
     // A click beside the shape ends point editing.
     stopLivePathEdit();
@@ -8964,6 +9010,12 @@ function livePathPointerDown(event) {
   renderLivePath();
 }
 function livePathPointerMove(event) {
+  const press = livePath?.press;
+  if (press?.pointer === event.pointerId) {
+    if (Math.hypot(event.clientX - press.x, event.clientY - press.y) < 8) return;
+    clearTimeout(press.timer);
+    livePath.press = null;
+  }
   const drag = livePath?.drag;
   if (drag?.pointer !== event.pointerId) return;
   const node = livePathParts()[livePath.part].nodes[livePath.selected];
@@ -8982,6 +9034,7 @@ function livePathPointerMove(event) {
   renderLivePath();
 }
 function livePathPointerUp(event) {
+  if (livePath?.press?.pointer === event.pointerId) { clearTimeout(livePath.press.timer); livePath.press = null; }
   const drag = livePath?.drag;
   if (drag?.pointer !== event.pointerId) return;
   livePath.drag = null;
@@ -8992,6 +9045,7 @@ get('pathEditOpen').onclick = () => {
   if (object?.shape === 'freeform') startLivePathEdit(object);
 };
 get('pathLiveDone').onclick = stopLivePathEdit;
+get('pathLiveDone').addEventListener('click', () => hideLivePathMenu?.());
 get('pathLiveWindow').onclick = () => {
   const object = livePath?.object;
   stopLivePathEdit();
@@ -9033,6 +9087,121 @@ function deleteLivePathNode() {
   });
 }
 get('pathLiveDelete').onclick = deleteLivePathNode;
+
+// Knoten direkt auf der Kurve einfügen (Doppelklick, Rechtsklick oder lange drücken): die Kurve wird an der
+// nächstgelegenen Stelle geteilt, ihre Form bleibt gleich.
+function nearestLivePathSpot(point) {
+  const { width, height } = livePath.object;
+  const nodes = livePathParts()[livePath.part].nodes;
+  const closed = livePathParts()[livePath.part].closed;
+  const mm = ([x, y]) => [x / 100 * width, y / 100 * height];
+  const target = mm(point);
+  const bezier = (p0, p1, p2, p3, t) => {
+    const u = 1 - t;
+    return [0, 1].map(i => u * u * u * p0[i] + 3 * u * u * t * p1[i] + 3 * u * t * t * p2[i] + t * t * t * p3[i]);
+  };
+  let best = null;
+  for (let index = 0; index < nodes.length - 1 + Number(closed); index++) {
+    const a = nodes[index], b = nodes[(index + 1) % nodes.length];
+    const curve = [a.slice(0, 2), a.slice(4, 6), b.slice(2, 4), b.slice(0, 2)];
+    const distanceAt = t => { const [x, y] = mm(bezier(...curve, t)); return Math.hypot(x - target[0], y - target[1]); };
+    let t0 = 0, d0 = Infinity;
+    for (let step = 0; step <= 64; step++) { const d = distanceAt(step / 64); if (d < d0) { d0 = d; t0 = step / 64; } }
+    for (let size = 1 / 64; size > 1e-4; size /= 2) {
+      for (const t of [t0 - size, t0 + size]) {
+        if (t <= 0 || t >= 1) continue;
+        const d = distanceAt(t);
+        if (d < d0) { d0 = d; t0 = t; }
+      }
+    }
+    if (!best || d0 < best.distance) best = { index, t: Math.min(0.98, Math.max(0.02, t0)), distance: d0 };
+  }
+  return best;
+}
+// Ein Fingertipp zählt als „auf der Kurve“, wenn er nah an der Linie und nicht direkt auf einem Knoten liegt.
+function livePathTapOnCurve(event) {
+  const point = livePathPoint(event);
+  const spot = nearestLivePathSpot(point);
+  const box = livePath.overlay.getBoundingClientRect();
+  const pxPerMm = box.width / Math.max(0.01, livePath.object.width);
+  if (!spot || spot.distance * pxPerMm > 18) return false;
+  const { width, height } = livePath.object;
+  return livePathParts()[livePath.part].nodes.every(node =>
+    Math.hypot((node[0] - point[0]) / 100 * width, (node[1] - point[1]) / 100 * height) * pxPerMm > 12);
+}
+function insertLivePathNodeAt(point) {
+  if (!livePath) return false;
+  const nodes = livePathParts()[livePath.part].nodes;
+  if (nodes.length >= freeformEditorNodeLimit) return false;
+  const spot = nearestLivePathSpot(point);
+  if (!spot) return false;
+  livePathChange(parts => {
+    const list = parts[livePath.part].nodes;
+    const a = list[spot.index], b = list[(spot.index + 1) % list.length];
+    const lerp = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+    const p0 = a.slice(0, 2), p1 = a.slice(4, 6), p2 = b.slice(2, 4), p3 = b.slice(0, 2), t = spot.t;
+    const q0 = lerp(p0, p1, t), q1 = lerp(p1, p2, t), q2 = lerp(p2, p3, t);
+    const r0 = lerp(q0, q1, t), r1 = lerp(q1, q2, t), s = lerp(r0, r1, t);
+    const round = value => Number(value.toFixed(3));
+    a[4] = round(q0[0]); a[5] = round(q0[1]);
+    b[2] = round(q2[0]); b[3] = round(q2[1]);
+    list.splice(spot.index + 1, 0, [...s, ...r0, ...r1].map(round));
+    livePath.selected = spot.index + 1;
+  });
+  status.textContent = 'Knoten eingefügt. Ziehen zum Verformen, Entf löscht ihn wieder.';
+  return true;
+}
+const livePathMenu = document.createElement('div');
+livePathMenu.className = 'table-context path-node-menu';
+livePathMenu.setAttribute('role', 'menu');
+livePathMenu.setAttribute('aria-label', 'Knoten');
+livePathMenu.hidden = true;
+livePathMenu.innerHTML = '<button type="button" role="menuitem" data-action="add">Knoten hier einfügen</button>' +
+  '<button type="button" role="menuitem" data-action="delete">Knoten löschen</button>' +
+  '<button type="button" role="menuitem" data-action="smooth">Kurvengriffe setzen</button>' +
+  '<button type="button" role="menuitem" data-action="done">Fertig</button>';
+document.body.append(livePathMenu);
+let livePathMenuPoint = null;
+function hideLivePathMenu() { livePathMenu.hidden = true; livePathMenuPoint = null; }
+livePathMenu.addEventListener('pointerdown', event => event.stopPropagation());
+livePathMenu.addEventListener('click', event => {
+  const action = event.target.closest('[data-action]')?.dataset.action;
+  const point = livePathMenuPoint;
+  hideLivePathMenu();
+  if (!livePath || !action) return;
+  if (action === 'add' && point) insertLivePathNodeAt(point);
+  else if (action === 'delete') deleteLivePathNode();
+  else if (action === 'smooth') get('pathLiveSmooth').click();
+  else if (action === 'done') stopLivePathEdit();
+});
+document.addEventListener('pointerdown', event => { if (!livePathMenu.hidden && !livePathMenu.contains(event.target)) hideLivePathMenu(); }, true);
+document.addEventListener('contextmenu', event => {
+  if (!livePath || !livePath.overlay.contains(event.target)) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  const marker = event.target.closest('[data-point]');
+  if (marker && !event.target.closest('[data-part]')) {
+    livePath.selected = Number(marker.dataset.point);
+    renderLivePath();
+  }
+  livePathMenuPoint = livePathPoint(event);
+  const parts = livePathParts(), part = parts[livePath.part];
+  livePathMenu.querySelector('[data-action="add"]').disabled = part.nodes.length >= freeformEditorNodeLimit;
+  livePathMenu.querySelector('[data-action="delete"]').disabled = parts.length === 1 && part.nodes.length <= (part.closed ? 3 : 2);
+  livePathMenu.hidden = false;
+  const box = livePathMenu.getBoundingClientRect();
+  livePathMenu.style.left = Math.max(4, Math.min(event.clientX, innerWidth - box.width - 4)) + 'px';
+  livePathMenu.style.top = Math.max(4, Math.min(event.clientY, innerHeight - box.height - 4)) + 'px';
+}, true);
+document.addEventListener('dblclick', event => {
+  if (!livePath || !livePath.overlay.contains(event.target) || event.target.closest('[data-point]')) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  const point = livePathPoint(event);
+  const spot = nearestLivePathSpot(point);
+  // Nur nahe der Kurve (bis etwa 4 mm), sonst nichts.
+  if (spot && spot.distance <= 4) insertLivePathNodeAt(point);
+}, true);
 get('pathLiveClosed').onchange = event => livePathChange(parts => {
   if (livePath.part === 0) livePath.object.pathClosed = event.target.checked;
   else livePath.object.pathSubpaths[livePath.part - 1].closed = event.target.checked;
@@ -28393,7 +28562,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <dt>Farbeimer</dt><dd>In eine geschlossene Fläche tippen, um sie zu färben – auch Flächen, die von einzelnen Linien und Bögen umschlossen sind. Kleine Lücken an den Ecken bis zum eingestellten Maß gelten als geschlossen. Mit dem Knopf „Schraffur“ wird die Fläche stattdessen schraffiert (Schnittdarstellung nach DIN ISO 128: 45°, Muster, Winkel und Abstand wählbar) – auch die Bereiche der Scheibe. Nachträglich ändern: Form auswählen, Eigenschaften → Füllung → Schraffur. Das Farbeimer-Symbol zeigt die gewählte Farbe; im Modus Schraffur ist es schraffiert.</dd>
         <dt>Form einfügen</dt><dd>Weitere fertige Formen in Gruppen: <strong>Flächen</strong> (Rechteck, Raute, Dreiecke, Vieleck, Kreissektor, Bézier-Freiform …), <strong>Bauteile</strong>, <strong>Gewinde</strong> (Gewinde nach Norm, siehe „Bemaßen“), <strong>Pfeile</strong> (auch Beschriftungspfeil und Positionsballon) sowie <strong>Linien und Bögen</strong>. Das frühere einfache „Gewinde“ gibt es nicht mehr; ältere Dateien damit werden weiter angezeigt. Am iPhone: Knopf <strong>Formen</strong> in der Werkzeugleiste unten.</dd>
         <dt>Bauteile</dt><dd><strong>Bolzen mit Kopf</strong> (Kopflänge und Schaftdurchmesser einstellbar) und <strong>Scheibe</strong>: ein Rechteck mit zwei waagrechten Innenlinien. Den <strong>Abstand der Innenlinien</strong> stellst du in den Eigenschaften ein (ohne Angabe ein Drittel der Höhe). Die Seitenkanten sind an den Innenlinien geteilt, so lassen sich auch das mittlere Feld bemaßen und dort Snap-Punkte fangen; Fase und Radius gehen auch hier.</dd>
-        <dt>Punkte bearbeiten</dt><dd>Doppelklick auf eine Form: Knoten und Kurvengriffe direkt verschieben, hinzufügen oder löschen.</dd>
+        <dt>Punkte bearbeiten</dt><dd>Doppelklick auf eine Bézier-Freiform: Knoten und Kurvengriffe direkt verschieben. <strong>Knoten einfügen:</strong> Doppelklick auf die Kurve, oder Rechtsklick (iPad/iPhone: lange drücken) auf die Kurve → „Knoten hier einfügen“; die Form bleibt dabei gleich. <strong>Knoten löschen:</strong> Rechtsklick bzw. lange drücken auf den Knoten → „Knoten löschen“, oder Knoten antippen und <kbd>Entf</kbd>. Fertig mit <kbd>Esc</kbd>, „Fertig“ oder einem Klick neben die Form. Die Bézier-Freiform (Form einfügen → Flächen) startet als weiche, organische Form. Formen mit dem kleinen <strong>Knoten-Zeichen</strong> oben rechts am Symbol sind Punkt für Punkt bearbeitbar (Tooltip „Punkte bearbeitbar“).</dd>
       </dl>
     </div></details>
 
@@ -28886,7 +29055,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
       ['#shapePalette [data-shape="triangleRight"]', 'Rechtwinkliges Dreieck rechts', 'Rechter Winkel rechts unten.'],
       ['#shapePalette [data-shape="ellipse"]', 'Ellipse', 'Ellipse oder Kreis.'],
       ['#shapePalette [data-shape="curvedBand"]', 'Gebogenes Band', 'Gebogener Streifen, Wölbung verstellbar.'],
-      ['#shapePalette [data-shape="freeform"]', 'Bézier-Freiform', 'Freie Form; Doppelklick zum Bearbeiten der Punkte.'],
+      ['#shapePalette [data-shape="freeform"]', 'Bézier-Freiform', 'Freie Form, Punkte bearbeitbar (Knoten-Zeichen). Doppelklick zum Bearbeiten der Punkte.'],
       ['#shapePalette [data-shape="polygon"]', 'Vieleck', 'Regelmäßiges Vieleck, Eckenzahl einstellbar.'],
       ['#shapePalette [data-shape="circleSector"]', 'Kreissektor', 'Tortenstück, Winkel einstellbar.'],
       ['#shapePalette [data-shape="symmetricWeb"]', 'Bolzen mit Kopf', 'Bolzen in Seitenansicht, Längen einstellbar.'],
