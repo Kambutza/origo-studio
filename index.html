@@ -12882,7 +12882,9 @@ get('explodeTool').onclick = () => {
   selectOnlyObject(layer.objects.indexOf(selected[0]));
   for (const object of selected.slice(1)) extraShapes.add(object);
   renderDesignLayers();
-  status.textContent = 'Kontur zerlegt. Klicke eine freie Stelle an, um einen Teil einzeln auszuwählen.';
+  // Danach ist sofort der Mauszeiger aktiv (beendet ein laufendes Werkzeug wie Stutzen, Hand oder Linie).
+  get('pointerTool')?.click();
+  status.textContent = 'Kontur zerlegt. Mauszeiger ist aktiv: Klicke eine freie Stelle an, um einen Teil einzeln auszuwählen.';
 };
 
 function objectPointToPage(object, point) {
@@ -24885,8 +24887,8 @@ window.handToolActive = () => handToolOn || handSpace;
 // eines Rechtecks oder Vielecks oder eine einzelne Kante parallel im eingestellten Abstand. Das Original bleibt.
 // 1. Abstand in mm eingeben (bleibt gemerkt). 2. Linie oder Form antippen; bei Formen „Ganze Kontur“ oder
 // „Einzelne Kante“ (die Kante direkt antippen). 3. Die Vorschau zeigt den Versatz: Linie waagrecht oben, senkrecht
-// rechts, Formen außen. 4. Seite antippen (bei Formen: in die Form = innen, daneben = außen), dann „Übernehmen“
-// oder Enter. Das Werkzeug bleibt aktiv bis Esc, Mauszeiger oder ein anderes Werkzeug.
+// rechts, Formen außen. 4. Seite antippen (bei Formen: in die Form = innen, daneben = außen), dann „OK“
+// oder Enter. „Abbrechen“ (unter OK) verwirft die Vorschau, ohne Vorschau beendet es Offset. Das Werkzeug bleibt aktiv bis Esc, Mauszeiger oder ein anderes Werkzeug.
 (() => {
   const rail = document.querySelector('.draw-rail');
   if (!rail || typeof polygonVertices !== 'function' || typeof lineGeometry !== 'function') return;
@@ -24901,14 +24903,21 @@ window.handToolActive = () => handToolOn || handSpace;
 
   const style = document.createElement('style');
   style.textContent = `
-.offset-options { gap: 6px !important; }
-.offset-options .offset-modes { display: flex; gap: 2px; padding-inline-start: 6px; border-inline-start: 1px solid var(--o-border, #dce4ee); }
-.offset-options .offset-modes[hidden], .offset-options .offset-hint:empty { display: none; }
-.draw-pop.offset-options .offset-mode { width: auto; padding: 0 9px; font-size: 12px; white-space: nowrap; }
-.offset-options .offset-hint { max-width: 230px; font-size: 12px; line-height: 1.25; color: #b42318; }
-.offset-options .offset-confirm { height: 32px; padding: 0 10px; border: 1px solid var(--o-accent, #1d5fd1); border-radius: 7px; background: var(--o-accent, #1d5fd1); color: #fff; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+/* Nach Skizze: oben „Abstand (mm) [__]“, darunter Kontur | Einzelnes Element | ⇅ Seite, rechts groß „OK“. */
+.draw-pop.offset-options { display: grid !important; grid-template-columns: auto auto; align-items: stretch; gap: 5px 8px !important; padding: 7px 8px; }
+.offset-options > .corner-measure-inline { grid-column: 1; grid-row: 1; margin-inline-start: 2px; }
+.offset-options .offset-row { grid-column: 1; grid-row: 2; display: flex; align-items: center; gap: 3px; }
+.offset-options .offset-modes { display: flex; gap: 3px; }
+.offset-options .offset-hint:empty { display: none; }
+.draw-pop.offset-options .offset-mode { border-color: var(--o-border, #dce4ee); }
+.draw-pop.offset-options .offset-mode[aria-pressed=true] { border-color: var(--o-accent, #1d5fd1); }
+.draw-pop.offset-options .offset-mode:disabled { opacity: .35; cursor: default; }
+.draw-pop.offset-options .offset-flip { width: auto; padding: 0 9px; font-size: 12px; white-space: nowrap; }
+.offset-options .offset-mode .tb-icon .dot { fill: currentColor; stroke: none; }
+.offset-options .offset-hint { grid-column: 1 / -1; grid-row: 3; max-width: 260px; font-size: 12px; line-height: 1.25; color: #b42318; }
+.offset-options .offset-confirm { grid-column: 2; grid-row: 1; min-width: 86px; padding: 0 14px; border: 1px solid var(--o-accent, #1d5fd1); border-radius: 8px; background: var(--o-accent, #1d5fd1); color: #fff; font-size: 16px; font-weight: 700; white-space: nowrap; cursor: pointer; }
 .offset-options .offset-confirm:disabled { opacity: .4; cursor: default; }
-.offset-options .offset-cancel { width: 32px; height: 32px; padding: 0; border: 1px solid var(--o-border, #dce4ee); border-radius: 7px; background: transparent; color: #2a3950; font-size: 15px; cursor: pointer; }
+.offset-options .offset-cancel { grid-column: 2; grid-row: 2; min-width: 86px; padding: 0 10px; border: 1px solid var(--o-border-strong, #b9c6d6); border-radius: 8px; background: transparent; color: #2a3950; font-size: 13px; white-space: nowrap; cursor: pointer; }
 .offset-options .offset-cancel:disabled { opacity: .35; cursor: default; }
 .paper.offset-tool-active, .paper.offset-tool-active * { cursor: crosshair; }
 .offset-overlay { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; z-index: 45; }
@@ -24917,12 +24926,9 @@ window.handToolActive = () => handToolOn || handSpace;
 .offset-overlay .offset-pick { stroke: #f59e0b; stroke-width: 6px; stroke-opacity: .6; }
 .offset-overlay .offset-ghost { stroke: var(--o-accent, #1d5fd1); stroke-width: 2px; stroke-dasharray: 7 4; }
 .offset-overlay .offset-ghost.invalid { stroke: #d32020; }
-body.phone .offset-options .offset-modes { padding-inline-start: 0; border-inline-start: 0; }
-body.phone .offset-options .offset-hint { flex-basis: 100%; max-width: none; order: 4; }
-body.phone .offset-options .offset-cancel { order: 1; }
-body.phone .offset-options .offset-modes { order: 2; }
-body.phone .offset-options .offset-confirm { order: 3; }
-body.phone .offset-options .offset-flip { order: 2; }
+body.phone .offset-options .offset-hint { max-width: none; }
+body.phone .draw-pop.offset-options .offset-mode { width: 40px; height: 40px; }
+body.phone .draw-pop.offset-options .offset-flip { width: auto; }
 .offset-overlay .offset-ghost.alt { stroke-opacity: .4; stroke-dasharray: 3 4; }
 @media print { .offset-overlay { display: none !important; } }`;
   document.head.append(style);
@@ -24974,13 +24980,14 @@ body.phone .offset-options .offset-flip { order: 2; }
   modes.className = 'offset-modes';
   modes.setAttribute('role', 'group');
   modes.setAttribute('aria-label', 'Bei Rechteck und Vieleck');
-  const modeButton = (mode, label, title) => {
+  const modeButton = (mode, label, title, icon) => {
     const item = document.createElement('button');
     item.type = 'button';
     item.className = 'corner-kind offset-mode';
     item.dataset.offsetMode = mode;
-    item.textContent = label;
-    item.title = title;
+    item.innerHTML = '<svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true">' + icon + '</svg>';
+    item.setAttribute('aria-label', label);
+    item.title = label + ': ' + title;
     item.onclick = () => {
       state.mode = mode;
       remember();
@@ -24990,22 +24997,25 @@ body.phone .offset-options .offset-flip { order: 2; }
     };
     return item;
   };
-  modes.append(modeButton('contour', 'Ganze Kontur', 'Alle Kanten versetzen und zu einer geschlossenen Kontur verbinden'),
-    modeButton('edge', 'Einzelne Kante', 'Nur eine Kante als eigene Linie kopieren – die Kante direkt antippen'));
+  // Symbole nach Skizze: Rechteck mit Eckpunkten = ganze Kontur, Linie mit zwei Endpunkten = einzelne Kante.
+  modes.append(modeButton('contour', 'Ganze Kontur', 'Alle Kanten versetzen und zu einer geschlossenen Kontur verbinden',
+      '<rect x="4.5" y="7" width="15" height="10" rx=".4"/><circle class="dot" cx="4.5" cy="7" r="1.9"/><circle class="dot" cx="19.5" cy="7" r="1.9"/><circle class="dot" cx="4.5" cy="17" r="1.9"/><circle class="dot" cx="19.5" cy="17" r="1.9"/>'),
+    modeButton('edge', 'Einzelne Kante', 'Nur eine Kante als eigene Linie kopieren – die Kante direkt antippen',
+      '<path d="M5 12h14"/><circle class="dot" cx="4.5" cy="12" r="1.9"/><circle class="dot" cx="19.5" cy="12" r="1.9"/>'));
   const hint = document.createElement('span');
   hint.className = 'offset-hint';
   hint.setAttribute('role', 'status');
   const confirmButton = document.createElement('button');
   confirmButton.type = 'button';
   confirmButton.className = 'offset-confirm';
-  confirmButton.textContent = '✓ Übernehmen';
+  confirmButton.textContent = 'OK';
   confirmButton.title = 'Offset erstellen (Enter)';
   const cancelButton = document.createElement('button');
   cancelButton.type = 'button';
   cancelButton.className = 'offset-cancel';
-  cancelButton.textContent = '✕';
-  cancelButton.title = 'Vorschau verwerfen (Esc)';
-  cancelButton.setAttribute('aria-label', 'Vorschau verwerfen');
+  // Abbrechen (unter OK): verwirft die Vorschau; ohne Vorschau beendet es Offset.
+  cancelButton.textContent = 'Abbrechen';
+  cancelButton.title = 'Vorschau verwerfen (Esc). Ohne Vorschau: Offset beenden.';
   // Seite wechseln: Offset auf die andere Seite der Linie (bei Formen: innen/außen) legen.
   const flipButton = document.createElement('button');
   flipButton.type = 'button';
@@ -25013,7 +25023,10 @@ body.phone .offset-options .offset-flip { order: 2; }
   flipButton.textContent = '⇅ Seite';
   flipButton.title = 'Offset auf die andere Seite legen (Taste W). Oder einfach auf die gewünschte Seite klicken.';
   flipButton.setAttribute('aria-label', 'Seite wechseln');
-  options.append(distanceLabel, modes, flipButton, confirmButton, cancelButton, hint);
+  const row = document.createElement('div');
+  row.className = 'offset-row';
+  row.append(modes, flipButton);
+  options.append(distanceLabel, row, confirmButton, cancelButton, hint);
   document.body.append(options);
 
   const place = () => {
@@ -25325,11 +25338,11 @@ body.phone .offset-options .offset-flip { order: 2; }
     overlay.replaceChildren(...items);
     hint.textContent = result?.error ?? (!validDistance(state.distance) ? 'Gib einen Abstand größer als 0 mm ein.' : '');
     confirmButton.disabled = !result || Boolean(result.error);
-    cancelButton.disabled = !target;
     flipButton.disabled = !target;
-    modes.hidden = Boolean(target) && target.info.kind !== 'shape';
+    const modesOff = Boolean(target) && target.info.kind !== 'shape';
     for (const item of modes.querySelectorAll('[data-offset-mode]')) {
-      item.setAttribute('aria-pressed', String(item.dataset.offsetMode === state.mode));
+      item.disabled = modesOff;
+      item.setAttribute('aria-pressed', String(!modesOff && item.dataset.offsetMode === state.mode));
     }
     place();
   }
@@ -25352,11 +25365,11 @@ body.phone .offset-options .offset-flip { order: 2; }
     const result = compute();
     if (result?.error) { status.textContent = 'Offset: ' + result.error; return; }
     if (target.info.kind === 'line') {
-      status.textContent = 'Offset: auf die gewünschte Seite der Linie tippen (oder „⇅ Seite“), dann „Übernehmen“' + (touchUi() ? '.' : ' oder Enter.');
+      status.textContent = 'Offset: auf die gewünschte Seite der Linie tippen (oder „⇅ Seite“), dann „OK“' + (touchUi() ? '.' : ' oder Enter.');
     } else {
       status.textContent = 'Offset: in die Form tippen = innen, daneben = außen' +
         (state.mode === 'edge' && target.info.kind === 'shape' ? '; eine andere Kante direkt antippen' : '') +
-        (target.info.kind === 'round' && !target.info.circle ? ' (Ellipse: beide Halbachsen ändern sich um den Abstand)' : '') + '. Dann „Übernehmen“' + (touchUi() ? '.' : ' oder Enter.');
+        (target.info.kind === 'round' && !target.info.circle ? ' (Ellipse: beide Halbachsen ändern sich um den Abstand)' : '') + '. Dann „OK“' + (touchUi() ? '.' : ' oder Enter.');
     }
   };
 
@@ -25441,7 +25454,10 @@ body.phone .offset-options .offset-flip { order: 2; }
     prompt();
   };
   flipButton.onclick = flipSide;
-  cancelButton.onclick = () => { target = null; refresh(); prompt(); };
+  cancelButton.onclick = () => {
+    if (!target) { disarm(); status.textContent = 'Offset beendet.'; return; }
+    target = null; refresh(); prompt();
+  };
 
   const readDistance = () => {
     const value = distanceInput.valueAsNumber;
@@ -27810,7 +27826,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
       <ol>
         <li>Die Form auswählen (auch mehrere auf einmal).</li>
         <li><strong>Konturen zerlegen</strong> tippen: Symbol mit <strong>Y-Kontur und roter Dynamitstange</strong>. Es steht in der Zeichenleiste links unter Stutzen und Verlängern (auch eingeklappt), oben im Menü „Objekte bearbeiten“ und am iPhone in der Werkzeugleiste unten als <strong>Zerlegen</strong> (nach Offset).</li>
-        <li>Die Teile bleiben zunächst gemeinsam ausgewählt. Eine freie Stelle antippen, dann ein Teil einzeln anklicken.</li>
+        <li>Die Form wird sofort zerlegt, und danach ist gleich wieder der <strong>Mauszeiger</strong> aktiv (ein laufendes Werkzeug wie Stutzen, Linie oder Hand endet dabei). Die Teile sind zunächst gemeinsam ausgewählt: eine freie Stelle antippen, dann ein Teil einzeln anklicken.</li>
       </ol>
       <dl>
         <dt>Was wird zu was?</dt><dd><strong>Rechteck, Dreieck, Vieleck</strong> und andere eckige Formen: je Kante eine Linie; gebrochene Ecken (Fase, Radius) werden eigene Teile. <strong>Doppellinie</strong>: zwei Linien.</dd>
@@ -27824,17 +27840,18 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
       <p>Kopiert eine <strong>Linie</strong>, die <strong>ganze Kontur</strong> eines Rechtecks, Vielecks oder <strong>Kreises</strong> oder eine <strong>einzelne Kante</strong> parallel im gewünschten Abstand. Das Original bleibt erhalten.</p>
       <ol>
         <li><strong>Offset</strong> wählen (Symbol mit schwarzer Ecke, gestrichelter paralleler Ecke und rotem Pfeil, in der Zeichenleiste direkt unter „Verlängern“) und den <strong>Abstand in mm</strong> eingeben. Der Abstand bleibt für die nächsten Offsets eingestellt.</li>
-        <li>Eine <strong>Linie</strong> oder <strong>Form</strong> antippen. Bei Rechteck und Vieleck oben <strong>Ganze Kontur</strong> oder <strong>Einzelne Kante</strong> wählen; im Modus „Einzelne Kante“ die gewünschte Kante direkt antippen. Die gewählte Kante ist orange hervorgehoben.</li>
+        <li>Eine <strong>Linie</strong> oder <strong>Form</strong> antippen. Bei Rechteck und Vieleck in der unteren Zeile der Offset-Leiste <strong>Ganze Kontur</strong> (Symbol Rechteck mit Eckpunkten) oder <strong>Einzelne Kante</strong> (Symbol Linie mit zwei Endpunkten) wählen; im Modus „Einzelne Kante“ die gewünschte Kante direkt antippen. Die gewählte Kante ist orange hervorgehoben.</li>
         <li>Die <strong>gestrichelte Vorschau</strong> zeigt die Kopie: bei einer waagrechten Linie oberhalb, bei einer senkrechten rechts, bei Formen außen. Passt sie dort nicht aufs Blatt, nimmt ORIGO gleich die andere Seite.</li>
-        <li>Die gewünschte <strong>Seite antippen</strong> – bei Formen <strong>in die Form</strong> = nach innen, <strong>daneben</strong> = nach außen. Mit der Maus zeigt eine <strong>blasse Vorschau</strong> schon vor dem Klick, wohin die Kopie auf der Seite unter dem Mauszeiger käme. Oder <strong>⇅ Seite</strong> drücken (Taste <kbd>W</kbd>), das wechselt die Seite. Dann <strong>✓ Übernehmen</strong> (oder <kbd>Enter</kbd>).</li>
+        <li>Die gewünschte <strong>Seite antippen</strong> – bei Formen <strong>in die Form</strong> = nach innen, <strong>daneben</strong> = nach außen. Mit der Maus zeigt eine <strong>blasse Vorschau</strong> schon vor dem Klick, wohin die Kopie auf der Seite unter dem Mauszeiger käme. Oder <strong>⇅ Seite</strong> drücken (Taste <kbd>W</kbd>), das wechselt die Seite. Dann rechts <strong>OK</strong> drücken (oder <kbd>Enter</kbd>).</li>
       </ol>
       <dl>
         <dt>Linie</dt><dd>Parallele Kopie mit derselben Länge, der Abstand ist senkrecht zur Linie gemessen.</dd>
         <dt>Einzelne Kante</dt><dd>Nur diese Kante wird als eigene Linie mit derselben Länge kopiert, ohne Verbindung zu den Nachbarkanten.</dd>
         <dt>Ganze Kontur</dt><dd>Alle Kanten werden versetzt und zu einer geschlossenen Form verbunden. Beispiel: 5&nbsp;mm außen macht ein Rechteck 10&nbsp;mm breiter und 10&nbsp;mm höher.</dd>
+        <dt>Offset-Leiste</dt><dd>Oben <strong>Abstand (mm)</strong>, darunter die beiden Modus-Symbole und <strong>⇅ Seite</strong>, rechts <strong>OK</strong> und darunter <strong>Abbrechen</strong>. Abbrechen ohne Vorschau beendet Offset. Bei einer einzelnen Linie oder einem Kreis sind die Modus-Symbole ausgegraut, weil es dort nur eine Möglichkeit gibt.</dd>
         <dt>Kreis</dt><dd>Ein Kreis mit gleichem Mittelpunkt, der Radius wird um den Abstand größer (außen) oder kleiner (innen). Bei einer Ellipse ändern sich beide Halbachsen um den Abstand.</dd>
       </dl>
-      <p>Die Kopie muss ganz auf dem Blatt liegen. Ragt sie auf der gewählten Seite über den Blattrand, oder ist der Abstand nach innen zu groß, wird die Vorschau rot, ein Hinweis erscheint und „Übernehmen“ ist gesperrt. <kbd>Esc</kbd> verwirft die Vorschau, ein zweites <kbd>Esc</kbd> oder der Mauszeiger beendet Offset.</p>
+      <p>Die Kopie muss ganz auf dem Blatt liegen. Ragt sie auf der gewählten Seite über den Blattrand, oder ist der Abstand nach innen zu groß, wird die Vorschau rot, ein Hinweis erscheint und <strong>OK</strong> ist gesperrt. <kbd>Esc</kbd> oder <strong>Abbrechen</strong> (unter OK) verwirft die Vorschau, ein zweites <kbd>Esc</kbd> oder der Mauszeiger beendet Offset.</p>
     </div></details>
 
     <details data-keys="einfügen textfeld tabelle bild foto grafik internet galerie zuschneiden begradigen schief gerade drehen perspektive entzerren ecken dokument foto anpassen belichtung brillanz glanzlichter schatten kontrast helligkeit schwarzpunkt sättigung lebendigkeit wärme farbton schärfe definition rauschreduzierung rauschen vignette zauberstab hintergrund entfernen formel bruch wurzel nullpunkt kreuz sonderzeichen symbol zeichen durchmesser grad plusminus unicode favoriten omega"><summary>🖼️ Einfügen: Text, Tabelle, Bild, Formel, Sonderzeichen</summary><div>
