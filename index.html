@@ -1996,6 +1996,7 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 16-1 5 5-1L20 8l-4-4ZM13.5 6.5l4 4M4 16l4 4"/></svg>
       </button>
     </div>
+    <p id="sourceFontInfo" hidden style="margin: 6px 0 0; font-size: .8rem; color: #5a6475;"></p>
     </div>
     <section id="pageProperties" hidden><h3>Seite &amp; Raster</h3>
       <label>Seitenformat<select id="pageOrientation">
@@ -4963,6 +4964,7 @@ function readDesignLayers(data) {
       if (type === 'text' && typeof item.text === 'string') {
         return { ...base, ...appearance, text: item.text,
           markup: typeof item.markup === 'string' ? cleanMarkup(item.markup).innerHTML : undefined,
+          sourceFont: typeof item.sourceFont === 'string' && item.sourceFont.trim() && item.sourceFont.length <= 120 ? item.sourceFont : undefined,
           tabWidth: validTabWidth(item.tabWidth) ? item.tabWidth : undefined,
           verticalAlign: savedVerticalAlignment(item.verticalAlign),
           lineGrid: validLineGrid(item.lineGrid) ? item.lineGrid : undefined,
@@ -7029,8 +7031,19 @@ function syncObjectGroupToggle(layer) {
   button.title = open ? 'Gruppe zuklappen (Objekte der Gruppe ausblenden)' : 'Gruppe aufklappen (Objekte der Gruppe zeigen)';
   button.setAttribute('aria-label', button.title);
 }
+// Textfelder aus einer PDF: Originalschrift (PostScript-Name) und -größe anzeigen.
+function updateSourceFontInfo() {
+  const info = get('sourceFontInfo');
+  if (!info) return;
+  const object = !gridSelected ? layers[activeLayer]?.objects[activeObject] : undefined;
+  const source = object?.type === 'text' ? object.sourceFont : undefined;
+  info.hidden = !source;
+  info.textContent = source ? 'Original in der PDF: ' + source : '';
+}
+
 function renderLayerSettings() {
   const layer = layers[activeLayer];
+  updateSourceFontInfo();
   layerList.replaceChildren(...layers.map((entry, index) => new Option(entry.name +
     (entry.isBase ? ' (Standard)' : entry.visible ? '' : ' (ausgeblendet)'),
     index, false, !gridSelected && index === activeLayer)).reverse(),
@@ -11163,7 +11176,7 @@ async function pdfOpenDocument(file) {
     throw new Error('diese Illustrator-Datei enthält keinen PDF-Teil (ältere .ai oder „PDF-kompatible Datei erstellen“ war aus). ' +
       'Bitte in Illustrator mit „Speichern unter“ als PDF oder SVG speichern, oder beim Speichern als .ai „PDF-kompatible Datei erstellen“ anhaken');
   }
-  const loading = library.getDocument({ data: bytes, isEvalSupported: false });
+  const loading = library.getDocument({ data: bytes, isEvalSupported: false, fontExtraProperties: true });
   try {
     return { library, loading, pdf: await loading.promise };
   } catch (error) {
@@ -11438,9 +11451,12 @@ async function pdfReadPage(library, pdfPage, report) {
       return distance < best.distance ? { distance, color: entry.color } : best;
     }, { distance: size * 2, color: '#000000' });
     let fontName = '';
-    try { fontName = String(pdfPage.commonObjs.has(piece.fontName) ? pdfPage.commonObjs.get(piece.fontName)?.name ?? '' : ''); } catch {}
-    const bold = /bold|black|heavy|semibold|demi/i.test(fontName), italic = /italic|oblique/i.test(fontName);
-    pieces.push({ text: piece.str, x: m[4], y: m[5], size, angle, bold, italic, width: piece.width * (size / (Math.hypot(piece.transform[2], piece.transform[3]) || size)),
+    let fontObject;
+    try { fontObject = pdfPage.commonObjs.has(piece.fontName) ? pdfPage.commonObjs.get(piece.fontName) : undefined; } catch {}
+    fontName = String(fontObject?.name ?? '');
+    const bold = fontObject?.bold === true || fontObject?.black === true || /bold|black|heavy|semibold|demi/i.test(fontName);
+    const italic = fontObject?.italic === true || /italic|oblique/i.test(fontName);
+    pieces.push({ text: piece.str, x: m[4], y: m[5], size, angle, bold, italic, fontName, width: piece.width * (size / (Math.hypot(piece.transform[2], piece.transform[3]) || size)),
       color: pdfIsWhite(near.color) ? '#000000' : darkBackground ? dxfPaperColor(near.color) : near.color });
   }
   // Benachbarte Stücke derselben Zeile zusammenfassen.
@@ -11448,12 +11464,12 @@ async function pdfReadPage(library, pdfPage, report) {
   for (const piece of pieces) {
     const row = rows.at(-1);
     if (row && Math.abs(row.angle - piece.angle) < 0.01 && Math.abs(row.size - piece.size) < piece.size * 0.15 && row.color === piece.color &&
-        row.bold === piece.bold && row.italic === piece.italic) {
+        row.bold === piece.bold && row.italic === piece.italic && row.fontName === piece.fontName) {
       const cos = Math.cos(row.angle), sin = Math.sin(row.angle);
       const dx = piece.x - row.x, dy = piece.y - row.y;
       const along = dx * cos + dy * sin, across = -dx * sin + dy * cos;
       const gap = along - row.width;
-      if (Math.abs(across) < row.size * 0.25 && gap > -row.size * 0.3 && gap < row.size * 0.45) {
+      if (Math.abs(across) < row.size * 0.25 && gap > -row.size * 0.3 && gap < row.size * 0.75) {
         row.text += (gap > row.size * 0.12 && !/\s$/.test(row.text) && !/^\s/.test(piece.text) ? ' ' : '') + piece.text;
         row.width = Math.max(row.width, along + piece.width);
         continue;
@@ -11466,7 +11482,7 @@ async function pdfReadPage(library, pdfPage, report) {
     if (!text) continue;
     items.push({ kind: 'text', x: row.x, y: row.y, height: row.size * (typeof dxfCapRatio === 'function' ? dxfCapRatio() : 0.7), rotation: row.angle * 180 / Math.PI,
       lines: [text], align: 'left', valign: 'baseline', color: row.color, keepColor: true, lineStyle: 'solid', weight: -3,
-      pdfSize: row.size, pdfWidth: row.width, bold: row.bold, italic: row.italic });
+      pdfSize: row.size, pdfWidth: row.width, bold: row.bold, italic: row.italic, fontName: row.fontName });
   }
   // Teile außerhalb des Blattes (die PDF schneidet sie ab) weglassen.
   const inside = items.filter(item => {
@@ -11545,16 +11561,55 @@ function pdfPageObjects(read, format, report) {
 // hebt die Standardschrift (11 pt) die Zeile an und kleine Texte rutschen nach unten.
 const pdfTextFont = 'Arial';
 const pdfTextAscent = 0.905, pdfTextDescent = 0.212, pdfTextLineHeight = 1.4;
+// PostScript-Name der PDF-Schrift (z. B. „ABCDEF+ArialMT“, „Times-Bold“) → ähnlichste ORIGO-Schrift.
+function pdfCleanFontName(name) {
+  return String(name ?? '').replace(/^[A-Z]{6}\+/, '').trim().slice(0, 80);
+}
+function pdfSubstituteFont(name) {
+  const n = pdfCleanFontName(name).toLowerCase().replace(/[\s_-]/g, '');
+  if (/courier|mono|consol|lucidaconsole|ocr/.test(n)) return 'Courier New';
+  if (/georgia/.test(n)) return 'Georgia';
+  if (/times|serif(?!.*sans)|roman(?!s)|garamond|cambria|bookman|palatino|minion|century|schoolbook|tinos|liberationserif/.test(n) && !/sans/.test(n)) return 'Times New Roman';
+  if (/verdana|tahoma|dejavusans/.test(n)) return 'Verdana';
+  if (/calibri|carlito/.test(n)) return 'Calibri';
+  if (/andika/.test(n)) return 'Andika';
+  // Helvetica, Arial, ISOCPEUR, osifont, Romans, Simplex und unbekannte: Arial (schlicht, ähnlich breit).
+  return 'Arial';
+}
+// Lage der Grundlinie in einer Zeile (Zeilenhöhe 1,4) für eine Schrift, im Browser gemessen (je Schrift und Stil einmal).
+const pdfBaselineCache = new Map();
+function pdfBaselineRatio(font, bold, italic) {
+  const key = font + (bold ? 'b' : '') + (italic ? 'i' : '');
+  if (pdfBaselineCache.has(key)) return pdfBaselineCache.get(key);
+  let ratio = (pdfTextLineHeight - pdfTextAscent - pdfTextDescent) / 2 + pdfTextAscent;
+  try {
+    const box = document.createElement('div');
+    box.style.cssText = 'position:absolute;left:-9999px;top:0;font-size:100px;line-height:' + pdfTextLineHeight + ';white-space:nowrap;font-family:"' + font + '"' +
+      (bold ? ';font-weight:bold' : '') + (italic ? ';font-style:italic' : '');
+    const span = document.createElement('span');
+    span.textContent = 'Hg';
+    const probe = document.createElement('span');
+    probe.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
+    box.append(span, probe);
+    document.body.append(box);
+    const measured = (probe.getBoundingClientRect().top - box.getBoundingClientRect().top) / 100;
+    box.remove();
+    if (measured > 0.5 && measured < 1.4) ratio = measured;
+  } catch {}
+  pdfBaselineCache.set(key, ratio);
+  return ratio;
+}
 function pdfTextObject(item, map, k, format) {
   const points = Math.min(200, Math.max(4, Math.round(item.pdfSize * k / pdfPtToMm)));
   const sizeMm = points * pdfPtToMm;
   const text = item.lines.join(' ');
   dxfMeasureContext ??= document.createElement('canvas').getContext('2d');
-  dxfMeasureContext.font = (item.italic ? 'italic ' : '') + (item.bold ? 'bold ' : '') + '100px Arial, Helvetica, sans-serif';
+  const font = pdfSubstituteFont(item.fontName);
+  dxfMeasureContext.font = (item.italic ? 'italic ' : '') + (item.bold ? 'bold ' : '') + '100px "' + font + '", Arial, sans-serif';
   const natural = dxfMeasureContext.measureText(text).width / 100 * sizeMm;
   const width = Math.max(2, Math.max(natural, item.pdfWidth * k) * 1.04 + 0.6);
   const height = Math.max(2, sizeMm * pdfTextLineHeight + 0.2);
-  const baseline = sizeMm * ((pdfTextLineHeight - pdfTextAscent - pdfTextDescent) / 2 + pdfTextAscent);
+  const baseline = sizeMm * pdfBaselineRatio(font, item.bold, item.italic);
   // Anfangspunkt der Grundlinie auf dem Blatt; Drehung in ORIGO im Uhrzeigersinn um die Feldmitte.
   const [ax, ay] = matrixApply(map, item.x, item.y);
   const rotation = normalizeRotation(-item.rotation);
@@ -11565,7 +11620,7 @@ function pdfTextObject(item, map, k, format) {
   x = Math.min(format.width - width, Math.max(0, x));
   y = Math.min(format.height - height, Math.max(0, y));
   const span = document.createElement('span');
-  span.style.fontFamily = pdfTextFont;
+  span.style.fontFamily = font;
   span.style.fontSize = points + 'pt';
   span.style.color = item.color;
   if (item.bold) span.style.fontWeight = 'bold';
@@ -11573,12 +11628,18 @@ function pdfTextObject(item, map, k, format) {
   span.textContent = text;
   const paragraph = document.createElement('div');
   paragraph.style.textAlign = 'left';
-  paragraph.style.fontFamily = pdfTextFont;
+  paragraph.style.fontFamily = font;
   paragraph.style.fontSize = points + 'pt';
   paragraph.append(span);
   const round = value => Number(value.toFixed(4));
   return { type: 'text', text, markup: cleanMarkup(paragraph.outerHTML).innerHTML, x: round(x), y: round(y),
-    width: round(width), height: round(height), rotation: round(rotation), stroke: 0 };
+    width: round(width), height: round(height), rotation: round(rotation), stroke: 0,
+    sourceFont: pdfSourceFont(item.fontName, item.pdfSize) };
+}
+function pdfSourceFont(name, size) {
+  const clean = pdfCleanFontName(name);
+  const points = String(Math.round(size * 10) / 10).replace('.', ',');
+  return (clean || 'unbekannte Schrift') + ', ' + points + ' pt';
 }
 
 function pdfScaleNote(format) {
@@ -21688,7 +21749,7 @@ function scanSkewAngle(source) {
     }
     return blocks.map(({ lines: group, rotation }) => {
       const first = group[0];
-      const style = 'font-size: ' + first.size + 'pt;' + (first.color ? ' color: ' + first.color + ';' : '');
+      const style = (first.font ? 'font-family: ' + first.font + '; ' : '') + 'font-size: ' + first.size + 'pt;' + (first.color ? ' color: ' + first.color + ';' : '');
       let width = Math.max(...group.map(line => line.width)) + 1;
       let height = first.lineHeight * group.length + 0.6;
       let x = Math.min(...group.map(line => line.x));
@@ -21713,7 +21774,8 @@ function scanSkewAngle(source) {
         type: 'text', x: round(x), y: round(y), width: round(width), height: round(height),
         ...(rotation ? { rotation } : {}),
         text: group.map(line => line.text).join('\n'),
-        markup: group.map(line => '<div><span style="' + style + '">' + escapeHtml(line.text) + '</span></div>').join('')
+        markup: group.map(line => '<div><span style="' + style + '">' + escapeHtml(line.text) + '</span></div>').join(''),
+        ...(first.sourceFont ? { sourceFont: first.sourceFont } : {})
       };
     });
   }
@@ -21766,7 +21828,10 @@ function scanSkewAngle(source) {
       const matrix = library.Util.transform(viewport.transform, item.transform);
       const size = Math.hypot(matrix[2], matrix[3]);
       if (!(size > 0) || Math.abs(matrix[1]) > size * 0.05 || Math.abs(matrix[2]) > size * 0.05) continue;
-      items.push({ text: item.str, x: matrix[4], base: matrix[5], size, width: item.width * viewport.scale });
+      let fontName = '';
+      try { fontName = String(pdfPage.commonObjs.has(item.fontName) ? pdfPage.commonObjs.get(item.fontName)?.name ?? '' : ''); } catch {}
+      items.push({ text: item.str, x: matrix[4], base: matrix[5], size, width: item.width * viewport.scale, fontName,
+        pdfSize: size / viewport.scale });
     }
     items.sort((a, b) => a.base - b.base || a.x - b.x);
     const rows = [];
@@ -21777,7 +21842,8 @@ function scanSkewAngle(source) {
         const gap = item.x - row.end;
         row.text += (gap > row.size * 0.15 && !/\s$/.test(row.text) && !/^\s/.test(item.text) ? ' ' : '') + item.text;
         row.end = Math.max(row.end, item.x + item.width);
-      } else rows.push({ text: item.text, x: item.x, base: item.base, size: item.size, end: item.x + item.width });
+      } else rows.push({ text: item.text, x: item.x, base: item.base, size: item.size, end: item.x + item.width,
+        fontName: item.fontName, pdfSize: item.pdfSize });
     }
     return rows.map(row => {
       const text = row.text.replace(/\s+/g, ' ').trim();
@@ -21785,6 +21851,7 @@ function scanSkewAngle(source) {
       const lineHeight = size * ptToMm * 1.4;
       const baseline = map.y + row.base * map.scale;
       return { text, size, lineHeight, color: null, rotation: 0,
+        font: pdfSubstituteFont(row.fontName), sourceFont: pdfSourceFont(row.fontName, row.pdfSize),
         width: Math.max((row.end - row.x) * map.scale * 1.06, textWidthEm(text) * size * ptToMm * 1.06),
         x: map.x + row.x * map.scale, y: baseline - size * ptToMm * 1.04 };
     }).filter(line => line.text);
@@ -21971,7 +22038,7 @@ function scanSkewAngle(source) {
     if (isPdf) {
       setInfo('PDF wird geöffnet …');
       const library = await loadPdfLibrary();
-      const loading = library.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false });
+      const loading = library.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false, fontExtraProperties: true });
       const pdf = await loading.promise;
       let numbers = pageNumbers(options.pdfPages, pdf.numPages);
       if (numbers.length > room) numbers = numbers.slice(0, room);
@@ -34062,7 +34129,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <dt>Speichern unter</dt><dd>Neuer Name oder anderes Format: Word (<code>.docx</code>), PDF, PNG, SVG oder DXF (für CAD).</dd>
         <dt>Word, PowerPoint, RTF, Text, Markdown und CSV</dt><dd><strong>Öffnen</strong> macht daraus ein neues Dokument mit so vielen Seiten wie nötig (höchstens 100), alles sofort bearbeitbar: <strong>Word</strong> (<code>.docx</code>): Text mit Schriftgröße, Farbe, fett/kursiv/unterstrichen, Ausrichtung, Überschriften, Aufzählungen und Nummerierung, Tabellen, Bilder und Seitenumbrüche; Word-Formen (Rechteck, Ellipse, Raute, Dreieck, Blockpfeile, Linien und Pfeile, Verbinder, Textfelder, Gruppen, SmartArt) werden ORIGO-Formen mit Farbe und Strichstärke, zusammengehörige Teile als Gruppe. Excel-Diagramme, Kopf- und Fußzeilen sowie Bilder im Format EMF/WMF kommen nicht mit (die Statuszeile nennt, was fehlt). Alte <code>.doc</code>-Dateien in Word zuerst als <code>.docx</code> speichern. <strong>PowerPoint</strong> (<code>.pptx</code>): jede Folie wird eine Seite (A4 quer, Folie maßstäblich eingepasst); Titel und Texte mit Aufzählungen, Formen, Linien und Pfeile, Gruppen, Bilder, Tabellen, SmartArt und eine farbige Folienfarbe als Hintergrund-Rechteck, auch Logos und Formen aus dem Folienmaster. Excel-Diagramme, Videos und Animationen kommen nicht mit; ausgeblendete Folien werden ausgelassen. <strong>RTF</strong>: Text mit fett/kursiv/unterstrichen, Größe, Farbe, Ausrichtung, Links, einfache Tabellen und PNG/JPEG-Bilder. <strong>Text</strong> (<code>.txt</code>): jede Zeile bleibt eine Zeile (UTF-8 oder Windows-Zeichensatz). <strong>Markdown</strong> (<code>.md</code>): Überschriften, fett/kursiv, Code, Links, Listen, Zitate, Trennlinien und Tabellen. <strong>CSV</strong> (<code>.csv</code>, <code>.tsv</code>): wird eine ORIGO-Tabelle (Trennzeichen <code>;</code> <code>,</code> Tab oder <code>|</code> wird erkannt, Zahlen rechtsbündig, Kopfzeile fett); lange Listen werden in Tabellen zu je 20 Zeilen auf mehrere Seiten geteilt, mehr als 12 Spalten in Blöcke zu je 12 Spalten. <strong>Einfügen</strong> in die aktuelle Seite: über <strong>Bild</strong> die Datei wählen oder aufs Blatt ziehen – dann kommt, was auf die Seite passt (bei PowerPoint die erste Folie).</dd>
         <dt>DXF (AutoCAD &amp; andere CAD-Programme)</dt><dd><strong>Öffnen</strong> einer <code>.dxf</code>-Datei macht daraus ein neues Dokument (A4, hoch oder quer): Linien, Polylinien, Kreise, Bögen, Ellipsen, Splines, Texte, Bemaßungen, Blöcke und Schraffuren werden zu ORIGO-Objekten, die du sofort einzeln anklicken, verschieben und ändern kannst. Alles liegt in „Ebene 1“; der CAD-Layer steht als Name beim Objekt (z.&nbsp;B. „Layer KONTUR“). Passt die Zeichnung nicht 1:1 aufs Blatt, wählt ORIGO einen Normmaßstab (1:2, 1:5, 1:10 …) und zeigt ihn unten in der Statuszeile. <strong>Einfügen</strong> in die aktuelle Seite: über <strong>Bild</strong> eine <code>.dxf</code> wählen oder die Datei aufs Blatt ziehen – auch dann ist jedes Teil einzeln bearbeitbar. <strong>Speichern unter → DXF</strong> schreibt die aktuelle Seite als DXF (Version R12, Millimeter): Linien, Kreise und Bögen bleiben echte CAD-Geometrie, Texte bleiben Text, Schraffuren werden Linien, jede ORIGO-Ebene wird ein Layer. Bilder und Farbverläufe kommen nicht mit. <strong>DWG</strong> (das eigene Format von AutoCAD) kann ORIGO nicht lesen: in AutoCAD „Speichern unter → DXF“ wählen (oder mit dem kostenlosen ODA File Converter umwandeln).</dd>
-        <dt>PDF aus CAD-Programmen und Adobe Illustrator</dt><dd><strong>Öffnen</strong> einer <code>.pdf</code> oder einer Illustrator-Datei (<code>.ai</code>) macht daraus ein neues Dokument, jede PDF-Seite wird eine ORIGO-Seite (A5, A4 oder A3 wie die PDF, größere Pläne verkleinert auf A3). ORIGO liest die echten Linien, Kreise, Bögen, Kurven, gefüllten Flächen und Texte aus der PDF und macht daraus Objekte, die du sofort einzeln anklicken, verschieben und ändern kannst, maßgenau (Maßstab 1:1, wenn das Blatt passt) und in den Farben, Strichstärken und Strichlinien der PDF. Alles liegt in „Ebene 1“. Eingebettete Bilder (z.&nbsp;B. eine 3D-Ansicht) bleiben Bilder. <strong>Einfügen</strong> in die aktuelle Seite: über <strong>Bild</strong> eine <code>.pdf</code> wählen oder die Datei aufs Blatt ziehen (Seite 1 der PDF). Das klappt mit PDFs, die direkt aus einem CAD- oder Zeichenprogramm gespeichert wurden. Eine <strong>eingescannte</strong> PDF ist nur ein Foto ohne Linien: sie kommt als Bild, Texte liest dann die <strong>Texterkennung</strong>. Hat das CAD-Programm die Schrift in Linien umgewandelt, kommt sie als Linien statt als Text. <strong>Illustrator (<code>.ai</code>)</strong>: geht, wenn die Datei mit „PDF-kompatible Datei erstellen“ gespeichert wurde (in Illustrator Standard); jede Zeichenfläche wird eine Seite. Ältere <code>.ai</code>-Dateien ohne diesen Teil in Illustrator als PDF oder SVG speichern. Beim ersten Mal wird der PDF-Leser geladen (ca. 2 MB), danach geht es ohne Internet.</dd>
+        <dt>PDF aus CAD-Programmen und Adobe Illustrator</dt><dd><strong>Öffnen</strong> einer <code>.pdf</code> oder einer Illustrator-Datei (<code>.ai</code>) macht daraus ein neues Dokument, jede PDF-Seite wird eine ORIGO-Seite (A5, A4 oder A3 wie die PDF, größere Pläne verkleinert auf A3). ORIGO liest die echten Linien, Kreise, Bögen, Kurven, gefüllten Flächen und Texte aus der PDF und macht daraus Objekte, die du sofort einzeln anklicken, verschieben und ändern kannst, maßgenau (Maßstab 1:1, wenn das Blatt passt) und in den Farben, Strichstärken und Strichlinien der PDF. Alles liegt in „Ebene 1“. Eingebettete Bilder (z.&nbsp;B. eine 3D-Ansicht) bleiben Bilder. <strong>Einfügen</strong> in die aktuelle Seite: über <strong>Bild</strong> eine <code>.pdf</code> wählen oder die Datei aufs Blatt ziehen (Seite 1 der PDF). Das klappt mit PDFs, die direkt aus einem CAD- oder Zeichenprogramm gespeichert wurden. Eine <strong>eingescannte</strong> PDF ist nur ein Foto ohne Linien: sie kommt als Bild, Texte liest dann die <strong>Texterkennung</strong>. Hat das CAD-Programm die Schrift in Linien umgewandelt, kommt sie als Linien statt als Text. Texte bekommen die ähnlichste ORIGO-Schrift (Helvetica/Arial und Normschriften → Arial, Times → Times New Roman, Courier → Courier New); unter „Objekt in dieser Ebene“ steht beim Textfeld die <strong>Originalschrift</strong> der PDF mit Größe, z.&nbsp;B. „Original in der PDF: ArialMT, 8 pt“. <strong>Illustrator (<code>.ai</code>)</strong>: geht, wenn die Datei mit „PDF-kompatible Datei erstellen“ gespeichert wurde (in Illustrator Standard); jede Zeichenfläche wird eine Seite. Ältere <code>.ai</code>-Dateien ohne diesen Teil in Illustrator als PDF oder SVG speichern. Beim ersten Mal wird der PDF-Leser geladen (ca. 2 MB), danach geht es ohne Internet.</dd>
         <dt>Autospeichern (Schalter „Auto“)</dt><dd>Ganz rechts oben unter dem Hilfe-Knopf „?“ (iPhone: im Menü ☰). Der Schalter wird erst aktiv, wenn das Dokument einmal mit „Speichern“ als <code>.ori</code> gespeichert wurde; bis dahin ist er blass und zeigt ein orangefarbenes <strong>!</strong> (nach Neu, Öffnen, Vorlage oder Import wieder). Danach sichert ORIGO jede Änderung nach wenigen Sekunden: in Chrome/Edge direkt in die gewählte <code>.ori</code>-Datei. Safari und iPhone/iPad können eine Datei nicht selbst überschreiben; dort sichert ORIGO die Änderungen im Browser und bietet sie beim nächsten Start zum <strong>Wiederherstellen</strong> an. Für die Datei dort weiter „Speichern“. ORIGO merkt sich, ob du den Schalter an- oder ausschaltest (beim ersten Start an).</dd>
         <dt>Schließen mit ×</dt><dd>Gibt es ungespeicherte Änderungen, fragt der Browser vor dem Schließen nach („Seite verlassen?“). Das Fenster kommt vom Browser selbst und hat keinen „Speichern“-Knopf: zum Speichern „Abbrechen“ wählen und dann „Speichern“. Am iPhone/iPad gibt es diese Rückfrage nicht; dort hilft Autospeichern.</dd>
         <dt>Blattgröße A3, A4, A5</dt><dd>In <strong>Seite &amp; Raster → Seitenformat</strong> DIN A3, A4 oder A5, jeweils hoch oder quer. Jedes Blatt hat seine eigene Größe; gedruckt wird in dieser Größe. <strong>A3 auf einem A4-Drucker:</strong> bei einem A3-Blatt den Haken <strong>A3 auf A4 verkleinert drucken</strong> setzen. Das Blatt wird dann auf 71&nbsp;% verkleinert, ein Plan in 1:50 ist auf dem Papier etwa 1:71 (nicht mehr maßhaltig). Maßhaltig in A3: im Copyshop drucken oder als PDF speichern und dort drucken lassen.</dd>
