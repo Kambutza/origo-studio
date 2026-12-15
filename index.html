@@ -4132,7 +4132,7 @@ function pasteMenuObjects() {
     const { left, top } = shapeGroupBounds(group);
     group = group.map(object => ({ ...object, x: object.x + spot.x - left, y: object.y + spot.y - top }));
   }
-  const copies = fitShapeGroup(group, spot ? 0 : pasteOffsetY(group), 0);
+  const copies = fitPastedGroup(group, spot ? 0 : pasteOffsetY(group));
   if (!copies) return;
   const groups = new Map();
   for (const copy of copies) {
@@ -4147,7 +4147,7 @@ function pasteMenuObjects() {
   selectOnlyObject(start);
   for (const copy of copies.slice(1)) extraShapes.add(copy);
   renderDesignLayers();
-  status.textContent = copies.length === 1 ? 'Objekt eingefügt.' : copies.length + ' Objekte eingefügt.';
+  status.textContent = (copies.length === 1 ? 'Objekt eingefügt.' : copies.length + ' Objekte eingefügt.') + fitPastedGroup.note;
 }
 // Drehen: ein Objekt um seine Mitte, eine Gruppe oder Mehrfachauswahl als Ganzes um die Gruppenmitte
 // (alle Teile: Formen, Linien, Bögen, Texte, Tabellen, Bilder, auch importierte PDF-, DXF- und SVG-Gruppen).
@@ -14131,6 +14131,46 @@ function fitShapeGroup(group, offset = 0, offsetX = offset) {
   return group.map(object => ({ ...object, x: object.x + dx, y: object.y + dy }));
 }
 
+// Einfügen, auch in ein neues Dokument oder auf eine andere Seite: Ist die Kopie größer als das Blatt (z. B. eine
+// Zeichnung von A4 quer auf ein neues Blatt hochkant), stellt ORIGO ein noch leeres Blatt auf das andere Format um –
+// die Kopie bleibt dann genau gleich groß. Sonst wird nach Rückfrage passend verkleinert. Nie mehr stilles Nichtstun.
+function fitPastedGroup(group, offset) {
+  fitPastedGroup.note = '';
+  const copies = fitShapeGroup(group, offset, 0);
+  if (copies) return copies;
+  const { left, top, right, bottom } = shapeGroupBounds(group);
+  const width = right - left, height = bottom - top;
+  const sizeText = Math.round(width) + ' × ' + Math.round(height) + ' mm';
+  const other = pageOrientation === 'landscape' ? 'portrait' : 'landscape';
+  const otherPage = pageDimensions(other, pageSize);
+  if (!infiniteSheet && width <= otherPage.width && height <= otherPage.height &&
+      layers.every(layer => !layer.objects.length)) {
+    const select = get('pageOrientation');
+    select.value = (pageSize === 'A4' ? '' : pageSize.toLowerCase() + '-') + other;
+    select.onchange({ target: select });
+    const turned = pageOrientation === other && fitShapeGroup(group, offset, 0);
+    if (turned) {
+      fitPastedGroup.note = ' Das leere Blatt wurde auf ' + pageSizeName(other, pageSize) + ' gestellt, damit die Kopie in Originalgröße passt.';
+      return turned;
+    }
+  }
+  const factor = Math.floor(Math.min(page.width / width, page.height / height) * 1000) / 1000;
+  const percent = String(Math.round(factor * 1000) / 10).replace('.', ',');
+  if (factor > 0 && window.confirm('Die Kopie (' + sizeText + ') ist größer als dieses Blatt (' + Math.round(page.width) + ' × ' +
+      Math.round(page.height) + ' mm).\n\nSoll ORIGO sie passend verkleinern (auf ' + percent + ' %)?\n\n' +
+      '„Abbrechen“ fügt nichts ein. Für Originalgröße das Blatt zuerst auf Querformat oder ein größeres Format stellen.')) {
+    const scaled = fitShapeGroup(group.map(object => scalePageObject(object, factor, 0, 0)), 0, 0);
+    if (scaled) {
+      fitPastedGroup.note = ' Die Kopie war größer als das Blatt und wurde auf ' + percent + ' % verkleinert.';
+      return scaled;
+    }
+  }
+  // Nichts eingefügt: der Versatz für die nächste Kopie zählt nicht weiter (z. B. nach der Rückfrage am iPhone).
+  pasteRepeat.count = Math.max(0, pasteRepeat.count - 1);
+  status.textContent = 'Nicht eingefügt: Die Kopie (' + sizeText + ') ist größer als das Blatt. Stelle das Blatt auf Querformat oder ein größeres Format.';
+  return null;
+}
+
 // Nullpunkt einer Linie auf dem Blatt: Anfang (Standard), Mitte oder Ende.
 function linePivot(object) {
   const { start, end } = lineGeometry(object);
@@ -14350,7 +14390,7 @@ async function pasteLayoutShapes(clipboardText) {
     return;
   }
   if (layers[activeLayer] !== layer || currentTextField()) return;
-  const copies = fitShapeGroup(group, pasteOffsetY(group), 0);
+  const copies = fitPastedGroup(group, pasteOffsetY(group));
   if (!copies) return;
   const groups = new Map();
   for (const copy of copies) {
@@ -14365,7 +14405,7 @@ async function pasteLayoutShapes(clipboardText) {
   selectOnlyObject(start);
   for (const shape of copies.slice(1)) extraShapes.add(shape);
   renderDesignLayers();
-  status.textContent = copies.length === 1 ? 'Form eingefügt.' : copies.length + ' Formen eingefügt.';
+  status.textContent = (copies.length === 1 ? 'Form eingefügt.' : copies.length + ' Formen eingefügt.') + fitPastedGroup.note;
 }
 
 document.addEventListener('keydown', event => {
@@ -31966,7 +32006,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <dt>Schließen mit ×</dt><dd>Gibt es ungespeicherte Änderungen, fragt der Browser vor dem Schließen nach („Seite verlassen?“). Das Fenster kommt vom Browser selbst und hat keinen „Speichern“-Knopf: zum Speichern „Abbrechen“ wählen und dann „Speichern“. Am iPhone/iPad gibt es diese Rückfrage nicht; dort hilft Autospeichern.</dd>
         <dt>Blattgröße A3, A4, A5</dt><dd>In <strong>Seite &amp; Raster → Seitenformat</strong> DIN A3, A4 oder A5, jeweils hoch oder quer. Jedes Blatt hat seine eigene Größe; gedruckt wird in dieser Größe. <strong>A3 auf einem A4-Drucker:</strong> bei einem A3-Blatt den Haken <strong>A3 auf A4 verkleinert drucken</strong> setzen. Das Blatt wird dann auf 71&nbsp;% verkleinert, ein Plan in 1:50 ist auf dem Papier etwa 1:71 (nicht mehr maßhaltig). Maßhaltig in A3: im Copyshop drucken oder als PDF speichern und dort drucken lassen.</dd>
         <dt>Drucken</dt><dd>Druckt alle Seiten. Das Raster wird nur gedruckt, wenn „Raster mitdrucken“ an ist. Am iPhone notfalls „Speichern unter → PDF“ und dann über „Teilen → Drucken“.</dd>
-        <dt>Kopieren, Einfügen, Ausschneiden</dt><dd>Für Objekte und Text, auch mit <kbd>Strg</kbd>+<kbd>C</kbd> / <kbd>V</kbd> / <kbd>X</kbd>. Die eingefügte Kopie ist eine <strong>genaue Kopie</strong> des Originals: gleiche Größe, Drehung, Farben, Linienstärke, Linienart, Füllung, Schraffur, Schrift und alle Formwerte, Gruppen bleiben Gruppen (nur eine Sperre von Position oder Größe kommt nicht mit). Sie bleibt eine echte Form und wird nicht zum Bild. Sie liegt genau 5&nbsp;mm tiefer an derselben X-Position. Fügst du dieselbe Kopie noch einmal ein, liegt jede weitere nochmals 5&nbsp;mm tiefer. <strong>Duplizieren</strong> im Kontextmenü macht dasselbe in einem Schritt.</dd>
+        <dt>Kopieren, Einfügen, Ausschneiden</dt><dd>Für Objekte und Text, auch mit <kbd>Strg</kbd>+<kbd>C</kbd> / <kbd>V</kbd> / <kbd>X</kbd>. Die eingefügte Kopie ist eine <strong>genaue Kopie</strong> des Originals: gleiche Größe, Drehung, Farben, Linienstärke, Linienart, Füllung, Schraffur, Schrift und alle Formwerte, Gruppen bleiben Gruppen (nur eine Sperre von Position oder Größe kommt nicht mit). Sie bleibt eine echte Form und wird nicht zum Bild. Sie liegt genau 5&nbsp;mm tiefer an derselben X-Position. Fügst du dieselbe Kopie noch einmal ein, liegt jede weitere nochmals 5&nbsp;mm tiefer. <strong>Duplizieren</strong> im Kontextmenü macht dasselbe in einem Schritt. Einfügen klappt auch auf einer anderen Seite oder in einem neuen Dokument. Ist die Kopie größer als das Blatt (z. B. eine Zeichnung von A4 quer in ein neues Blatt hochkant), stellt ORIGO ein leeres Blatt selbst auf Querformat; liegt schon etwas darauf, fragt ORIGO, ob die Kopie passend verkleinert werden soll.</dd>
         <dt>Rückgängig / Wiederholen</dt><dd><kbd>Strg</kbd>+<kbd>Z</kbd> / <kbd>Strg</kbd>+<kbd>Y</kbd> (Mac: <kbd>⌘</kbd>).</dd>
       </dl>
     </div></details>
