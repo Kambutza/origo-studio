@@ -18396,11 +18396,13 @@ if (appleTouchDevice) get('file').removeAttribute('accept');
 // Chrome/Edge am PC: eigener Öffnen-Dialog mit jedem Format als eigenem Eintrag (ORIGO-Datei zuerst und vorgewählt).
 // Andere Browser (Safari, Firefox, iPhone) nehmen das normale Dateifeld.
 const openFileTypes = [
-  { description: 'ORIGO-Dokument (.ori)', accept: { 'application/octet-stream': ['.ori'] } },
-  { description: 'PDF-Dokument (.pdf)', accept: { 'application/pdf': ['.pdf'] } },
-  { description: 'DXF-Zeichnung (.dxf)', accept: { 'application/dxf': ['.dxf'] } },
-  { description: 'Adobe Illustrator (.ai)', accept: { 'application/illustrator': ['.ai'] } },
-  { description: 'Ältere ORIGO-Datei (.json)', accept: { 'application/json': ['.json'] } }
+  // Eigene MIME-Typen: bei bekannten Typen hängt Windows weitere Endungen an (application/octet-stream → *.com;*.exe;*.bin).
+  // Die Endung steht nicht in der Beschreibung, Windows zeigt sie selbst dahinter an.
+  { description: 'ORIGO-Dokument', accept: { 'application/x-origo': ['.ori'] } },
+  { description: 'PDF-Dokument', accept: { 'application/pdf': ['.pdf'] } },
+  { description: 'DXF-Zeichnung', accept: { 'application/x-origo-dxf': ['.dxf'] } },
+  { description: 'Adobe Illustrator', accept: { 'application/x-origo-ai': ['.ai'] } },
+  { description: 'Ältere ORIGO-Datei', accept: { 'application/x-origo-json': ['.json'] } }
 ];
 get('open').onclick = async () => {
   if (!mayReplaceDocument()) return;
@@ -20305,9 +20307,9 @@ function scanSkewAngle(source) {
 
 // Export of the current page (SVG, PNG) or all pages (PDF) besides the native .ori format.
 const exportFormats = {
-  ori: { description: 'ORIGO-Dokument', mime: 'application/json', extension: '.ori' },
+  ori: { description: 'ORIGO-Dokument', mime: 'application/x-origo', extension: '.ori' },
   svg: { description: 'SVG-Grafik (aktuelle Seite)', mime: 'image/svg+xml', extension: '.svg' },
-  dxf: { description: 'DXF-Zeichnung für CAD (aktuelle Seite)', mime: 'application/dxf', extension: '.dxf' },
+  dxf: { description: 'DXF-Zeichnung für CAD (aktuelle Seite)', mime: 'application/x-origo-dxf', extension: '.dxf' },
   png: { description: 'PNG-Bild (aktuelle Seite)', mime: 'image/png', extension: '.png' },
   pdf: { description: 'PDF-Dokument (alle Seiten)', mime: 'application/pdf', extension: '.pdf' },
   docx: { description: 'Word-Dokument (alle Seiten)', mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', extension: '.docx' }
