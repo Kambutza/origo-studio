@@ -1,0 +1,29 @@
+osifont – Normschrift nach ISO 3098 (DIN 6776)
+================================================
+
+Urheber: hikikomori82 (Zefram Cochrane) und Mitwirkende
+Quelle:  https://github.com/hikikomori82/osifont/
+
+ORIGO Studio verwendet osifont unter der
+GNU Lesser General Public License Version 3 (LGPL-3) mit GPL-Font-Ausnahme
+(Ausgabe „osifont-lgpl3fe“ sowie „osifont-italic“, beide unter dieser Lizenz).
+Lizenztexte: LGPL-3.txt und GPL-3.txt in diesem Ordner.
+
+Font-Ausnahme (aus der Schrift übernommen):
+  As a special exception, if you create a document which uses this font, and
+  embed this font or unaltered portions of this font into the document, this
+  font does not by itself cause the resulting document to be covered by the
+  GNU General Public License. This exception does not however invalidate any
+  other reasons why the document might be covered by the GNU General Public
+  License. If you modify this font, you may extend this exception to your
+  version of the font, but you are not obligated to do so. If you do not wish
+  to do so, delete this exception statement from your version.
+
+In index.html eingebettet ist eine Teilmenge der Zeichen
+(Latein mit Umlauten und Akzenten, Griechisch, technische Zeichen wie Ø ⌀ ± ° ≤ ≥)
+als WOFF2. Die vollständigen, unveränderten Schriftdateien liegen hier:
+  osifont-lgpl3fe.ttf, osifont-italic.ttf
+Die Teilmenge wurde mit fontTools erzeugt:
+  pyftsubset osifont-lgpl3fe.ttf --flavor=woff2 --layout-features='*' --unicodes=U+0020-007E,U+00A0-017F,U+0218-021B,U+0391-03C9,U+2010-2027,U+2030,U+2032,U+2033,U+2039,U+203A,U+20AC,U+2116,U+2122,U+2190-2199,U+2205,U+2206,U+2212,U+2213,U+2215,U+221A,U+221E,U+2220-2222,U+2225,U+2226,U+2248,U+2260,U+2261,U+2264,U+2265,U+2295,U+2296,U+2300,U+2316,U+2331,U+23E5,U+25A0-25C1,U+27C2,U+2070-209F,U+00B9,U+2153-215E
+Du darfst die Schrift unter den Bedingungen der LGPL-3 weitergeben, ändern
+und durch eine eigene Fassung ersetzen.
