@@ -4444,11 +4444,15 @@ document.addEventListener('keydown', event => {
 });
 get('mirrorShapesH').onclick = () => mirrorSelectedShapes('h');
 get('mirrorShapesV').onclick = () => mirrorSelectedShapes('v');
-paper.addEventListener('keydown', event => {
-  if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== 'a' ||
-      event.target !== paper || get('selectAllShapes').disabled) return;
+document.addEventListener('keydown', event => {
+  if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.defaultPrevented ||
+      event.key.toLowerCase() !== 'a' || !document.body.classList.contains('design') ||
+      document.querySelector('dialog[open]') ||
+      event.target.closest?.('input, textarea, [contenteditable="true"]')) return;
   event.preventDefault();
-  get('selectAllShapes').click();
+  // Auswahllisten haben keinen eigenen Text zum Markieren: nur das Markieren der Oberfläche verhindern.
+  if (event.target.closest?.('select')) return;
+  if (!get('selectAllShapes').disabled) get('selectAllShapes').click();
 });
 
 // Objekt, das in der Liste „Objekt in dieser Ebene“ innerhalb einer aufgeklappten Gruppe gewählt wurde.
@@ -34564,7 +34568,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
           <tr><th scope="row"><kbd>Strg</kbd> + <kbd>C</kbd></th><td>Ausgewählte Objekte kopieren (im Text: Text kopieren)</td></tr>
           <tr><th scope="row"><kbd>Strg</kbd> + <kbd>V</kbd></th><td>Einfügen: kopierte Objekte, Bilder aus der Zwischenablage, Text</td></tr>
           <tr><th scope="row"><kbd>Strg</kbd> + <kbd>X</kbd></th><td>Ausschneiden (im Text)</td></tr>
-          <tr><th scope="row"><kbd>Strg</kbd> + <kbd>A</kbd></th><td>Alle Formen auswählen (Blatt angeklickt) – im Textfeld: allen Text</td></tr>
+          <tr><th scope="row"><kbd>Strg</kbd> + <kbd>A</kbd></th><td>Alle Formen der aktiven Ebene auswählen – im Textfeld: allen Text</td></tr>
           <tr><th scope="row"><kbd>Entf</kbd></th><td>Ausgewählte Objekte löschen</td></tr>
           <tr><th scope="row"><kbd>Esc</kbd></th><td>Werkzeug beenden, zurück zum Mauszeiger · Auswahl aufheben · Menü oder Fenster schließen</td></tr>
           <tr><th scope="row">Mausrad drehen</th><td>Blatt zoomen, zum Mauszeiger hin (auch mit <kbd>Strg</kbd>; nicht bei gesperrter Ansicht)</td></tr>
