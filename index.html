@@ -1769,7 +1769,7 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
     <button type="button" data-clipboard="paste" aria-label="Einfügen" title="Einfügen"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2"/><rect class="af" x="9" y="2.5" width="6" height="3.5" rx="1"/><path d="M9 12h6M9 16h4"/></svg></button>
     <button type="button" data-clipboard="cut" aria-label="Ausschneiden" title="Ausschneiden"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><circle class="af" cx="6" cy="6" r="3"/><circle class="af" cx="6" cy="18" r="3"/><path d="M8.2 8.2 20 20M8.2 15.8 20 4"/></svg></button>
     <button id="print" type="button" aria-label="Drucken" title="Drucken"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6M7 18H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path class="af" d="M7 14h10v7H7z"/></svg></button><span class="tb-sep" aria-hidden="true"></span>
-    <input id="file" type="file" accept=".ori,.pdf,.dxf,.ai,.json" hidden>
+    <input id="file" type="file" hidden>
   </div>
   <div class="format-group" role="group" aria-label="Änderungsverlauf">
     <button id="undo" type="button" aria-label="Rückgängig" title="Rückgängig (Strg+Z)" disabled><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
@@ -1845,7 +1845,7 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
         <label class="freehand-opacity" title="Deckkraft"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 3a7 7 0 0 1 0 14z"/></svg><select id="freehandOpacity" aria-label="Deckkraft"></select></label>
       </div>
     </div>
-    <input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/svg+xml,.svg,.dxf,.pdf,application/pdf,.ai" hidden>
+    <input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/svg+xml,.svg,.dxf,.pdf,application/pdf,.ai,.docx,.rtf,.txt,.md,.markdown,.csv,.tsv" hidden>
     <input id="ocrFile" type="file" accept="image/*,application/pdf,.pdf" hidden>
   </div>
   <div class="text-tools" role="group" aria-label="Schrift und Absatz">
@@ -7938,7 +7938,7 @@ get('addImage').onclick = () => { leavePageForDrawing(); get('imageFile').click(
   paper.addEventListener('drop', async event => {
     if (!document.body.classList.contains('design') || event.defaultPrevented) return;
     const data = event.dataTransfer;
-    const file = [...(data?.files ?? [])].find(item => isSvgFile(item) || isDxfFile(item) || isPdfFile(item) || imageMimes.includes(item.type));
+    const file = [...(data?.files ?? [])].find(item => isSvgFile(item) || isDxfFile(item) || isPdfFile(item) || textDocKind(item) || imageMimes.includes(item.type));
     const link = data?.getData('text/uri-list')?.split(/\r?\n/).find(line => line && !line.startsWith('#'));
     if (!file && !link) return;
     event.preventDefault();
@@ -11692,6 +11692,1747 @@ async function openPdfDocument(file) {
   }
 }
 
+// ---------- Textdokumente öffnen: Word (DOCX), RTF, Text (TXT), Markdown (MD), CSV-Tabellen ----------
+// Komplett im Browser, ohne Internet. Alles wird zu normalen ORIGO-Objekten, die sofort bearbeitbar sind:
+// Absätze → Textfelder (ein Textfeld je Textabschnitt und Seite), Tabellen → ORIGO-Tabellen (höchstens 12 Spalten,
+// 20 Zeilen je Tabelle, längere werden geteilt), Bilder → Bilder, Word-Formen (Rechteck, Ellipse, Linie, Pfeil,
+// Blockpfeile, Textfelder, Gruppen, SmartArt) → ORIGO-Formen mit Farbe und Strichstärke.
+const textDocLimit = 40 * 1024 * 1024;
+const textDocNames = { docx: 'Word-Dokument', rtf: 'RTF-Dokument', txt: 'Textdatei', md: 'Markdown-Datei', csv: 'CSV-Tabelle' };
+const textDocExtensions = { docx: 'docx', docm: 'docx', dotx: 'docx', rtf: 'rtf', txt: 'txt', text: 'txt', log: 'txt',
+  md: 'md', markdown: 'md', csv: 'csv', tsv: 'csv' };
+const textDocMimes = { 'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx',
+  'application/rtf': 'rtf', 'text/rtf': 'rtf', 'text/plain': 'txt', 'text/markdown': 'md', 'text/x-markdown': 'md',
+  'text/csv': 'csv', 'text/tab-separated-values': 'csv' };
+
+function textDocKind(file) {
+  const name = file?.name ?? '';
+  const extension = /\.([a-z0-9]+)$/i.exec(name)?.[1]?.toLowerCase();
+  if (extension) return textDocExtensions[extension] ?? null;
+  return textDocMimes[file?.type] ?? null;
+}
+
+const textDocEscape = text => String(text).replace(/[&<>"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char]);
+const textDocRound = value => Number(value.toFixed(3));
+const textDocMm = element => element.getBoundingClientRect().height * 25.4 / 96;
+const textDocRgb = hex => 'rgb(' + [1, 3, 5].map(index => parseInt(hex.substr(index, 2), 16)).join(', ') + ')';
+
+// Text dekodieren: UTF-8 (mit oder ohne BOM), UTF-16 mit BOM, sonst Windows-1252 (ältere Windows-Dateien, Excel-CSV).
+function textDocDecode(bytes) {
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder('utf-16le').decode(bytes);
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder('utf-16be').decode(bytes);
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch {
+    return new TextDecoder('windows-1252').decode(bytes);
+  }
+}
+
+// Ist eine Schrift auf diesem Gerät vorhanden? Sonst bleibt der Text in der ORIGO-Standardschrift (statt Times).
+const textDocFontCache = new Map();
+function textDocFontAvailable(name) {
+  if (!validFontFamily(name)) return false;
+  if (/^calibri$/i.test(name)) return false;
+  if (textDocFontCache.has(name)) return textDocFontCache.get(name);
+  dxfMeasureContext ??= document.createElement('canvas').getContext('2d');
+  const sample = 'mmmmmmmmmmlli WQ@#1';
+  const widths = family => { dxfMeasureContext.font = '72px ' + family; return dxfMeasureContext.measureText(sample).width; };
+  const quoted = JSON.stringify(name);
+  const found = widths(quoted + ', monospace') !== widths('monospace') || widths(quoted + ', serif') !== widths('serif');
+  textDocFontCache.set(name, found);
+  return found;
+}
+
+// Ein Stück Text mit Formatierung als ORIGO-HTML (nur erlaubte Auszeichnung, siehe cleanMarkup).
+function textDocSpan(text, style = {}) {
+  if (!text) return '';
+  let html = textDocEscape(text).replace(/\r?\n/g, '<br>');
+  const css = [];
+  const size = Math.round(style.size ?? 11);
+  if (size !== 11 && size >= 4 && size <= 200) css.push('font-size: ' + size + 'pt');
+  if (/^#[0-9a-f]{6}$/i.test(style.color ?? '') && style.color.toLowerCase() !== '#000000') css.push('color: ' + textDocRgb(style.color));
+  if (style.font && textDocFontAvailable(style.font)) css.push('font-family: ' + JSON.stringify(style.font));
+  if (style.underline) html = '<u>' + html + '</u>';
+  if (style.italic) html = '<i>' + html + '</i>';
+  if (style.bold) html = '<b>' + html + '</b>';
+  if (css.length) html = '<span style="' + textDocEscape(css.join('; ')) + '">' + html + '</span>';
+  if (style.href) html = '<a href="' + textDocEscape(style.href) + '">' + html + '</a>';
+  return html;
+}
+
+// Ein Absatz (Block für den Seitenumbruch). html leer = Leerzeile in der Größe size.
+function textDocParagraph(html, text, options = {}) {
+  const css = [];
+  if (['center', 'right', 'justify'].includes(options.align)) css.push('text-align: ' + options.align);
+  if (options.before > 0.05) css.push('padding-top: ' + textDocRound(Math.min(options.before, 30)) + 'mm');
+  if (options.after > 0.05) css.push('padding-bottom: ' + textDocRound(Math.min(options.after, 30)) + 'mm');
+  const empty = !html;
+  if (empty) html = (options.size && Math.round(options.size) !== 11 ? textDocSpan('​', { size: options.size }).replace('​', '<br>') : '<br>');
+  const markup = cleanMarkup('<div' + (css.length ? ' style="' + css.join('; ') + '"' : '') + '>' + html + '</div>').innerHTML;
+  return { kind: 'para', markup, text: empty ? '' : text };
+}
+
+// ---------- Seitenumbruch: Blöcke auf Seiten verteilen ----------
+// format: { width, height, margin: { left, right, top, bottom } } in mm. Ergebnis: Objekte je Seite.
+function textDocLayout(blocks, format, maxPages = pageLimit) {
+  const margin = format.margin;
+  const left = margin.left, top = margin.top, contentWidth = format.width - margin.left - margin.right;
+  const bottom = format.height - margin.bottom;
+  const pages = [[]];
+  let y = top, truncated = false, run = [], runTop = top;
+  const probe = document.createElement('div');
+  probe.className = 'layout-object-text';
+  probe.style.cssText = 'position: absolute; left: -4000mm; top: 0; visibility: hidden; padding: 0; width: ' + contentWidth + 'mm;';
+  document.body.append(probe);
+  const pageEmpty = () => y <= top + 0.01 && !run.length;
+  const newPage = () => {
+    if (pages.length >= maxPages) { truncated = true; return false; }
+    pages.push([]);
+    y = top;
+    return true;
+  };
+  const flush = () => {
+    if (!run.length) return;
+    const height = Math.max(1, Math.min(bottom - runTop, textDocMm(probe) + 1.2));
+    pages.at(-1).push({ type: 'text', text: run.map(entry => entry.text).join('\n'), markup: run.map(entry => entry.markup).join(''),
+      x: left, y: textDocRound(runTop), width: textDocRound(contentWidth), height: textDocRound(height), stroke: 0 });
+    y = runTop + height;
+    run = [];
+    probe.replaceChildren();
+  };
+  const fits = height => y + height <= bottom + 0.01;
+  // Zu langer Absatz (größer als eine Seite): wortweise teilen, Absatz- und Schriftformat des Anfangs bleiben.
+  const splitParagraph = paragraph => {
+    const holder = document.createElement('template');
+    holder.innerHTML = paragraph.markup;
+    const div = holder.content.firstElementChild;
+    const span = div?.querySelector('span[style]');
+    const words = (div?.textContent ?? paragraph.text).split(/(?<=\s)/);
+    const make = list => {
+      const text = list.join('');
+      const inner = span ? '<span style="' + textDocEscape(span.getAttribute('style')) + '">' + textDocEscape(text) + '</span>' : textDocEscape(text);
+      return { kind: 'para', markup: '<div' + (div?.getAttribute('style') ? ' style="' + textDocEscape(div.getAttribute('style')) + '"' : '') + '>' + inner + '</div>', text };
+    };
+    const pieces = [];
+    let rest = words;
+    while (rest.length) {
+      let low = 1, high = rest.length;
+      while (low < high) {
+        const middle = Math.ceil((low + high) / 2);
+        probe.innerHTML = make(rest.slice(0, middle)).markup;
+        if (textDocMm(probe) + 1.2 <= bottom - top) low = middle; else high = middle - 1;
+      }
+      pieces.push(make(rest.slice(0, low)));
+      rest = rest.slice(low);
+    }
+    probe.replaceChildren();
+    return pieces;
+  };
+  const addParagraph = (paragraph, depth = 0) => {
+    if (truncated) return;
+    if (!run.length) runTop = y;
+    probe.insertAdjacentHTML('beforeend', paragraph.markup);
+    const node = probe.lastElementChild;
+    if (runTop + textDocMm(probe) + 1.2 <= bottom + 0.01) { run.push(paragraph); return; }
+    node?.remove();
+    if (run.length) {
+      flush();
+      if (newPage()) addParagraph(paragraph, depth);
+      return;
+    }
+    if (y > top + 0.01) {
+      if (newPage()) addParagraph(paragraph, depth);
+      return;
+    }
+    if (depth) { run.push(paragraph); flush(); return; }
+    for (const piece of splitParagraph(paragraph)) addParagraph(piece, 1);
+  };
+  const addTable = table => {
+    flush();
+    const rows = table.rows.filter(row => row.length);
+    if (!rows.length) return;
+    const columnCount = Math.max(...rows.map(row => row.length));
+    for (let first = 0; first < columnCount && !truncated; first += 12) {
+      const count = Math.min(12, columnCount - first);
+      const cells = rows.map(row => Array.from({ length: count }, (_, index) => row[first + index] ?? { html: '' }));
+      // Spaltenbreiten: aus der Datei (Word) oder nach dem Inhalt (CSV, Markdown, RTF).
+      let widths = table.widths?.length >= first + count ? table.widths.slice(first, first + count) : null;
+      if (!widths) {
+        dxfMeasureContext ??= document.createElement('canvas').getContext('2d');
+        dxfMeasureContext.font = (table.size ?? 11) + 'pt Calibri, Arial, sans-serif';
+        widths = Array.from({ length: count }, (_, column) => Math.min(70, Math.max(8,
+          ...cells.slice(0, 400).map(row => Math.max(...(row[column].text ?? '').split('\n').map(line => dxfMeasureContext.measureText(line).width)) * 25.4 / 96 + 3))));
+      }
+      const natural = widths.reduce((sum, value) => sum + value, 0);
+      const scale = table.fill || natural > contentWidth ? contentWidth / natural : 1;
+      widths = widths.map(value => Math.max(1, textDocRound(value * scale)));
+      const tableWidth = widths.reduce((sum, value) => sum + value, 0);
+      const rowMarkup = cells.map(row => '<tr>' + row.map(cell => '<td' + (cell.align ? ' style="text-align: ' + cell.align + '"' : '') + '>' +
+        (cell.html || '<br>') + '</td>').join('') + '</tr>');
+      const clean = rowMarkup.map(markup => cleanMarkup('<table><tbody>' + markup + '</tbody></table>').content.querySelector('tr').outerHTML);
+      // Zeilenhöhen messen (gleiche Darstellung wie auf dem Blatt).
+      const stroke = 0.25;
+      probe.style.width = tableWidth + 'mm';
+      probe.innerHTML = '<table><colgroup>' + widths.map(value => '<col style="width: ' + value + 'mm">').join('') +
+        '</colgroup><tbody>' + clean.join('') + '</tbody></table>';
+      probe.firstElementChild.style.setProperty('--table-stroke', stroke + 'mm');
+      const heights = [...probe.querySelectorAll('tr')].map(row => Math.max(4, textDocRound(textDocMm(row) + 0.4)));
+      probe.replaceChildren();
+      probe.style.width = contentWidth + 'mm';
+      const header = Math.min(table.header ?? 0, 3, rows.length - 1);
+      const text = (list) => list.map(index => cells[index].map(cell => cell.text ?? '').join('\t')).join('\n');
+      let index = 0, firstChunk = true;
+      while (index < cells.length && !truncated) {
+        const chunk = [];
+        if (!firstChunk && y <= top + 0.01) for (let row = 0; row < header; row++) chunk.push(row);
+        if (index < header && firstChunk) { /* Kopfzeilen kommen ganz normal */ }
+        let height = chunk.reduce((sum, row) => sum + heights[row], 0);
+        while (index < cells.length && chunk.length < 20 && fits(height + heights[index])) {
+          chunk.push(index);
+          height += heights[index++];
+        }
+        if (chunk.length <= (!firstChunk && y <= top + 0.01 ? header : 0)) {
+          if (y > top + 0.01) { if (!newPage()) break; continue; }
+          // Eine einzelne Zeile ist höher als die Seite: abgeschnitten auf Seitenhöhe.
+          chunk.push(index);
+          height += Math.min(heights[index], bottom - y - height);
+          heights[index] = Math.min(heights[index], bottom - top);
+          index++;
+        }
+        const rowHeights = chunk.map(row => heights[row]);
+        const total = rowHeights.reduce((sum, value) => sum + value, 0);
+        pages.at(-1).push({ type: 'text', text: text(chunk), markup: '<table><tbody>' + chunk.map(row => clean[row]).join('') + '</tbody></table>',
+          x: left, y: textDocRound(y), width: textDocRound(tableWidth), height: textDocRound(total),
+          columnWidths: widths.slice(), rowHeights, stroke });
+        y += total;
+        firstChunk = false;
+        if (index < cells.length && (chunk.length < 20 || !fits(heights[index]))) {
+          if (!fits(heights[index]) && !newPage()) break;
+        }
+      }
+      y += 3;
+      if (first + 12 < columnCount && !truncated && y > top + 0.01) y += 2;
+    }
+  };
+  const addImage = image => {
+    flush();
+    let width = image.width, height = image.height;
+    const factor = Math.min(1, contentWidth / width, (bottom - top) / height);
+    width *= factor;
+    height *= factor;
+    if (!fits(height) && y > top + 0.01 && !newPage()) return;
+    const x = image.align === 'center' ? left + (contentWidth - width) / 2 : image.align === 'right' ? left + contentWidth - width : left;
+    pages.at(-1).push({ type: 'image', name: image.name, src: image.src, lockAspect: true,
+      x: textDocRound(x), y: textDocRound(y), width: textDocRound(Math.max(1, width)), height: textDocRound(Math.max(1, height)) });
+    y += height + 1.5;
+  };
+  // Zeichnung im Textfluss (Word-Form „mit Text in Zeile“): wie ein Bild, die Teile bleiben einzeln bearbeitbar.
+  const addDrawing = drawing => {
+    flush();
+    const factor = Math.min(1, contentWidth / drawing.width, (bottom - top) / drawing.height);
+    const width = drawing.width * factor, height = drawing.height * factor;
+    if (!fits(height) && y > top + 0.01 && !newPage()) return;
+    const x = drawing.align === 'center' ? left + (contentWidth - width) / 2 : drawing.align === 'right' ? left + contentWidth - width : left;
+    pages.at(-1).push(...drawing.build(x, y, factor));
+    y += height + 1.5;
+  };
+  // Frei positionierte Word-Form (vor/hinter dem Text, mit Bezug auf Seite, Seitenrand oder Absatz).
+  const addFloating = item => {
+    const factor = Math.min(1, format.width / item.width, format.height / item.height);
+    const width = item.width * factor, height = item.height * factor;
+    let x = item.x(format, margin, width), yTop;
+    if (item.relativeV === 'paragraph') {
+      if (y + item.offsetY + height > bottom && y > top + 0.01) {
+        flush();
+        if (!newPage()) return;
+      }
+      yTop = (run.length ? runTop + textDocMm(probe) : y) + item.offsetY;
+    } else yTop = item.y(format, margin, height);
+    x = Math.min(Math.max(0, x), format.width - width);
+    yTop = Math.min(Math.max(0, yTop), format.height - height);
+    const objects = item.build(x, yTop, factor);
+    if (item.behind) pages.at(-1).unshift(...objects); else pages.at(-1).push(...objects);
+    const current = run.length ? runTop + textDocMm(probe) : y;
+    if (item.wrap && yTop < current + 10 && yTop + height > current) {
+      flush();
+      y = Math.min(bottom, yTop + height + 1);
+    }
+  };
+  try {
+    for (const block of blocks) {
+      if (truncated) break;
+      if (block.kind === 'para') addParagraph(block);
+      else if (block.kind === 'table') addTable(block);
+      else if (block.kind === 'image') addImage(block);
+      else if (block.kind === 'drawing') addDrawing(block);
+      else if (block.kind === 'float') addFloating(block);
+      else if (block.kind === 'rule') {
+        flush();
+        if (!fits(4) && !newPage()) break;
+        pages.at(-1).push({ type: 'shape', shape: 'line', x: left, y: textDocRound(y), width: textDocRound(contentWidth), height: 4,
+          color: '#a0a0a0', stroke: 0.35 });
+        y += 4;
+      } else if (block.kind === 'pagebreak') {
+        flush();
+        if (!pageEmpty() || pages.at(-1).length) newPage();
+      }
+    }
+    flush();
+  } finally {
+    probe.remove();
+  }
+  while (pages.length > 1 && !pages.at(-1).length) pages.pop();
+  return { pages, truncated };
+}
+
+// ---------- TXT ----------
+function textDocParseText(text) {
+  const blocks = [];
+  for (const [index, part] of text.replace(/\r\n?/g, '\n').split('\f').entries()) {
+    if (index) blocks.push({ kind: 'pagebreak' });
+    const lines = part.split('\n');
+    if (lines.length > 1 && lines.at(-1) === '') lines.pop();
+    for (const line of lines) blocks.push(textDocParagraph(textDocSpan(line), line));
+  }
+  return { blocks };
+}
+
+// ---------- CSV ----------
+function textDocCsvRows(text) {
+  text = text.replace(/^﻿/, '');
+  let separator = ';';
+  const sample = text.slice(0, 20000).split(/\r?\n/).filter(line => line.trim()).slice(0, 30);
+  let bestScore = -1;
+  for (const candidate of [';', ',', '\t', '|']) {
+    const counts = sample.map(line => {
+      let count = 0, quoted = false;
+      for (const char of line) {
+        if (char === '"') quoted = !quoted;
+        else if (char === candidate && !quoted) count++;
+      }
+      return count;
+    });
+    if (!counts.length || !counts[0]) continue;
+    const same = counts.filter(count => count === counts[0]).length;
+    const score = same * 100 + counts[0];
+    if (score > bestScore) { bestScore = score; separator = candidate; }
+  }
+  if (/^sep=(.)\r?\n/i.test(text)) { separator = text[4]; text = text.replace(/^sep=.\r?\n/i, ''); }
+  const rows = [];
+  let row = [], field = '', quoted = false, index = 0;
+  while (index < text.length) {
+    const char = text[index];
+    if (quoted) {
+      if (char === '"') {
+        if (text[index + 1] === '"') { field += '"'; index += 2; continue; }
+        quoted = false;
+      } else field += char;
+    } else if (char === '"' && field === '') quoted = true;
+    else if (char === separator) { row.push(field); field = ''; }
+    else if (char === '\n' || char === '\r') {
+      if (char === '\r' && text[index + 1] === '\n') index++;
+      row.push(field); field = '';
+      rows.push(row); row = [];
+    } else field += char;
+    index++;
+  }
+  if (field !== '' || row.length) { row.push(field); rows.push(row); }
+  return { rows: rows.filter(entry => entry.some(cell => cell.trim() !== '')), separator };
+}
+
+function textDocParseCsv(text) {
+  const { rows } = textDocCsvRows(text);
+  if (!rows.length) return { blocks: [] };
+  const numeric = value => /^\s*[-+]?(?:[$€£]\s?)?\d[\d.,'\s]*(?:\s?(?:%|€|\$|£|EUR|CHF))?\s*$/.test(value);
+  const header = rows.length > 1 && rows[0].every(cell => !numeric(cell));
+  const size = 10;
+  const cells = rows.map((row, rowIndex) => row.map(value => {
+    const bold = header && rowIndex === 0;
+    return { html: textDocSpan(value, { size, bold }), text: value, align: !bold && numeric(value) ? 'right' : undefined };
+  }));
+  const columns = Math.max(...rows.map(row => row.length));
+  dxfMeasureContext ??= document.createElement('canvas').getContext('2d');
+  dxfMeasureContext.font = size + 'pt Calibri, Arial, sans-serif';
+  const natural = Array.from({ length: Math.min(columns, 12) }, (_, column) => Math.min(70, Math.max(8,
+    ...rows.slice(0, 400).map(row => dxfMeasureContext.measureText(row[column] ?? '').width * 25.4 / 96 + 3))));
+  const landscape = natural.reduce((sum, value) => sum + value, 0) > 175;
+  return { blocks: [{ kind: 'table', rows: cells, header: header ? 1 : 0, size }], landscape, rowCount: rows.length, columnCount: columns };
+}
+
+// ---------- Markdown ----------
+function textDocMarkdownInline(source, base = {}) {
+  const codes = [];
+  let text = source.replace(/`([^`]+)`/g, (_, code) => '\u0000' + (codes.push(code) - 1) + '\u0000');
+  text = textDocEscape(text);
+  const links = [];
+  text = text.replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+&quot;[^&]*&quot;)?\)/g, (_, alt) => alt ? '<i>' + alt + '</i>' : '')
+    .replace(/\[([^\]]+)\]\(([^)\s]+)(?:\s+&quot;[^&]*&quot;)?\)/g, (_, label, href) => '\u0001' + (links.push([label, href]) - 1) + '\u0001')
+    .replace(/&lt;((?:https?:\/\/|mailto:)[^\s&]+)&gt;/g, (_, href) => '\u0001' + (links.push([href, href]) - 1) + '\u0001')
+    .replace(/(\*\*|__)(?=\S)([\s\S]*?\S)\1/g, '<b>$2</b>')
+    .replace(/(^|[^\w*])\*(?=\S)([^*]*?\S)\*/g, '$1<i>$2</i>')
+    .replace(/(^|[^\w])_(?=\S)([^_]*?\S)_(?!\w)/g, '$1<i>$2</i>')
+    .replace(/~~(?=\S)([\s\S]*?\S)~~/g, '$1')
+    .replace(/\\([\\`*_{}\[\]()#+\-.!|>~])/g, '$1');
+  text = text.replace(/\u0001(\d+)\u0001/g, (_, index) => {
+    const [label, href] = links[index];
+    return '<a href="' + href + '">' + label + '</a>';
+  });
+  const mono = textDocFontAvailable('Consolas') ? 'Consolas' : 'Courier New';
+  text = text.replace(/\u0000(\d+)\u0000/g, (_, index) => '<span style="font-family: &quot;' + mono + '&quot;">' + textDocEscape(codes[index]) + '</span>');
+  const css = [];
+  if (base.size && base.size !== 11) css.push('font-size: ' + base.size + 'pt');
+  if (base.color) css.push('color: ' + textDocRgb(base.color));
+  if (base.bold) text = '<b>' + text + '</b>';
+  if (base.italic) text = '<i>' + text + '</i>';
+  return css.length ? '<span style="' + textDocEscape(css.join('; ')) + '">' + text + '</span>' : text;
+}
+
+function textDocPlain(html) {
+  const holder = document.createElement('template');
+  holder.innerHTML = html.replace(/<br>/g, '\n');
+  return holder.content.textContent;
+}
+
+function textDocParseMarkdown(text) {
+  const lines = text.replace(/\r\n?/g, '\n').split('\n');
+  const blocks = [];
+  const headingSizes = [24, 20, 16, 14, 12, 11];
+  let paragraph = [];
+  const push = (html, options) => blocks.push(textDocParagraph(html, textDocPlain(html), options));
+  const flushParagraph = () => {
+    if (!paragraph.length) return;
+    const html = paragraph.map((line, index) => {
+      const hard = / {2,}$/.test(line) || /\\$/.test(line);
+      const inline = textDocMarkdownInline(line.replace(/\\$/, '').trim());
+      return inline + (index < paragraph.length - 1 ? (hard ? '<br>' : ' ') : '');
+    }).join('');
+    push(html, { after: 2 });
+    paragraph = [];
+  };
+  const mono = textDocFontAvailable('Consolas') ? 'Consolas' : 'Courier New';
+  const splitRow = line => line.trim().replace(/^\|/, '').replace(/\|$/, '').split(/(?<!\\)\|/).map(cell => cell.trim().replace(/\\\|/g, '|'));
+  for (let index = 0; index < lines.length; index++) {
+    const line = lines[index];
+    let match;
+    if (/^\s*$/.test(line)) { flushParagraph(); continue; }
+    if ((match = /^\s*(```+|~~~+)/.exec(line))) {
+      flushParagraph();
+      const fence = match[1];
+      const code = [];
+      while (++index < lines.length && !lines[index].trim().startsWith(fence)) code.push(lines[index]);
+      code.forEach((entry, position) => push(textDocSpan(entry.replace(/\t/g, '    '), { font: mono, size: 10 }) || '',
+        { after: position === code.length - 1 ? 2 : 0, size: 10 }));
+      continue;
+    }
+    if ((match = /^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/.exec(line))) {
+      flushParagraph();
+      const level = match[1].length;
+      push(textDocMarkdownInline(match[2], { size: headingSizes[level - 1], bold: true }), { before: level <= 2 ? 4 : 3, after: 1.5 });
+      continue;
+    }
+    if (paragraph.length && /^\s{0,3}(=+|-+)\s*$/.test(line)) {
+      const level = line.trim().startsWith('=') ? 1 : 2;
+      const content = paragraph.join(' ');
+      paragraph = [];
+      push(textDocMarkdownInline(content, { size: headingSizes[level - 1], bold: true }), { before: 4, after: 1.5 });
+      continue;
+    }
+    if (/^\s{0,3}([-*_])(\s*\1){2,}\s*$/.test(line)) {
+      flushParagraph();
+      blocks.push({ kind: 'rule' });
+      continue;
+    }
+    if (line.includes('|') && index + 1 < lines.length && /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(lines[index + 1])) {
+      flushParagraph();
+      const head = splitRow(line);
+      const aligns = splitRow(lines[index + 1]).map(cell => cell.startsWith(':') && cell.endsWith(':') ? 'center' : cell.endsWith(':') ? 'right' : undefined);
+      const rows = [head.map((cell, column) => ({ html: textDocMarkdownInline(cell, { bold: true }), text: cell, align: aligns[column] }))];
+      index++;
+      while (index + 1 < lines.length && lines[index + 1].includes('|') && lines[index + 1].trim()) {
+        rows.push(splitRow(lines[++index]).map((cell, column) => ({ html: textDocMarkdownInline(cell), text: cell, align: aligns[column] })));
+      }
+      blocks.push({ kind: 'table', rows, header: 1 });
+      continue;
+    }
+    if ((match = /^(\s*)(?:([-*+])|(\d{1,9})[.)])\s+(?:\[([ xX])\]\s+)?(.*)$/.exec(line))) {
+      flushParagraph();
+      const level = Math.min(6, Math.floor(match[1].replace(/\t/g, '    ').length / 2));
+      const marker = match[4] !== undefined ? (match[4] === ' ' ? '☐' : '☑') : match[2] ? ['•', '◦', '▪'][level % 3] : match[3] + '.';
+      let content = match[5];
+      while (index + 1 < lines.length && /^\s{2,}\S/.test(lines[index + 1]) &&
+             !/^\s*(?:[-*+]|\d{1,9}[.)])\s+/.test(lines[index + 1])) content += ' ' + lines[++index].trim();
+      const nextIsItem = index + 1 < lines.length && /^\s*(?:[-*+]|\d{1,9}[.)])\s+/.test(lines[index + 1]);
+      push(textDocEscape(' '.repeat(level * 2) + marker + '\u2002') + textDocMarkdownInline(content), { after: nextIsItem ? 0 : 2 });
+      continue;
+    }
+    if ((match = /^\s{0,3}>\s?(.*)$/.exec(line))) {
+      flushParagraph();
+      const quote = [match[1]];
+      while (index + 1 < lines.length && (match = /^\s{0,3}>\s?(.*)$/.exec(lines[index + 1]))) { quote.push(match[1]); index++; }
+      push(textDocEscape(' ') + textDocMarkdownInline(quote.join(' '), { italic: true, color: '#595959' }), { after: 2 });
+      continue;
+    }
+    if ((match = /^\s*!\[([^\]]*)\]\((data:image\/(?:png|jpeg|webp|gif|bmp);base64,[A-Za-z0-9+/=]+)\)\s*$/.exec(line))) {
+      flushParagraph();
+      blocks.push({ kind: 'pendingImage', src: match[2], name: match[1] || 'Bild' });
+      continue;
+    }
+    paragraph.push(line);
+  }
+  flushParagraph();
+  return { blocks };
+}
+
+// Bilder (Data-URL) in Bild-Blöcke mit Größe in mm umwandeln; nicht lesbare werden ausgelassen.
+async function textDocResolveImages(blocks, notes) {
+  for (const block of blocks) {
+    if (block.kind !== 'pendingImage') continue;
+    block.kind = 'skip';
+    if (!imageData.test(block.src) || block.src.length > 20e6) { notes.add('!Ein Bild im falschen Format ausgelassen.'); continue; }
+    try {
+      const image = new Image();
+      image.src = block.src;
+      await image.decode();
+      const dpiWidth = block.width ?? image.naturalWidth * 25.4 / 96, dpiHeight = block.height ?? image.naturalHeight * 25.4 / 96;
+      Object.assign(block, { kind: 'image', width: Math.max(1, dpiWidth), height: Math.max(1, dpiHeight) });
+    } catch { notes.add('!Ein Bild konnte nicht gelesen werden.'); }
+  }
+  return blocks.filter(block => block.kind !== 'skip');
+}
+
+// ---------- RTF ----------
+function textDocParseRtf(bytes, notes) {
+  const source = new TextDecoder('latin1').decode(bytes);
+  if (!source.startsWith('{\\rtf')) throw new Error('keine gültige RTF-Datei');
+  const blocks = [];
+  const fonts = new Map(), colors = [];
+  let codepage = 'windows-1252', defaultFont = null;
+  const skipDestinations = new Set(['fonttbl', 'colortbl', 'stylesheet', 'info', 'header', 'headerl', 'headerr', 'headerf', 'footer',
+    'footerl', 'footerr', 'footerf', 'footnote', 'pict', 'fldinst', 'themedata', 'colorschememapping', 'latentstyles', 'datastore',
+    'listtable', 'listoverridetable', 'rsidtbl', 'generator', 'xmlnstbl', 'mmathPr', 'pgdsctbl', 'filetbl', 'revtbl', 'object',
+    'shp', 'shpinst', 'shprslt', 'nonshppict', 'bkmkstart', 'bkmkend', 'annotation', 'atnid', 'atnauthor', 'comment', 'template',
+    'docvar', 'userprops', 'xe', 'tc', 'objdata', 'wgrffmtfilter', 'ftnsep', 'ftnsepc', 'aftnsep', 'aftnsepc', 'pn', 'pnseclvl', 'listpicture']);
+  const fresh = () => ({ bold: false, italic: false, underline: false, size: 12, color: 0, font: defaultFont });
+  let state = { ...fresh(), skip: false, dest: '', uc: 1, href: null };
+  const stack = [];
+  let paragraphOptions = { align: undefined, before: 0, after: 0, table: false };
+  let runs = [], cellParagraphs = [], cells = [], tableRows = [];
+  let pendingBytes = [], skipChars = 0;
+  let fontEntry = null, fontName = '', colorEntry = [0, 0, 0], colorUsed = false;
+  let pict = null, fieldInstruction = '';
+  const decoder = () => { try { return new TextDecoder(codepage); } catch { return new TextDecoder('windows-1252'); } };
+  const style = () => ({ bold: state.bold, italic: state.italic, underline: state.underline, size: state.size,
+    color: colors[state.color] ?? undefined, font: fonts.get(state.font), href: state.href });
+  const emit = text => {
+    if (state.skip || !text || ['colortbl', 'pict', 'shppict'].includes(state.dest)) return;
+    if (state.dest === 'fonttbl') {
+      for (const char of text) {
+        if (char !== ';') { fontName += char; continue; }
+        if (fontEntry !== null && fontName.trim()) fonts.set(fontEntry, fontName.trim());
+        fontName = '';
+      }
+      return;
+    }
+    if (state.dest === 'fldinst') { fieldInstruction += text; return; }
+    const last = runs.at(-1);
+    const current = style();
+    if (last && JSON.stringify(last.style) === JSON.stringify(current)) last.text += text;
+    else runs.push({ text, style: current });
+  };
+  const flushBytes = () => {
+    if (!pendingBytes.length) return;
+    const text = decoder().decode(new Uint8Array(pendingBytes));
+    pendingBytes = [];
+    emit(text);
+  };
+  const paragraphHtml = () => {
+    const html = runs.map(run => textDocSpan(run.text.replace(/·(?=\t)/, '•'), run.style)).join('');
+    const text = runs.map(run => run.text).join('');
+    const size = runs.at(-1)?.style.size ?? state.size;
+    runs = [];
+    return { html, text, size };
+  };
+  const endParagraphIfText = () => { if (runs.length) endParagraph(); };
+  const flushTable = () => {
+    if (!tableRows.length) return;
+    blocks.push({ kind: 'table', rows: tableRows, header: 0 });
+    tableRows = [];
+  };
+  const endParagraph = () => {
+    flushBytes();
+    const { html, text, size } = paragraphHtml();
+    if (paragraphOptions.table) { cellParagraphs.push({ html, text }); return; }
+    flushTable();
+    blocks.push(textDocParagraph(html, text, { ...paragraphOptions, size }));
+  };
+  const endCell = () => {
+    flushBytes();
+    const { html, text } = paragraphHtml();
+    if (html || text) cellParagraphs.push({ html, text });
+    cells.push({ html: cellParagraphs.map(entry => entry.html).join('<br>'), text: cellParagraphs.map(entry => entry.text).join('\n'),
+      align: paragraphOptions.align });
+    cellParagraphs = [];
+  };
+  const endRow = () => {
+    if (cells.length) tableRows.push(cells);
+    cells = [];
+  };
+  const tokens = /\\([a-zA-Z]{1,32})(-?\d{1,10})? ?|\\'([0-9a-fA-F]{2})|\\([^a-zA-Z])|([{}])|(\r\n|\r|\n)|([^\\{}\r\n]+)/g;
+  let match;
+  let groupStart = false;
+  while ((match = tokens.exec(source))) {
+    const [, word, param, hex, symbol, brace, , text] = match;
+    if (hex === undefined) flushBytes();
+    if (brace === '{') {
+      stack.push(state);
+      state = { ...state, ignorable: false, pendingHref: null };
+      groupStart = true;
+      continue;
+    }
+    if (brace === '}') {
+      flushBytes();
+      if (state.dest === 'pict' && pict && stack.at(-1)?.dest !== 'pict' && !state.skip) {
+        const kind = pict.type;
+        if (kind && pict.hex.length > 16) {
+          const clean = pict.hex.replace(/[^0-9a-f]/gi, '');
+          const binary = new Uint8Array(clean.length >> 1);
+          for (let index = 0; index < binary.length; index++) binary[index] = parseInt(clean.substr(index * 2, 2), 16);
+          let base64 = '';
+          for (let index = 0; index < binary.length; index += 0x8000) base64 += String.fromCharCode(...binary.subarray(index, index + 0x8000));
+          endParagraphIfText();
+          blocks.push({ kind: 'pendingImage', src: 'data:image/' + kind + ';base64,' + btoa(base64), name: 'Bild',
+            width: pict.width > 0 ? pict.width * 25.4 / 1440 * pict.scaleX : undefined,
+            height: pict.height > 0 ? pict.height * 25.4 / 1440 * pict.scaleY : undefined });
+        } else notes.add('Bilder im Format WMF/EMF');
+        pict = null;
+      }
+      if (state.dest === 'fonttbl' && fontEntry !== null && fontName.trim()) {
+        fonts.set(fontEntry, fontName.trim());
+        fontName = '';
+      }
+      if (state.dest === 'fldinst' && stack.at(-1)?.dest !== 'fldinst') {
+        const link = /HYPERLINK\s+"([^"]+)"/.exec(fieldInstruction)?.[1];
+        if (stack.length) stack.at(-1).pendingHref = link && validLinkHref(link) ? link : null;
+        fieldInstruction = '';
+      }
+      state = stack.pop() ?? state;
+      groupStart = false;
+      if (!stack.length) break;
+      continue;
+    }
+    if (word) {
+      const value = param === undefined ? undefined : Number(param);
+      const first = groupStart;
+      groupStart = false;
+      if (state.skip) { if (word === 'bin' && value > 0) tokens.lastIndex += value; continue; }
+      if (first) {
+        if (word === 'fonttbl') { state.dest = 'fonttbl'; fontEntry = null; fontName = ''; continue; }
+        if (word === 'colortbl') { state.dest = 'colortbl'; continue; }
+        if (word === 'pict') { state.dest = 'pict'; pict = { type: '', hex: '', width: 0, height: 0, scaleX: 1, scaleY: 1 }; continue; }
+        if (word === 'fldinst') { state.dest = 'fldinst'; fieldInstruction = ''; continue; }
+        if (word === 'shppict') { state.dest = 'shppict'; continue; }
+        if (word === 'fldrslt') { state.dest = 'fldrslt'; state.href = state.pendingHref ?? state.href; continue; }
+        if (skipDestinations.has(word) || state.ignorable) { state.dest = word; state.skip = true; continue; }
+      }
+      if (state.dest === 'pict') {
+        if (word === 'pngblip') pict.type = 'png';
+        else if (word === 'jpegblip') pict.type = 'jpeg';
+        else if (word === 'picwgoal') pict.width = value;
+        else if (word === 'pichgoal') pict.height = value;
+        else if (word === 'picscalex') pict.scaleX = (value || 100) / 100;
+        else if (word === 'picscaley') pict.scaleY = (value || 100) / 100;
+        continue;
+      }
+      if (state.dest === 'fonttbl') {
+        if (word === 'f') { fontEntry = value; fontName = ''; }
+        continue;
+      }
+      if (state.dest === 'colortbl') {
+        if (word === 'red') { colorEntry[0] = value; colorUsed = true; }
+        else if (word === 'green') { colorEntry[1] = value; colorUsed = true; }
+        else if (word === 'blue') { colorEntry[2] = value; colorUsed = true; }
+        continue;
+      }
+      switch (word) {
+        case 'ansicpg': codepage = value === 65001 ? 'utf-8' : value === 932 ? 'shift_jis' : value === 936 ? 'gbk' : value === 949 ? 'euc-kr' :
+          value === 950 ? 'big5' : value >= 874 && value <= 1258 ? 'windows-' + value : 'windows-1252'; break;
+        case 'deff': defaultFont = value; state.font = value; break;
+        case 'par': endParagraph(); break;
+        case 'sect': endParagraph(); break;
+        case 'line': emit('\n'); break;
+        case 'tab': emit('\t'); break;
+        case 'page': endParagraphIfText(); flushTable(); blocks.push({ kind: 'pagebreak' }); break;
+        case 'pard': paragraphOptions = { align: undefined, before: 0, after: 0, table: false }; break;
+        case 'plain': Object.assign(state, fresh()); break;
+        case 'qc': paragraphOptions.align = 'center'; break;
+        case 'qr': paragraphOptions.align = 'right'; break;
+        case 'qj': paragraphOptions.align = 'justify'; break;
+        case 'ql': paragraphOptions.align = undefined; break;
+        case 'sb': paragraphOptions.before = (value ?? 0) * 25.4 / 1440; break;
+        case 'sa': paragraphOptions.after = (value ?? 0) * 25.4 / 1440; break;
+        case 'intbl': paragraphOptions.table = true; break;
+        case 'cell': endCell(); break;
+        case 'row': endRow(); break;
+        case 'b': state.bold = value !== 0; break;
+        case 'i': state.italic = value !== 0; break;
+        case 'ul': state.underline = value !== 0; break;
+        case 'ulnone': state.underline = false; break;
+        case 'fs': state.size = (value ?? 24) / 2; break;
+        case 'cf': state.color = value ?? 0; break;
+        case 'f': state.font = value; break;
+        case 'uc': state.uc = value ?? 1; break;
+        case 'u': emit(String.fromCharCode(value < 0 ? value + 65536 : value)); skipChars = state.uc; break;
+        case 'emdash': emit('—'); break;
+        case 'endash': emit('–'); break;
+        case 'bullet': emit('•'); break;
+        case 'lquote': emit('‘'); break;
+        case 'rquote': emit('’'); break;
+        case 'ldblquote': emit('“'); break;
+        case 'rdblquote': emit('”'); break;
+        case 'emspace': emit(' '); break;
+        case 'enspace': emit(' '); break;
+        case 'bin': if (value > 0) tokens.lastIndex += value; break;
+      }
+      continue;
+    }
+    if (symbol !== undefined) {
+      if (symbol === '*') { state.ignorable = true; continue; }
+      groupStart = false;
+      if (state.skip) continue;
+      if (skipChars > 0) { skipChars--; continue; }
+      if (symbol === '~') emit(' ');
+      else if (symbol === '_') emit('‑');
+      else if (symbol === '-') { /* bedingter Trennstrich */ }
+      else if (symbol === '\\' || symbol === '{' || symbol === '}') emit(symbol);
+      else if (symbol === '\n' || symbol === '\r') endParagraph();
+      continue;
+    }
+    groupStart = false;
+    if (hex !== undefined) {
+      if (skipChars > 0) { skipChars--; continue; }
+      if (state.skip || state.dest === 'pict') continue;
+      pendingBytes.push(parseInt(hex, 16));
+      continue;
+    }
+    if (text !== undefined) {
+      let value = text;
+      if (state.dest === 'pict') { if (pict) pict.hex += value; continue; }
+      if (state.dest === 'colortbl') {
+        for (const char of value) if (char === ';') { colors.push(colorUsed ? '#' + colorEntry.map(part => part.toString(16).padStart(2, '0')).join('') : undefined); colorEntry = [0, 0, 0]; colorUsed = false; }
+        continue;
+      }
+      if (skipChars > 0) { const cut = Math.min(skipChars, value.length); value = value.slice(cut); skipChars -= cut; }
+      emit(value);
+    }
+  }
+  flushBytes();
+  if (runs.length) endParagraph();
+  if (cells.length) endRow();
+  flushTable();
+  return { blocks };
+}
+
+// ---------- DOCX (Word) ----------
+async function textDocUnzip(buffer) {
+  const bytes = new Uint8Array(buffer), view = new DataView(buffer);
+  let end = -1;
+  for (let index = bytes.length - 22; index >= Math.max(0, bytes.length - 65557); index--) {
+    if (view.getUint32(index, true) === 0x06054b50) { end = index; break; }
+  }
+  if (end < 0) {
+    if (view.byteLength > 8 && view.getUint32(0, true) === 0xe011cfd0) throw new Error('die Datei ist mit einem Kennwort geschützt oder ein altes Word-Format (.doc). In Word als .docx speichern');
+    throw new Error('keine gültige Word-Datei (.docx)');
+  }
+  const count = view.getUint16(end + 10, true);
+  let offset = view.getUint32(end + 16, true);
+  const entries = new Map();
+  for (let index = 0; index < count && offset + 46 <= bytes.length; index++) {
+    if (view.getUint32(offset, true) !== 0x02014b50) break;
+    const nameLength = view.getUint16(offset + 28, true);
+    const name = new TextDecoder().decode(bytes.subarray(offset + 46, offset + 46 + nameLength)).replace(/\\/g, '/').replace(/^\/+/, '');
+    entries.set(name.toLowerCase(), { method: view.getUint16(offset + 10, true), size: view.getUint32(offset + 20, true),
+      local: view.getUint32(offset + 42, true) });
+    offset += 46 + nameLength + view.getUint16(offset + 30, true) + view.getUint16(offset + 32, true);
+  }
+  const read = async name => {
+    const entry = entries.get(String(name).toLowerCase());
+    if (!entry) return null;
+    const start = entry.local + 30 + view.getUint16(entry.local + 26, true) + view.getUint16(entry.local + 28, true);
+    const data = bytes.subarray(start, start + entry.size);
+    if (entry.method === 0) return data;
+    if (entry.method !== 8) return null;
+    return new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+  };
+  const xml = async name => {
+    const data = await read(name);
+    if (!data) return null;
+    const doc = new DOMParser().parseFromString(new TextDecoder().decode(data), 'application/xml');
+    return doc.getElementsByTagName('parsererror').length ? null : doc;
+  };
+  return { read, xml, has: name => entries.has(String(name).toLowerCase()) };
+}
+
+const tdKids = (element, name) => element ? [...element.children].filter(child => child.localName === name) : [];
+const tdKid = (element, name) => element ? [...element.children].find(child => child.localName === name) : undefined;
+const tdPath = (element, ...names) => names.reduce((node, name) => tdKid(node, name), element);
+function tdAttr(element, name) {
+  if (!element) return null;
+  for (const attribute of element.attributes) if (attribute.localName === name) return attribute.value;
+  return null;
+}
+const tdOn = element => element ? !['0', 'false', 'off', 'none'].includes(tdAttr(element, 'val') ?? 'true') : undefined;
+const tdEmu = value => (Number(value) || 0) / 36000;
+const tdTwip = value => (Number(value) || 0) * 25.4 / 1440;
+
+async function textDocRelations(zip, part) {
+  const folder = part.replace(/[^/]*$/, '');
+  const doc = await zip.xml(folder + '_rels/' + part.slice(folder.length) + '.rels');
+  const map = new Map();
+  for (const relation of doc ? [...doc.getElementsByTagName('*')].filter(node => node.localName === 'Relationship') : []) {
+    const target = relation.getAttribute('Target') ?? '';
+    const external = relation.getAttribute('TargetMode') === 'External';
+    let path = target;
+    if (!external) {
+      const parts = (target.startsWith('/') ? target.slice(1) : folder + target).split('/');
+      const resolved = [];
+      for (const piece of parts) { if (piece === '..') resolved.pop(); else if (piece && piece !== '.') resolved.push(piece); }
+      path = resolved.join('/');
+    }
+    map.set(relation.getAttribute('Id'), { target: path, external, type: relation.getAttribute('Type') ?? '' });
+  }
+  return map;
+}
+
+// Farben aus DrawingML (Formen): srgbClr, schemeClr (Design-Farben), sysClr, prstClr mit Helligkeitsänderungen.
+function textDocColorTools(theme) {
+  const scheme = {};
+  const clrScheme = theme ? [...theme.getElementsByTagName('*')].find(node => node.localName === 'clrScheme') : null;
+  for (const entry of clrScheme ? [...clrScheme.children] : []) {
+    const value = tdKid(entry, 'srgbClr') ? tdAttr(tdKid(entry, 'srgbClr'), 'val') : tdAttr(tdKid(entry, 'sysClr'), 'lastClr');
+    if (/^[0-9a-f]{6}$/i.test(value ?? '')) scheme[entry.localName] = '#' + value.toLowerCase();
+  }
+  const defaults = { dk1: '#000000', lt1: '#ffffff', dk2: '#44546a', lt2: '#e7e6e6', accent1: '#4472c4', accent2: '#ed7d31',
+    accent3: '#a5a5a5', accent4: '#ffc000', accent5: '#5b9bd5', accent6: '#70ad47', hlink: '#0563c1', folHlink: '#954f72' };
+  const alias = { tx1: 'dk1', bg1: 'lt1', tx2: 'dk2', bg2: 'lt2' };
+  const named = { black: '#000000', white: '#ffffff', red: '#ff0000', green: '#008000', blue: '#0000ff', yellow: '#ffff00',
+    gray: '#808080', grey: '#808080', darkBlue: '#00008b', darkRed: '#8b0000', orange: '#ffa500' };
+  const schemeColor = name => scheme[alias[name] ?? name] ?? defaults[alias[name] ?? name];
+  const toHsl = ([r, g, b]) => {
+    r /= 255; g /= 255; b /= 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2;
+    if (max === min) return [0, 0, l];
+    const d = max - min, s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    const h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return [h / 6, s, l];
+  };
+  const fromHsl = ([h, s, l]) => {
+    if (!s) return [l, l, l].map(value => Math.round(value * 255));
+    const q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
+    const channel = t => {
+      t = (t + 1) % 1;
+      return t < 1 / 6 ? p + (q - p) * 6 * t : t < 1 / 2 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p;
+    };
+    return [channel(h + 1 / 3), channel(h), channel(h - 1 / 3)].map(value => Math.round(value * 255));
+  };
+  // element: der Farbknoten selbst oder ein Knoten, der ihn enthält (solidFill, fontRef …). placeholder: Farbe für „phClr“.
+  const resolve = (element, placeholder) => {
+    if (!element) return undefined;
+    const node = ['srgbClr', 'schemeClr', 'sysClr', 'prstClr', 'scrgbClr', 'hslClr'].includes(element.localName) ? element :
+      [...element.children].find(child => ['srgbClr', 'schemeClr', 'sysClr', 'prstClr', 'scrgbClr'].includes(child.localName));
+    if (!node) return undefined;
+    let hex;
+    const value = tdAttr(node, 'val');
+    if (node.localName === 'srgbClr') hex = /^[0-9a-f]{6}$/i.test(value ?? '') ? '#' + value.toLowerCase() : undefined;
+    else if (node.localName === 'schemeClr') hex = value === 'phClr' ? placeholder : schemeColor(value);
+    else if (node.localName === 'sysClr') hex = '#' + (tdAttr(node, 'lastClr') ?? (value === 'window' ? 'ffffff' : '000000')).toLowerCase();
+    else if (node.localName === 'prstClr') hex = named[value];
+    else if (node.localName === 'scrgbClr') hex = '#' + ['r', 'g', 'b'].map(key => Math.round(Math.min(1, (Number(tdAttr(node, key)) || 0) / 100000) ** (1 / 2.2) * 255).toString(16).padStart(2, '0')).join('');
+    if (!hex) return undefined;
+    let rgb = [1, 3, 5].map(index => parseInt(hex.substr(index, 2), 16));
+    for (const modifier of node.children) {
+      const amount = (Number(tdAttr(modifier, 'val')) || 0) / 100000;
+      if (modifier.localName === 'lumMod' || modifier.localName === 'lumOff') {
+        const hsl = toHsl(rgb);
+        hsl[2] = Math.min(1, Math.max(0, modifier.localName === 'lumMod' ? hsl[2] * amount : hsl[2] + amount));
+        rgb = fromHsl(hsl);
+      } else if (modifier.localName === 'shade') rgb = rgb.map(channel => Math.round(channel * amount));
+      else if (modifier.localName === 'tint') rgb = rgb.map(channel => Math.round(channel + (255 - channel) * (1 - amount)));
+    }
+    return '#' + rgb.map(channel => Math.max(0, Math.min(255, channel)).toString(16).padStart(2, '0')).join('');
+  };
+  const lineWidths = theme ? [...theme.getElementsByTagName('*')].filter(node => node.localName === 'lnStyleLst')
+    .flatMap(list => tdKids(list, 'ln').map(line => tdEmu(tdAttr(line, 'w') ?? 9525))) : [];
+  return { resolve, schemeColor, lineWidths: lineWidths.length ? lineWidths : [0.1764, 0.3528, 0.529] };
+}
+
+async function textDocParseDocx(buffer, notes) {
+  const zip = await textDocUnzip(buffer);
+  const packageRels = await zip.xml('_rels/.rels');
+  let main = 'word/document.xml';
+  for (const relation of packageRels ? [...packageRels.getElementsByTagName('*')].filter(node => node.localName === 'Relationship') : []) {
+    if (/\/officeDocument$/.test(relation.getAttribute('Type') ?? '')) main = (relation.getAttribute('Target') ?? main).replace(/^\//, '');
+  }
+  const mainXml = await zip.xml(main);
+  const body = mainXml ? [...mainXml.documentElement.children].find(node => node.localName === 'body') : null;
+  if (!body) throw new Error('keine gültige Word-Datei (.docx)');
+  const relations = await textDocRelations(zip, main);
+  const relationOf = type => [...relations.values()].find(relation => relation.type.endsWith('/' + type));
+  const theme = relationOf('theme') ? await zip.xml(relationOf('theme').target) : null;
+  const colors = textDocColorTools(theme);
+  const themeFonts = {};
+  for (const kind of ['majorFont', 'minorFont']) {
+    const node = theme ? [...theme.getElementsByTagName('*')].find(entry => entry.localName === kind) : null;
+    themeFonts[kind.startsWith('major') ? 'major' : 'minor'] = tdAttr(tdKid(node, 'latin'), 'typeface') || undefined;
+  }
+  const styles = relationOf('styles') ? await zip.xml(relationOf('styles').target) : null;
+  const numbering = relationOf('numbering') ? await zip.xml(relationOf('numbering').target) : null;
+
+  // --- Formatvorlagen ---
+  const runProps = (rPr, base = {}) => {
+    const props = { ...base };
+    for (const child of rPr ? rPr.children : []) {
+      const value = tdAttr(child, 'val');
+      switch (child.localName) {
+        case 'b': props.bold = tdOn(child); break;
+        case 'i': props.italic = tdOn(child); break;
+        case 'u': props.underline = !!value && value !== 'none'; break;
+        case 'sz': if (Number(value) > 0) props.size = Number(value) / 2; break;
+        case 'vanish': props.hidden = tdOn(child); break;
+        case 'color': {
+          const themeColor = tdAttr(child, 'themeColor');
+          if (themeColor) props.color = colors.schemeColor({ text1: 'dk1', background1: 'lt1', text2: 'dk2', background2: 'lt2',
+            hyperlink: 'hlink', followedHyperlink: 'folHlink' }[themeColor] ?? themeColor) ?? props.color;
+          else if (/^[0-9a-f]{6}$/i.test(value ?? '')) props.color = '#' + value.toLowerCase();
+          else if (value === 'auto') props.color = undefined;
+          break;
+        }
+        case 'rFonts': {
+          const themeFont = tdAttr(child, 'asciiTheme') ?? tdAttr(child, 'hAnsiTheme');
+          props.font = tdAttr(child, 'ascii') ?? tdAttr(child, 'hAnsi') ?? (themeFont ? themeFonts[themeFont.startsWith('major') ? 'major' : 'minor'] : props.font);
+          break;
+        }
+      }
+    }
+    return props;
+  };
+  const styleMap = new Map();
+  let defaultParagraphStyle = null;
+  for (const style of styles ? tdKids(styles.documentElement, 'style') : []) {
+    const id = tdAttr(style, 'styleId');
+    styleMap.set(id, { type: tdAttr(style, 'type'), name: (tdAttr(tdKid(style, 'name'), 'val') ?? '').toLowerCase(),
+      basedOn: tdAttr(tdKid(style, 'basedOn'), 'val'), rPr: tdKid(style, 'rPr'), pPr: tdKid(style, 'pPr') });
+    if (tdAttr(style, 'type') === 'paragraph' && ['1', 'true'].includes(tdAttr(style, 'default'))) defaultParagraphStyle = id;
+  }
+  const defaults = styles ? tdPath(styles.documentElement, 'docDefaults') : null;
+  const baseRun = runProps(tdPath(defaults, 'rPrDefault', 'rPr'), { size: 10, font: themeFonts.minor });
+  const basePpr = tdPath(defaults, 'pPrDefault', 'pPr');
+  const styleChain = id => {
+    const chain = [];
+    for (let guard = 0; id && styleMap.has(id) && guard < 20; guard++) {
+      chain.unshift(styleMap.get(id));
+      id = styleMap.get(id).basedOn;
+    }
+    return chain;
+  };
+  const paragraphProps = pPr => {
+    const props = {};
+    const jc = tdAttr(tdKid(pPr, 'jc'), 'val');
+    if (jc) props.align = { center: 'center', right: 'right', end: 'right', both: 'justify', distribute: 'justify' }[jc] ?? 'left';
+    const spacing = tdKid(pPr, 'spacing');
+    if (spacing) {
+      if (tdAttr(spacing, 'before') !== null) props.before = tdTwip(tdAttr(spacing, 'before'));
+      if (tdAttr(spacing, 'after') !== null) props.after = tdTwip(tdAttr(spacing, 'after'));
+      if (tdAttr(spacing, 'beforeAutospacing') === '1') props.before = 5 * 25.4 / 72;
+      if (tdAttr(spacing, 'afterAutospacing') === '1') props.after = 5 * 25.4 / 72;
+    }
+    const numPr = tdKid(pPr, 'numPr');
+    if (numPr) props.numbering = { id: tdAttr(tdKid(numPr, 'numId'), 'val'), level: Number(tdAttr(tdKid(numPr, 'ilvl'), 'val') ?? 0) };
+    return props;
+  };
+  const resolvedStyle = new Map();
+  const paragraphStyle = id => {
+    id ??= defaultParagraphStyle;
+    if (resolvedStyle.has(id)) return resolvedStyle.get(id);
+    let run = baseRun, paragraph = paragraphProps(basePpr), name = '';
+    for (const style of styleChain(id)) {
+      run = runProps(style.rPr, run);
+      paragraph = { ...paragraph, ...paragraphProps(style.pPr) };
+      name = style.name;
+    }
+    const heading = /^heading (\d)$/.exec(name)?.[1] ?? (name === 'title' ? 0 : null);
+    const result = { run, paragraph, heading: heading === null ? null : Number(heading) };
+    resolvedStyle.set(id, result);
+    return result;
+  };
+  const characterStyle = (id, base) => {
+    let run = base;
+    for (const style of styleChain(id)) run = runProps(style.rPr, run);
+    return run;
+  };
+
+  // --- Nummerierung und Aufzählungen ---
+  const abstractNumbers = new Map(), numberMap = new Map(), counters = new Map();
+  for (const abstract of numbering ? tdKids(numbering.documentElement, 'abstractNum') : []) {
+    const levels = new Map();
+    for (const level of tdKids(abstract, 'lvl')) {
+      levels.set(Number(tdAttr(level, 'ilvl')), { start: Number(tdAttr(tdKid(level, 'start'), 'val') ?? 1),
+        format: tdAttr(tdKid(level, 'numFmt'), 'val') ?? 'decimal', text: tdAttr(tdKid(level, 'lvlText'), 'val') ?? '' });
+    }
+    abstractNumbers.set(tdAttr(abstract, 'abstractNumId'), levels);
+  }
+  for (const number of numbering ? tdKids(numbering.documentElement, 'num') : []) {
+    numberMap.set(tdAttr(number, 'numId'), tdAttr(tdKid(number, 'abstractNumId'), 'val'));
+  }
+  const roman = value => {
+    let result = '';
+    for (const [amount, letters] of [[1000, 'm'], [900, 'cm'], [500, 'd'], [400, 'cd'], [100, 'c'], [90, 'xc'], [50, 'l'], [40, 'xl'], [10, 'x'], [9, 'ix'], [5, 'v'], [4, 'iv'], [1, 'i']]) {
+      while (value >= amount) { result += letters; value -= amount; }
+    }
+    return result;
+  };
+  const letter = value => { let result = ''; while (value > 0) { value--; result = String.fromCharCode(97 + value % 26) + result; value = Math.floor(value / 26); } return result; };
+  const listMarker = ({ id, level }) => {
+    const levels = abstractNumbers.get(numberMap.get(id));
+    if (!levels || id === '0') return null;
+    const definition = levels.get(level) ?? { format: 'bullet', text: '•', start: 1 };
+    const values = counters.get(id) ?? [];
+    for (let index = 0; index <= level; index++) values[index] ??= (levels.get(index)?.start ?? 1) - (index === level ? 1 : 0);
+    values[level]++;
+    values.length = level + 1;
+    counters.set(id, values);
+    let marker;
+    if (definition.format === 'bullet') {
+      const char = definition.text;
+      marker = /^[•●•▪■◦○➢✓–\-*]$/.test(char) ? char : char === 'o' ? '◦' : char === '' ? '▪' : char === '' ? '➢' : char === '' ? '✓' : ['•', '◦', '▪'][level % 3];
+    } else if (definition.format === 'none') marker = '';
+    else {
+      marker = definition.text.replace(/%(\d)/g, (_, digit) => {
+        const index = Number(digit) - 1;
+        const format = levels.get(index)?.format ?? 'decimal';
+        const value = values[index] ?? 1;
+        return format === 'lowerLetter' ? letter(value) : format === 'upperLetter' ? letter(value).toUpperCase() :
+          format === 'lowerRoman' ? roman(value) : format === 'upperRoman' ? roman(value).toUpperCase() : String(value);
+      });
+    }
+    return ' '.repeat(level * 2) + (marker ? marker + '\t' : '');
+  };
+
+  // --- Seite (erster/letzter Abschnitt) ---
+  const sectPr = tdKid(body, 'sectPr');
+  const pageSizeNode = tdKid(sectPr, 'pgSz'), pageMargin = tdKid(sectPr, 'pgMar');
+  const wordWidth = tdTwip(tdAttr(pageSizeNode, 'w') ?? 11906), wordHeight = tdTwip(tdAttr(pageSizeNode, 'h') ?? 16838);
+  const marginValue = (key, fallback) => Math.min(50, Math.max(5, tdAttr(pageMargin, key) !== null ? tdTwip(tdAttr(pageMargin, key)) : fallback));
+  const margin = { left: marginValue('left', 25), right: marginValue('right', 25), top: marginValue('top', 25), bottom: marginValue('bottom', 20) };
+
+  // --- Bilder ---
+  const imageCache = new Map();
+  const mediaImage = async id => {
+    const relation = relations.get(id);
+    if (!relation || relation.external) return null;
+    if (imageCache.has(relation.target)) return imageCache.get(relation.target);
+    const extension = /\.([a-z0-9]+)$/i.exec(relation.target)?.[1]?.toLowerCase();
+    const mime = { png: 'png', jpg: 'jpeg', jpeg: 'jpeg', jpe: 'jpeg', gif: 'gif', bmp: 'bmp', webp: 'webp' }[extension];
+    let result = null;
+    if (!mime) notes.add('Bilder im Format ' + (extension ?? '?').toUpperCase());
+    else {
+      const data = await zip.read(relation.target);
+      if (data && data.length <= 15 * 1024 * 1024) {
+        let binary = '';
+        for (let index = 0; index < data.length; index += 0x8000) binary += String.fromCharCode(...data.subarray(index, index + 0x8000));
+        result = { src: 'data:image/' + mime + ';base64,' + btoa(binary), name: relation.target.split('/').pop() };
+      } else if (data) notes.add('zu große Bilder (über 15 MB)');
+    }
+    imageCache.set(relation.target, result);
+    return result;
+  };
+
+  // --- Absätze (Text in Word, in Textfeldern und Tabellenzellen) ---
+  // Liefert Blöcke; inline: true → Text nur als HTML ohne Absatz-Rahmen (für Tabellenzellen).
+  const linkOf = id => {
+    const relation = relations.get(id);
+    return relation?.external && validLinkHref(relation.target) ? relation.target : undefined;
+  };
+  async function paragraphBlocks(paragraph, context = {}) {
+    const pPr = tdKid(paragraph, 'pPr');
+    const style = paragraphStyle(tdAttr(tdKid(pPr, 'pStyle'), 'val'));
+    const own = paragraphProps(pPr);
+    const props = { ...style.paragraph, ...own };
+    const baseRunProps = style.run;
+    const result = [];
+    let html = '', text = '', lastSize = baseRunProps.size;
+    const floats = [];
+    if (props.numbering && !context.noLists) {
+      const marker = listMarker(props.numbering);
+      if (marker) { html += textDocSpan(marker, { ...baseRunProps, underline: false }); text += marker; }
+    }
+    const markerLength = html.length;
+    const finish = () => {
+      if (html.length === markerLength && result.some(block => block.kind !== 'para')) return;
+      if (context.inline) result.push({ kind: 'inline', html, text });
+      else result.push(textDocParagraph(html === '' ? '' : html, text, { align: props.align, before: props.before ?? 0, after: props.after ?? 0, size: lastSize }));
+      html = '';
+      text = '';
+    };
+    let field = [];
+    const addText = (value, runStyle) => {
+      if (!value || runStyle.hidden || field.some(entry => entry === 'instr')) return;
+      html += textDocSpan(value, runStyle);
+      text += value;
+      lastSize = runStyle.size;
+    };
+    async function walk(node, inherited) {
+      for (const child of node.children) {
+        switch (child.localName) {
+          case 'r': {
+            const rPr = tdKid(child, 'rPr');
+            let runStyle = inherited;
+            const characterId = tdAttr(tdKid(rPr, 'rStyle'), 'val');
+            if (characterId) runStyle = characterStyle(characterId, runStyle);
+            runStyle = runProps(rPr, runStyle);
+            if (context.defaultColor && !runStyle.color) runStyle = { ...runStyle, color: context.defaultColor };
+            for (const part of child.children) {
+              switch (part.localName) {
+                case 't': addText(part.textContent, runStyle); break;
+                case 'tab': case 'ptab': addText('\t', runStyle); break;
+                case 'noBreakHyphen': addText('‑', runStyle); break;
+                case 'sym': {
+                  const code = parseInt(tdAttr(part, 'char') ?? '', 16);
+                  addText(code >= 0xf000 ? '•' : Number.isFinite(code) ? String.fromCharCode(code) : '', runStyle);
+                  break;
+                }
+                case 'br': case 'cr':
+                  if (tdAttr(part, 'type') === 'page' && !context.inline) { finish(); result.push({ kind: 'pagebreak' }); }
+                  else if (!field.includes('instr')) { html += '<br>'; text += '\n'; }
+                  break;
+                case 'fldChar': {
+                  const type = tdAttr(part, 'fldCharType');
+                  if (type === 'begin') field.push('instr');
+                  else if (type === 'separate') field[field.length - 1] = 'result';
+                  else if (type === 'end') field.pop();
+                  break;
+                }
+                case 'drawing': await drawing(part, runStyle); break;
+                case 'pict': await vml(part); break;
+                case 'object': await vml(part); break;
+                case 'AlternateContent': {
+                  const choice = tdKid(part, 'Choice');
+                  const holder = choice ?? tdKid(part, 'Fallback');
+                  for (const inner of holder ? holder.children : []) {
+                    if (inner.localName === 'drawing') await drawing(inner, runStyle);
+                    else if (inner.localName === 'pict') await vml(inner);
+                  }
+                  break;
+                }
+              }
+            }
+            break;
+          }
+          case 'hyperlink': {
+            const href = linkOf(tdAttr(child, 'id'));
+            await walk(child, href ? { ...inherited, href, color: inherited.color ?? '#0563c1', underline: true } : inherited);
+            break;
+          }
+          case 'smartTag': case 'customXml': case 'ins': case 'moveTo': case 'fldSimple': case 'dir': case 'bdo':
+            await walk(child, inherited);
+            break;
+          case 'sdt': await walk(tdKid(child, 'sdtContent') ?? child, inherited); break;
+          case 'oMath': case 'oMathPara':
+            addText([...child.getElementsByTagName('*')].filter(node => node.localName === 't').map(node => node.textContent).join(''), { ...inherited, italic: true });
+            break;
+          case 'AlternateContent': {
+            const choice = tdKid(child, 'Choice') ?? tdKid(child, 'Fallback');
+            if (choice) await walk(choice, inherited);
+            break;
+          }
+        }
+      }
+    }
+    async function drawing(node, runStyle) {
+      const holder = tdKid(node, 'inline') ?? tdKid(node, 'anchor');
+      if (!holder) return;
+      const extent = tdKid(holder, 'extent');
+      const width = Math.max(0.5, tdEmu(tdAttr(extent, 'cx'))), height = Math.max(0.5, tdEmu(tdAttr(extent, 'cy')));
+      const data = tdPath(holder, 'graphic', 'graphicData');
+      const build = await graphicBuilder(data, width, height, runStyle);
+      if (!build) return;
+      if (context.inline) { notes.add('!Bilder und Formen in Tabellenzellen stehen unter der Tabelle.'); }
+      if (holder.localName === 'inline') {
+        if (html.length > markerLength) finish();
+        if (build.image) result.push({ kind: 'image', ...build.image, width, height, align: props.align });
+        else result.push({ kind: 'drawing', width, height, build: build.objects, align: props.align });
+        return;
+      }
+      const horizontal = tdKid(holder, 'positionH'), vertical = tdKid(holder, 'positionV');
+      const relativeH = tdAttr(horizontal, 'relativeFrom') ?? 'column', relativeV = tdAttr(vertical, 'relativeFrom') ?? 'paragraph';
+      const offsetH = tdEmu(tdKid(horizontal, 'posOffset')?.textContent), offsetV = tdEmu(tdKid(vertical, 'posOffset')?.textContent);
+      const alignH = tdKid(horizontal, 'align')?.textContent, alignV = tdKid(vertical, 'align')?.textContent;
+      const wrap = ['wrapSquare', 'wrapTight', 'wrapThrough', 'wrapTopAndBottom'].some(name => tdKid(holder, name));
+      const area = (format, pageMargin, total, size, relative, before, after, align, offset) => {
+        let start = 0, length = total;
+        if (['margin', 'column', 'character', 'insideMargin', 'outsideMargin'].includes(relative)) { start = pageMargin[before]; length = total - pageMargin[before] - pageMargin[after]; }
+        else if (relative === 'leftMargin' || relative === 'topMargin') length = pageMargin[before];
+        else if (relative === 'rightMargin' || relative === 'bottomMargin') { start = total - pageMargin[after]; length = pageMargin[after]; }
+        if (align) return start + ({ center: (length - size) / 2, right: length - size, bottom: length - size, outside: length - size }[align] ?? 0);
+        return start + offset;
+      };
+      const block = { kind: 'float', width, height, behind: tdAttr(holder, 'behindDoc') === '1', wrap,
+        relativeV: ['paragraph', 'line'].includes(relativeV) && !alignV ? 'paragraph' : 'page', offsetY: offsetV,
+        x: (format, pageMargin, size) => area(format, pageMargin, format.width, size, relativeH, 'left', 'right', alignH, offsetH),
+        y: (format, pageMargin, size) => area(format, pageMargin, format.height, size, ['paragraph', 'line'].includes(relativeV) ? 'margin' : relativeV, 'top', 'bottom', alignV, offsetV),
+        build: build.image ? (x, y, factor) => [{ type: 'image', ...build.image, lockAspect: true, x: textDocRound(x), y: textDocRound(y),
+          width: textDocRound(Math.max(1, width * factor)), height: textDocRound(Math.max(1, height * factor)) }] : build.objects };
+      floats.push(block);
+    }
+    async function vml(node) {
+      const imageData = [...node.getElementsByTagName('*')].find(entry => entry.localName === 'imagedata');
+      const shape = [...node.getElementsByTagName('*')].find(entry => ['shape', 'rect', 'oval', 'line', 'roundrect'].includes(entry.localName));
+      const textbox = [...node.getElementsByTagName('*')].find(entry => entry.localName === 'txbxContent');
+      if (imageData) {
+        const image = await mediaImage(tdAttr(imageData, 'id'));
+        const css = shape?.getAttribute('style') ?? '';
+        const size = key => { const match = new RegExp('(?:^|;)\\s*' + key + ':\\s*([\\d.]+)(pt|in|mm|cm|px)?').exec(css); return match ? Number(match[1]) * ({ pt: 25.4 / 72, in: 25.4, mm: 1, cm: 10, px: 25.4 / 96 }[match[2] ?? 'px']) : 0; };
+        if (image) {
+          if (html.length > markerLength) finish();
+          result.push({ kind: 'image', ...image, width: size('width') || 50, height: size('height') || 40, align: props.align });
+        }
+        return;
+      }
+      if (textbox) {
+        finish();
+        for (const inner of tdKids(textbox, 'p')) result.push(...await paragraphBlocks(inner, { noLists: false }));
+        return;
+      }
+      notes.add('ältere Word-Zeichnungen (VML)');
+    }
+    await walk(paragraph, baseRunProps);
+    finish();
+    if (tdKid(pPr, 'pageBreakBefore') && tdOn(tdKid(pPr, 'pageBreakBefore')) && !context.inline) result.unshift({ kind: 'pagebreak' });
+    const sectionBreak = tdKid(pPr, 'sectPr');
+    if (sectionBreak && tdAttr(tdKid(sectionBreak, 'type'), 'val') !== 'continuous' && !context.inline) result.push({ kind: 'pagebreak' });
+    return [...floats, ...result];
+  }
+
+  // --- Formen (DrawingML), Gruppen, Zeichenbereiche, SmartArt ---
+  async function graphicBuilder(data, width, height, runStyle) {
+    const uri = tdAttr(data, 'uri') ?? '';
+    const picture = tdKid(data, 'pic');
+    if (picture) {
+      const image = await mediaImage(tdAttr(tdPath(picture, 'blipFill', 'blip'), 'embed'));
+      return image ? { image } : null;
+    }
+    const root = tdKid(data, 'wsp') ?? tdKid(data, 'wgp') ?? tdKid(data, 'wpc');
+    if (root) {
+      const items = [];
+      if (root.localName === 'wsp') await collectShape(root, { x: 0, y: 0, w: width, h: height }, items);
+      else if (root.localName === 'wgp') await collectGroup(root, emuMap(root, width, height), items);
+      else await collectGroup(root, { ax: 1 / 36000, bx: 0, ay: 1 / 36000, by: 0 }, items, true);
+      return items.length ? { objects: placer(items) } : null;
+    }
+    if (uri.endsWith('/diagram')) {
+      const ids = tdKid(data, 'relIds');
+      const dataPart = relations.get(tdAttr(ids, 'dm'));
+      const dataXml = dataPart ? await zip.xml(dataPart.target) : null;
+      const drawingId = dataXml ? tdAttr([...dataXml.getElementsByTagName('*')].find(node => node.localName === 'dataModelExt'), 'relId') : null;
+      const drawingPart = drawingId ? relations.get(drawingId) : null;
+      const drawingXml = drawingPart ? await zip.xml(drawingPart.target) : null;
+      const tree = drawingXml ? [...drawingXml.getElementsByTagName('*')].find(node => node.localName === 'spTree') : null;
+      if (tree) {
+        const items = [];
+        await collectGroup(tree, { ax: 1 / 36000, bx: 0, ay: 1 / 36000, by: 0 }, items, true);
+        if (items.length) return { objects: placer(items) };
+      }
+      notes.add('SmartArt ohne gespeicherte Ansicht');
+      return null;
+    }
+    if (uri.endsWith('/chart') || uri.includes('chartex')) { notes.add('Diagramme (Excel-Diagramme)'); return null; }
+    notes.add('unbekannte eingebettete Objekte');
+    return null;
+  }
+  // Teile auf die Zielposition setzen (x, y = linke obere Ecke der Zeichnung, factor = Verkleinerung).
+  const placer = items => (x0, y0, factor) => {
+    const groupId = items.length > 1 ? 'word-' + Math.random().toString(36).slice(2, 10) : undefined;
+    return items.flatMap(item => item(x0, y0, factor, groupId));
+  };
+  function emuMap(group, width, height) {
+    const xfrm = tdPath(group, 'grpSpPr', 'xfrm');
+    const off = tdKid(xfrm, 'off'), ext = tdKid(xfrm, 'ext');
+    const cx = Number(tdAttr(ext, 'cx')) || width * 36000, cy = Number(tdAttr(ext, 'cy')) || height * 36000;
+    const ax = width / cx, ay = height / cy;
+    return { ax, bx: -(Number(tdAttr(off, 'x')) || 0) * ax, ay, by: -(Number(tdAttr(off, 'y')) || 0) * ay };
+  }
+  async function collectGroup(group, map, items, plain = false) {
+    let inner = map;
+    if (!plain) {
+      const xfrm = tdPath(tdKid(group, 'grpSpPr'), 'xfrm');
+      const off = tdKid(xfrm, 'off'), ext = tdKid(xfrm, 'ext'), childOff = tdKid(xfrm, 'chOff'), childExt = tdKid(xfrm, 'chExt');
+      const ox = Number(tdAttr(off, 'x')) || 0, oy = Number(tdAttr(off, 'y')) || 0;
+      const sx = (Number(tdAttr(ext, 'cx')) || 1) / (Number(tdAttr(childExt, 'cx')) || Number(tdAttr(ext, 'cx')) || 1);
+      const sy = (Number(tdAttr(ext, 'cy')) || 1) / (Number(tdAttr(childExt, 'cy')) || Number(tdAttr(ext, 'cy')) || 1);
+      const cx = Number(tdAttr(childOff, 'x')) || 0, cy = Number(tdAttr(childOff, 'y')) || 0;
+      inner = { ax: map.ax * sx, bx: map.ax * (ox - cx * sx) + map.bx, ay: map.ay * sy, by: map.ay * (oy - cy * sy) + map.by };
+    }
+    for (const child of group.children) {
+      const name = child.localName;
+      if (name === 'wsp' || name === 'sp') {
+        const xfrm = tdPath(child, 'spPr', 'xfrm');
+        const off = tdKid(xfrm, 'off'), ext = tdKid(xfrm, 'ext');
+        const box = { x: inner.ax * (Number(tdAttr(off, 'x')) || 0) + inner.bx, y: inner.ay * (Number(tdAttr(off, 'y')) || 0) + inner.by,
+          w: inner.ax * (Number(tdAttr(ext, 'cx')) || 0), h: inner.ay * (Number(tdAttr(ext, 'cy')) || 0) };
+        await collectShape(child, box, items);
+      } else if (name === 'grpSp' || name === 'wgp') await collectGroup(child, inner, items);
+      else if (name === 'pic') {
+        const xfrm = tdPath(child, 'spPr', 'xfrm');
+        const off = tdKid(xfrm, 'off'), ext = tdKid(xfrm, 'ext');
+        const image = await mediaImage(tdAttr(tdPath(child, 'blipFill', 'blip'), 'embed'));
+        if (!image) continue;
+        const box = { x: inner.ax * (Number(tdAttr(off, 'x')) || 0) + inner.bx, y: inner.ay * (Number(tdAttr(off, 'y')) || 0) + inner.by,
+          w: inner.ax * (Number(tdAttr(ext, 'cx')) || 0), h: inner.ay * (Number(tdAttr(ext, 'cy')) || 0) };
+        items.push((x0, y0, factor, groupId) => [{ type: 'image', ...image, lockAspect: true, groupId,
+          x: textDocRound(x0 + box.x * factor), y: textDocRound(y0 + box.y * factor),
+          width: textDocRound(Math.max(1, box.w * factor)), height: textDocRound(Math.max(1, box.h * factor)) }]);
+      } else if (name === 'graphicFrame') notes.add('Diagramme in Gruppen');
+      else if (name === 'AlternateContent') {
+        const choice = tdKid(child, 'Choice');
+        if (choice) await collectGroup(choice, inner, items, true);
+      }
+    }
+  }
+
+  const presetPolygons = {
+    hexagon: (w, h) => { const a = Math.min(w, h) * 0.25; return [[a, 0], [w - a, 0], [w, h / 2], [w - a, h], [a, h], [0, h / 2]]; },
+    pentagon: (w, h) => [[w / 2, 0], [w, h * 0.382], [w * 0.809, h], [w * 0.191, h], [0, h * 0.382]],
+    parallelogram: (w, h) => { const a = Math.min(w * 0.9, Math.min(w, h) * 0.25); return [[a, 0], [w, 0], [w - a, h], [0, h]]; },
+    flowChartInputOutput: (w, h) => [[w * 0.2, 0], [w, 0], [w * 0.8, h], [0, h]],
+    trapezoid: (w, h) => { const a = Math.min(w / 2, Math.min(w, h) * 0.25); return [[0, h], [a, 0], [w - a, 0], [w, h]]; },
+    flowChartManualOperation: (w, h) => [[0, 0], [w, 0], [w * 0.8, h], [w * 0.2, h]],
+    rightArrow: (w, h) => { const a = Math.min(w, h) * 0.5; return [[0, h * 0.25], [w - a, h * 0.25], [w - a, 0], [w, h / 2], [w - a, h], [w - a, h * 0.75], [0, h * 0.75]]; },
+    leftArrow: (w, h) => { const a = Math.min(w, h) * 0.5; return [[w, h * 0.25], [a, h * 0.25], [a, 0], [0, h / 2], [a, h], [a, h * 0.75], [w, h * 0.75]]; },
+    upArrow: (w, h) => { const a = Math.min(w, h) * 0.5; return [[w * 0.25, h], [w * 0.25, a], [0, a], [w / 2, 0], [w, a], [w * 0.75, a], [w * 0.75, h]]; },
+    downArrow: (w, h) => { const a = Math.min(w, h) * 0.5; return [[w * 0.25, 0], [w * 0.25, h - a], [0, h - a], [w / 2, h], [w, h - a], [w * 0.75, h - a], [w * 0.75, 0]]; },
+    leftRightArrow: (w, h) => { const a = Math.min(w / 2, Math.min(w, h) * 0.5); return [[0, h / 2], [a, 0], [a, h * 0.25], [w - a, h * 0.25], [w - a, 0], [w, h / 2], [w - a, h], [w - a, h * 0.75], [a, h * 0.75], [a, h]]; },
+    chevron: (w, h) => { const a = Math.min(w, Math.min(w, h) * 0.5); return [[0, 0], [w - a, 0], [w, h / 2], [w - a, h], [0, h], [a, h / 2]]; },
+    homePlate: (w, h) => { const a = Math.min(w, Math.min(w, h) * 0.5); return [[0, 0], [w - a, 0], [w, h / 2], [w - a, h], [0, h]]; },
+    plus: (w, h) => { const a = Math.min(w, h) * 0.25; return [[a, 0], [w - a, 0], [w - a, a], [w, a], [w, h - a], [w - a, h - a], [w - a, h], [a, h], [a, h - a], [0, h - a], [0, a], [a, a]]; },
+    star5: (w, h) => Array.from({ length: 10 }, (_, index) => {
+      const angle = -Math.PI / 2 + index * Math.PI / 5, radius = index % 2 ? 0.382 : 1;
+      return [w / 2 + Math.cos(angle) * radius * w / 2, h / 2 + Math.sin(angle) * radius * h / 2];
+    }),
+    flowChartOffpageConnector: (w, h) => [[0, 0], [w, 0], [w, h * 0.8], [w / 2, h], [0, h * 0.8]],
+    snip1Rect: (w, h) => { const a = Math.min(w, h) * 0.1667; return [[0, 0], [w - a, 0], [w, a], [w, h], [0, h]]; }
+  };
+  const presetShapes = { rect: 'rect', flowChartProcess: 'rect', flowChartPredefinedProcess: 'rect', flowChartInternalStorage: 'rect',
+    roundRect: 'rect', flowChartAlternateProcess: 'rect', round1Rect: 'rect', round2SameRect: 'rect', frame: 'rect', bevel: 'rect',
+    plaque: 'rect', flowChartTerminator: 'rect', ellipse: 'ellipse', flowChartConnector: 'ellipse', flowChartOr: 'ellipse',
+    flowChartSummingJunction: 'ellipse', donut: 'ellipse', triangle: 'triangle', flowChartExtract: 'triangle', rtTriangle: 'triangleLeft',
+    diamond: 'diamond', flowChartDecision: 'diamond', octagon: 'octagon' };
+  const roundedPresets = new Set(['roundRect', 'flowChartAlternateProcess', 'flowChartTerminator', 'round1Rect', 'round2SameRect', 'plaque']);
+  const linePresets = new Set(['line', 'straightConnector1', 'bentConnector2', 'bentConnector3', 'bentConnector4', 'bentConnector5',
+    'curvedConnector2', 'curvedConnector3', 'curvedConnector4', 'curvedConnector5', 'lineInv']);
+
+  async function collectShape(shape, box, items) {
+    const spPr = tdKid(shape, 'spPr');
+    const style = tdKid(shape, 'style');
+    const xfrm = tdKid(spPr, 'xfrm');
+    const rotation = (Number(tdAttr(xfrm, 'rot')) || 0) / 60000;
+    const flipH = tdAttr(xfrm, 'flipH') === '1', flipV = tdAttr(xfrm, 'flipV') === '1';
+    const prst = tdAttr(tdKid(spPr, 'prstGeom'), 'prst') ?? (tdKid(spPr, 'custGeom') ? 'custom' : 'rect');
+    // Füllung
+    const styleFill = tdKid(style, 'fillRef'), styleLine = tdKid(style, 'lnRef'), styleFont = tdKid(style, 'fontRef');
+    let fill;
+    const fillNode = spPr ? [...spPr.children].find(node => ['noFill', 'solidFill', 'gradFill', 'pattFill', 'blipFill', 'grpFill'].includes(node.localName)) : null;
+    if (fillNode?.localName === 'solidFill') fill = colors.resolve(fillNode);
+    else if (fillNode?.localName === 'gradFill') fill = colors.resolve(tdPath(fillNode, 'gsLst', 'gs'));
+    else if (fillNode?.localName === 'pattFill') fill = colors.resolve(tdKid(fillNode, 'fgClr'));
+    else if (!fillNode && Number(tdAttr(styleFill, 'idx')) > 0) fill = colors.resolve(styleFill);
+    // Linie
+    const line = tdKid(spPr, 'ln');
+    let lineColor, lineWidth;
+    const lineFill = line ? [...line.children].find(node => ['noFill', 'solidFill', 'gradFill', 'pattFill'].includes(node.localName)) : null;
+    const styleLineIndex = Number(tdAttr(styleLine, 'idx')) || 0;
+    if (lineFill?.localName === 'solidFill') lineColor = colors.resolve(lineFill);
+    else if (lineFill?.localName === 'gradFill') lineColor = colors.resolve(tdPath(lineFill, 'gsLst', 'gs'));
+    else if (!lineFill && styleLineIndex > 0) lineColor = colors.resolve(styleLine);
+    if (tdAttr(line, 'w') !== null) lineWidth = tdEmu(tdAttr(line, 'w'));
+    else if (styleLineIndex > 0) lineWidth = colors.lineWidths[Math.min(styleLineIndex, colors.lineWidths.length) - 1];
+    lineWidth = Math.min(50, Math.max(0.05, lineWidth ?? 0.25));
+    const dash = tdAttr(tdKid(line, 'prstDash'), 'val');
+    const lineStyle = !dash || dash === 'solid' ? undefined : /dot$|^sysDot$/i.test(dash) && !/Dash/.test(dash) ? 'dotted' :
+      /DashDot/i.test(dash) || /^dashDot$/i.test(dash) ? 'dashdot' : 'dashed';
+    const head = tdAttr(tdKid(line, 'headEnd'), 'type'), tail = tdAttr(tdKid(line, 'tailEnd'), 'type');
+    const headArrow = head && head !== 'none', tailArrow = tail && tail !== 'none';
+    // Text in der Form
+    const textBox = tdPath(shape, 'txbx', 'txbxContent');
+    const txBody = tdKid(shape, 'txBody');
+    const bodyPr = tdKid(shape, 'bodyPr') ?? tdKid(txBody, 'bodyPr');
+    const fontColor = colors.resolve(styleFont);
+    let textMarkup = '', plainText = '';
+    if (textBox) {
+      const parts = [];
+      for (const child of textBox.children) {
+        if (child.localName === 'p') parts.push(...await paragraphBlocks(child, { defaultColor: fontColor }));
+        else if (child.localName === 'tbl') parts.push(...await tableBlocks(child));
+      }
+      textMarkup = parts.filter(part => part.kind === 'para').map(part => part.markup).join('');
+      plainText = parts.filter(part => part.kind === 'para').map(part => part.text).join('\n');
+    } else if (txBody) {
+      ({ markup: textMarkup, text: plainText } = drawingText(txBody, fontColor));
+    }
+    const hasText = plainText.trim() !== '';
+    const anchor = tdAttr(bodyPr, 'anchor');
+    const inset = (key, fallback) => tdAttr(bodyPr, key) !== null ? tdEmu(tdAttr(bodyPr, key)) : fallback;
+    const insets = { l: inset('lIns', 2.54), t: inset('tIns', 1.27), r: inset('rIns', 2.54), b: inset('bIns', 1.27) };
+    const vertical = /^vert|^eaVert|^wordArtVert/.test(tdAttr(bodyPr, 'vert') ?? '') ? 270 : 0;
+    const unknown = !linePresets.has(prst) && !presetShapes[prst] && !presetPolygons[prst] && prst !== 'custom';
+    if (unknown) notes.add('!Einige besondere Word-Formen wurden als Rechteck übernommen.');
+    const customParts = prst === 'custom' ? customGeometry(tdKid(spPr, 'custGeom'), box.w, box.h) : null;
+    items.push((x0, y0, factor, groupId) => {
+      const x = x0 + box.x * factor, y = y0 + box.y * factor, w = Math.max(0.01, box.w * factor), h = Math.max(0.01, box.h * factor);
+      const objects = [];
+      const ownGroup = groupId ?? (hasText && (fill || lineColor) ? 'word-' + Math.random().toString(36).slice(2, 10) : undefined);
+      const common = { lineStyle, groupId: ownGroup };
+      if (linePresets.has(prst)) {
+        if (!lineColor) return objects;
+        const center = [x + w / 2, y + h / 2];
+        const turn = ([px, py]) => {
+          const angle = rotation * Math.PI / 180, dx = px - center[0], dy = py - center[1];
+          return [center[0] + dx * Math.cos(angle) - dy * Math.sin(angle), center[1] + dx * Math.sin(angle) + dy * Math.cos(angle)];
+        };
+        const start = [flipH ? x + w : x, flipV ? y + h : y], end = [flipH ? x : x + w, flipV ? y : y + h];
+        let points = [start, end];
+        if (/^bentConnector[345]$/.test(prst)) points = [start, [(start[0] + end[0]) / 2, start[1]], [(start[0] + end[0]) / 2, end[1]], end];
+        else if (prst === 'bentConnector2') points = [start, [end[0], start[1]], end];
+        points = points.map(turn);
+        const segments = [];
+        for (let index = 1; index < points.length; index++) if (Math.hypot(points[index][0] - points[index - 1][0], points[index][1] - points[index - 1][1]) > 0.01) segments.push([points[index - 1], points[index]]);
+        segments.forEach(([a, b], index) => {
+          const last = index === segments.length - 1, first = index === 0;
+          const arrowEnd = last && tailArrow, arrowStart = first && headArrow;
+          let [p, q] = [a, b], shapeName = 'line';
+          if (arrowEnd && arrowStart) shapeName = 'arrowBoth';
+          else if (arrowEnd) shapeName = 'arrowRight';
+          else if (arrowStart) { shapeName = 'arrowRight'; [p, q] = [b, a]; }
+          const length = Math.hypot(q[0] - p[0], q[1] - p[1]);
+          if (shapeName !== 'line' && length < (shapeName === 'arrowBoth' ? 8 : 4)) shapeName = 'line';
+          objects.push({ type: 'shape', shape: shapeName, x: textDocRound((p[0] + q[0] - length) / 2), y: textDocRound((p[1] + q[1]) / 2 - 2),
+            width: textDocRound(length), height: 4, rotation: textDocRound(normalizeRotation(Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI)),
+            color: lineColor, stroke: textDocRound(lineWidth), ...common });
+        });
+        return objects;
+      }
+      if (fill || lineColor) {
+        const color = lineColor ?? fill;
+        const look = { color, ...(fill ? (fill !== color ? { fillColor: fill } : {}) : { outline: true }),
+          stroke: lineColor ? textDocRound(lineWidth) : 0, ...common };
+        let polygon = presetPolygons[prst];
+        let parts = null;
+        if (customParts) parts = customParts.map(part => ({ ...part, points: part.points.map(([px, py]) => [px * factor, py * factor]) }));
+        else if (polygon) parts = [{ closed: true, points: polygon(w, h) }];
+        if (parts) {
+          const subpaths = parts.filter(part => part.points.length >= 2).map(part => {
+            const mapped = part.points.map(([px, py]) => [x + (flipH ? w - px : px), y + (flipV ? h - py : py)]);
+            const [first, ...rest] = mapped;
+            let previous = first;
+            const segments = rest.map(point => {
+              const segment = [...previous, ...point, ...point];
+              previous = point;
+              return segment;
+            });
+            if (part.closed) segments.push([...previous, ...first, ...first]);
+            return { start: first, segments, closed: part.closed };
+          });
+          const geometry = subpaths.length ? freeformFromParts(subpathsToNodes(subpaths, [1, 0, 0, 1, 0, 0])) : null;
+          if (geometry) {
+            const closed = parts.some(part => part.closed);
+            objects.push({ type: 'shape', ...geometry, rotation: textDocRound(normalizeRotation(rotation)), ...look,
+              ...(closed ? {} : { outline: undefined, fillColor: undefined }) });
+          }
+        } else {
+          const name = presetShapes[prst] ?? 'rect';
+          const object = { type: 'shape', shape: name, x: textDocRound(x), y: textDocRound(y), width: textDocRound(w), height: textDocRound(h),
+            rotation: textDocRound(normalizeRotation(rotation)), ...look };
+          if (name === 'triangle' && flipV) object.flipY = true;
+          if (name === 'triangleLeft' && flipH) object.shape = 'triangleRight';
+          if (roundedPresets.has(prst)) {
+            const radius = Math.min(w, h) * (prst === 'flowChartTerminator' ? 0.5 : 0.1667);
+            object.cornerCuts = [0, 1, 2, 3].map(vertex => ({ vertex, kind: 'radius', size: textDocRound(Math.min(100, radius * 0.999)) }));
+          }
+          objects.push(object);
+        }
+      }
+      if (hasText) {
+        const textWidth = Math.max(1, w - (insets.l + insets.r) * factor), boxHeight = Math.max(1, h - (insets.t + insets.b) * factor);
+        const probe = document.createElement('div');
+        probe.className = 'layout-object-text';
+        probe.style.cssText = 'position: absolute; left: -4000mm; top: 0; visibility: hidden; width: ' + (vertical ? boxHeight : textWidth) + 'mm;';
+        probe.innerHTML = textMarkup;
+        document.body.append(probe);
+        const needed = textDocMm(probe) + 0.8;
+        probe.remove();
+        let fieldWidth = vertical ? boxHeight : textWidth, fieldHeight = Math.max(vertical ? textWidth : boxHeight, needed);
+        const cx = x + (insets.l - insets.r) * factor / 2 + w / 2, cy = y + (insets.t - insets.b) * factor / 2 + h / 2;
+        objects.push({ type: 'text', text: plainText, markup: textMarkup, x: textDocRound(cx - fieldWidth / 2), y: textDocRound(cy - fieldHeight / 2),
+          width: textDocRound(fieldWidth), height: textDocRound(fieldHeight), stroke: 0,
+          rotation: textDocRound(normalizeRotation(rotation + vertical)), groupId: ownGroup,
+          verticalAlign: anchor === 'ctr' ? 'middle' : anchor === 'b' ? 'bottom' : undefined });
+      }
+      return objects;
+    });
+  }
+  // Freie Form (custGeom): moveTo/lnTo/cubicBezTo/quadBezTo/arcTo/close → Punktlisten in mm (Kurven fein unterteilt).
+  function customGeometry(geometry, width, height) {
+    const parts = [];
+    for (const path of tdKids(tdKid(geometry, 'pathLst'), 'path')) {
+      const pw = Number(tdAttr(path, 'w')) || width * 36000, ph = Number(tdAttr(path, 'h')) || height * 36000;
+      const point = node => [(Number(tdAttr(node, 'x')) || 0) / pw * width, (Number(tdAttr(node, 'y')) || 0) / ph * height];
+      let current = null, last = [0, 0];
+      for (const command of path.children) {
+        const points = tdKids(command, 'pt').map(point);
+        if (command.localName === 'moveTo') { current = { closed: false, points: [points[0]] }; parts.push(current); last = points[0]; }
+        else if (command.localName === 'lnTo' && current) { current.points.push(points[0]); last = points[0]; }
+        else if ((command.localName === 'cubicBezTo' || command.localName === 'quadBezTo') && current && points.length) {
+          const [c1, c2, end] = command.localName === 'cubicBezTo' ? points : [points[0], points[0], points[1]];
+          for (let step = 1; step <= 12; step++) {
+            const t = step / 12, u = 1 - t;
+            current.points.push([u ** 3 * last[0] + 3 * u * u * t * c1[0] + 3 * u * t * t * c2[0] + t ** 3 * end[0],
+              u ** 3 * last[1] + 3 * u * u * t * c1[1] + 3 * u * t * t * c2[1] + t ** 3 * end[1]]);
+          }
+          last = end;
+        } else if (command.localName === 'arcTo' && current) {
+          const rx = tdEmu(tdAttr(command, 'wR')) * (width * 36000 / pw), ry = tdEmu(tdAttr(command, 'hR')) * (height * 36000 / ph);
+          const start = (Number(tdAttr(command, 'stAng')) || 0) / 60000 * Math.PI / 180, sweep = (Number(tdAttr(command, 'swAng')) || 0) / 60000 * Math.PI / 180;
+          const cx = last[0] - rx * Math.cos(start), cy = last[1] - ry * Math.sin(start);
+          const steps = Math.max(2, Math.ceil(Math.abs(sweep) / (Math.PI / 24)));
+          for (let step = 1; step <= steps; step++) {
+            const angle = start + sweep * step / steps;
+            current.points.push([cx + rx * Math.cos(angle), cy + ry * Math.sin(angle)]);
+          }
+          last = current.points.at(-1);
+        } else if (command.localName === 'close' && current) current.closed = true;
+      }
+    }
+    return parts.filter(part => part.points.length >= 2);
+  }
+  // Text in DrawingML (SmartArt, Diagramm-Formen): a:p / a:r / a:t.
+  function drawingText(txBody, fontColor) {
+    const paragraphs = [];
+    const texts = [];
+    for (const paragraph of tdKids(txBody, 'p')) {
+      const align = { ctr: 'center', r: 'right', just: 'justify' }[tdAttr(tdKid(paragraph, 'pPr'), 'algn')];
+      let html = '', text = '', size = 11;
+      for (const run of paragraph.children) {
+        if (run.localName === 'br') { html += '<br>'; text += '\n'; continue; }
+        if (run.localName !== 'r' && run.localName !== 'fld') continue;
+        const rPr = tdKid(run, 'rPr');
+        const value = tdKid(run, 't')?.textContent ?? '';
+        size = Number(tdAttr(rPr, 'sz')) / 100 || 11;
+        const color = colors.resolve(tdKid(rPr, 'solidFill')) ?? fontColor;
+        html += textDocSpan(value, { size, bold: tdAttr(rPr, 'b') === '1', italic: tdAttr(rPr, 'i') === '1',
+          underline: (tdAttr(rPr, 'u') ?? 'none') !== 'none', color, font: tdAttr(tdKid(rPr, 'latin'), 'typeface')?.replace(/^\+m[nj]-lt$/, '') || undefined });
+        text += value;
+      }
+      const block = textDocParagraph(html, text, { align, size });
+      paragraphs.push(block.markup);
+      texts.push(block.text);
+    }
+    return { markup: paragraphs.join(''), text: texts.join('\n') };
+  }
+
+  // --- Tabellen ---
+  async function tableBlocks(table) {
+    const widths = tdKids(tdKid(table, 'tblGrid'), 'gridCol').map(column => tdTwip(tdAttr(column, 'w')));
+    const rows = [];
+    let header = 0, headerDone = false;
+    const extra = [];
+    for (const row of tdKids(table, 'tr')) {
+      const cells = [];
+      const trPr = tdKid(row, 'trPr');
+      if (!headerDone && tdKid(trPr, 'tblHeader') && tdOn(tdKid(trPr, 'tblHeader'))) header++;
+      else headerDone = true;
+      const before = Number(tdAttr(tdKid(trPr, 'gridBefore'), 'val')) || 0;
+      for (let index = 0; index < before; index++) cells.push({ html: '' });
+      const cellNodes = [...row.children].flatMap(node => node.localName === 'tc' ? [node] :
+        node.localName === 'sdt' ? tdKids(tdKid(node, 'sdtContent'), 'tc') : node.localName === 'customXml' ? tdKids(node, 'tc') : []);
+      for (const cell of cellNodes) {
+        const tcPr = tdKid(cell, 'tcPr');
+        const span = Math.max(1, Number(tdAttr(tdKid(tcPr, 'gridSpan'), 'val')) || 1);
+        const merged = tdKid(tcPr, 'vMerge') && (tdAttr(tdKid(tcPr, 'vMerge'), 'val') ?? 'continue') === 'continue';
+        const parts = [], texts = [];
+        let align;
+        const shading = tdAttr(tdKid(tcPr, 'shd'), 'fill');
+        void shading;
+        if (!merged) {
+          for (const child of cell.children) {
+            if (child.localName === 'p') {
+              for (const block of await paragraphBlocks(child, { inline: true })) {
+                if (block.kind === 'inline') { parts.push(block.html); texts.push(block.text); }
+                else extra.push(block);
+              }
+              align ??= paragraphStyle(tdAttr(tdPath(child, 'pPr', 'pStyle'), 'val')).paragraph.align;
+              const own = tdAttr(tdPath(child, 'pPr', 'jc'), 'val');
+              if (own) align = { center: 'center', right: 'right', end: 'right', both: 'justify' }[own];
+            } else if (child.localName === 'tbl') {
+              notes.add('!Verschachtelte Tabellen wurden als Text übernommen.');
+              const text = child.textContent.replace(/\s+/g, ' ').trim();
+              parts.push(textDocEscape(text));
+              texts.push(text);
+            }
+          }
+        }
+        cells.push({ html: parts.join('<br>'), text: texts.join('\n'), align: align && align !== 'left' ? align : undefined });
+        for (let index = 1; index < span; index++) cells.push({ html: '' });
+      }
+      if (cells.length) rows.push(cells);
+    }
+    if (rows.length && rows.every(row => row.every(cell => !cell.html && !cell.text))) return extra;
+    return [{ kind: 'table', rows, widths: widths.length ? widths : null, header, fill: false }, ...extra];
+  }
+
+  // --- Dokument durchgehen ---
+  const blocks = [];
+  async function walkBody(node) {
+    for (const child of node.children) {
+      if (child.localName === 'p') blocks.push(...await paragraphBlocks(child));
+      else if (child.localName === 'tbl') blocks.push(...await tableBlocks(child));
+      else if (child.localName === 'sdt') await walkBody(tdKid(child, 'sdtContent') ?? child);
+      else if (child.localName === 'customXml' || child.localName === 'ins') await walkBody(child);
+      else if (child.localName === 'AlternateContent') { const choice = tdKid(child, 'Choice'); if (choice) await walkBody(choice); }
+    }
+  }
+  await walkBody(body);
+  if ([...relations.values()].some(relation => /\/(header|footer)$/.test(relation.type))) notes.add('Kopf- und Fußzeilen');
+  return { blocks, word: { width: wordWidth, height: wordHeight, margin } };
+}
+
+// Blattformat für das neue Dokument: Hoch- oder Querformat, A5/A4/A3 (wie in Word, sonst A4).
+function textDocFormat(parsed) {
+  const landscape = parsed.word ? parsed.word.width > parsed.word.height + 1 : !!parsed.landscape;
+  let size = 'A4';
+  if (parsed.word) {
+    const area = parsed.word.width * parsed.word.height;
+    size = area > 90000 ? 'A3' : area < 40000 ? 'A5' : 'A4';
+  }
+  const [short, long] = { A5: [148, 210], A4: [210, 297], A3: [297, 420] }[size];
+  const width = landscape ? long : short, height = landscape ? short : long;
+  let margin = { left: 20, right: 20, top: 20, bottom: 20 };
+  if (parsed.word) {
+    const scale = Math.min(1, width / parsed.word.width);
+    margin = Object.fromEntries(Object.entries(parsed.word.margin).map(([key, value]) => [key, Math.min(value * scale, (key === 'left' || key === 'right' ? width : height) / 4)]));
+  }
+  return { width, height, size, landscape, margin };
+}
+
+async function textDocRead(file, kind) {
+  if (file.size > textDocLimit) throw new Error('die Datei ist zu groß (höchstens 40 MB)');
+  const buffer = await file.arrayBuffer();
+  const notes = new Set();
+  let parsed;
+  if (kind === 'docx') parsed = await textDocParseDocx(buffer, notes);
+  else if (kind === 'rtf') parsed = textDocParseRtf(new Uint8Array(buffer), notes);
+  else {
+    const text = textDocDecode(new Uint8Array(buffer));
+    if (kind === 'csv') parsed = textDocParseCsv(text);
+    else if (kind === 'md') parsed = textDocParseMarkdown(text);
+    else parsed = textDocParseText(text);
+  }
+  parsed.blocks = await textDocResolveImages(parsed.blocks, notes);
+  parsed.notes = notes;
+  return parsed;
+}
+
+function textDocNotes(notes) {
+  const list = [...notes];
+  const hints = list.filter(entry => entry.startsWith('!')).map(entry => ' ' + entry.slice(1));
+  const missing = list.filter(entry => !entry.startsWith('!'));
+  return hints.join('') + (missing.length ? ' Nicht übernommen: ' + missing.join(', ') + '.' : '');
+}
+
+function textDocSummary(kind, pages) {
+  const objects = pages.flat();
+  const texts = objects.filter(object => object.type === 'text' && !object.markup?.startsWith('<table>')).length;
+  const tables = objects.filter(object => object.type === 'text' && object.markup?.startsWith('<table>')).length;
+  const images = objects.filter(object => object.type === 'image').length;
+  const shapes = objects.filter(object => object.type === 'shape').length;
+  const parts = [];
+  if (texts) parts.push(texts + (texts === 1 ? ' Textfeld' : ' Textfelder'));
+  if (tables) parts.push(tables + (tables === 1 ? ' Tabelle' : ' Tabellen'));
+  if (images) parts.push(images + (images === 1 ? ' Bild' : ' Bilder'));
+  if (shapes) parts.push(shapes + (shapes === 1 ? ' Form' : ' Formen'));
+  return parts.join(', ');
+}
+
+// Öffnen: neues Dokument, so viele Seiten wie nötig (höchstens 100).
+async function openTextDocument(file) {
+  const kind = textDocKind(file);
+  const label = textDocNames[kind];
+  try {
+    status.textContent = label + ' „' + file.name + '“ wird gelesen …';
+    const parsed = await textDocRead(file, kind);
+    const format = textDocFormat(parsed);
+    const orientation = format.landscape ? 'landscape' : 'portrait';
+    let layout, checkedPages;
+    setPageDimensions(orientation, format.size, null);
+    try {
+      layout = textDocLayout(parsed.blocks, format);
+      checkedPages = layout.pages.map(objects => dxfCheckedObjects(objects));
+    } finally {
+      setPageDimensions(pageOrientation, pageSize);
+    }
+    const count = checkedPages.reduce((sum, list) => sum + list.length, 0);
+    if (!count) {
+      status.textContent = 'In der Datei „' + file.name + '“ wurde kein Text gefunden.' + textDocNotes(parsed.notes);
+      return;
+    }
+    const baseName = file.name.replace(/\.[a-z0-9]+$/i, '') || 'Dokument';
+    const newPages = checkedPages.map((objects, index) => ({
+      name: (checkedPages.length > 1 ? baseName + ' S. ' + (index + 1) : baseName).slice(0, 60), text: '', markup: '', textFrame: false,
+      layout: { anchor: 'tl', originX: 20, originY: 20, x: 20, y: 20, width: format.width - 40, height: format.height - 40 },
+      pageOrientation: orientation, ...(format.size !== 'A4' ? { pageSize: format.size } : {}),
+      grid: { visible: false }, layers: [{ name: standardLayerName, visible: true, isBase: true, objects }]
+    }));
+    const data = newPages.length === 1 ? { version: '0.2', ...newPages[0] } : { version: '0.3', pages: newPages };
+    loadDocumentPages(data, 0);
+    documentRevision++;
+    documentName = baseName + '.ori';
+    documentHandle = undefined;
+    savedDocument = '';
+    resetDocumentHistory();
+    const skipped = layout.pages.flat().length - count;
+    status.textContent = `${label} geöffnet: ${file.name} – ${textDocSummary(kind, checkedPages)} auf ${newPages.length} ${newPages.length === 1 ? 'Seite' : 'Seiten'}.` +
+      ' Alles ist einzeln bearbeitbar (anklicken).' + (layout.truncated ? ' Nur die ersten ' + pageLimit + ' Seiten.' : '') +
+      (parsed.columnCount > 12 ? ' Mehr als 12 Spalten: in Blöcke zu je 12 Spalten geteilt.' : '') +
+      (skipped > 0 ? ` ${skipped} Objekte ausgelassen.` : '') + textDocNotes(parsed.notes) + ' Mit „Speichern“ als ' + documentName + ' sichern.';
+  } catch (error) {
+    status.textContent = 'Die Datei „' + file.name + '“ konnte nicht geöffnet werden' + (error?.message ? ': ' + error.message : '') + '.';
+  }
+}
+
+// Einfügen in die aktuelle Seite (Bild einfügen, Ziehen und Ablegen): was auf die Seite passt, alles einzeln bearbeitbar.
+async function importTextDocFile(file, layer, name) {
+  const kind = textDocKind(file);
+  try {
+    status.textContent = textDocNames[kind] + ' „' + name + '“ wird gelesen …';
+    const parsed = await textDocRead(file, kind);
+    if (!layers.includes(layer)) return;
+    const contentWidth = Math.min(page.width - 40, parsed.landscape ? 257 : Math.max(170, page.width - 40 > 257 ? 170 : page.width - 40));
+    const format = { width: page.width, height: page.height, margin: { left: 20, right: page.width - 20 - contentWidth, top: 20, bottom: 20 } };
+    const layout = textDocLayout(parsed.blocks, format, 1);
+    const checked = dxfCheckedObjects(layout.pages[0] ?? []);
+    if (!checked.length) {
+      status.textContent = 'In der Datei „' + name + '“ wurde kein Text gefunden.' + textDocNotes(parsed.notes);
+      return;
+    }
+    recordDocumentHistory();
+    const start = layer.objects.length;
+    layer.objects.push(...checked);
+    if (layer === layers[activeLayer]) selectOnlyObject(start);
+    renderDesignLayers();
+    recordDocumentHistory();
+    status.textContent = `${textDocNames[kind]} „${name}“ eingefügt: ${textDocSummary(kind, [checked])}. Alles ist einzeln bearbeitbar.` +
+      (layout.truncated ? ' Nur der Anfang passte auf diese Seite – das ganze Dokument mit „Öffnen“.' : '') + textDocNotes(parsed.notes);
+    return true;
+  } catch (error) {
+    status.textContent = 'Die Datei „' + name + '“ konnte nicht gelesen werden' + (error?.message ? ': ' + error.message : '') + '.';
+  }
+}
+
 // ---------- DXF schreiben (R12, Millimeter, Y nach oben) ----------
 function dxfAciIndex(hex) {
   const match = /^#?([0-9a-f]{6})$/i.exec(hex ?? '');
@@ -12070,6 +13811,7 @@ async function insertImageBlob(file, layer, name) {
   if (isSvgFile(file)) return importSvgFile(file, layer, name);
   if (isDxfFile(file)) return importDxfFile(file, layer, name);
   if (isPdfFile(file)) return importPdfFile(file, layer, name);
+  if (textDocKind(file)) return importTextDocFile(file, layer, name);
   if (!imageMimes.includes(file.type) || file.size > imageLimit) {
     status.textContent = 'Wähle ein SVG-, PNG-, JPEG-, WebP-, GIF- oder BMP-Bild bis 15 MB.';
     return;
@@ -18393,23 +20135,17 @@ const appleTouchDevice = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
   (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 if (appleTouchDevice) get('file').removeAttribute('accept');
 
-// Chrome/Edge am PC: eigener Öffnen-Dialog mit jedem Format als eigenem Eintrag (ORIGO-Datei zuerst und vorgewählt).
-// Andere Browser (Safari, Firefox, iPhone) nehmen das normale Dateifeld.
-const openFileTypes = [
-  // Eigene MIME-Typen: bei bekannten Typen hängt Windows weitere Endungen an (application/octet-stream → *.com;*.exe;*.bin).
-  // Die Endung steht nicht in der Beschreibung, Windows zeigt sie selbst dahinter an.
-  { description: 'ORIGO-Dokument', accept: { 'application/x-origo': ['.ori'] } },
-  { description: 'PDF-Dokument', accept: { 'application/pdf': ['.pdf'] } },
-  { description: 'DXF-Zeichnung', accept: { 'application/x-origo-dxf': ['.dxf'] } },
-  { description: 'Adobe Illustrator', accept: { 'application/x-origo-ai': ['.ai'] } },
-  { description: 'Ältere ORIGO-Datei', accept: { 'application/x-origo-json': ['.json'] } }
-];
+// Chrome/Edge am PC: eigener Öffnen-Dialog mit „Alle Dateien (*.*)“ als einzigem und damit vorgewähltem Filter.
+// (Der Browser kann „Alle Dateien“ nur als letzten Eintrag hinter eigenen Formaten zeigen und nicht vorwählen.)
+// ORIGO erkennt das Format beim Laden selbst: .ori, .json, PDF, AI, DXF, Word, RTF, Text, Markdown, CSV.
+// Andere Browser (Safari, Firefox, iPhone) nehmen das normale Dateifeld (ebenfalls ohne Filter).
+const openFileTypes = [];
 get('open').onclick = async () => {
   if (!mayReplaceDocument()) return;
   if (window.showOpenFilePicker && !appleTouchDevice && window.self === window.top) {
     let handles;
     try {
-      handles = await window.showOpenFilePicker({ id: 'origo-open', types: openFileTypes, multiple: false });
+      handles = await window.showOpenFilePicker({ id: 'origo-open', ...(openFileTypes.length ? { types: openFileTypes } : {}), multiple: false });
     } catch (error) {
       if (error?.name === 'AbortError') return;
       handles = null;
@@ -18432,6 +20168,17 @@ get('file').onchange = async event => {
   }
   if (isPdfFile(file)) {
     await openPdfDocument(file);
+    return;
+  }
+  if (textDocKind(file)) {
+    await openTextDocument(file);
+    return;
+  }
+  const extension = /\.([a-z0-9]+)$/i.exec(file.name)?.[1]?.toLowerCase();
+  if (extension && !['ori', 'json'].includes(extension)) {
+    status.textContent = isSvgFile(file) || imageMimes.includes(file.type) ?
+      'Bilder bitte mit „Bild“ in die Seite einfügen.' :
+      'Das Format „.' + extension + '“ kann ORIGO nicht öffnen. Möglich sind ORIGO (.ori), PDF, Illustrator (.ai), DXF, Word (.docx), RTF, Text (.txt), Markdown (.md) und CSV.';
     return;
   }
   try {
@@ -31999,9 +33746,10 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
     <details data-keys="datei dokument laden sichern export pdf word docx png svg ori json dxf dwg autocad cad drucken fehler öffnen geht nicht"><summary>📄 Datei: Neu, Öffnen, Speichern, Drucken</summary><div>
       <dl>
         <dt>Neu</dt><dd>Neues Dokument beginnen – mit der Vorlage, die mit ☆ als Standard markiert ist.</dd>
-        <dt>Öffnen</dt><dd>Eine ORIGO-Datei (<code>.ori</code>, ältere auch <code>.json</code>) öffnen – auch Dateien, die eine KI erstellt hat. Auch CAD-Zeichnungen (<code>.dxf</code>) und PDFs aus CAD-Programmen (<code>.pdf</code>) und Illustrator-Dateien (<code>.ai</code>) gehen auf, siehe unten „DXF“ und „PDF aus CAD-Programmen“. Geht eine Datei nicht auf, steht unten in der Statuszeile der genaue Grund (Seite, Ebene, Objektnummer).</dd>
+        <dt>Öffnen</dt><dd>Eine ORIGO-Datei (<code>.ori</code>, ältere auch <code>.json</code>) öffnen – auch Dateien, die eine KI erstellt hat. Auch CAD-Zeichnungen (<code>.dxf</code>) und PDFs aus CAD-Programmen (<code>.pdf</code>) und Illustrator-Dateien (<code>.ai</code>) gehen auf, siehe unten „DXF“ und „PDF aus CAD-Programmen“. Ebenso Word (<code>.docx</code>), RTF, Text (<code>.txt</code>), Markdown (<code>.md</code>) und CSV-Tabellen, siehe unten „Word, RTF, Text, Markdown und CSV“. Im Öffnen-Fenster ist „Alle Dateien“ vorgewählt; ORIGO erkennt das Format selbst. Geht eine Datei nicht auf, steht unten in der Statuszeile der genaue Grund (Seite, Ebene, Objektnummer).</dd>
         <dt>Speichern</dt><dd>Speichert das Dokument als <code>.ori</code> (bleibt bearbeitbar).</dd>
         <dt>Speichern unter</dt><dd>Neuer Name oder anderes Format: Word (<code>.docx</code>), PDF, PNG, SVG oder DXF (für CAD).</dd>
+        <dt>Word, RTF, Text, Markdown und CSV</dt><dd><strong>Öffnen</strong> macht daraus ein neues Dokument mit so vielen Seiten wie nötig (höchstens 100), alles sofort bearbeitbar: <strong>Word</strong> (<code>.docx</code>): Text mit Schriftgröße, Farbe, fett/kursiv/unterstrichen, Ausrichtung, Überschriften, Aufzählungen und Nummerierung, Tabellen, Bilder und Seitenumbrüche; Word-Formen (Rechteck, Ellipse, Raute, Dreieck, Blockpfeile, Linien und Pfeile, Verbinder, Textfelder, Gruppen, SmartArt) werden ORIGO-Formen mit Farbe und Strichstärke, zusammengehörige Teile als Gruppe. Excel-Diagramme, Kopf- und Fußzeilen sowie Bilder im Format EMF/WMF kommen nicht mit (die Statuszeile nennt, was fehlt). Alte <code>.doc</code>-Dateien in Word zuerst als <code>.docx</code> speichern. <strong>RTF</strong>: Text mit fett/kursiv/unterstrichen, Größe, Farbe, Ausrichtung, Links, einfache Tabellen und PNG/JPEG-Bilder. <strong>Text</strong> (<code>.txt</code>): jede Zeile bleibt eine Zeile (UTF-8 oder Windows-Zeichensatz). <strong>Markdown</strong> (<code>.md</code>): Überschriften, fett/kursiv, Code, Links, Listen, Zitate, Trennlinien und Tabellen. <strong>CSV</strong> (<code>.csv</code>, <code>.tsv</code>): wird eine ORIGO-Tabelle (Trennzeichen <code>;</code> <code>,</code> Tab oder <code>|</code> wird erkannt, Zahlen rechtsbündig, Kopfzeile fett); lange Listen werden in Tabellen zu je 20 Zeilen auf mehrere Seiten geteilt, mehr als 12 Spalten in Blöcke zu je 12 Spalten. <strong>Einfügen</strong> in die aktuelle Seite: über <strong>Bild</strong> die Datei wählen oder aufs Blatt ziehen – dann kommt, was auf die Seite passt.</dd>
         <dt>DXF (AutoCAD &amp; andere CAD-Programme)</dt><dd><strong>Öffnen</strong> einer <code>.dxf</code>-Datei macht daraus ein neues Dokument (A4, hoch oder quer): Linien, Polylinien, Kreise, Bögen, Ellipsen, Splines, Texte, Bemaßungen, Blöcke und Schraffuren werden zu ORIGO-Objekten, die du sofort einzeln anklicken, verschieben und ändern kannst. Alles liegt in „Ebene 1“; der CAD-Layer steht als Name beim Objekt (z.&nbsp;B. „Layer KONTUR“). Passt die Zeichnung nicht 1:1 aufs Blatt, wählt ORIGO einen Normmaßstab (1:2, 1:5, 1:10 …) und zeigt ihn unten in der Statuszeile. <strong>Einfügen</strong> in die aktuelle Seite: über <strong>Bild</strong> eine <code>.dxf</code> wählen oder die Datei aufs Blatt ziehen – auch dann ist jedes Teil einzeln bearbeitbar. <strong>Speichern unter → DXF</strong> schreibt die aktuelle Seite als DXF (Version R12, Millimeter): Linien, Kreise und Bögen bleiben echte CAD-Geometrie, Texte bleiben Text, Schraffuren werden Linien, jede ORIGO-Ebene wird ein Layer. Bilder und Farbverläufe kommen nicht mit. <strong>DWG</strong> (das eigene Format von AutoCAD) kann ORIGO nicht lesen: in AutoCAD „Speichern unter → DXF“ wählen (oder mit dem kostenlosen ODA File Converter umwandeln).</dd>
         <dt>PDF aus CAD-Programmen und Adobe Illustrator</dt><dd><strong>Öffnen</strong> einer <code>.pdf</code> oder einer Illustrator-Datei (<code>.ai</code>) macht daraus ein neues Dokument, jede PDF-Seite wird eine ORIGO-Seite (A5, A4 oder A3 wie die PDF, größere Pläne verkleinert auf A3). ORIGO liest die echten Linien, Kreise, Bögen, Kurven, gefüllten Flächen und Texte aus der PDF und macht daraus Objekte, die du sofort einzeln anklicken, verschieben und ändern kannst, maßgenau (Maßstab 1:1, wenn das Blatt passt) und in den Farben, Strichstärken und Strichlinien der PDF. Alles liegt in „Ebene 1“. Eingebettete Bilder (z.&nbsp;B. eine 3D-Ansicht) bleiben Bilder. <strong>Einfügen</strong> in die aktuelle Seite: über <strong>Bild</strong> eine <code>.pdf</code> wählen oder die Datei aufs Blatt ziehen (Seite 1 der PDF). Das klappt mit PDFs, die direkt aus einem CAD- oder Zeichenprogramm gespeichert wurden. Eine <strong>eingescannte</strong> PDF ist nur ein Foto ohne Linien: sie kommt als Bild, Texte liest dann die <strong>Texterkennung</strong>. Hat das CAD-Programm die Schrift in Linien umgewandelt, kommt sie als Linien statt als Text. <strong>Illustrator (<code>.ai</code>)</strong>: geht, wenn die Datei mit „PDF-kompatible Datei erstellen“ gespeichert wurde (in Illustrator Standard); jede Zeichenfläche wird eine Seite. Ältere <code>.ai</code>-Dateien ohne diesen Teil in Illustrator als PDF oder SVG speichern. Beim ersten Mal wird der PDF-Leser geladen (ca. 2 MB), danach geht es ohne Internet.</dd>
         <dt>Autospeichern (Schalter „Auto“)</dt><dd>Ganz rechts oben unter dem Hilfe-Knopf „?“ (iPhone: im Menü ☰). Der Schalter wird erst aktiv, wenn das Dokument einmal mit „Speichern“ als <code>.ori</code> gespeichert wurde; bis dahin ist er blass und zeigt ein orangefarbenes <strong>!</strong> (nach Neu, Öffnen, Vorlage oder Import wieder). Danach sichert ORIGO jede Änderung nach wenigen Sekunden: in Chrome/Edge direkt in die gewählte <code>.ori</code>-Datei. Safari und iPhone/iPad können eine Datei nicht selbst überschreiben; dort sichert ORIGO die Änderungen im Browser und bietet sie beim nächsten Start zum <strong>Wiederherstellen</strong> an. Für die Datei dort weiter „Speichern“. ORIGO merkt sich, ob du den Schalter an- oder ausschaltest (beim ersten Start an).</dd>
@@ -32260,7 +34008,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <dt>Link</dt><dd>Knopf mit dem Kettenglied direkt neben „Textfeld“. Ein Link führt zu einer <strong>Webseite</strong> (z.&nbsp;B. www.beispiel.de, auch E-Mail-Adressen), zu einer <strong>Seite im Dokument</strong> oder zu einer <strong>#Marke</strong>. Eine Marke ist ein Wort mit # davor irgendwo im Text, z.&nbsp;B. <em>#Montage</em>; ORIGO hebt Marken gelb hervor (nur am Bildschirm). Schreibst du gerade in einem Textfeld, kommt der Link an die Schreibmarke (markierter Text wird zum Linktext), sonst als eigenes kleines Textfeld. <strong>Antippen</strong> eines Links öffnet ihn. Steht die Schreibmarke beim Schreiben in einem Link, erscheint ein kleines Menü mit <strong>Öffnen</strong>, <strong>Bearbeiten</strong> und <strong>Entfernen</strong> (Entfernen lässt den Text stehen). Im PDF-Export bleiben Links anklickbar.</dd>
         <dt>Nullpunkt</dt><dd>Der rosa Punkt (außen hellrosa, innen weiß) am markierten Objekt zeigt seinen Nullpunkt: Liegt er an einer Ecke oder Seite, ist es der Größen-Griff dort, liegt er in der Mitte, erscheint dort ein eigener rosa Punkt. Welche Ecke oder Mitte das ist, wählst du in den Eigenschaften unter „Position &amp; Größe“ (die neun kleinen Kästchen); X und Y zählen dann von dort.</dd>
         <dt>Tabelle</dt><dd>Zeilen und Spalten wählen; am Griff verschieben, Zellen direkt beschreiben (<kbd>Tab</kbd> springt weiter). Eine gewählte Tabelle hat einen <strong>Auswahlrahmen mit Griffen</strong>: an einer Seite ziehen ändert Breite oder Höhe, an einer Ecke beides – alle Spalten und Zeilen wachsen im gleichen Verhältnis mit. Ist <strong>Einrasten</strong> an, springen dabei die gezogene Kante und die inneren Spalten- und Zeilenlinien aufs Rastermaß. Verschoben wird die Tabelle am blauen runden <strong>Verschiebegriff</strong> (auch am Computer); der rosa Nullpunkt-Griff an der Ecke ändert die Größe.</dd>
-        <dt>Bild</dt><dd>Foto oder Grafik (PNG, JPG, SVG …) von deinem Gerät einfügen. Eine CAD-Zeichnung (<code>.dxf</code>) oder eine PDF aus einem CAD-Programm (<code>.pdf</code>, auch Illustrator <code>.ai</code>) kommt hier mit einzeln bearbeitbaren Teilen dazu.</dd>
+        <dt>Bild</dt><dd>Foto oder Grafik (PNG, JPG, SVG …) von deinem Gerät einfügen. Eine CAD-Zeichnung (<code>.dxf</code>) oder eine PDF aus einem CAD-Programm (<code>.pdf</code>, auch Illustrator <code>.ai</code>) kommt hier mit einzeln bearbeitbaren Teilen dazu, ebenso Word, RTF, Text, Markdown und CSV.</dd>
         <dt>Bild aus dem Internet</dt><dd>Grafiken aus der SvgDraw-Galerie suchen und einfügen.</dd>
         <dt>Bild zuschneiden</dt><dd>Bild wählen, dann die Ränder nach innen ziehen.</dd>
         <dt>Bild begradigen</dt><dd>Bild wählen, dann Knopf <strong>Begradigen</strong> (schräges Bild über einer Linie; auch im Kontextmenü, in den Eigenschaften und am iPhone unter dem Bild). Wie im Foto-Editor am iPhone: <strong>Begradigen</strong> dreht das Bild fein (±45°, Pfeiltasten in 0,1°-Schritten, Doppelklick auf den Regler = 0°), <strong>Vertikal</strong> und <strong>Horizontal</strong> korrigieren stürzende Linien (Perspektive). Das Gitter hilft beim Ausrichten. Die schrägen Ränder werden automatisch abgeschnitten (abschaltbar, dann bleiben sie durchsichtig). <strong>4 Ecken</strong>: für schräg fotografierte Blätter die vier rosa Punkte auf die Blattecken ziehen (beim Ziehen zeigt eine Lupe die Ecke vergrößert) – daraus wird ein gerades Rechteck. Das Original bleibt gespeichert: nochmal <strong>Begradigen</strong> öffnet die alten Werte, auf 0 stellen nimmt es zurück.</dd>
