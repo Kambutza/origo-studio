@@ -588,6 +588,9 @@ body.marquee-active .text { user-select: none; }
 #arrangeContext, #tableContext { max-height: calc(100vh - 8px); max-height: calc(100dvh - 8px); overflow-y: auto; overscroll-behavior: contain; }
 /* Langdruck auf freie Stelle des Blatts: nur „Einfügen“. */
 #arrangeContext.paste-only > :not(#contextPaste) { display: none !important; }
+.rotate-menu .rotate-free { display: flex; gap: 4px; align-items: center; padding: 2px 4px 4px; }
+.rotate-menu .rotate-free input { width: 78px; }
+.rotate-menu .rotate-free button { text-align: center; }
 .table-context .context-sep { width: 100%; margin: 2px 0; border: 0; border-top: 1px solid #dce4ee; }
 #saveImageAs { margin-top: 3px; border-top: 1px solid #aab8cb; }
 .vertical-icon { width: 17px; height: 17px; display: block; fill: none; stroke: currentColor; stroke-width: 1.5; }
@@ -1102,6 +1105,11 @@ body.page-zoomed .paper .touch-handles .touch-handle { touch-action: none !impor
 .autosave-toggle .raster-switch:checked { background: radial-gradient(circle at 21px 50%, white 6px, transparent 6.5px), #2563ad; }
 .autosave-toggle:has(:checked) span { color: #2563ad; }
 @media print { .autosave-toggle { display: none !important; } }
+/* Noch nicht als .ori gespeichert: Schalter blass, orangefarbenes „!“ als Hinweis. */
+body.phone .autosave-toggle { position: relative; }
+.autosave-toggle.autosave-waiting .raster-switch { opacity: .45; }
+.autosave-toggle.autosave-waiting span { color: #8a94a3; }
+.autosave-toggle.autosave-waiting::after { content: "!"; position: absolute; top: -5px; right: -3px; width: 13px; height: 13px; border-radius: 50%; background: #e8892c; color: #fff; font: 700 9px/13px system-ui, sans-serif; text-align: center; pointer-events: none; }
 /* Computer/iPad: ganz rechts oben in der Kopfleiste, direkt unter dem Hilfe-Knopf „?“ (iPhone: im Menü ☰). */
 body:not(.phone) .file-tools > #autosaveToggle { position: absolute; top: 54px; right: clamp(10px, 2.4vw, 22px); width: 36px; margin: 0; z-index: 2; }
 /* Einheitliche Werkzeugleiste: gleiche Knopfgröße, 24er-Symbole mit 1,6er Linie, ein Akzent, klare Gruppen */
@@ -1128,7 +1136,7 @@ body:not(.phone) .file-tools > #autosaveToggle { position: absolute; top: 54px; 
   .file-tools > [data-clipboard=copy] { order: 7; } .file-tools > [data-clipboard=paste] { order: 8; } .file-tools > [data-clipboard=cut] { order: 9; }
   [aria-label="Formengruppen"] > #selectAllShapes { order: 1; } [aria-label="Formengruppen"] > #groupShapes { order: 2; }
   [aria-label="Formengruppen"] > #ungroupShapes { order: 3; } #ungroupShapes + .tb-sep { order: 4; }
-  #mirrorShapesH { order: 5; } #mirrorShapesV { order: 6; } #mirrorShapesV + .tb-sep { order: 7; }
+  #rotateShapes { order: 5; } #mirrorShapesH { order: 5; } #mirrorShapesV { order: 6; } #mirrorShapesV + .tb-sep { order: 7; }
   #arrangeFront { order: 8; } #arrangeForward { order: 9; } #arrangeBackward { order: 10; } #arrangeBack { order: 11; }
   .object-tools > #addTextBox { order: 1; } .object-tools > #addLink { order: 1; } .object-tools > #addTable { order: 2; } .object-tools > #addImage { order: 3; } .object-tools > #addWebImage { order: 3; } .object-tools > #ocrOpen { order: 3; }
   .object-tools > #addShape { order: 4; } .object-tools > #formulaOpen { order: 5; } .object-tools > #symbolOpen { order: 5; } .object-tools > .freehand-toolbar { order: 6; }
@@ -1775,6 +1783,7 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
   <div class="format-group" role="group" aria-label="Formengruppen">
     <button id="selectAllShapes" type="button" aria-label="Alle Formen der aktiven Ebene auswählen" title="Alle Formen der aktiven Ebene auswählen" disabled><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><rect class="d" x="3" y="3" width="18" height="18" rx="2"/><path class="af" d="m9.5 8.5 7 3-3 1.2-1.2 3z"/></svg></button>
     <button id="groupShapes" type="button" aria-label="Gruppieren" title="Gruppieren (Formen, Texte, Tabellen, Bilder)" disabled><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V3h4M17 3h4v4M21 17v4h-4M7 21H3v-4"/><rect class="af" x="6.5" y="6.5" width="6" height="6" rx="1"/><circle class="af" cx="15" cy="15" r="3"/></svg></button>
+    <button id="rotateShapes" type="button" aria-label="Drehen" title="Drehen (90° rechts, 90° links, 180° oder freier Winkel)" aria-haspopup="menu" aria-expanded="false" disabled><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><rect class="af" x="8" y="9" width="8" height="8" rx="1"/><path d="M4.5 12a7.5 7.5 0 0 1 13-5.1"/><path d="M18.5 3v4.5H14"/><path class="d" d="M19.5 12a7.5 7.5 0 0 1-7.5 7.5"/></svg></button>
     <button id="mirrorShapesH" type="button" aria-label="Horizontal spiegeln" title="Horizontal spiegeln (links ↔ rechts)" disabled><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path class="d" d="M12 2.5v19"/><path class="af" d="M9.5 6 3.5 18h6z"/><path d="m14.5 6 6 12h-6z"/></svg></button>
     <button id="mirrorShapesV" type="button" aria-label="Vertikal spiegeln" title="Vertikal spiegeln (oben ↔ unten)" disabled><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path class="d" d="M2.5 12h19"/><path class="af" d="M6 9.5 18 3.5v6z"/><path d="m6 14.5 12 6v-6z"/></svg></button><span class="tb-sep" aria-hidden="true"></span>
     <button id="arrangeFront" type="button" aria-label="In den Vordergrund" title="In den Vordergrund (Alt+Umschalt+↑)" disabled><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><rect class="w" x="2.5" y="2.5" width="10" height="10" rx="1.5"/><rect class="w" x="11.5" y="11.5" width="10" height="10" rx="1.5"/><rect class="af" x="7" y="7" width="10" height="10" rx="1.5"/></svg></button>
@@ -2321,6 +2330,8 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
   <button id="contextDuplicate" type="button" role="menuitem">Duplizieren</button>
   <button id="contextMultiSelect" type="button" role="menuitem">Mehrfach auswählen</button>
   <button id="contextProperties" type="button" role="menuitem">Eigenschaften …</button>
+  <button id="contextRotateRight" type="button" role="menuitem" hidden>90° nach rechts drehen</button>
+  <button id="contextRotateLeft" type="button" role="menuitem" hidden>90° nach links drehen</button>
   <button id="contextMirrorH" type="button" role="menuitem" hidden>Horizontal spiegeln</button>
   <button id="contextMirrorV" type="button" role="menuitem" hidden>Vertikal spiegeln</button>
   <button id="contextEditPath" type="button" role="menuitem" hidden>Punkte bearbeiten</button>
@@ -3828,8 +3839,16 @@ function mirrorSelectedShapes(axis) {
   if (!group.length) return;
   const bounds = resizeGroupBounds(group);
   const center = axis === 'h' ? (bounds.left + bounds.right) / 2 : (bounds.top + bounds.bottom) / 2;
+  // Eine ganze Gruppe bleibt beisammen: Texte, Tabellen und Bilder (und Formen, die sich selbst nicht spiegeln lassen)
+  // wandern an ihren gespiegelten Platz und bleiben lesbar, statt zurückzubleiben.
+  let moved = 0;
   const results = group.map(object => {
-    const next = mirroredShape(object, axis);
+    let next = mirroredShape(object, axis);
+    if (!next && (object.type !== 'shape' || group.length > 1)) {
+      next = structuredClone(object);
+      if (object.rotation) next.rotation = normalizeRotation(-object.rotation);
+      if (object.type === 'shape') moved++;
+    }
     if (!next) return null;
     if (axis === 'h') next.x = 2 * center - (object.x + object.width / 2) - object.width / 2;
     else {
@@ -3855,7 +3874,8 @@ function mirrorSelectedShapes(axis) {
   renderDesignLayers();
   recordDocumentHistory();
   status.textContent = (axis === 'h' ? 'Horizontal' : 'Vertikal') + ' gespiegelt' +
-    (failed ? ` (${failed} Form${failed === 1 ? '' : 'en'} wie Gewinde oder Linienverbindungen ausgelassen).` : '.');
+    (failed ? ` (${failed} Objekt${failed === 1 ? '' : 'e'} passt nicht aufs Blatt oder lässt sich nicht spiegeln).` :
+      moved ? ` (${moved} Form${moved === 1 ? '' : 'en'} wie Gewinde oder Linienverbindungen nur an den gespiegelten Platz verschoben).` : '.');
 }
 for (const id of ['bandRadius', 'bandThickness', 'bandAngle']) {
   get(id).onchange = event => {
@@ -3963,6 +3983,7 @@ paper.addEventListener('contextmenu', event => {
   prepareImageSave(object?.type === 'image' && arrangeSelection().length === 1 ? object : undefined);
   const single = arrangeSelection().length === 1;
   get('contextMirrorH').hidden = get('contextMirrorV').hidden = get('mirrorShapesH').disabled;
+  get('contextRotateRight').hidden = get('contextRotateLeft').hidden = get('rotateShapes').disabled;
   get('contextEditPath').hidden = !single || object?.shape !== 'freeform';
   get('contextEditText').hidden = !single || object?.type !== 'text' || !objectTextBox.isConnected;
   get('contextTextAlign').hidden = get('contextTextVAlign').hidden = get('contextEditText').hidden;
@@ -4123,6 +4144,97 @@ function pasteMenuObjects() {
   renderDesignLayers();
   status.textContent = copies.length === 1 ? 'Objekt eingefügt.' : copies.length + ' Objekte eingefügt.';
 }
+// Drehen: ein Objekt um seine Mitte, eine Gruppe oder Mehrfachauswahl als Ganzes um die Gruppenmitte
+// (alle Teile: Formen, Linien, Bögen, Texte, Tabellen, Bilder, auch importierte PDF-, DXF- und SVG-Gruppen).
+function rotateSelection(delta) {
+  const object = layers[activeLayer].objects[activeObject];
+  if (!object || get('rotateShapes').disabled || !Number.isFinite(delta)) return;
+  const group = selectedShapes();
+  const items = group.length ? group : [object];
+  if (items.some(item => item.lockPosition === true) && items.length > 1) {
+    status.textContent = 'Position gesperrt – zum Drehen in den Eigenschaften unter „Weitere“ „Position sperren“ abhaken.';
+    return;
+  }
+  const turn = normalizeRotation(delta);
+  if (!turn) return;
+  recordDocumentHistory();
+  let done = true;
+  if (object.shape === 'line' && items.length <= 1) done = rotateShapeGroup([object], turn, linePivot(object));
+  else if (object.shape === 'line' || items.length > 1) done = rotateShapeGroup(items, turn);
+  else if (object.shape === 'circleSegment') {
+    const previous = objectCoordinates(object);
+    object.rotation = normalizeRotation((object.rotation ?? 0) + turn);
+    const next = objectCoordinates(object);
+    object.x += previous.x - next.x;
+    object.y += previous.y - next.y;
+  } else object.rotation = Number(normalizeRotation((object.rotation ?? 0) + turn).toFixed(8)) % 360;
+  if (!done) return;
+  renderDesignLayers();
+  renderLayerSettings();
+  recordDocumentHistory();
+  const angle = formatMillimeters.format(delta > 180 ? delta - 360 : delta < -180 ? delta + 360 : delta).replace('-', '−');
+  status.textContent = (items.length > 1 ? (selectedGroup().length ? 'Gruppe' : 'Auswahl') + ' als Ganzes' : 'Objekt') +
+    ' um ' + angle + '° gedreht' + (Math.abs(delta) === 180 ? '.' : delta > 0 ? ' (im Uhrzeigersinn).' : ' (gegen den Uhrzeigersinn).');
+}
+const rotateMenu = document.createElement('div');
+rotateMenu.className = 'table-context rotate-menu';
+rotateMenu.id = 'rotateMenu';
+rotateMenu.setAttribute('role', 'menu');
+rotateMenu.setAttribute('aria-label', 'Drehen');
+rotateMenu.hidden = true;
+rotateMenu.innerHTML = '<button type="button" role="menuitem" data-rotate="90">↻ 90° nach rechts</button>' +
+  '<button type="button" role="menuitem" data-rotate="-90">↺ 90° nach links</button>' +
+  '<button type="button" role="menuitem" data-rotate="180">⟳ 180° drehen</button>' +
+  '<hr class="context-sep"><div class="context-label">Freier Winkel (+ = im Uhrzeigersinn)</div>' +
+  '<div class="rotate-free"><input id="rotateFreeAngle" type="number" step="any" min="-360" max="360" value="45" aria-label="Winkel in Grad">' +
+  '<span>°</span><button id="rotateFreeApply" type="button">Drehen</button></div>';
+document.body.append(rotateMenu);
+function closeRotateMenu() {
+  const menu = document.getElementById('rotateMenu');
+  if (!menu || menu.hidden) return;
+  menu.hidden = true;
+  get('rotateShapes').setAttribute('aria-expanded', 'false');
+}
+get('rotateShapes').onclick = () => {
+  const button = get('rotateShapes');
+  if (button.disabled) return;
+  if (!rotateMenu.hidden) return closeRotateMenu();
+  rotateMenu.hidden = false;
+  button.setAttribute('aria-expanded', 'true');
+  const box = button.getBoundingClientRect();
+  rotateMenu.style.left = Math.max(4, Math.min(box.left, innerWidth - rotateMenu.offsetWidth - 4)) + 'px';
+  rotateMenu.style.top = Math.min(box.bottom + 4, innerHeight - rotateMenu.offsetHeight - 4) + 'px';
+  rotateMenu.querySelector('button').focus({ preventScroll: true });
+};
+for (const item of rotateMenu.querySelectorAll('[data-rotate]')) {
+  item.onclick = () => {
+    rotateSelection(Number(item.dataset.rotate));
+    closeRotateMenu();
+  };
+}
+get('rotateFreeApply').onclick = () => {
+  const value = get('rotateFreeAngle').valueAsNumber;
+  if (!Number.isFinite(value) || Math.abs(value) > 360) {
+    status.textContent = 'Bitte einen Winkel zwischen −360° und 360° eingeben.';
+    return;
+  }
+  rotateSelection(value);
+  closeRotateMenu();
+};
+get('rotateFreeAngle').onkeydown = event => {
+  if (event.key === 'Enter') {
+    event.preventDefault();
+    get('rotateFreeApply').click();
+  }
+};
+document.addEventListener('pointerdown', event => {
+  if (!rotateMenu.hidden && !rotateMenu.contains(event.target) && !get('rotateShapes').contains(event.target)) closeRotateMenu();
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !rotateMenu.hidden) closeRotateMenu();
+});
+get('contextRotateRight').onclick = () => rotateSelection(90);
+get('contextRotateLeft').onclick = () => rotateSelection(-90);
 get('contextMirrorH').onclick = () => mirrorSelectedShapes('h');
 get('contextMirrorV').onclick = () => mirrorSelectedShapes('v');
 get('contextEditPath').onclick = () => get('pathEditOpen').click();
@@ -6348,6 +6460,8 @@ function highlightObject() {
     (firstGroup && [...selected].every(object => object.groupId === firstGroup));
   get('ungroupShapes').disabled = !available || ![...selected].some(object => object.groupId);
   get('mirrorShapesH').disabled = get('mirrorShapesV').disabled = !available || !selected.size;
+  get('rotateShapes').disabled = !available || !layers[activeLayer].objects[activeObject];
+  if (get('rotateShapes').disabled) closeRotateMenu();
   const arrangeable = available && arrangeSelection().length > 0;
   for (const id of ['arrangeFront', 'arrangeForward', 'arrangeBackward', 'arrangeBack']) get(id).disabled = !arrangeable;
   get('explodeTool').disabled = gridSelected || !layers[activeLayer].visible ||
@@ -13970,15 +14084,17 @@ function rotateShapeGroup(group, angle, pivot) {
     const originY = object.shape === 'circleSegment' ? segmentCenterY(object) : object.height / 2;
     const dx = object.x + object.width / 2 - centerX;
     const dy = object.y + originY - centerY;
-    return { ...object, x: centerX + dx * cos - dy * sin - object.width / 2,
-      y: centerY + dx * sin + dy * cos - originY,
-      rotation: normalizeRotation((object.rotation ?? 0) + angle) };
+    const rotation = Number(normalizeRotation((object.rotation ?? 0) + angle).toFixed(8));
+    return { ...object, x: Number((centerX + dx * cos - dy * sin - object.width / 2).toFixed(8)),
+      y: Number((centerY + dx * sin + dy * cos - originY).toFixed(8)),
+      rotation: rotation >= 360 ? 0 : rotation };
   }));
   if (!rotated) {
     status.textContent = 'Die gedrehte Gruppe passt nicht auf die Seite.';
-    return;
+    return false;
   }
   group.forEach((object, index) => Object.assign(object, rotated[index]));
+  return true;
 }
 
 const shapeClipboardType = 'web application/x-origo-shapes';
@@ -14768,7 +14884,7 @@ function setCornerTool(enabled) {
 }
 
 // Kontextwerkzeuge: nur zeigen, was zur aktuellen Auswahl passt (die Funktionen selbst bleiben unverändert).
-const contextToolIds = ['groupShapes', 'ungroupShapes', 'mirrorShapesH', 'mirrorShapesV', 'arrangeFront',
+const contextToolIds = ['groupShapes', 'ungroupShapes', 'rotateShapes', 'mirrorShapesH', 'mirrorShapesV', 'arrangeFront',
   'arrangeForward', 'arrangeBackward', 'arrangeBack', 'explodeTool', 'openImageWand', 'cropImageTool', 'straightenImageTool', 'adjustImageTool'];
 function updateContextTools() {
   try {
@@ -17706,6 +17822,8 @@ let documentName = defaultDocumentName;
 let documentHandle;
 let savedDocument;
 let documentRevision = 0;
+// Stand, der zuletzt als .ori gespeichert wurde (Autospeichern ist erst danach möglich).
+let oriSavedRevision = -1;
 const pageLimit = 100;
 let pages = [null];
 let activePage = 0;
@@ -19751,6 +19869,7 @@ async function saveDocument(saveAs = false) {
     documentName = name;
     documentHandle = handle;
     savedDocument = data;
+    oriSavedRevision = documentRevision;
     status.textContent = handle ? 'Gespeichert: ' + name : 'Download gestartet: ' + name;
   } catch {
     status.textContent = 'Speichern fehlgeschlagen. Versuche es mit „Speichern unter“.';
@@ -29631,7 +29750,30 @@ resetDocumentHistory();
   const prefKey = 'origo.autosave';
   const toggle = get('autosave');
   if (!toggle) return;
-  try { toggle.checked = localStorage.getItem(prefKey) !== 'off'; } catch { toggle.checked = true; }
+  const label = get('autosaveToggle');
+  // wanted: Wunsch des Nutzers (bleibt gespeichert). Wirksam erst, wenn das Dokument einmal als .ori gespeichert wurde.
+  let wanted = true;
+  try { wanted = localStorage.getItem(prefKey) !== 'off'; } catch {}
+  const fileAccess = typeof window.showSaveFilePicker === 'function';
+  const ready = () => oriSavedRevision === documentRevision;
+  const waitHint = 'Autospeichern: Erst einmal mit „Speichern“ als .ori speichern, dann ist Autospeichern möglich.';
+  let shownState;
+  function refresh() {
+    const isReady = ready();
+    const state = isReady + '|' + wanted + '|' + (documentHandle?.name ?? '');
+    if (state === shownState) return;
+    shownState = state;
+    toggle.checked = isReady && wanted;
+    label.classList.toggle('autosave-waiting', !isReady);
+    toggle.setAttribute('aria-disabled', isReady ? 'false' : 'true');
+    label.title = !isReady ? waitHint :
+      !wanted ? 'Autospeichern ist aus (antippen zum Einschalten).' :
+      documentHandle ? 'Autospeichern an: Änderungen werden automatisch in „' + documentHandle.name + '“ gespeichert.' :
+      'Autospeichern an: Dieser Browser kann die .ori-Datei nicht selbst überschreiben. ORIGO sichert die Änderungen im Browser und bietet sie beim nächsten Start an. Für die Datei weiter „Speichern“.';
+    toggle.setAttribute('aria-label', label.title);
+  }
+  refresh();
+  setInterval(refresh, 1000);
 
   // --- Sicherung im Browser (IndexedDB, ein Eintrag) ---
   let dbPromise;
@@ -29667,7 +29809,8 @@ resetDocumentHistory();
   let lastHandle;
   let failedHandle;
   async function autosave(fresh = false) {
-    if (!toggle.checked || busy || restoringHistory) return;
+    refresh();
+    if (!wanted || !ready() || busy || restoringHistory) return;
     let data;
     if (fresh) {
       try { data = serializeDocument(); } catch { return; }
@@ -29710,10 +29853,20 @@ resetDocumentHistory();
   window.addEventListener('pagehide', () => autosave(true));
 
   toggle.addEventListener('change', () => {
-    try { localStorage.setItem(prefKey, toggle.checked ? 'on' : 'off'); } catch {}
+    if (!ready()) {
+      toggle.checked = false;
+      status.textContent = waitHint.replace('Autospeichern: ', '') +
+        (fileAccess ? '' : ' In diesem Browser sichert Autospeichern danach im Browser (die Datei selbst kann er nicht überschreiben).');
+      return;
+    }
+    wanted = toggle.checked;
+    try { localStorage.setItem(prefKey, wanted ? 'on' : 'off'); } catch {}
     lastChecked = undefined;
-    if (toggle.checked) {
-      status.textContent = 'Autospeichern ist an: Änderungen werden automatisch gesichert.';
+    shownState = undefined;
+    refresh();
+    if (wanted) {
+      status.textContent = documentHandle ? 'Autospeichern ist an: Änderungen werden automatisch in „' + documentHandle.name + '“ gespeichert.' :
+        'Autospeichern ist an: Änderungen werden im Browser gesichert. Für die Datei weiter „Speichern“.';
       autosave(true);
     } else {
       status.textContent = 'Autospeichern ist aus. Speichern mit „Speichern“.';
@@ -29725,7 +29878,7 @@ resetDocumentHistory();
     let data;
     try { data = serializeDocument(); } catch { return; }
     if (data === savedDocument) return;
-    if (toggle.checked) writeBackup(data);
+    if (wanted && ready()) writeBackup(data);
     event.preventDefault();
     event.returnValue = '';
   });
@@ -30723,7 +30876,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <dt>Speichern unter</dt><dd>Neuer Name oder anderes Format: Word (<code>.docx</code>), PDF, PNG, SVG oder DXF (für CAD).</dd>
         <dt>DXF (AutoCAD &amp; andere CAD-Programme)</dt><dd><strong>Öffnen</strong> einer <code>.dxf</code>-Datei macht daraus ein neues Dokument (A4, hoch oder quer): Linien, Polylinien, Kreise, Bögen, Ellipsen, Splines, Texte, Bemaßungen, Blöcke und Schraffuren werden zu ORIGO-Objekten, die du sofort einzeln anklicken, verschieben und ändern kannst. Alles liegt in „Ebene 1“; der CAD-Layer steht als Name beim Objekt (z.&nbsp;B. „Layer KONTUR“). Passt die Zeichnung nicht 1:1 aufs Blatt, wählt ORIGO einen Normmaßstab (1:2, 1:5, 1:10 …) und zeigt ihn unten in der Statuszeile. <strong>Einfügen</strong> in die aktuelle Seite: über <strong>Bild</strong> eine <code>.dxf</code> wählen oder die Datei aufs Blatt ziehen – auch dann ist jedes Teil einzeln bearbeitbar. <strong>Speichern unter → DXF</strong> schreibt die aktuelle Seite als DXF (Version R12, Millimeter): Linien, Kreise und Bögen bleiben echte CAD-Geometrie, Texte bleiben Text, Schraffuren werden Linien, jede ORIGO-Ebene wird ein Layer. Bilder und Farbverläufe kommen nicht mit. <strong>DWG</strong> (das eigene Format von AutoCAD) kann ORIGO nicht lesen: in AutoCAD „Speichern unter → DXF“ wählen (oder mit dem kostenlosen ODA File Converter umwandeln).</dd>
         <dt>PDF aus CAD-Programmen und Adobe Illustrator</dt><dd><strong>Öffnen</strong> einer <code>.pdf</code> oder einer Illustrator-Datei (<code>.ai</code>) macht daraus ein neues Dokument, jede PDF-Seite wird eine ORIGO-Seite (A5, A4 oder A3 wie die PDF, größere Pläne verkleinert auf A3). ORIGO liest die echten Linien, Kreise, Bögen, Kurven, gefüllten Flächen und Texte aus der PDF und macht daraus Objekte, die du sofort einzeln anklicken, verschieben und ändern kannst, maßgenau (Maßstab 1:1, wenn das Blatt passt) und in den Farben, Strichstärken und Strichlinien der PDF. Alles liegt in „Ebene 1“. Eingebettete Bilder (z.&nbsp;B. eine 3D-Ansicht) bleiben Bilder. <strong>Einfügen</strong> in die aktuelle Seite: über <strong>Bild</strong> eine <code>.pdf</code> wählen oder die Datei aufs Blatt ziehen (Seite 1 der PDF). Das klappt mit PDFs, die direkt aus einem CAD- oder Zeichenprogramm gespeichert wurden. Eine <strong>eingescannte</strong> PDF ist nur ein Foto ohne Linien: sie kommt als Bild, Texte liest dann die <strong>Texterkennung</strong>. Hat das CAD-Programm die Schrift in Linien umgewandelt, kommt sie als Linien statt als Text. <strong>Illustrator (<code>.ai</code>)</strong>: geht, wenn die Datei mit „PDF-kompatible Datei erstellen“ gespeichert wurde (in Illustrator Standard); jede Zeichenfläche wird eine Seite. Ältere <code>.ai</code>-Dateien ohne diesen Teil in Illustrator als PDF oder SVG speichern. Beim ersten Mal wird der PDF-Leser geladen (ca. 2 MB), danach geht es ohne Internet.</dd>
-        <dt>Autospeichern (Schalter „Auto“)</dt><dd>Ganz rechts oben unter dem Hilfe-Knopf „?“ (iPhone: im Menü ☰). Beim ersten Start an; ORIGO merkt sich, ob du ihn an- oder ausschaltest. Ist er an, sichert ORIGO jede Änderung nach wenigen Sekunden: direkt in die <code>.ori</code>-Datei, wenn der Browser das erlaubt (Chrome/Edge, nachdem du einmal mit „Speichern“ eine Datei gewählt hast), sonst als Sicherung im Browser. Eine nicht gespeicherte Sicherung bietet ORIGO beim nächsten Start zum <strong>Wiederherstellen</strong> an.</dd>
+        <dt>Autospeichern (Schalter „Auto“)</dt><dd>Ganz rechts oben unter dem Hilfe-Knopf „?“ (iPhone: im Menü ☰). Der Schalter wird erst aktiv, wenn das Dokument einmal mit „Speichern“ als <code>.ori</code> gespeichert wurde; bis dahin ist er blass und zeigt ein orangefarbenes <strong>!</strong> (nach Neu, Öffnen, Vorlage oder Import wieder). Danach sichert ORIGO jede Änderung nach wenigen Sekunden: in Chrome/Edge direkt in die gewählte <code>.ori</code>-Datei. Safari und iPhone/iPad können eine Datei nicht selbst überschreiben; dort sichert ORIGO die Änderungen im Browser und bietet sie beim nächsten Start zum <strong>Wiederherstellen</strong> an. Für die Datei dort weiter „Speichern“. ORIGO merkt sich, ob du den Schalter an- oder ausschaltest (beim ersten Start an).</dd>
         <dt>Schließen mit ×</dt><dd>Gibt es ungespeicherte Änderungen, fragt der Browser vor dem Schließen nach („Seite verlassen?“). Das Fenster kommt vom Browser selbst und hat keinen „Speichern“-Knopf: zum Speichern „Abbrechen“ wählen und dann „Speichern“. Am iPhone/iPad gibt es diese Rückfrage nicht; dort hilft Autospeichern.</dd>
         <dt>Blattgröße A3, A4, A5</dt><dd>In <strong>Seite &amp; Raster → Seitenformat</strong> DIN A3, A4 oder A5, jeweils hoch oder quer. Jedes Blatt hat seine eigene Größe; gedruckt wird in dieser Größe. <strong>A3 auf einem A4-Drucker:</strong> bei einem A3-Blatt den Haken <strong>A3 auf A4 verkleinert drucken</strong> setzen. Das Blatt wird dann auf 71&nbsp;% verkleinert, ein Plan in 1:50 ist auf dem Papier etwa 1:71 (nicht mehr maßhaltig). Maßhaltig in A3: im Copyshop drucken oder als PDF speichern und dort drucken lassen.</dd>
         <dt>Drucken</dt><dd>Druckt alle Seiten. Das Raster wird nur gedruckt, wenn „Raster mitdrucken“ an ist. Am iPhone notfalls „Speichern unter → PDF“ und dann über „Teilen → Drucken“.</dd>
@@ -30758,7 +30911,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
       </dl>
     </div></details>
 
-    <details data-keys="markieren selektieren mehrfachauswahl rahmen gruppe gruppieren gruppenfarbe gruppen-linienstärke linienstärke-gruppe farbe-gruppe gruppenrahmen gruppe-verschieben gruppenfläche greifen gruppenliste aufklappen proportionen schloss proportion seitenverhältnis sperren festhalten fixieren spiegeln reihenfolge vordergrund hintergrund löschen entfernen"><summary>🖱️ Auswählen, Anordnen, Gruppieren, Sperren</summary><div>
+    <details data-keys="markieren selektieren mehrfachauswahl rahmen gruppe gruppieren gruppenfarbe gruppen-linienstärke linienstärke-gruppe farbe-gruppe gruppenrahmen gruppe-verschieben gruppenfläche greifen gruppenliste aufklappen proportionen schloss proportion seitenverhältnis sperren festhalten fixieren drehen rotieren gruppe-drehen winkel spiegeln gruppe-spiegeln reihenfolge vordergrund hintergrund löschen entfernen"><summary>🖱️ Auswählen, Anordnen, Gruppieren, Sperren</summary><div>
       <dl>
         <dt>Mauszeiger</dt><dd>Objekte markieren, verschieben und an den Griffen in der Größe ändern. Ecken-Griffe halten die Proportion; mit <kbd>⇧ Umschalt</kbd> frei. Ist <strong>Einrasten</strong> (Raster) an, springt die gezogene Kante oder Ecke aufs Raster – bei Formen, Textfeldern, Tabellen und Bildern, solange sie nicht schräg gedreht sind (0°, 90°, 180°, 270°).</dd>
         <dt>Mehrere auswählen</dt><dd>Mit <kbd>Strg</kbd> oder <kbd>⇧</kbd> weitere Objekte dazuklicken, einen Rahmen aufziehen, oder im Kontextmenü „Mehrfach auswählen“ (praktisch am iPad/iPhone).</dd>
@@ -30772,10 +30925,11 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <dt>„Weitere“ bei einer Gruppe</dt><dd>Ist eine Gruppe gewählt, gelten <strong>Proportionen sperren</strong>, <strong>Position sperren</strong>, <strong>Größe sperren</strong> und <strong>Im Druck ausblenden</strong> für die ganze Gruppe. Proportionen sperren ist bei einer Gruppe standardmäßig an und gehört zur Gruppe selbst: es ist dasselbe wie das Schloss am Gruppenrahmen und wird mit der Datei gespeichert.</dd>
         <dt>Linienstärke und Farbe einer Gruppe</dt><dd>Ist eine ganze Gruppe gewählt (auch eine Mehrfachauswahl), gilt eine neue <strong>Linienstärke</strong> für alle Formen und Linien darin – Texte, Tabellen und Bilder behalten ihre Stärke. Eine neue <strong>Linienfarbe</strong> gilt für alle Objekte, auch für die Texte: ihre Schrift bekommt die Farbe, ein vorhandener Textrahmen ebenso. Das gilt für jede Gruppe, egal ob in ORIGO gezeichnet oder aus PDF, DXF, SVG oder einer .ori-Datei. Wählt man in der aufgeklappten Liste ein einzelnes Objekt der Gruppe, ändert sich nur dieses.</dd>
         <dt>Gruppe in „Objekt in dieser Ebene“</dt><dd>Eine Gruppe steht in der Liste als ein Eintrag <strong>▸ Gruppe (… Objekte)</strong>. Wählt man sie, wird die ganze Gruppe ausgewählt und die Liste klappt auf (<strong>▾</strong>): darunter stehen eingerückt die Objekte der Gruppe. Ein Objekt daraus zeigt seine eigenen Eigenschaften, die Gruppe bleibt dabei gewählt. Der Knopf <strong>▾/▸</strong> rechts neben der Liste klappt die gewählte Gruppe zu und wieder auf.</dd>
-        <dt>Spiegeln</dt><dd>Horizontal (links ↔ rechts) oder vertikal (oben ↔ unten).</dd>
+        <dt>Drehen</dt><dd>Knopf <strong>Drehen</strong> direkt vor Spiegeln (auch im Kontextmenü): <strong>90° nach rechts</strong>, <strong>90° nach links</strong>, <strong>180°</strong> oder ein <strong>freier Winkel</strong> (plus = im Uhrzeigersinn, minus = dagegen). Ein einzelnes Objekt dreht sich um seine Mitte. Eine <strong>Gruppe</strong> oder Mehrfachauswahl dreht sich <strong>als Ganzes um die Gruppenmitte</strong>: alle Teile wandern mit – Formen, Linien, Bögen, Texte, Tabellen, Bilder und auch importierte PDF-, DXF- und SVG-Gruppen. Den genauen Winkel zeigt das Feld <strong>C (°)</strong> in den Eigenschaften.</dd>
+        <dt>Spiegeln</dt><dd>Horizontal (links ↔ rechts) oder vertikal (oben ↔ unten). Eine <strong>Gruppe</strong> oder Mehrfachauswahl wird als Ganzes an ihrer Mitte gespiegelt: Formen, Linien und Bögen werden gespiegelt, Texte, Tabellen und Bilder wandern an den gespiegelten Platz und bleiben lesbar (Schrift wird nicht spiegelverkehrt).</dd>
         <dt>Vordergrund / Hintergrund</dt><dd>Reihenfolge der Objekte ändern (<kbd>Alt</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd>, mit <kbd>⇧</kbd> ganz nach vorne/hinten).</dd>
         <dt>Löschen</dt><dd>Rotes ✕ in der Zeichenleiste oder <kbd>Entf</kbd>.</dd>
-        <dt>Kontextmenü</dt><dd>Rechtsklick bzw. lange drücken: Ausschneiden, Kopieren, Einfügen, Duplizieren, Ebenen-Reihenfolge, Spiegeln, Punkte bearbeiten, Gruppieren, Eigenschaften …</dd>
+        <dt>Kontextmenü</dt><dd>Rechtsklick bzw. lange drücken: Ausschneiden, Kopieren, Einfügen, Duplizieren, Ebenen-Reihenfolge, Drehen, Spiegeln, Punkte bearbeiten, Gruppieren, Eigenschaften …</dd>
       </dl>
     </div></details>
 
@@ -31249,7 +31403,8 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
       ['#selectAllShapes', 'Alle Formen auswählen', 'Alle Formen der aktiven Ebene markieren.'],
       ['#groupShapes', 'Gruppieren', 'Mehrere ausgewählte Objekte zu einer Gruppe verbinden.'],
       ['#ungroupShapes', 'Gruppierung aufheben', 'Gruppe wieder in einzelne Objekte teilen.'],
-      ['#mirrorShapesH', 'Horizontal spiegeln', 'Links und rechts tauschen.'],
+      ['#rotateShapes', 'Drehen', 'Objekt oder ganze Gruppe drehen: 90° rechts, 90° links, 180° oder freier Winkel.'],
+      ['#mirrorShapesH', 'Horizontal spiegeln', 'Links und rechts tauschen (auch die ganze Gruppe).'],
       ['#mirrorShapesV', 'Vertikal spiegeln', 'Oben und unten tauschen.'],
       ['#arrangeFront', 'In den Vordergrund', 'Objekt ganz nach vorne (Alt+⇧+↑).'],
       ['#arrangeForward', 'Eine Stufe nach vorne', 'Objekt eine Stufe nach vorne (Alt+↑).'],
@@ -31891,6 +32046,7 @@ code { font: 8pt ui-monospace, Menlo, Consolas, monospace; }
     selectAllShapes: 'auf der aktiven Ebene liegen keine Formen',
     groupShapes: 'zuerst mindestens zwei Objekte auswählen',
     ungroupShapes: 'zuerst eine Gruppe auswählen',
+    rotateShapes: 'zuerst ein Objekt oder eine Gruppe auswählen',
     mirrorShapesH: 'zuerst eine Form auswählen',
     mirrorShapesV: 'zuerst eine Form auswählen',
     arrangeFront: 'zuerst ein Objekt auswählen (oder es liegt schon ganz vorne)',
