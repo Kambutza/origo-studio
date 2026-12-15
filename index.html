@@ -1761,7 +1761,7 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
     <button type="button" data-clipboard="paste" aria-label="Einfügen" title="Einfügen"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2"/><rect class="af" x="9" y="2.5" width="6" height="3.5" rx="1"/><path d="M9 12h6M9 16h4"/></svg></button>
     <button type="button" data-clipboard="cut" aria-label="Ausschneiden" title="Ausschneiden"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><circle class="af" cx="6" cy="6" r="3"/><circle class="af" cx="6" cy="18" r="3"/><path d="M8.2 8.2 20 20M8.2 15.8 20 4"/></svg></button>
     <button id="print" type="button" aria-label="Drucken" title="Drucken"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6M7 18H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path class="af" d="M7 14h10v7H7z"/></svg></button><span class="tb-sep" aria-hidden="true"></span>
-    <input id="file" type="file" accept=".ori,.json,.dxf,.pdf,application/pdf" hidden>
+    <input id="file" type="file" accept=".ori,.json,.dxf,.pdf,application/pdf,.ai" hidden>
   </div>
   <div class="format-group" role="group" aria-label="Änderungsverlauf">
     <button id="undo" type="button" aria-label="Rückgängig" title="Rückgängig (Strg+Z)" disabled><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
@@ -1836,7 +1836,7 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
         <label class="freehand-opacity" title="Deckkraft"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 3a7 7 0 0 1 0 14z"/></svg><select id="freehandOpacity" aria-label="Deckkraft"></select></label>
       </div>
     </div>
-    <input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/svg+xml,.svg,.dxf,.pdf,application/pdf" hidden>
+    <input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/svg+xml,.svg,.dxf,.pdf,application/pdf,.ai" hidden>
     <input id="ocrFile" type="file" accept="image/*,application/pdf,.pdf" hidden>
   </div>
   <div class="text-tools" role="group" aria-label="Schrift und Absatz">
@@ -11017,8 +11017,10 @@ const pdfImportLimit = 60 * 1024 * 1024;
 const pdfPtToMm = 25.4 / 72;
 
 function isPdfFile(file) {
-  return /\.pdf$/i.test(file?.name ?? '') || file?.type === 'application/pdf';
+  return /\.(pdf|ai)$/i.test(file?.name ?? '') || ['application/pdf', 'application/illustrator'].includes(file?.type);
 }
+
+const pdfKind = name => /\.ai$/i.test(name ?? '') ? 'Illustrator-Datei' : 'PDF';
 
 async function pdfOpenDocument(file) {
   if (file.size > pdfImportLimit) throw new Error('die PDF-Datei ist zu groß (höchstens 60 MB)');
@@ -11029,6 +11031,12 @@ async function pdfOpenDocument(file) {
     throw new Error('der PDF-Leser ließ sich nicht laden' + (navigator.onLine ? '' : ' – beim ersten Mal ist Internet nötig'));
   }
   const bytes = new Uint8Array(await file.arrayBuffer());
+  // Adobe Illustrator (.ai): seit Version 9 steckt darin eine PDF („PDF-kompatible Datei erstellen“, Standard).
+  const head = new TextDecoder('latin1').decode(bytes.subarray(0, 1024));
+  if (/\.ai$/i.test(file.name) && !head.includes('%PDF-')) {
+    throw new Error('diese Illustrator-Datei enthält keinen PDF-Teil (ältere .ai oder „PDF-kompatible Datei erstellen“ war aus). ' +
+      'Bitte in Illustrator mit „Speichern unter“ als PDF oder SVG speichern, oder beim Speichern als .ai „PDF-kompatible Datei erstellen“ anhaken');
+  }
   const loading = library.getDocument({ data: bytes, isEvalSupported: false });
   try {
     return { library, loading, pdf: await loading.promise };
@@ -11453,12 +11461,12 @@ async function importPdfFile(file, layer, name) {
     renderDesignLayers();
     recordDocumentHistory();
     const result = { report: [...report] };
-    status.textContent = `PDF „${name}“ eingefügt: ${checked.length} ${checked.length === 1 ? 'Objekt' : 'Objekte'}.` + pdfScaleNote(format) +
+    status.textContent = `${pdfKind(name)} „${name}“ eingefügt: ${checked.length} ${checked.length === 1 ? 'Objekt' : 'Objekte'}.` + pdfScaleNote(format) +
       (pdfScanNote(read) ? '' : ' Alle Teile sind einzeln bearbeitbar.') + (total > 1 ? ' Nur Seite 1 von ' + total + ' – alle Seiten mit „Öffnen“.' : '') +
       pdfScanNote(read) + dxfReportText(result, checked.length, objects.length - checked.length);
     return true;
   } catch (error) {
-    status.textContent = 'Die PDF-Datei konnte nicht gelesen werden' + (error?.message ? ': ' + error.message : '') + '.';
+    status.textContent = 'Die ' + (pdfKind(name) === 'PDF' ? 'PDF-Datei' : 'Illustrator-Datei') + ' konnte nicht gelesen werden' + (error?.message ? ': ' + error.message : '') + '.';
   }
 }
 
@@ -11467,7 +11475,7 @@ async function openPdfDocument(file) {
   try {
     status.textContent = 'PDF „' + file.name + '“ wird gelesen …';
     const { pages: list, total } = await pdfReadPages(file, count => Array.from({ length: Math.min(count, pageLimit) }, (_, index) => index + 1));
-    const baseName = file.name.replace(/\.pdf$/i, '') || 'PDF';
+    const baseName = file.name.replace(/\.(pdf|ai)$/i, '') || 'PDF';
     const newPages = [];
     let count = 0, skipped = 0, scan = '';
     const notes = new Set();
@@ -11503,11 +11511,11 @@ async function openPdfDocument(file) {
     documentHandle = undefined;
     savedDocument = '';
     resetDocumentHistory();
-    status.textContent = `PDF geöffnet: ${file.name} – ${count} ${count === 1 ? 'Objekt' : 'Objekte'} auf ${newPages.length} ${newPages.length === 1 ? 'Seite' : 'Seiten'}.` +
+    status.textContent = `${pdfKind(file.name)} geöffnet: ${file.name} – ${count} ${count === 1 ? 'Objekt' : 'Objekte'} auf ${newPages.length} ${newPages.length === 1 ? 'Seite' : 'Seiten'}.` +
       scaleNote + (scan ? '' : ' Alle Teile sind einzeln bearbeitbar (anklicken).') + (total > newPages.length ? ' Nur die ersten ' + newPages.length + ' Seiten.' : '') +
       scan + dxfReportText({ report: [...notes] }, count, skipped) + ' Mit „Speichern“ als ' + documentName + ' sichern.';
   } catch (error) {
-    status.textContent = 'Die PDF-Datei konnte nicht geöffnet werden' + (error?.message ? ': ' + error.message : '') + '.';
+    status.textContent = 'Die ' + (pdfKind(file.name) === 'PDF' ? 'PDF-Datei' : 'Illustrator-Datei') + ' konnte nicht geöffnet werden' + (error?.message ? ': ' + error.message : '') + '.';
   }
 }
 
@@ -30663,11 +30671,11 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
     <details data-keys="datei dokument laden sichern export pdf word docx png svg ori json dxf dwg autocad cad drucken fehler öffnen geht nicht"><summary>📄 Datei: Neu, Öffnen, Speichern, Drucken</summary><div>
       <dl>
         <dt>Neu</dt><dd>Neues Dokument beginnen – mit der Vorlage, die mit ☆ als Standard markiert ist.</dd>
-        <dt>Öffnen</dt><dd>Eine ORIGO-Datei (<code>.ori</code>, ältere auch <code>.json</code>) öffnen – auch Dateien, die eine KI erstellt hat. Auch CAD-Zeichnungen (<code>.dxf</code>) und PDFs aus CAD-Programmen (<code>.pdf</code>) gehen auf, siehe unten „DXF“ und „PDF aus CAD-Programmen“. Geht eine Datei nicht auf, steht unten in der Statuszeile der genaue Grund (Seite, Ebene, Objektnummer).</dd>
+        <dt>Öffnen</dt><dd>Eine ORIGO-Datei (<code>.ori</code>, ältere auch <code>.json</code>) öffnen – auch Dateien, die eine KI erstellt hat. Auch CAD-Zeichnungen (<code>.dxf</code>) und PDFs aus CAD-Programmen (<code>.pdf</code>) und Illustrator-Dateien (<code>.ai</code>) gehen auf, siehe unten „DXF“ und „PDF aus CAD-Programmen“. Geht eine Datei nicht auf, steht unten in der Statuszeile der genaue Grund (Seite, Ebene, Objektnummer).</dd>
         <dt>Speichern</dt><dd>Speichert das Dokument als <code>.ori</code> (bleibt bearbeitbar).</dd>
         <dt>Speichern unter</dt><dd>Neuer Name oder anderes Format: Word (<code>.docx</code>), PDF, PNG, SVG oder DXF (für CAD).</dd>
         <dt>DXF (AutoCAD &amp; andere CAD-Programme)</dt><dd><strong>Öffnen</strong> einer <code>.dxf</code>-Datei macht daraus ein neues Dokument (A4, hoch oder quer): Linien, Polylinien, Kreise, Bögen, Ellipsen, Splines, Texte, Bemaßungen, Blöcke und Schraffuren werden zu ORIGO-Objekten, die du sofort einzeln anklicken, verschieben und ändern kannst. Alles liegt in „Ebene 1“; der CAD-Layer steht als Name beim Objekt (z.&nbsp;B. „Layer KONTUR“). Passt die Zeichnung nicht 1:1 aufs Blatt, wählt ORIGO einen Normmaßstab (1:2, 1:5, 1:10 …) und zeigt ihn unten in der Statuszeile. <strong>Einfügen</strong> in die aktuelle Seite: über <strong>Bild</strong> eine <code>.dxf</code> wählen oder die Datei aufs Blatt ziehen – auch dann ist jedes Teil einzeln bearbeitbar. <strong>Speichern unter → DXF</strong> schreibt die aktuelle Seite als DXF (Version R12, Millimeter): Linien, Kreise und Bögen bleiben echte CAD-Geometrie, Texte bleiben Text, Schraffuren werden Linien, jede ORIGO-Ebene wird ein Layer. Bilder und Farbverläufe kommen nicht mit. <strong>DWG</strong> (das eigene Format von AutoCAD) kann ORIGO nicht lesen: in AutoCAD „Speichern unter → DXF“ wählen (oder mit dem kostenlosen ODA File Converter umwandeln).</dd>
-        <dt>PDF aus CAD-Programmen</dt><dd><strong>Öffnen</strong> einer <code>.pdf</code> macht daraus ein neues Dokument, jede PDF-Seite wird eine ORIGO-Seite (A5, A4 oder A3 wie die PDF, größere Pläne verkleinert auf A3). ORIGO liest die echten Linien, Kreise, Bögen, Kurven, gefüllten Flächen und Texte aus der PDF und macht daraus Objekte, die du sofort einzeln anklicken, verschieben und ändern kannst, maßgenau (Maßstab 1:1, wenn das Blatt passt) und in den Farben, Strichstärken und Strichlinien der PDF. Alles liegt in „Ebene 1“. Eingebettete Bilder (z.&nbsp;B. eine 3D-Ansicht) bleiben Bilder. <strong>Einfügen</strong> in die aktuelle Seite: über <strong>Bild</strong> eine <code>.pdf</code> wählen oder die Datei aufs Blatt ziehen (Seite 1 der PDF). Das klappt mit PDFs, die direkt aus einem CAD- oder Zeichenprogramm gespeichert wurden. Eine <strong>eingescannte</strong> PDF ist nur ein Foto ohne Linien: sie kommt als Bild, Texte liest dann die <strong>Texterkennung</strong>. Hat das CAD-Programm die Schrift in Linien umgewandelt, kommt sie als Linien statt als Text. Beim ersten Mal wird der PDF-Leser geladen (ca. 2 MB), danach geht es ohne Internet.</dd>
+        <dt>PDF aus CAD-Programmen und Adobe Illustrator</dt><dd><strong>Öffnen</strong> einer <code>.pdf</code> oder einer Illustrator-Datei (<code>.ai</code>) macht daraus ein neues Dokument, jede PDF-Seite wird eine ORIGO-Seite (A5, A4 oder A3 wie die PDF, größere Pläne verkleinert auf A3). ORIGO liest die echten Linien, Kreise, Bögen, Kurven, gefüllten Flächen und Texte aus der PDF und macht daraus Objekte, die du sofort einzeln anklicken, verschieben und ändern kannst, maßgenau (Maßstab 1:1, wenn das Blatt passt) und in den Farben, Strichstärken und Strichlinien der PDF. Alles liegt in „Ebene 1“. Eingebettete Bilder (z.&nbsp;B. eine 3D-Ansicht) bleiben Bilder. <strong>Einfügen</strong> in die aktuelle Seite: über <strong>Bild</strong> eine <code>.pdf</code> wählen oder die Datei aufs Blatt ziehen (Seite 1 der PDF). Das klappt mit PDFs, die direkt aus einem CAD- oder Zeichenprogramm gespeichert wurden. Eine <strong>eingescannte</strong> PDF ist nur ein Foto ohne Linien: sie kommt als Bild, Texte liest dann die <strong>Texterkennung</strong>. Hat das CAD-Programm die Schrift in Linien umgewandelt, kommt sie als Linien statt als Text. <strong>Illustrator (<code>.ai</code>)</strong>: geht, wenn die Datei mit „PDF-kompatible Datei erstellen“ gespeichert wurde (in Illustrator Standard); jede Zeichenfläche wird eine Seite. Ältere <code>.ai</code>-Dateien ohne diesen Teil in Illustrator als PDF oder SVG speichern. Beim ersten Mal wird der PDF-Leser geladen (ca. 2 MB), danach geht es ohne Internet.</dd>
         <dt>Autospeichern (Schalter „Auto“)</dt><dd>Ganz rechts oben unter dem Hilfe-Knopf „?“ (iPhone: im Menü ☰). Beim ersten Start an; ORIGO merkt sich, ob du ihn an- oder ausschaltest. Ist er an, sichert ORIGO jede Änderung nach wenigen Sekunden: direkt in die <code>.ori</code>-Datei, wenn der Browser das erlaubt (Chrome/Edge, nachdem du einmal mit „Speichern“ eine Datei gewählt hast), sonst als Sicherung im Browser. Eine nicht gespeicherte Sicherung bietet ORIGO beim nächsten Start zum <strong>Wiederherstellen</strong> an.</dd>
         <dt>Schließen mit ×</dt><dd>Gibt es ungespeicherte Änderungen, fragt der Browser vor dem Schließen nach („Seite verlassen?“). Das Fenster kommt vom Browser selbst und hat keinen „Speichern“-Knopf: zum Speichern „Abbrechen“ wählen und dann „Speichern“. Am iPhone/iPad gibt es diese Rückfrage nicht; dort hilft Autospeichern.</dd>
         <dt>Blattgröße A3, A4, A5</dt><dd>In <strong>Seite &amp; Raster → Seitenformat</strong> DIN A3, A4 oder A5, jeweils hoch oder quer. Jedes Blatt hat seine eigene Größe; gedruckt wird in dieser Größe. <strong>A3 auf einem A4-Drucker:</strong> bei einem A3-Blatt den Haken <strong>A3 auf A4 verkleinert drucken</strong> setzen. Das Blatt wird dann auf 71&nbsp;% verkleinert, ein Plan in 1:50 ist auf dem Papier etwa 1:71 (nicht mehr maßhaltig). Maßhaltig in A3: im Copyshop drucken oder als PDF speichern und dort drucken lassen.</dd>
@@ -30920,7 +30928,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <dt>Link</dt><dd>Knopf mit dem Kettenglied direkt neben „Textfeld“. Ein Link führt zu einer <strong>Webseite</strong> (z.&nbsp;B. www.beispiel.de, auch E-Mail-Adressen), zu einer <strong>Seite im Dokument</strong> oder zu einer <strong>#Marke</strong>. Eine Marke ist ein Wort mit # davor irgendwo im Text, z.&nbsp;B. <em>#Montage</em>; ORIGO hebt Marken gelb hervor (nur am Bildschirm). Schreibst du gerade in einem Textfeld, kommt der Link an die Schreibmarke (markierter Text wird zum Linktext), sonst als eigenes kleines Textfeld. <strong>Antippen</strong> eines Links öffnet ihn. Steht die Schreibmarke beim Schreiben in einem Link, erscheint ein kleines Menü mit <strong>Öffnen</strong>, <strong>Bearbeiten</strong> und <strong>Entfernen</strong> (Entfernen lässt den Text stehen). Im PDF-Export bleiben Links anklickbar.</dd>
         <dt>Nullpunkt</dt><dd>Der rosa Punkt (außen hellrosa, innen weiß) am markierten Objekt zeigt seinen Nullpunkt: Liegt er an einer Ecke oder Seite, ist es der Größen-Griff dort, liegt er in der Mitte, erscheint dort ein eigener rosa Punkt. Welche Ecke oder Mitte das ist, wählst du in den Eigenschaften unter „Position &amp; Größe“ (die neun kleinen Kästchen); X und Y zählen dann von dort.</dd>
         <dt>Tabelle</dt><dd>Zeilen und Spalten wählen; am Griff verschieben, Zellen direkt beschreiben (<kbd>Tab</kbd> springt weiter). Eine gewählte Tabelle hat einen <strong>Auswahlrahmen mit Griffen</strong>: an einer Seite ziehen ändert Breite oder Höhe, an einer Ecke beides – alle Spalten und Zeilen wachsen im gleichen Verhältnis mit. Ist <strong>Einrasten</strong> an, springen dabei die gezogene Kante und die inneren Spalten- und Zeilenlinien aufs Rastermaß. Verschoben wird die Tabelle am blauen runden <strong>Verschiebegriff</strong> (auch am Computer); der rosa Nullpunkt-Griff an der Ecke ändert die Größe.</dd>
-        <dt>Bild</dt><dd>Foto oder Grafik (PNG, JPG, SVG …) von deinem Gerät einfügen. Eine CAD-Zeichnung (<code>.dxf</code>) oder eine PDF aus einem CAD-Programm (<code>.pdf</code>) kommt hier mit einzeln bearbeitbaren Teilen dazu.</dd>
+        <dt>Bild</dt><dd>Foto oder Grafik (PNG, JPG, SVG …) von deinem Gerät einfügen. Eine CAD-Zeichnung (<code>.dxf</code>) oder eine PDF aus einem CAD-Programm (<code>.pdf</code>, auch Illustrator <code>.ai</code>) kommt hier mit einzeln bearbeitbaren Teilen dazu.</dd>
         <dt>Bild aus dem Internet</dt><dd>Grafiken aus der SvgDraw-Galerie suchen und einfügen.</dd>
         <dt>Bild zuschneiden</dt><dd>Bild wählen, dann die Ränder nach innen ziehen.</dd>
         <dt>Bild begradigen</dt><dd>Bild wählen, dann Knopf <strong>Begradigen</strong> (schräges Bild über einer Linie; auch im Kontextmenü, in den Eigenschaften und am iPhone unter dem Bild). Wie im Foto-Editor am iPhone: <strong>Begradigen</strong> dreht das Bild fein (±45°, Pfeiltasten in 0,1°-Schritten, Doppelklick auf den Regler = 0°), <strong>Vertikal</strong> und <strong>Horizontal</strong> korrigieren stürzende Linien (Perspektive). Das Gitter hilft beim Ausrichten. Die schrägen Ränder werden automatisch abgeschnitten (abschaltbar, dann bleiben sie durchsichtig). <strong>4 Ecken</strong>: für schräg fotografierte Blätter die vier rosa Punkte auf die Blattecken ziehen (beim Ziehen zeigt eine Lupe die Ecke vergrößert) – daraus wird ein gerades Rechteck. Das Original bleibt gespeichert: nochmal <strong>Begradigen</strong> öffnet die alten Werte, auf 0 stellen nimmt es zurück.</dd>
