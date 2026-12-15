@@ -11022,6 +11022,7 @@ function dxfObjects(items, map, scale, report) {
       span.textContent = item.lines.join('\n');
       const paragraph = document.createElement('div');
       paragraph.style.textAlign = item.align;
+      paragraph.style.fontSize = size + 'pt';
       paragraph.append(span);
       object = { type: 'text', text: item.lines.join('\n'), markup: cleanMarkup(paragraph.outerHTML).innerHTML,
         x: rounded(Math.min(page.width - width, Math.max(0, cx - width / 2))), y: rounded(Math.min(page.height - height, Math.max(0, cy - height / 2))),
@@ -11067,6 +11068,7 @@ function dxfPlace(prepared, area) {
 // Prüft die Objekte wie beim Öffnen einer .ori-Datei; ungültige werden ausgelassen.
 function dxfCheckedObjects(objects) {
   // Der CAD-Layer bleibt als Objektname sichtbar (Liste „Objekt in dieser Ebene“).
+  fitTextObjectsToContent(objects);
   const strip = list => list.map(({ dxfLayer, ...object }) => ({ ...object,
     customName: object.customName ?? (dxfLayer ? ('Layer ' + dxfLayer).replace(/\s+/g, ' ').slice(0, 60) : undefined) }));
   try { return readDesignLayers([{ name: standardLayerName, visible: true, objects: strip(objects) }])[0].objects; } catch {}
@@ -21458,6 +21460,53 @@ function scanSkewAngle(source) {
   return Math.abs(best) >= 0.12 && bestScore > flat * 1.03 ? best * Math.PI / 180 : 0;
 }
 
+// Textfelder groß genug für ihren Inhalt machen: Breite und Höhe in der echten Textfeld-Darstellung messen, damit
+// nichts abgeschnitten wird (Texterkennung, PDF und DXF öffnen). sheet: Blattmaße in mm.
+function fitTextObjectsToContent(objects, sheet = page) {
+  const list = objects.filter(object => object?.type === 'text' && typeof object.markup === 'string' && object.markup &&
+    !object.markup.startsWith('<table') && Number.isFinite(object.width) && Number.isFinite(object.height));
+  if (!list.length) return objects;
+  const probe = document.createElement('div');
+  probe.className = 'layout-object-text';
+  probe.style.cssText = 'position: absolute; left: -4000mm; top: 0; visibility: hidden; padding: 0; margin: 0; border: 0;';
+  document.body.append(probe);
+  const mm = px => px * 25.4 / 96;
+  const up = value => Math.ceil(value * 1000) / 1000;
+  try {
+    for (const object of list) {
+      probe.innerHTML = object.markup;
+      probe.style.width = 'max-content';
+      probe.style.whiteSpace = 'pre';
+      const needWidth = mm(probe.getBoundingClientRect().width) + 0.8;
+      probe.style.whiteSpace = '';
+      const width = Math.min(sheet.width, Math.max(object.width, needWidth));
+      probe.style.width = width + 'mm';
+      const needHeight = mm(probe.getBoundingClientRect().height) + 0.6;
+      const height = Math.min(sheet.height, Math.max(object.height, needHeight));
+      if (width <= object.width + 0.01 && height <= object.height + 0.01) continue;
+      // Ungedreht bleibt die linke obere Ecke, gedreht die Mitte.
+      const cx = object.x + object.width / 2, cy = object.y + object.height / 2;
+      let x = object.rotation ? cx - width / 2 : object.x, y = object.rotation ? cy - height / 2 : object.y;
+      x = Math.max(0, Math.min(x, sheet.width - width));
+      y = Math.max(0, Math.min(y, sheet.height - height));
+      Object.assign(object, { x: Math.floor(x * 1000) / 1000, y: Math.floor(y * 1000) / 1000, width: Math.min(sheet.width, up(width)), height: Math.min(sheet.height, up(height)) });
+      if (object.x + object.width > sheet.width) object.x = Math.max(0, Math.floor((sheet.width - object.width) * 1000) / 1000);
+      if (object.y + object.height > sheet.height) object.y = Math.max(0, Math.floor((sheet.height - object.height) * 1000) / 1000);
+      if (object.rotation) {
+        // Gedreht muss der Rahmen auch auf dem Blatt bleiben, sonst ungedreht.
+        const angle = object.rotation * Math.PI / 180;
+        const halfX = (Math.abs(Math.cos(angle)) * object.width + Math.abs(Math.sin(angle)) * object.height) / 2;
+        const halfY = (Math.abs(Math.sin(angle)) * object.width + Math.abs(Math.cos(angle)) * object.height) / 2;
+        const mx = object.x + object.width / 2, my = object.y + object.height / 2;
+        if (mx - halfX < 0 || mx + halfX > sheet.width || my - halfY < 0 || my + halfY > sheet.height) object.rotation = 0;
+      }
+    }
+  } finally {
+    probe.remove();
+  }
+  return objects;
+}
+
 // Texterkennung (offline): Bilder und PDF-Seiten werden auf diesem Gerät mit PaddleOCR (PP-OCRv6, als ONNX-Modell
 // über onnxruntime-web) gelesen und als bearbeitbare ORIGO-Seiten übernommen: jede erkannte Zeile wird ein Textfeld an
 // derselben Stelle, das Original liegt auf Wunsch als blasse Vorlage darunter. PDFs mit eingebettetem Text werden direkt
@@ -21787,7 +21836,7 @@ function scanSkewAngle(source) {
         type: 'text', x: round(x), y: round(y), width: round(width), height: round(height),
         ...(rotation ? { rotation } : {}),
         text: group.map(line => line.text).join('\n'),
-        markup: group.map(line => '<div><span style="' + style + '">' + escapeHtml(line.text) + '</span></div>').join(''),
+        markup: group.map(line => '<div style="font-size: ' + first.size + 'pt;"><span style="' + style + '">' + escapeHtml(line.text) + '</span></div>').join(''),
         ...(first.sourceFont ? { sourceFont: first.sourceFont } : {})
       };
     });
@@ -22010,7 +22059,7 @@ function scanSkewAngle(source) {
     // Eigene Ebenen: Bilder, Linien und Formen, Text; darüber die leere Standardebene für Eigenes.
     if (parts?.pictures.length) layers.push({ name: 'Bilder', visible: true, objects: parts.pictures });
     if (parts?.shapes.length) layers.push({ name: 'Linien und Formen', visible: true, objects: parts.shapes });
-    layers.push({ name: 'Text', visible: true, objects: textObjects(lines, format, options.paragraphs) });
+    layers.push({ name: 'Text', visible: true, objects: fitTextObjectsToContent(textObjects(lines, format, options.paragraphs), format) });
     layers.push({ name: 'Ebene 1', visible: true, isBase: true, objects: [] });
     return {
       name: name.slice(0, 60), text: '', markup: '', textFrame: false,
