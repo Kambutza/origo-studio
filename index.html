@@ -1761,7 +1761,7 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
     <button type="button" data-clipboard="paste" aria-label="Einfügen" title="Einfügen"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2"/><rect class="af" x="9" y="2.5" width="6" height="3.5" rx="1"/><path d="M9 12h6M9 16h4"/></svg></button>
     <button type="button" data-clipboard="cut" aria-label="Ausschneiden" title="Ausschneiden"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><circle class="af" cx="6" cy="6" r="3"/><circle class="af" cx="6" cy="18" r="3"/><path d="M8.2 8.2 20 20M8.2 15.8 20 4"/></svg></button>
     <button id="print" type="button" aria-label="Drucken" title="Drucken"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6M7 18H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path class="af" d="M7 14h10v7H7z"/></svg></button><span class="tb-sep" aria-hidden="true"></span>
-    <input id="file" type="file" accept=".ori,.json" hidden>
+    <input id="file" type="file" accept=".ori,.json,.dxf" hidden>
   </div>
   <div class="format-group" role="group" aria-label="Änderungsverlauf">
     <button id="undo" type="button" aria-label="Rückgängig" title="Rückgängig (Strg+Z)" disabled><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
@@ -1836,7 +1836,7 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
         <label class="freehand-opacity" title="Deckkraft"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 3a7 7 0 0 1 0 14z"/></svg><select id="freehandOpacity" aria-label="Deckkraft"></select></label>
       </div>
     </div>
-    <input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/svg+xml,.svg" hidden>
+    <input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/svg+xml,.svg,.dxf" hidden>
     <input id="ocrFile" type="file" accept="image/*,application/pdf,.pdf" hidden>
   </div>
   <div class="text-tools" role="group" aria-label="Schrift und Absatz">
@@ -2276,6 +2276,7 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
       <label><input type="radio" name="saveAsFormat" value="pdf"> PDF-Dokument (.pdf), alle Seiten</label>
       <label><input type="radio" name="saveAsFormat" value="png"> PNG-Bild (.png), aktuelle Seite</label>
       <label><input type="radio" name="saveAsFormat" value="svg"> SVG-Grafik (.svg), aktuelle Seite</label>
+      <label><input type="radio" name="saveAsFormat" value="dxf"> DXF-Zeichnung (.dxf) für AutoCAD &amp; CAD, aktuelle Seite</label>
     </fieldset>
     <footer><button value="cancel" formnovalidate>Abbrechen</button><button id="saveAsConfirm" value="ok">Weiter …</button></footer>
   </form>
@@ -7811,7 +7812,7 @@ get('addImage').onclick = () => { leavePageForDrawing(); get('imageFile').click(
   paper.addEventListener('drop', async event => {
     if (!document.body.classList.contains('design') || event.defaultPrevented) return;
     const data = event.dataTransfer;
-    const file = [...(data?.files ?? [])].find(item => isSvgFile(item) || imageMimes.includes(item.type));
+    const file = [...(data?.files ?? [])].find(item => isSvgFile(item) || isDxfFile(item) || imageMimes.includes(item.type));
     const link = data?.getData('text/uri-list')?.split(/\r?\n/).find(line => line && !line.startsWith('#'));
     if (!file && !link) return;
     event.preventDefault();
@@ -10162,8 +10163,1229 @@ async function importSvgFile(file, layer, name) {
   }
 }
 
+// DXF (Austauschformat von AutoCAD und fast allen CAD-Programmen), komplett im Browser, ohne Internet:
+// Import: Linien, Polylinien, Kreise, Bögen, Ellipsen, Splines, Texte, Bemaßungen, Blöcke, Schraffuren → bearbeitbare ORIGO-Objekte.
+// Export: aktuelle Seite als DXF R12 in Millimetern (liest jedes CAD-Programm, auch Laser- und CNC-Software).
+const dxfImportLimit = 40 * 1024 * 1024;
+const dxfMergeThreshold = 3000;
+let dxfExportNote = '';
+const dxfAciHex = '000000ff0000ffff0000ff0000ffff0000ffff00ffffffff808080c0c0c0ff0000ff7f7fa50000a552527f00007f3f3f4c00004c2626260000261313ff3f00ff9f7fa52900a567527f1f007f4f3f4c13004c2f26260900261713ff7f00ffbf7fa55200a57c527f3f007f5f3f4c26004c3926261300261c13ffbf00ffdf7fa57c00a591527f5f007f6f3f4c39004c4226261c00262113ffff00ffff7fa5a500a5a5527f7f007f7f3f4c4c004c4c26262600262613bfff00dfff7f7ca50091a5525f7f006f7f3f394c00424c261c26002126137fff00bfff7f52a5007ca5523f7f005f7f3f264c00394c261326001c26133fff009fff7f29a50067a5521f7f004f7f3f134c002f4c2609260017261300ff007fff7f00a50052a552007f003f7f3f004c00264c2600260013261300ff3f7fff9f00a52952a567007f1f3f7f4f004c13264c2f00260913581700ff7f7fffbf00a55252a57c007f3f3f7f5f004c26264c3900261313581c00ffbf7fffdf00a57c52a591007f5f3f7f6f004c39264c4200261c13585800ffff7fffff00a5a552a5a5007f7f3f7f7f004c4c264c4c00262613585800bfff7fdfff007ca55291a5005f7f3f6f7f00394c26427e001c26135858007fff7fbfff0052a5527ca5003f7f3f5f7f00264c26397e001326131c58003fff7f9fff0029a55267a5001f7f3f4f7f00134c262f7e0009261317580000ff7f7fff0000a55252a500007f3f3f7f00004c26267e0000261313583f00ff9f7fff2900a56752a51f007f4f3f7f13004c2f267e0900261713587f00ffbf7fff5200a57c52a53f007f5f3f7f26004c39267e1300261c1358bf00ffdf7fff7c00a59152a55f007f6f3f7f39004c42264c1c0026581358ff00ffff7fffa500a5a552a57f007f7f3f7f4c004c4c264c260026581358ff00bfff7fdfa5007ca552917f005f7f3f6f4c00394c264226001c581358ff007fff7fbfa50052a5527c7f003f7f3f5f4c00264c263926001358131cff003fff7f9fa50029a552677f001f7f3f4f4c00134c262f260009581317000000656565666666999999ccccccffffff';
+const dxfUnitMm = { 0: 1, 1: 25.4, 2: 304.8, 3: 1609344, 4: 1, 5: 10, 6: 1000, 7: 1e6, 8: 2.54e-5, 9: 0.0254, 10: 914.4, 14: 100, 15: 10000, 16: 100000 };
+const dxfScales = [1, 2, 2.5, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 2500, 5000, 10000];
+
+function isDxfFile(file) {
+  return /\.dxf$/i.test(file?.name ?? '') || ['image/vnd.dxf', 'image/x-dxf', 'application/dxf'].includes(file?.type);
+}
+
+function dxfAciColor(index) {
+  return index >= 1 && index <= 255 ? '#' + dxfAciHex.substr(index * 6, 6) : '#000000';
+}
+
+// CAD-Zeichnungen sind für schwarzen Hintergrund gemacht: Weiß und Hellgrau werden auf Papier schwarz,
+// helle Farben (Gelb, Cyan) dunkler, damit sie auf weißem Papier lesbar bleiben.
+function dxfPaperColor(hex) {
+  const [r, g, b] = [1, 3, 5].map(index => parseInt(hex.substr(index, 2), 16));
+  const light = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+  if (light <= 0.7) return hex;
+  if (Math.max(r, g, b) - Math.min(r, g, b) < 40) return '#000000';
+  return '#' + [r, g, b].map(value => Math.round(value * 0.6).toString(16).padStart(2, '0')).join('');
+}
+
+async function dxfReadFile(file) {
+  if (file.size > dxfImportLimit) throw new Error('Die DXF-Datei ist zu groß (höchstens 40 MB)');
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const head = String.fromCharCode(...bytes.subarray(0, 22));
+  if (/^AC10\d\d/.test(head)) throw new Error('das ist eine DWG-Datei. Bitte in AutoCAD „Speichern unter → DXF“ wählen');
+  if (head.startsWith('AutoCAD Binary DXF')) throw new Error('binäre DXF-Dateien gehen nicht. Bitte als ASCII-DXF speichern');
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch {
+    return new TextDecoder('windows-1252').decode(bytes);
+  }
+}
+
+// ---------- DXF lesen ----------
+function dxfValue(entity, code) {
+  for (const pair of entity.pairs) if (pair[0] === code) return pair[1];
+  return undefined;
+}
+function dxfNumber(entity, code, fallback = 0) {
+  const value = Number(dxfValue(entity, code));
+  return Number.isFinite(value) ? value : fallback;
+}
+function dxfNumbers(entity, code) {
+  return entity.pairs.filter(pair => pair[0] === code).map(pair => Number(pair[1]));
+}
+
+function dxfParse(text) {
+  const lines = text.split(/\r\n|\r|\n/);
+  const pairs = [];
+  for (let index = 0; index + 1 < lines.length; index += 2) {
+    const raw = lines[index].trim();
+    if (!raw && index + 2 >= lines.length) break;
+    const code = Number(raw);
+    if (!raw || !Number.isInteger(code)) throw new Error('keine gültige DXF-Datei (Zeile ' + (index + 1) + ')');
+    pairs.push([code, lines[index + 1]]);
+  }
+  const header = {}, layers = new Map(), blocks = new Map(), entities = [];
+  let position = 0;
+  const isZero = (name) => pairs[position]?.[0] === 0 && pairs[position][1].trim() === name;
+  const readRecords = () => {
+    const records = [];
+    while (position < pairs.length && !isZero('ENDSEC') && !isZero('EOF')) {
+      if (pairs[position][0] !== 0) { position++; continue; }
+      const record = { type: pairs[position][1].trim(), pairs: [] };
+      position++;
+      while (position < pairs.length && pairs[position][0] !== 0) {
+        const [code, value] = pairs[position++];
+        record.pairs.push([code, code === 1 || code === 3 ? value : value.trim()]);
+      }
+      records.push(record);
+    }
+    // Polylinien mit ihren Punkten und Blockeinfügungen mit ihren Attributen zusammenfassen.
+    const grouped = [];
+    let owner = null;
+    for (const record of records) {
+      if (owner && ['VERTEX', 'ATTRIB'].includes(record.type)) { owner.children.push(record); continue; }
+      if (owner && record.type === 'SEQEND') { owner = null; continue; }
+      owner = null;
+      grouped.push(record);
+      if (record.type === 'POLYLINE' || (record.type === 'INSERT' && dxfValue(record, 66) === '1')) {
+        record.children = [];
+        owner = record;
+      }
+    }
+    return grouped;
+  };
+  while (position < pairs.length) {
+    if (isZero('EOF')) break;
+    if (!isZero('SECTION')) { position++; continue; }
+    const name = pairs[position + 1]?.[1]?.trim();
+    position += 2;
+    if (name === 'HEADER') {
+      let variable;
+      while (position < pairs.length && !isZero('ENDSEC')) {
+        const [code, value] = pairs[position++];
+        if (code === 9) variable = value.trim();
+        else if (variable) (header[variable] ??= {})[code] = value.trim();
+      }
+    } else if (name === 'TABLES') {
+      for (const record of readRecords()) {
+        const key = dxfValue(record, 2);
+        if (record.type === 'LAYER' && key) {
+          const color = dxfNumber(record, 62, 7);
+          const flags = dxfNumber(record, 70);
+          const trueColor = dxfValue(record, 420);
+          layers.set(key.toUpperCase(), { name: key, color: trueColor !== undefined ?
+            '#' + (Number(trueColor) & 0xffffff).toString(16).padStart(6, '0') : dxfAciColor(Math.abs(color) || 7),
+            hidden: color < 0 || (flags & 1) === 1, linetype: dxfValue(record, 6) ?? 'CONTINUOUS',
+            lineweight: dxfNumber(record, 370, -3) });
+        }
+      }
+    } else if (name === 'BLOCKS') {
+      let block = null;
+      for (const record of readRecords()) {
+        if (record.type === 'BLOCK') {
+          block = { name: dxfValue(record, 2) ?? '', x: dxfNumber(record, 10), y: dxfNumber(record, 20), entities: [] };
+          blocks.set(block.name.toUpperCase(), block);
+        } else if (record.type === 'ENDBLK') block = null;
+        else if (block) block.entities.push(record);
+      }
+    } else if (name === 'ENTITIES') entities.push(...readRecords());
+    else while (position < pairs.length && !isZero('ENDSEC')) position++;
+  }
+  return { header, layers, blocks, entities };
+}
+
+function dxfDecodeText(raw, mtext) {
+  let text = String(raw ?? '');
+  if (mtext) {
+    text = text.replace(/\\\\/g, '\u0001').replace(/\\\{/g, '\u0002').replace(/\\\}/g, '\u0003')
+      .replace(/\\[Pp]/g, '\n').replace(/\\~/g, ' ')
+      .replace(/\\S([^;]*?)[\^/#]([^;]*?);/g, '$1/$2')
+      .replace(/\\[ACcFfHhQqTtWwpa][^;\\]*;/g, '')
+      .replace(/\\[LlOoKkNX]/g, '')
+      .replace(/[{}]/g, '')
+      .replace(/\u0001/g, '\\').replace(/\u0002/g, '{').replace(/\u0003/g, '}');
+  }
+  return text.replace(/\\U\+([0-9a-fA-F]{4})/g, (match, hex) => String.fromCharCode(parseInt(hex, 16)))
+    .replace(/\\M\+[0-9a-fA-F]{5}/g, '?')
+    .replace(/%%[cC]/g, 'Ø').replace(/%%[dD]/g, '°').replace(/%%[pP]/g, '±')
+    .replace(/%%[uUoOkK]/g, '').replace(/%%%/g, '%').replace(/%%(\d{3})/g, (match, code) => String.fromCharCode(Number(code)));
+}
+
+// ---------- Geometrie (Pfade im Format von parseSvgPath: Segmente als kubische Béziers) ----------
+function dxfArcSegments(cx, cy, r, start, sweep) {
+  const count = Math.max(1, Math.ceil(Math.abs(sweep) / (Math.PI / 2) - 1e-9));
+  const step = sweep / count, k = 4 / 3 * Math.tan(step / 4);
+  const segments = [];
+  let angle = start;
+  for (let index = 0; index < count; index++) {
+    const a0 = angle, a1 = angle + step;
+    const x0 = cx + r * Math.cos(a0), y0 = cy + r * Math.sin(a0);
+    const x1 = cx + r * Math.cos(a1), y1 = cy + r * Math.sin(a1);
+    segments.push([x0 - k * r * Math.sin(a0), y0 + k * r * Math.cos(a0), x1 + k * r * Math.sin(a1), y1 - k * r * Math.cos(a1), x1, y1]);
+    angle = a1;
+  }
+  return segments;
+}
+
+function dxfTransformSubpath(subpath, m) {
+  const map = (x, y) => matrixApply(m, x, y);
+  return { start: map(...subpath.start), closed: subpath.closed,
+    segments: subpath.segments.map(s => [...map(s[0], s[1]), ...map(s[2], s[3]), ...map(s[4], s[5])]) };
+}
+
+// Polylinie mit Ausbuchtungen (bulge = tan(Bogenwinkel/4)).
+function dxfBulgeSubpath(points, closed) {
+  if (points.length < 2) return null;
+  const subpath = { start: [points[0][0], points[0][1]], segments: [], closed };
+  const count = closed ? points.length : points.length - 1;
+  for (let index = 0; index < count; index++) {
+    const [x1, y1, bulge] = points[index];
+    const [x2, y2] = points[(index + 1) % points.length];
+    const d = Math.hypot(x2 - x1, y2 - y1);
+    if (!bulge || d < 1e-12) {
+      if (d >= 1e-12 || !closed) subpath.segments.push([x1, y1, x2, y2, x2, y2]);
+      continue;
+    }
+    const theta = 4 * Math.atan(bulge);
+    const r = d / (2 * Math.sin(theta / 2));
+    const h = r * Math.cos(theta / 2);
+    const cx = (x1 + x2) / 2 - h * (y2 - y1) / d, cy = (y1 + y2) / 2 + h * (x2 - x1) / d;
+    subpath.segments.push(...dxfArcSegments(cx, cy, Math.abs(r), Math.atan2(y1 - cy, x1 - cx), theta));
+  }
+  if (closed && subpath.segments.length) {
+    const last = subpath.segments.at(-1);
+    last[4] = subpath.start[0];
+    last[5] = subpath.start[1];
+  }
+  return subpath.segments.length ? subpath : null;
+}
+
+function dxfPolylineSubpath(points, closed) {
+  if (points.length < 2) return null;
+  const segments = [];
+  for (let index = 1; index < points.length; index++) {
+    const [x1, y1] = points[index - 1], [x2, y2] = points[index];
+    segments.push([x1, y1, x2, y2, x2, y2]);
+  }
+  return { start: [points[0][0], points[0][1]], segments, closed };
+}
+
+// Glatte Kurve durch Stützpunkte (Catmull-Rom als kubische Béziers), für Splines nur mit Fit-Punkten.
+function dxfSmoothSubpath(points, closed) {
+  if (points.length < 3) return dxfPolylineSubpath(points, closed);
+  const count = closed ? points.length : points.length - 1;
+  const at = index => closed ? points[(index + points.length) % points.length] : points[Math.max(0, Math.min(points.length - 1, index))];
+  const segments = [];
+  for (let index = 0; index < count; index++) {
+    const p0 = at(index - 1), p1 = at(index), p2 = at(index + 1), p3 = at(index + 2);
+    segments.push([p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6,
+      p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6, p2[0], p2[1]]);
+  }
+  return { start: [points[0][0], points[0][1]], segments, closed };
+}
+
+// NURBS-Kurve (de Boor) als Punktfolge.
+function dxfSplinePoints(degree, knots, controls, weights) {
+  const n = controls.length;
+  if (n < 2) return controls;
+  const p = Math.min(Math.max(1, degree), n - 1);
+  if (knots.length !== n + p + 1) {
+    knots = [];
+    for (let index = 0; index < n + p + 1; index++) knots.push(Math.min(Math.max(index - p, 0), n - p));
+  }
+  const w = weights.length === n ? weights : controls.map(() => 1);
+  const start = knots[p], end = knots[n];
+  const samples = Math.min(1000, Math.max(16, n * 12));
+  const points = [];
+  for (let step = 0; step <= samples; step++) {
+    const u = start + (end - start) * step / samples;
+    let k = p;
+    while (k < n - 1 && u >= knots[k + 1]) k++;
+    const d = [];
+    for (let j = 0; j <= p; j++) {
+      const c = controls[k - p + j], weight = w[k - p + j];
+      d.push([c[0] * weight, c[1] * weight, weight]);
+    }
+    for (let r = 1; r <= p; r++) {
+      for (let j = p; j >= r; j--) {
+        const i = k - p + j;
+        const denominator = knots[i + p - r + 1] - knots[i];
+        const alpha = denominator ? (u - knots[i]) / denominator : 0;
+        d[j] = d[j].map((value, index) => (1 - alpha) * d[j - 1][index] + alpha * value);
+      }
+    }
+    const [x, y, weight] = d[p];
+    if (weight) points.push([x / weight, y / weight]);
+  }
+  return points;
+}
+
+function dxfEllipseSubpath(cx, cy, mx, my, ratio, t0, t1) {
+  while (t1 <= t0 + 1e-9) t1 += 2 * Math.PI;
+  const full = Math.abs(t1 - t0 - 2 * Math.PI) < 1e-6;
+  const unit = { start: [Math.cos(t0), Math.sin(t0)], segments: dxfArcSegments(0, 0, 1, t0, t1 - t0), closed: full };
+  return dxfTransformSubpath(unit, [mx, my, -ratio * my, ratio * mx, cx, cy]);
+}
+
+// Schraffur-Umrandungen (HATCH): Polylinien- und Kantenpfade.
+function dxfHatchBoundaries(entity) {
+  const pairs = entity.pairs;
+  let index = pairs.findIndex(pair => pair[0] === 91);
+  if (index < 0) return [];
+  const count = Number(pairs[index][1]);
+  index++;
+  const take = code => pairs[index]?.[0] === code ? Number(pairs[index++][1]) : undefined;
+  const subpaths = [];
+  for (let path = 0; path < count && index < pairs.length; path++) {
+    while (index < pairs.length && pairs[index][0] !== 92) index++;
+    const flags = take(92) ?? 0;
+    if (flags & 2) {
+      const hasBulge = take(72), closed = take(73), vertices = take(93) ?? 0;
+      const points = [];
+      for (let v = 0; v < vertices; v++) {
+        const x = take(10), y = take(20);
+        const bulge = hasBulge ? take(42) ?? 0 : 0;
+        if (x !== undefined && y !== undefined) points.push([x, y, bulge]);
+      }
+      const subpath = dxfBulgeSubpath(points, true);
+      if (subpath) subpaths.push(subpath);
+    } else {
+      const edges = take(93) ?? 0;
+      const segments = [];
+      let start = null;
+      const add = (subpath) => {
+        if (!subpath) return;
+        if (!start) start = subpath.start;
+        else {
+          const last = segments.at(-1);
+          const end = last ? [last[4], last[5]] : start;
+          if (Math.hypot(end[0] - subpath.start[0], end[1] - subpath.start[1]) > 1e-6) {
+            segments.push([...end, ...subpath.start, ...subpath.start]);
+          }
+        }
+        segments.push(...subpath.segments);
+      };
+      for (let edge = 0; edge < edges && index < pairs.length; edge++) {
+        const type = take(72);
+        if (type === 1) {
+          const x1 = take(10), y1 = take(20), x2 = take(11), y2 = take(21);
+          add(dxfPolylineSubpath([[x1, y1], [x2, y2]], false));
+        } else if (type === 2) {
+          const cx = take(10), cy = take(20), r = take(40), a0 = take(50) ?? 0, a1 = take(51) ?? 360, ccw = take(73) ?? 1;
+          let sweep = ((a1 - a0) % 360 + 360) % 360 || 360;
+          const start0 = ccw ? a0 : -a0;
+          const arc = { start: [cx + r * Math.cos(start0 * Math.PI / 180), cy + r * Math.sin(start0 * Math.PI / 180)],
+            segments: dxfArcSegments(cx, cy, r, start0 * Math.PI / 180, (ccw ? sweep : -sweep) * Math.PI / 180) };
+          add(arc);
+        } else if (type === 3) {
+          const cx = take(10), cy = take(20), mx = take(11), my = take(21), ratio = take(40), a0 = take(50) ?? 0, a1 = take(51) ?? 360, ccw = take(73) ?? 1;
+          const t0 = a0 * Math.PI / 180, t1 = a1 * Math.PI / 180;
+          const ellipse = ccw ? dxfEllipseSubpath(cx, cy, mx, my, ratio, t0, t1) : dxfEllipseSubpath(cx, cy, mx, -my, -ratio, -t0, -t1);
+          add(ellipse);
+        } else if (type === 4) {
+          const degree = take(94) ?? 3;
+          take(73); take(74);
+          const knotCount = take(95) ?? 0, controlCount = take(96) ?? 0;
+          const knots = [], controls = [], weights = [];
+          for (let k = 0; k < knotCount; k++) knots.push(take(40) ?? 0);
+          for (let c = 0; c < controlCount; c++) {
+            controls.push([take(10) ?? 0, take(20) ?? 0]);
+            const weight = take(42);
+            if (weight !== undefined) weights.push(weight);
+          }
+          if (pairs[index]?.[0] === 97 && pairs[index + 1]?.[0] === 11) {
+            const fit = take(97);
+            for (let f = 0; f < fit; f++) { take(11); take(21); }
+            take(12); take(22); take(13); take(23);
+          }
+          add(dxfPolylineSubpath(dxfSplinePoints(degree, knots, controls, weights), false));
+        } else break;
+      }
+      if (start && segments.length) subpaths.push({ start, segments, closed: true });
+    }
+    take(97);
+    while (pairs[index]?.[0] === 330) index++;
+  }
+  return subpaths;
+}
+
+// Durchläuft alle sichtbaren Objekte des Modellbereichs (Blöcke aufgelöst) und liefert Zeichenelemente in Zeichnungseinheiten.
+function dxfCollect(doc, report) {
+  const items = [];
+  const layerOf = name => doc.layers.get(String(name ?? '0').toUpperCase());
+  const lineStyleOf = name => {
+    const key = String(name ?? '').toUpperCase();
+    if (!key || key === 'CONTINUOUS' || key === 'BYLAYER' || key === 'BYBLOCK') return 'solid';
+    if (/DASHDOT|CENTER|CENTRE|PHANTOM|DIVIDE|ACAD_ISO0[4-9]|ACAD_ISO1[0-5]|STRICHPUNKT/.test(key)) return 'dashdot';
+    if (/DOT|PUNKT|ACAD_ISO07/.test(key)) return 'dotted';
+    if (/DASH|HIDDEN|STRICH|ACAD_ISO0[23]/.test(key)) return 'dashed';
+    return 'solid';
+  };
+  const visitList = (entities, matrix, inherited, depth) => {
+    for (const entity of entities) {
+      try { visit(entity, matrix, inherited, depth); } catch { report.add('fehlerhafte Objekte'); }
+    }
+  };
+  const visit = (entity, matrix, inherited, depth) => {
+    if (dxfValue(entity, 60) === '1') return;
+    if (depth === 0 && dxfValue(entity, 67) === '1') return;
+    let layerName = dxfValue(entity, 8) ?? '0';
+    if (layerName === '0' && inherited) layerName = inherited.layer;
+    const layer = layerOf(layerName);
+    if (layer?.hidden) return;
+    const colorCode = dxfNumber(entity, 62, 256);
+    const trueColor = dxfValue(entity, 420);
+    let color;
+    if (trueColor !== undefined) color = '#' + (Number(trueColor) & 0xffffff).toString(16).padStart(6, '0');
+    else if (colorCode === 0) color = inherited?.color ?? '#000000';
+    else if (colorCode === 256 || colorCode < 0 || colorCode > 256) color = layer?.color ?? inherited?.color ?? '#000000';
+    else color = dxfAciColor(colorCode);
+    const linetypeName = dxfValue(entity, 6);
+    let lineStyle;
+    if (!linetypeName || /^BYLAYER$/i.test(linetypeName)) lineStyle = lineStyleOf(layer?.linetype);
+    else if (/^BYBLOCK$/i.test(linetypeName)) lineStyle = inherited?.lineStyle ?? 'solid';
+    else lineStyle = lineStyleOf(linetypeName);
+    let weight = dxfNumber(entity, 370, -1);
+    if (weight === -1) weight = layer?.lineweight ?? -3;
+    if (weight === -2) weight = inherited?.weight ?? -3;
+    if (weight === -1) weight = -3;
+    const style = { layer: layer?.name ?? layerName, color, lineStyle, weight };
+    // Objekt-Koordinatensystem: Extrusion (0,0,-1) spiegelt die X-Achse.
+    const ocs = dxfNumber(entity, 230, 1) < 0 ? matrixMultiply(matrix, [-1, 0, 0, 1, 0, 0]) : matrix;
+    const pushPath = (subpaths, filled, m = ocs, extra = {}) => {
+      const list = subpaths.filter(Boolean).map(subpath => dxfTransformSubpath(subpath, m));
+      if (list.length) items.push({ kind: 'path', subpaths: list, filled, ...style, ...extra });
+    };
+    const point = (xCode, yCode) => [dxfNumber(entity, xCode), dxfNumber(entity, yCode)];
+    switch (entity.type) {
+      case 'LINE': {
+        const [x1, y1] = matrixApply(matrix, ...point(10, 20));
+        const [x2, y2] = matrixApply(matrix, ...point(11, 21));
+        if (Math.hypot(x2 - x1, y2 - y1) > 1e-9) items.push({ kind: 'line', x1, y1, x2, y2, ...style });
+        break;
+      }
+      case 'CIRCLE': {
+        const [cx, cy] = point(10, 20), r = dxfNumber(entity, 40);
+        if (!(r > 0)) break;
+        const [a, b, c, d] = ocs;
+        const sx = Math.hypot(a, b), sy = Math.hypot(c, d);
+        if (Math.abs(a * c + b * d) < 1e-9 * sx * sy && Math.abs(sx - sy) < 1e-9 * sx) {
+          const [x, y] = matrixApply(ocs, cx, cy);
+          items.push({ kind: 'circle', cx: x, cy: y, r: r * sx, ...style });
+        } else pushPath([{ start: [cx + r, cy], segments: dxfArcSegments(cx, cy, r, 0, 2 * Math.PI), closed: true }], false);
+        break;
+      }
+      case 'ARC': {
+        const [cx, cy] = point(10, 20), r = dxfNumber(entity, 40);
+        const a0 = dxfNumber(entity, 50) * Math.PI / 180;
+        let a1 = dxfNumber(entity, 51) * Math.PI / 180;
+        while (a1 <= a0) a1 += 2 * Math.PI;
+        if (r > 0) pushPath([{ start: [cx + r * Math.cos(a0), cy + r * Math.sin(a0)], segments: dxfArcSegments(cx, cy, r, a0, a1 - a0), closed: false }], false);
+        break;
+      }
+      case 'ELLIPSE': {
+        const [cx, cy] = point(10, 20), [mx, my] = point(11, 21);
+        pushPath([dxfEllipseSubpath(cx, cy, mx, my, dxfNumber(entity, 40, 1), dxfNumber(entity, 41, 0), dxfNumber(entity, 42, 2 * Math.PI))], false, matrix);
+        break;
+      }
+      case 'LWPOLYLINE': {
+        const points = [];
+        for (const [code, value] of entity.pairs) {
+          if (code === 10) points.push([Number(value), 0, 0]);
+          else if (code === 20 && points.length) points.at(-1)[1] = Number(value);
+          else if (code === 42 && points.length) points.at(-1)[2] = Number(value);
+        }
+        pushPath([dxfBulgeSubpath(points, (dxfNumber(entity, 70) & 1) === 1)], false);
+        break;
+      }
+      case 'POLYLINE': {
+        const flags = dxfNumber(entity, 70);
+        if (flags & (16 | 64)) { report.add('3D-Netze'); break; }
+        const points = (entity.children ?? []).filter(vertex => vertex.type === 'VERTEX' && !(dxfNumber(vertex, 70) & 16))
+          .map(vertex => [dxfNumber(vertex, 10), dxfNumber(vertex, 20), dxfNumber(vertex, 42)]);
+        pushPath([dxfBulgeSubpath(points, (flags & 1) === 1)], false, flags & 8 ? matrix : ocs);
+        break;
+      }
+      case 'SPLINE': {
+        const controls = [], fits = [];
+        for (const [code, value] of entity.pairs) {
+          if (code === 10) controls.push([Number(value), 0]);
+          else if (code === 20 && controls.length) controls.at(-1)[1] = Number(value);
+          else if (code === 11) fits.push([Number(value), 0]);
+          else if (code === 21 && fits.length) fits.at(-1)[1] = Number(value);
+        }
+        const closed = (dxfNumber(entity, 70) & 1) === 1;
+        pushPath([controls.length >= 2 ? dxfPolylineSubpath(dxfSplinePoints(dxfNumber(entity, 71, 3), dxfNumbers(entity, 40), controls,
+          dxfNumbers(entity, 41)), closed) : dxfSmoothSubpath(fits, closed)], false, matrix);
+        break;
+      }
+      case 'SOLID': case 'TRACE': {
+        const corners = [point(10, 20), point(11, 21), point(13, 23), point(12, 22)];
+        pushPath([dxfPolylineSubpath(corners, true)], true);
+        break;
+      }
+      case '3DFACE': {
+        pushPath([dxfPolylineSubpath([point(10, 20), point(11, 21), point(12, 22), point(13, 23)], true)], false, matrix);
+        break;
+      }
+      case 'LEADER': {
+        const points = [];
+        for (const [code, value] of entity.pairs) {
+          if (code === 10) points.push([Number(value), 0]);
+          else if (code === 20 && points.length) points.at(-1)[1] = Number(value);
+        }
+        pushPath([dxfPolylineSubpath(points, false)], false, matrix);
+        break;
+      }
+      case 'HATCH': {
+        const boundaries = dxfHatchBoundaries(entity);
+        if (!boundaries.length) break;
+        const solid = dxfNumber(entity, 70) === 1;
+        const name = String(dxfValue(entity, 2) ?? '').toUpperCase();
+        let hatch;
+        if (!solid) {
+          const [a, b] = ocs;
+          const scale = Math.hypot(a, b) || 1;
+          const angle = dxfNumber(entity, 52) + (name.startsWith('LINE') ? 0 : 45);
+          hatch = { pattern: /ANSI37|NET|^CROSS|ANSI38/.test(name) ? 'cross' : 'single', angle,
+            spacing: (name.startsWith('ANSI') ? 3.175 : 2.5) * dxfNumber(entity, 41, 1) * scale };
+        }
+        pushPath(boundaries, solid, ocs, hatch ? { hatch } : {});
+        break;
+      }
+      case 'TEXT': case 'ATTRIB': {
+        if (entity.type === 'ATTRIB' && (dxfNumber(entity, 70) & 1)) break;
+        const text = dxfDecodeText(dxfValue(entity, 1), false).trim();
+        if (!text) break;
+        const h = dxfNumber(entity, 72), v = dxfNumber(entity, 73);
+        const anchor = (h || v) && dxfValue(entity, 11) !== undefined ? point(11, 21) : point(10, 20);
+        items.push(dxfTextItem(ocs, anchor, dxfNumber(entity, 40, 2.5), dxfNumber(entity, 50), [text],
+          h === 1 || h === 4 ? 'center' : h === 2 ? 'right' : 'left',
+          h === 4 ? 'middle' : ['baseline', 'bottom', 'middle', 'top'][v] ?? 'baseline', style));
+        break;
+      }
+      case 'MTEXT': {
+        let raw = '';
+        for (const [code, value] of entity.pairs) if (code === 3) raw += value;
+        raw += dxfValue(entity, 1) ?? '';
+        const lines = dxfDecodeText(raw, true).split('\n').map(line => line.trimEnd());
+        while (lines.length && !lines.at(-1).trim()) lines.pop();
+        if (!lines.some(line => line.trim())) break;
+        const attach = Math.min(9, Math.max(1, dxfNumber(entity, 71, 1)));
+        let rotation = dxfNumber(entity, 50);
+        if (dxfValue(entity, 11) !== undefined) rotation = Math.atan2(dxfNumber(entity, 21), dxfNumber(entity, 11)) * 180 / Math.PI;
+        items.push(dxfTextItem(matrix, point(10, 20), dxfNumber(entity, 40, 2.5), rotation, lines,
+          ['left', 'center', 'right'][(attach - 1) % 3], ['top', 'middle', 'bottom'][Math.floor((attach - 1) / 3)], style));
+        break;
+      }
+      case 'INSERT': case 'DIMENSION': {
+        const block = doc.blocks.get(String(dxfValue(entity, 2) ?? '').toUpperCase());
+        if (!block) {
+          if (entity.type === 'DIMENSION') {
+            const label = dxfValue(entity, 1);
+            const measured = dxfNumber(entity, 42, NaN);
+            const text = label && label !== '<>' ? dxfDecodeText(label, true) : Number.isFinite(measured) ? String(Number(measured.toFixed(2))) : '';
+            if (text) items.push(dxfTextItem(matrix, point(11, 21), 2.5, 0, [text], 'center', 'middle', style));
+          }
+          break;
+        }
+        if (depth > 16) { report.add('zu tief verschachtelte Blöcke'); break; }
+        const childStyle = { layer: style.layer, color, lineStyle, weight };
+        if (entity.type === 'DIMENSION') {
+          visitList(block.entities, matrix, childStyle, depth + 1);
+          break;
+        }
+        const [px, py] = point(10, 20);
+        const sx = dxfNumber(entity, 41, 1) || 1, sy = dxfNumber(entity, 42, 1) || 1;
+        const angle = dxfNumber(entity, 50) * Math.PI / 180;
+        const columns = Math.min(100, Math.max(1, dxfNumber(entity, 70, 1))), rows = Math.min(100, Math.max(1, dxfNumber(entity, 71, 1)));
+        const dx = dxfNumber(entity, 44), dy = dxfNumber(entity, 45);
+        const cos = Math.cos(angle), sin = Math.sin(angle);
+        for (let row = 0; row < rows; row++) {
+          for (let column = 0; column < columns; column++) {
+            let local = [cos, sin, -sin, cos, px, py];
+            local = matrixMultiply(local, [1, 0, 0, 1, column * dx, row * dy]);
+            local = matrixMultiply(local, [sx, 0, 0, sy, -block.x * sx, -block.y * sy]);
+            visitList(block.entities, matrixMultiply(ocs, local), childStyle, depth + 1);
+          }
+        }
+        if (entity.children?.length) visitList(entity.children, matrix, inherited, depth);
+        break;
+      }
+      case 'POINT': case 'ATTDEF': case 'VIEWPORT': case 'SEQEND': case 'VERTEX':
+        break;
+      case 'IMAGE': case 'OLE2FRAME': case 'WIPEOUT': report.add('Bilder'); break;
+      case 'MLEADER': case 'MULTILEADER': report.add('Multi-Führungslinien'); break;
+      case '3DSOLID': case 'REGION': case 'BODY': case 'SURFACE': case 'MESH': report.add('3D-Körper'); break;
+      default: report.add(entity.type);
+    }
+  };
+  visitList(doc.entities, matrixIdentity, null, 0);
+  return items;
+}
+
+function dxfTextItem(matrix, anchor, height, rotation, lines, align, valign, style) {
+  const [x, y] = matrixApply(matrix, ...anchor);
+  const [a, b, c, d] = matrix;
+  const scale = Math.sqrt(Math.abs(a * d - b * c)) || 1;
+  const turn = Math.atan2(b, a) * 180 / Math.PI;
+  const mirrored = a * d - b * c < 0;
+  return { kind: 'text', x, y, height: height * scale, rotation: (mirrored ? -rotation : rotation) + turn, lines,
+    align: mirrored ? { left: 'right', right: 'left', center: 'center' }[align] : align, valign, ...style };
+}
+
+function dxfBounds(items) {
+  let left = Infinity, bottom = Infinity, right = -Infinity, top = -Infinity;
+  const add = (x, y) => {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+    left = Math.min(left, x); right = Math.max(right, x); bottom = Math.min(bottom, y); top = Math.max(top, y);
+  };
+  for (const item of items) {
+    if (item.kind === 'line') { add(item.x1, item.y1); add(item.x2, item.y2); }
+    else if (item.kind === 'circle') { add(item.cx - item.r, item.cy - item.r); add(item.cx + item.r, item.cy + item.r); }
+    else if (item.kind === 'text') add(item.x, item.y);
+    else for (const subpath of item.subpaths) {
+      add(...subpath.start);
+      for (const segment of subpath.segments) add(segment[4], segment[5]);
+    }
+  }
+  return Number.isFinite(left) ? { left, bottom, right, top, width: right - left, height: top - bottom } : null;
+}
+
+let dxfMeasureContext;
+function dxfTextWidthMm(text, sizeMm) {
+  dxfMeasureContext ??= document.createElement('canvas').getContext('2d');
+  dxfMeasureContext.font = '100px Calibri, Carlito, Arial, sans-serif';
+  return dxfMeasureContext.measureText(text).width / 100 * sizeMm;
+}
+
+function dxfStroke(weight) {
+  const mm = weight >= 0 ? weight / 100 : 0.25;
+  return shapeStrokeWidths.filter(value => value > 0).reduce((best, value) => Math.abs(value - mm) < Math.abs(best - mm) ? value : best, 0.25);
+}
+
+// Baut aus den Zeichenelementen ORIGO-Objekte; map: Zeichnungseinheiten → Seiten-mm (Y nach unten).
+function dxfObjects(items, map, scale, report) {
+  const objects = [];
+  const rounded = value => Number(value.toFixed(4));
+  let merged = false;
+  if (items.length > dxfMergeThreshold) {
+    // Sehr große Zeichnungen: gleichartige Linien und Kurven je Layer zu Sammelformen zusammenfassen.
+    const buckets = new Map(), rest = [];
+    for (const item of items) {
+      if (item.kind === 'text' || item.filled || item.hatch) { rest.push(item); continue; }
+      const key = [item.layer, item.color, item.lineStyle, item.weight].join('|');
+      let bucket = buckets.get(key);
+      if (!bucket) buckets.set(key, bucket = []);
+      if (item.kind === 'line') bucket.push({ start: [item.x1, item.y1], segments: [[item.x1, item.y1, item.x2, item.y2, item.x2, item.y2]], closed: false });
+      else if (item.kind === 'circle') bucket.push({ start: [item.cx + item.r, item.cy], segments: dxfArcSegments(item.cx, item.cy, item.r, 0, 2 * Math.PI), closed: true });
+      else bucket.push(...item.subpaths);
+    }
+    items = rest;
+    for (const [key, subpaths] of buckets) {
+      const [layer, color, lineStyle, weight] = key.split('|');
+      let chunk = [], nodes = 0;
+      const flush = () => {
+        if (chunk.length) items.push({ kind: 'path', subpaths: chunk, filled: false, layer, color, lineStyle, weight: Number(weight) });
+        chunk = [];
+        nodes = 0;
+      };
+      for (const subpath of subpaths) {
+        if (chunk.length >= freeformSubpathLimit - 1 || nodes + subpath.segments.length + 1 > freeformNodeLimit) flush();
+        chunk.push(subpath);
+        nodes += subpath.segments.length + 1;
+      }
+      flush();
+    }
+    merged = true;
+  }
+  for (const item of items) {
+    const color = dxfPaperColor(item.color);
+    const stroke = dxfStroke(item.weight);
+    const lineStyle = item.lineStyle !== 'solid' ? item.lineStyle : undefined;
+    let object;
+    if (item.kind === 'line') {
+      const [x1, y1] = matrixApply(map, item.x1, item.y1), [x2, y2] = matrixApply(map, item.x2, item.y2);
+      const length = Math.hypot(x2 - x1, y2 - y1);
+      if (length < 0.01) continue;
+      object = { type: 'shape', shape: 'line', x: rounded((x1 + x2 - length) / 2), y: rounded((y1 + y2) / 2 - 2),
+        width: rounded(length), height: 4, rotation: rounded(normalizeRotation(Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI)),
+        color, outline: true, stroke, lineStyle };
+    } else if (item.kind === 'circle') {
+      const [cx, cy] = matrixApply(map, item.cx, item.cy);
+      const size = 2 * item.r * scale + stroke;
+      if (size - stroke < 0.02) continue;
+      object = { type: 'shape', shape: 'ellipse', x: rounded(cx - size / 2), y: rounded(cy - size / 2), width: rounded(size),
+        height: rounded(size), rotation: 0, color, outline: true, stroke, lineStyle };
+    } else if (item.kind === 'path') {
+      let parts = subpathsToNodes(item.subpaths, map);
+      if (!parts.length) continue;
+      let total = 0;
+      const cut = parts.findIndex(part => (total += part.nodes.length) > freeformNodeLimit);
+      if (cut >= 0 || parts.length >= freeformSubpathLimit) {
+        report.add('!Sehr komplexe Kurven gekürzt.');
+        if (cut >= 0) parts = parts.slice(0, Math.max(1, cut));
+        parts = parts.slice(0, freeformSubpathLimit - 1);
+      }
+      const geometry = freeformFromParts(parts);
+      if (!geometry) continue;
+      const filled = item.filled || !!item.hatch;
+      // Schraffuren ohne eigenen Rand: Strichstärke 0 (noContour würde in ORIGO auch die Schraffur ausblenden).
+      object = { type: 'shape', ...geometry, color, outline: !filled, stroke: filled ? 0 : stroke,
+        noContour: item.filled && !item.hatch ? true : undefined, lineStyle: filled ? undefined : lineStyle };
+      if (item.filled) object.fillColor = color;
+      if (item.hatch) {
+        object.fillColor = color;
+        object.fillHatch = { pattern: item.hatch.pattern, angle: item.hatch.angle,
+          spacing: Math.min(50, Math.max(0.5, Number((item.hatch.spacing * scale).toFixed(2)))), width: 0.25 };
+      }
+      if (filled) object.fillRule = 'evenodd';
+      if (filled && parts.some(part => !part.closed)) object.pathFillOpen = true;
+    } else if (item.kind === 'text') {
+      const fontMm = item.height * scale / 0.7;
+      const size = nearestFontSize(fontMm * 72 / 25.4);
+      const sizeMm = size * 25.4 / 72;
+      const lineHeight = sizeMm * 1.4;
+      const widest = Math.max(...item.lines.map(line => dxfTextWidthMm(line, sizeMm)));
+      const width = Math.max(4, widest * 1.12 + 3), height = Math.max(4, item.lines.length * lineHeight + 1.5);
+      const left = item.align === 'left' ? -1.5 : item.align === 'center' ? -width / 2 : -width + 1.5;
+      const topY = item.valign === 'top' ? 0.35 * sizeMm + 0.75 : item.valign === 'middle' ? height / 2 :
+        item.valign === 'bottom' ? height - 0.3 * sizeMm - 0.75 : height - 0.45 * sizeMm - 0.75;
+      const localX = left + width / 2, localY = topY - height / 2;
+      const angle = item.rotation * Math.PI / 180;
+      const [ax, ay] = matrixApply(map, item.x, item.y);
+      const cx = ax + localX * Math.cos(angle) - localY * Math.sin(angle);
+      const cy = ay - localX * Math.sin(angle) - localY * Math.cos(angle);
+      const span = document.createElement('span');
+      span.style.fontSize = size + 'pt';
+      span.style.color = color;
+      span.textContent = item.lines.join('\n');
+      const paragraph = document.createElement('div');
+      paragraph.style.textAlign = item.align;
+      paragraph.append(span);
+      object = { type: 'text', text: item.lines.join('\n'), markup: cleanMarkup(paragraph.outerHTML).innerHTML,
+        x: rounded(Math.min(page.width - width, Math.max(0, cx - width / 2))), y: rounded(Math.min(page.height - height, Math.max(0, cy - height / 2))),
+        width: rounded(width), height: rounded(height), rotation: rounded(normalizeRotation(-item.rotation)), stroke: 0 };
+    }
+    if (!object) continue;
+    object.dxfLayer = item.layer;
+    objects.push(object);
+  }
+  if (merged) report.add('!Sehr viele Linien: je Layer zu Sammelformen zusammengefasst.');
+  return objects;
+}
+
+// Liest eine DXF-Datei: Zeichenelemente, Ausdehnung und Einheit (in mm).
+function dxfPrepare(text) {
+  const doc = dxfParse(text);
+  const report = new Set();
+  const items = dxfCollect(doc, report);
+  const unit = dxfUnitMm[Math.round(Number(doc.header.$INSUNITS?.[70] ?? 0))] ?? 1;
+  return { items, report, unit, bounds: dxfBounds(items) };
+}
+
+// Rechnet in Seiten-Millimeter um (1:1, sonst ein Normmaßstab, der in den Bereich passt), mittig im Bereich.
+function dxfPlace(prepared, area) {
+  const { items, report, unit, bounds } = prepared;
+  if (!bounds) return { objects: [], report: [...report] };
+  const width = bounds.width * unit, height = bounds.height * unit;
+  let divisor = dxfScales.find(value => width / value <= area.width && height / value <= area.height);
+  let label;
+  if (divisor) label = '1:' + divisor;
+  else {
+    divisor = Math.max(width / area.width, height / area.height);
+    label = 'ca. 1:' + Math.round(divisor);
+  }
+  const scale = unit / divisor;
+  const centerX = (bounds.left + bounds.right) / 2, centerY = (bounds.bottom + bounds.top) / 2;
+  const map = [scale, 0, 0, -scale, area.x + area.width / 2 - centerX * scale, area.y + area.height / 2 + centerY * scale];
+  const objectReport = new Set(report);
+  const objects = dxfObjects(items, map, scale, objectReport);
+  return { objects, report: [...objectReport], scaleLabel: label, divisor };
+}
+
+// Prüft die Objekte wie beim Öffnen einer .ori-Datei; ungültige werden ausgelassen.
+function dxfCheckedObjects(objects) {
+  const strip = list => list.map(({ dxfLayer, ...object }) => object);
+  try { return readDesignLayers([{ name: standardLayerName, visible: true, objects: strip(objects) }])[0].objects; } catch {}
+  const checked = [];
+  for (const object of strip(objects)) {
+    try { checked.push(readDesignLayers([{ name: standardLayerName, visible: true, objects: [object] }])[0].objects[0]); } catch {}
+  }
+  return checked;
+}
+
+function dxfReportText(result, count, skipped) {
+  const notes = result.report.filter(entry => entry.startsWith('!')).map(entry => ' ' + entry.slice(1));
+  const missing = result.report.filter(entry => !entry.startsWith('!'));
+  return (skipped ? ` ${skipped} Objekte ausgelassen.` : '') + notes.join('') +
+    (missing.length ? ' Nicht übernommen: ' + missing.join(', ') + '.' : '');
+}
+
+// Einfügen in die aktuelle Seite (Bild einfügen, Ziehen und Ablegen): alles als eine Gruppe in der aktiven Ebene.
+async function importDxfFile(file, layer, name) {
+  try {
+    const text = await dxfReadFile(file);
+    if (!layers.includes(layer)) return;
+    const result = dxfPlace(dxfPrepare(text), { x: 10, y: 10, width: page.width - 20, height: page.height - 20 });
+    const checked = dxfCheckedObjects(result.objects);
+    if (!checked.length) {
+      status.textContent = 'In der DXF-Datei wurden keine darstellbaren Objekte gefunden.' + dxfReportText(result, 0, 0);
+      return;
+    }
+    recordDocumentHistory();
+    const shapesOnly = checked.filter(object => object.type === 'shape');
+    if (shapesOnly.length > 1) assignShapeGroup(shapesOnly, 'dxf-');
+    const start = layer.objects.length;
+    layer.objects.push(...checked);
+    if (layer === layers[activeLayer]) selectOnlyObject(start + Math.max(0, checked.indexOf(shapesOnly[0])));
+    renderDesignLayers();
+    recordDocumentHistory();
+    status.textContent = `DXF „${name}“ eingefügt: ${checked.length} ${checked.length === 1 ? 'Objekt' : 'Objekte'}, Maßstab ${result.scaleLabel}` +
+      (shapesOnly.length > 1 ? '. Die Formen sind gruppiert – zum Bearbeiten einzelner Teile die Gruppe auflösen.' : '.') +
+      dxfReportText(result, checked.length, result.objects.length - checked.length);
+    return true;
+  } catch (error) {
+    status.textContent = 'Die DXF-Datei konnte nicht gelesen werden' + (error?.message ? ': ' + error.message : '') + '.';
+  }
+}
+
+// Öffnen: neues Dokument (A4 hoch oder quer), jeder DXF-Layer wird eine eigene ORIGO-Ebene.
+async function openDxfDocument(file) {
+  try {
+    const text = await dxfReadFile(file);
+    const prepared = dxfPrepare(text);
+    const landscape = prepared.bounds ? prepared.bounds.width > prepared.bounds.height : false;
+    const format = landscape ? { width: 297, height: 210 } : { width: 210, height: 297 };
+    let result;
+    setPageDimensions(landscape ? 'landscape' : 'portrait', 'A4', null);
+    try {
+      result = dxfPlace(prepared, { x: 10, y: 10, width: format.width - 20, height: format.height - 20 });
+    } finally {
+      setPageDimensions(pageOrientation, pageSize);
+    }
+    if (!result.objects.length) {
+      status.textContent = 'In der DXF-Datei „' + file.name + '“ wurden keine darstellbaren Objekte gefunden.' + dxfReportText(result, 0, 0);
+      return;
+    }
+    const byLayer = new Map();
+    for (const object of result.objects) {
+      const key = String(object.dxfLayer ?? '0');
+      if (!byLayer.has(key)) byLayer.set(key, []);
+      byLayer.get(key).push(object);
+    }
+    const designLayers = [{ name: standardLayerName, visible: true, isBase: true, objects: [] }];
+    let count = 0;
+    setPageDimensions(landscape ? 'landscape' : 'portrait', 'A4', null);
+    try {
+      for (const [key, objects] of byLayer) {
+        const checked = dxfCheckedObjects(objects);
+        count += checked.length;
+        if (!checked.length) continue;
+        const name = (key === '0' ? 'Layer 0' : key).replace(/\s+/g, ' ').trim().slice(0, 60) || 'Layer';
+        if (byLayer.size > 40) designLayers[0].objects.push(...checked);
+        else designLayers.push({ name, visible: true, objects: checked });
+      }
+    } finally {
+      setPageDimensions(pageOrientation, pageSize);
+    }
+    const data = { version: '0.2', name: file.name.replace(/\.dxf$/i, '').slice(0, 60), text: '', markup: '', textFrame: false,
+      layout: { anchor: 'tl', originX: 20, originY: 20, x: 20, y: 20, width: format.width - 40, height: format.height - 40 },
+      pageOrientation: landscape ? 'landscape' : 'portrait', grid: { visible: false },
+      ...(validNormDimScale('1:' + result.divisor) ? { dimScale: '1:' + result.divisor } : {}),
+      layers: designLayers };
+    const filledLayers = designLayers.filter(layer => layer.objects.length).length;
+    loadDocumentPages(data, 0);
+    documentRevision++;
+    documentName = file.name.replace(/\.dxf$/i, '') + '.ori';
+    documentHandle = undefined;
+    savedDocument = '';
+    resetDocumentHistory();
+    status.textContent = `DXF geöffnet: ${file.name} – ${count} ${count === 1 ? 'Objekt' : 'Objekte'} auf ${filledLayers} ${filledLayers === 1 ? 'Ebene' : 'Ebenen'}, Maßstab ${result.scaleLabel}.` +
+      dxfReportText(result, count, result.objects.length - count) + ' Mit „Speichern“ als ' + documentName + ' sichern.';
+  } catch (error) {
+    status.textContent = 'Die DXF-Datei konnte nicht geöffnet werden' + (error?.message ? ': ' + error.message : '') + '.';
+  }
+}
+
+// ---------- DXF schreiben (R12, Millimeter, Y nach oben) ----------
+function dxfAciIndex(hex) {
+  const match = /^#?([0-9a-f]{6})$/i.exec(hex ?? '');
+  if (!match) return 7;
+  const value = parseInt(match[1], 16);
+  const r = value >> 16, g = (value >> 8) & 255, b = value & 255;
+  if (r + g + b < 60 || r + g + b > 740) return 7;
+  let best = 7, distance = Infinity;
+  for (let index = 1; index < 256; index++) {
+    if (index === 7) continue;
+    const other = parseInt(dxfAciHex.substr(index * 6, 6), 16);
+    const d = (r - (other >> 16)) ** 2 + (g - ((other >> 8) & 255)) ** 2 + (b - (other & 255)) ** 2;
+    if (d < distance) { distance = d; best = index; }
+  }
+  return best;
+}
+
+function dxfLayerName(name) {
+  const text = String(name ?? '0').normalize('NFC').replace(/Ä/g, 'AE').replace(/Ö/g, 'OE').replace(/Ü/g, 'UE')
+    .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').toUpperCase()
+    .replace(/[^A-Z0-9$_-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 31);
+  return text || '0';
+}
+
+function dxfEncodeText(text) {
+  return String(text).replace(/%/g, '%%%').replace(/[Ø⌀]/g, '%%c').replace(/°/g, '%%d').replace(/±/g, '%%p')
+    .replace(/[^\x20-\x7e\xa0-\xff€]/g, char => '\\U+' + char.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'));
+}
+
+// Kubisches Segment → Bogen (bulge), wenn es ein Kreisbogen ist; sonst null.
+function dxfCubicBulge(x0, y0, x1, y1, x2, y2, x3, y3) {
+  const chord = Math.hypot(x3 - x0, y3 - y0);
+  const t0x = x1 - x0, t0y = y1 - y0, t1x = x3 - x2, t1y = y3 - y2;
+  const l0 = Math.hypot(t0x, t0y), l1 = Math.hypot(t1x, t1y);
+  if (chord < 1e-6 || l0 < 1e-9 || l1 < 1e-9 || Math.abs(l0 - l1) > 0.02 * Math.max(l0, l1)) return null;
+  const theta = Math.atan2(t0x * t1y - t0y * t1x, t0x * t1x + t0y * t1y);
+  if (Math.abs(theta) < 1e-4 || Math.abs(theta) > Math.PI * 0.75) return null;
+  const radius = chord / (2 * Math.sin(Math.abs(theta) / 2));
+  const handle = 4 / 3 * Math.tan(Math.abs(theta) / 4) * radius;
+  if (Math.abs(l0 - handle) > 0.02 * handle) return null;
+  // Tangenten müssen symmetrisch zur Sehne stehen.
+  const cx = (x3 - x0) / chord, cy = (y3 - y0) / chord;
+  const s0 = Math.atan2(cx * t0y - cy * t0x, cx * t0x + cy * t0y);
+  if (Math.abs(Math.abs(s0) - Math.abs(theta) / 2) > 0.02) return null;
+  return Math.tan(theta / 4);
+}
+
+function dxfFlattenSubpath(subpath, tolerance = 0.02) {
+  const vertices = [[subpath.start[0], subpath.start[1], 0]];
+  let [x, y] = subpath.start;
+  for (const [c1x, c1y, c2x, c2y, ex, ey] of subpath.segments) {
+    const straight = (c1x === x && c1y === y && c2x === ex && c2y === ey);
+    const deviation = Math.max(dxfLineDistance(c1x, c1y, x, y, ex, ey), dxfLineDistance(c2x, c2y, x, y, ex, ey));
+    if (straight || deviation <= tolerance / 4) {
+      vertices.push([ex, ey, 0]);
+    } else {
+      const bulge = dxfCubicBulge(x, y, c1x, c1y, c2x, c2y, ex, ey);
+      if (bulge !== null) {
+        vertices.at(-1)[2] = bulge;
+        vertices.push([ex, ey, 0]);
+      } else {
+        const steps = Math.min(200, Math.max(2, Math.ceil(Math.sqrt(deviation / tolerance) * 2)));
+        for (let step = 1; step <= steps; step++) {
+          const t = step / steps, u = 1 - t;
+          vertices.push([u * u * u * x + 3 * u * u * t * c1x + 3 * u * t * t * c2x + t * t * t * ex,
+            u * u * u * y + 3 * u * u * t * c1y + 3 * u * t * t * c2y + t * t * t * ey, 0]);
+        }
+      }
+    }
+    x = ex;
+    y = ey;
+  }
+  let closed = subpath.closed;
+  const first = vertices[0], last = vertices.at(-1);
+  if (vertices.length > 2 && Math.hypot(last[0] - first[0], last[1] - first[1]) < 1e-6) {
+    vertices.pop();
+    closed = true;
+  }
+  return { vertices, closed };
+}
+
+// Geschlossene Polylinie nur aus Bögen um denselben Mittelpunkt = Vollkreis.
+function dxfCircleFromBulges(vertices) {
+  if (vertices.length < 2 || vertices.length > 8 || vertices.some(vertex => !vertex[2])) return null;
+  let center = null, sweep = 0;
+  for (let index = 0; index < vertices.length; index++) {
+    const [x1, y1, bulge] = vertices[index], [x2, y2] = vertices[(index + 1) % vertices.length];
+    const d = Math.hypot(x2 - x1, y2 - y1);
+    const theta = 4 * Math.atan(bulge);
+    const r = d / (2 * Math.sin(theta / 2)), h = r * Math.cos(theta / 2);
+    const cx = (x1 + x2) / 2 - h * (y2 - y1) / d, cy = (y1 + y2) / 2 + h * (x2 - x1) / d;
+    const radius = Math.abs(r);
+    if (center && (Math.hypot(cx - center.x, cy - center.y) > 1e-3 * Math.max(1, radius) || Math.abs(radius - center.r) > 1e-3 * Math.max(1, radius))) return null;
+    center ??= { x: cx, y: cy, r: radius };
+    sweep += theta;
+  }
+  return Math.abs(Math.abs(sweep) - 2 * Math.PI) < 1e-3 ? center : null;
+}
+
+function dxfLineDistance(px, py, ax, ay, bx, by) {
+  const length = Math.hypot(bx - ax, by - ay);
+  if (length < 1e-12) return Math.hypot(px - ax, py - ay);
+  return Math.abs((bx - ax) * (ay - py) - (ax - px) * (by - ay)) / length;
+}
+
+// Schraffurlinien (Gerade im Abstand spacing unter angle) innerhalb der Polygone (gerade/ungerade-Regel).
+function dxfHatchLines(polygons, hatch) {
+  const lines = [];
+  const angles = hatch.pattern === 'cross' ? [hatch.angle, hatch.angle + 90] : [hatch.angle];
+  const offsets = hatch.pattern === 'double' ? [0.35, 0.65] : [0];
+  for (const degrees of angles) {
+    const a = degrees * Math.PI / 180, dx = Math.cos(a), dy = Math.sin(a), nx = -dy, ny = dx;
+    let min = Infinity, max = -Infinity;
+    for (const polygon of polygons) for (const [px, py] of polygon) {
+      const d = px * nx + py * ny;
+      min = Math.min(min, d); max = Math.max(max, d);
+    }
+    if (!Number.isFinite(min) || (max - min) / hatch.spacing > 4000) continue;
+    for (let base = Math.floor(min / hatch.spacing) * hatch.spacing; base <= max; base += hatch.spacing) {
+      for (const offset of offsets) {
+        const d = base + offset * hatch.spacing;
+        const hits = [];
+        for (const polygon of polygons) {
+          for (let index = 0; index < polygon.length; index++) {
+            const [x1, y1] = polygon[index], [x2, y2] = polygon[(index + 1) % polygon.length];
+            const d1 = x1 * nx + y1 * ny - d, d2 = x2 * nx + y2 * ny - d;
+            if ((d1 > 0) === (d2 > 0)) continue;
+            const t = d1 / (d1 - d2);
+            const hx = x1 + (x2 - x1) * t, hy = y1 + (y2 - y1) * t;
+            hits.push(hx * dx + hy * dy);
+          }
+        }
+        hits.sort((p, q) => p - q);
+        for (let index = 0; index + 1 < hits.length; index += 2) {
+          if (hits[index + 1] - hits[index] < 1e-6) continue;
+          lines.push([d * nx + hits[index] * dx, d * ny + hits[index] * dy, d * nx + hits[index + 1] * dx, d * ny + hits[index + 1] * dy]);
+        }
+      }
+    }
+  }
+  return lines;
+}
+
+// Wie svgElementMatrix, aber mit preserveAspectRatio der inneren SVGs (ORIGO-Formen nutzen "none" = frei verzerrt).
+function dxfElementMatrix(element, root) {
+  let matrix = matrixIdentity;
+  const chain = [];
+  for (let node = element; node && node !== root; node = node.parentElement) chain.unshift(node);
+  for (const node of chain) {
+    const transform = node.transform?.baseVal?.consolidate?.();
+    let local = transform ? [transform.matrix.a, transform.matrix.b, transform.matrix.c, transform.matrix.d, transform.matrix.e, transform.matrix.f] : matrixIdentity;
+    if (node.localName === 'svg') {
+      let viewport = [1, 0, 0, 1, node.x.baseVal.value, node.y.baseVal.value];
+      const box = node.viewBox.baseVal;
+      const width = node.width.baseVal.value, height = node.height.baseVal.value;
+      if (box && box.width > 0 && box.height > 0 && width > 0 && height > 0) {
+        const ratio = node.preserveAspectRatio.baseVal;
+        let sx = width / box.width, sy = height / box.height, tx = 0, ty = 0;
+        if (ratio.align !== 1) {
+          sx = sy = ratio.meetOrSlice === 2 ? Math.max(sx, sy) : Math.min(sx, sy);
+          const align = Math.max(0, ratio.align - 2);
+          tx = (width - box.width * sx) * (align % 3) / 2;
+          ty = (height - box.height * sy) * Math.floor(align / 3) / 2;
+        }
+        viewport = matrixMultiply(viewport, [sx, 0, 0, sy, tx - box.x * sx, ty - box.y * sy]);
+      }
+      local = matrixMultiply(local, viewport);
+    }
+    matrix = matrixMultiply(matrix, local);
+  }
+  return matrix;
+}
+
+function dxfExportPage() {
+  const px = 96 / 25.4;
+  const parsed = new DOMParser().parseFromString(pageExportSvg({ background: false, dxfTags: true }), 'image/svg+xml');
+  const host = document.createElement('div');
+  host.style.cssText = 'position:fixed;left:-20000px;top:0;width:1200px;height:1200px;opacity:0;pointer-events:none;overflow:hidden;contain:strict';
+  const shadow = host.attachShadow({ mode: 'closed' });
+  const root = document.importNode(parsed.documentElement, true);
+  shadow.append(root);
+  document.body.append(host);
+  const entities = [];
+  const usedLayers = new Map([['0', 7]]);
+  const linetypes = new Set();
+  const skipped = new Set();
+  let handle = 0x30;
+  const nextHandle = () => (handle++).toString(16).toUpperCase();
+  const number = value => {
+    const text = Number(value.toFixed(6)).toString();
+    return text === '-0' ? '0' : text;
+  };
+  const head = (type, style) => {
+    const lines = ['0', type, '5', nextHandle(), '8', style.layer];
+    if (style.linetype) lines.push('6', style.linetype);
+    lines.push('62', String(style.color));
+    return lines;
+  };
+  const toDxf = (matrix) => matrixMultiply([1 / px, 0, 0, -1 / px, 0, page.height], matrix);
+  try {
+    const visit = (element) => {
+      const name = element.localName;
+      if (element.namespaceURI !== svgNamespace || svgSkippedContainers.has(name)) return;
+      const style = getComputedStyle(element);
+      if (style.display === 'none') return;
+      if (['svg', 'g', 'a'].includes(name) || element === root) {
+        for (const child of element.children) visit(child);
+        return;
+      }
+      if (style.visibility !== 'visible' || Number(style.opacity) === 0) return;
+      const tagged = element.closest('[data-dxf-layer]');
+      const layer = dxfLayerName(tagged?.getAttribute('data-dxf-layer') ?? standardLayerName);
+      const object = tagged ? layers.find(entry => entry.name === tagged.getAttribute('data-dxf-layer'))
+        ?.objects[Number(tagged.getAttribute('data-dxf-object'))] : undefined;
+      const matrix = toDxf(dxfElementMatrix(element, root));
+      if (!matrix.every(Number.isFinite)) return;
+      if (name === 'image') { skipped.add('Bilder'); return; }
+      if (name === 'text') {
+        const content = element.textContent.replace(/\s+/g, ' ').trim();
+        if (!content || style.fill === 'none') return;
+        const color = dxfAciIndex(cssColorToHex(style.fill)?.hex);
+        usedLayers.set(layer, usedLayers.get(layer) ?? 7);
+        const userSize = parseFloat(style.fontSize) || 0;
+        const scaleY = Math.hypot(matrix[2], matrix[3]);
+        const xValue = parseFloat(element.getAttribute('x')) || 0, yValue = parseFloat(element.getAttribute('y')) || 0;
+        // Schriftmaße aus dem Browser: Grundlinie und Versalhöhe (DXF-Texthöhe = Höhe der Großbuchstaben).
+        dxfMeasureContext ??= document.createElement('canvas').getContext('2d');
+        dxfMeasureContext.font = `${style.fontStyle} ${style.fontWeight} ${userSize}px ${style.fontFamily}`;
+        const metrics = dxfMeasureContext.measureText('Hgx');
+        const ascent = metrics.fontBoundingBoxAscent ?? 0.9 * userSize, descent = metrics.fontBoundingBoxDescent ?? 0.25 * userSize;
+        const capHeight = dxfMeasureContext.measureText('H').actualBoundingBoxAscent || 0.7 * userSize;
+        const xHeight = dxfMeasureContext.measureText('x').actualBoundingBoxAscent || 0.5 * userSize;
+        const mode = element.getAttribute('dominant-baseline') || style.dominantBaseline || '';
+        const baseline = /before-edge|hanging|text-top/.test(mode) ? yValue + ascent : mode === 'central' ? yValue + (ascent - descent) / 2 :
+          mode === 'middle' ? yValue + xHeight / 2 : /after-edge|text-bottom|ideographic/.test(mode) ? yValue - descent : yValue;
+        const fontMm = capHeight * scaleY;
+        const [x, y] = matrixApply(matrix, xValue, baseline);
+        const anchor = style.textAnchor === 'middle' ? 1 : style.textAnchor === 'end' ? 2 : 0;
+        const rotation = Math.atan2(matrix[1], matrix[0]) * 180 / Math.PI;
+        const lines = [...head('TEXT', { layer, color }), '10', number(x), '20', number(y), '30', '0',
+          '40', number(Math.max(0.1, fontMm)), '1', dxfEncodeText(content)];
+        if (Math.abs(rotation) > 1e-6) lines.push('50', number(rotation));
+        if (anchor) lines.push('72', String(anchor), '11', number(x), '21', number(y), '31', '0');
+        entities.push(lines.join('\n'));
+        return;
+      }
+      if (!['path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon'].includes(name)) return;
+      const stroked = style.stroke !== 'none' && parseFloat(style.strokeWidth) > 0 && Number(style.strokeOpacity) > 0;
+      const filled = style.fill !== 'none' && Number(style.fillOpacity) > 0 && name !== 'line';
+      if (!stroked && !filled) return;
+      const paint = stroked ? style.stroke : style.fill;
+      const color = dxfAciIndex(cssColorToHex(paint)?.hex ?? (object?.fillColor || object?.color));
+      const dash = stroked && style.strokeDasharray && style.strokeDasharray !== 'none' ? style.strokeDasharray.split(/[\s,]+/).map(parseFloat).filter(v => v > 0) : [];
+      const lineStyle = dash.length ? (object?.lineStyle && object.lineStyle !== 'solid' ? object.lineStyle :
+        dash.length >= 4 ? 'dashdot' : Math.min(...dash) / Math.max(...dash) > 0.6 && Math.max(...dash) < 2.5 * parseFloat(style.strokeWidth) ? 'dotted' : 'dashed') : 'solid';
+      const linetype = { dashed: 'DASHED', dotted: 'DOT', dashdot: 'CENTER' }[lineStyle];
+      if (linetype) linetypes.add(linetype);
+      usedLayers.set(layer, usedLayers.get(layer) ?? 7);
+      const entityStyle = { layer, color, linetype };
+      let subpaths = [];
+      if (name === 'line') {
+        const [x1, y1] = matrixApply(matrix, Number(element.getAttribute('x1')) || 0, Number(element.getAttribute('y1')) || 0);
+        const [x2, y2] = matrixApply(matrix, Number(element.getAttribute('x2')) || 0, Number(element.getAttribute('y2')) || 0);
+        if (Math.hypot(x2 - x1, y2 - y1) > 1e-6) {
+          entities.push([...head('LINE', entityStyle), '10', number(x1), '20', number(y1), '30', '0',
+            '11', number(x2), '21', number(y2), '31', '0'].join('\n'));
+        }
+        return;
+      }
+      const [a, b, c, d] = matrix;
+      const sx = Math.hypot(a, b), sy = Math.hypot(c, d);
+      const similar = Math.abs(a * c + b * d) < 1e-6 * sx * sy && Math.abs(sx - sy) < 1e-6 * sx;
+      if (name === 'circle' && similar && element.r.baseVal.value > 0) {
+        const [cx, cy] = matrixApply(matrix, element.cx.baseVal.value, element.cy.baseVal.value);
+        entities.push([...head('CIRCLE', entityStyle), '10', number(cx), '20', number(cy), '30', '0',
+          '40', number(element.r.baseVal.value * sx)].join('\n'));
+      } else {
+        try { subpaths = parseSvgPath(svgGeometryData(element)).map(subpath => dxfTransformSubpath(subpath, matrix)); } catch { return; }
+        for (const subpath of subpaths) {
+          const { vertices, closed } = dxfFlattenSubpath(subpath);
+          if (vertices.length < 2) continue;
+          if (vertices.length === 2 && !closed && !vertices[0][2]) {
+            entities.push([...head('LINE', entityStyle), '10', number(vertices[0][0]), '20', number(vertices[0][1]), '30', '0',
+              '11', number(vertices[1][0]), '21', number(vertices[1][1]), '31', '0'].join('\n'));
+            continue;
+          }
+          const circle = closed && dxfCircleFromBulges(vertices);
+          if (circle) {
+            entities.push([...head('CIRCLE', entityStyle), '10', number(circle.x), '20', number(circle.y), '30', '0',
+              '40', number(circle.r)].join('\n'));
+            continue;
+          }
+          const lines = [...head('POLYLINE', entityStyle), '66', '1', '10', '0', '20', '0', '30', '0', '70', closed ? '1' : '0'];
+          for (const [x, y, bulge] of vertices) {
+            lines.push('0', 'VERTEX', '5', nextHandle(), '8', layer, '10', number(x), '20', number(y), '30', '0');
+            if (bulge) lines.push('42', number(bulge));
+          }
+          lines.push('0', 'SEQEND', '5', nextHandle(), '8', layer);
+          entities.push(lines.join('\n'));
+        }
+      }
+      // Schraffur als einzelne Linien (in jedem CAD-Programm sichtbar).
+      const hatch = object?.fillHatch;
+      if (hatch && /^url\(/.test(style.fill)) {
+        if (!subpaths.length) {
+          try { subpaths = parseSvgPath(svgGeometryData(element)).map(subpath => dxfTransformSubpath(subpath, matrix)); } catch {}
+        }
+        const polygons = subpaths.map(subpath => dxfFlattenSubpath({ ...subpath }, 0.05))
+          .map(({ vertices }) => vertices.map(([x, y]) => [x, y]));
+        const hatchColor = dxfAciIndex(object.fillColor || object.color);
+        const hatchStyle = { layer, color: hatchColor, linetype: hatch.pattern === 'dashed' ? 'DASHED' : undefined };
+        if (hatchStyle.linetype) linetypes.add('DASHED');
+        for (const [x1, y1, x2, y2] of dxfHatchLines(polygons, hatch)) {
+          entities.push([...head('LINE', hatchStyle), '10', number(x1), '20', number(y1), '30', '0',
+            '11', number(x2), '21', number(y2), '31', '0'].join('\n'));
+        }
+      } else if (filled && /^url\(/.test(style.fill)) skipped.add('Farbverläufe und Muster (nur Umriss)');
+    };
+    visit(root);
+  } finally {
+    host.remove();
+  }
+  const ltypeDefinitions = { DASHED: ['Dashed __ __ __', [5, -2.5]], DOT: ['Dot . . . .', [0, -1.5]], CENTER: ['Center ____ _ ____', [12, -3, 1, -3]] };
+  const section = (name, body) => ['0', 'SECTION', '2', name, ...body, '0', 'ENDSEC'];
+  const table = (name, records) => ['0', 'TABLE', '2', name, '70', String(records.length), ...records.flat(), '0', 'ENDTAB'];
+  const ltypes = [['ByBlock', ''], ['ByLayer', ''], ['Continuous', 'Solid line']].map(([key, text]) =>
+    ['0', 'LTYPE', '5', nextHandle(), '2', key, '70', '0', '3', text, '72', '65', '73', '0', '40', '0']);
+  for (const key of linetypes) {
+    const [text, pattern] = ltypeDefinitions[key];
+    ltypes.push(['0', 'LTYPE', '5', nextHandle(), '2', key, '70', '0', '3', text, '72', '65', '73', String(pattern.length),
+      '40', number(pattern.reduce((sum, value) => sum + Math.abs(value), 0)), ...pattern.flatMap(value => ['49', number(value)])]);
+  }
+  const layerRecords = [...usedLayers].map(([key, color]) =>
+    ['0', 'LAYER', '5', nextHandle(), '2', key, '70', '0', '62', String(color), '6', 'Continuous']);
+  const output = [
+    ...section('HEADER', ['9', '$ACADVER', '1', 'AC1009', '9', '$DWGCODEPAGE', '3', 'ANSI_1252',
+      '9', '$INSBASE', '10', '0', '20', '0', '30', '0', '9', '$EXTMIN', '10', '0', '20', '0', '30', '0',
+      '9', '$EXTMAX', '10', number(page.width), '20', number(page.height), '30', '0',
+      '9', '$LIMMIN', '10', '0', '20', '0', '9', '$LIMMAX', '10', number(page.width), '20', number(page.height),
+      '9', '$LTSCALE', '40', '1', '9', '$TEXTSTYLE', '7', 'STANDARD', '9', '$CLAYER', '8', '0',
+      '9', '$HANDLING', '70', '1', '9', '$HANDSEED', '5', 'FFFF']),
+    ...section('TABLES', [
+      ...table('VPORT', [['0', 'VPORT', '5', nextHandle(), '2', '*ACTIVE', '70', '0', '10', '0', '20', '0', '11', '1', '21', '1',
+        '12', number(page.width / 2), '22', number(page.height / 2), '13', '0', '23', '0', '14', '10', '24', '10', '15', '10', '25', '10',
+        '16', '0', '26', '0', '36', '1', '17', '0', '27', '0', '37', '0', '40', number(page.height * 1.1), '41', number(page.width / page.height),
+        '42', '50', '43', '0', '44', '0', '50', '0', '51', '0', '71', '0', '72', '1000', '73', '1', '74', '3', '75', '0', '76', '0', '77', '0', '78', '0']]),
+      ...table('LTYPE', ltypes),
+      ...table('LAYER', layerRecords),
+      ...table('STYLE', [['0', 'STYLE', '5', nextHandle(), '2', 'STANDARD', '70', '0', '40', '0', '41', '1', '50', '0', '71', '0',
+        '42', '2.5', '3', 'txt', '4', '']]),
+      ...table('VIEW', []), ...table('UCS', []),
+      ...table('APPID', [['0', 'APPID', '5', nextHandle(), '2', 'ACAD', '70', '0']]),
+      ...table('DIMSTYLE', [['0', 'DIMSTYLE', '105', nextHandle(), '2', 'STANDARD', '70', '0', '3', '', '4', '', '5', '', '6', '', '7', '',
+        '40', '1', '41', '2.5', '42', '0.625', '43', '3.75', '44', '1.25', '140', '2.5', '141', '2.5', '147', '0.625',
+        '77', '1', '78', '8', '171', '3', '172', '1']])]),
+    ...section('BLOCKS', ['0', 'BLOCK', '5', nextHandle(), '8', '0', '2', '$MODEL_SPACE', '70', '0', '10', '0', '20', '0', '30', '0', '3', '$MODEL_SPACE', '1', '',
+      '0', 'ENDBLK', '5', nextHandle(), '8', '0',
+      '0', 'BLOCK', '5', nextHandle(), '8', '0', '67', '1', '2', '$PAPER_SPACE', '70', '0', '10', '0', '20', '0', '30', '0', '3', '$PAPER_SPACE', '1', '',
+      '0', 'ENDBLK', '5', nextHandle(), '67', '1', '8', '0']),
+    ...section('ENTITIES', entities.length ? entities.join('\n').split('\n') : []),
+    '0', 'EOF'];
+  const seed = output.indexOf('$HANDSEED');
+  output[seed + 2] = (handle + 1).toString(16).toUpperCase();
+  dxfExportNote = skipped.size ? ' Nicht in DXF: ' + [...skipped].join(', ') + '.' : '';
+  // Zeichensatz wie im Kopf angegeben (ANSI_1252): Umlaute als ein Byte, alles andere ist schon \U+XXXX.
+  const text = output.join('\r\n') + '\r\n';
+  const bytes = new Uint8Array(text.length);
+  for (let index = 0; index < text.length; index++) {
+    const code = text.charCodeAt(index);
+    bytes[index] = code === 0x20ac ? 0x80 : code <= 0xff ? code : 0x3f;
+  }
+  return bytes;
+}
+
 async function insertImageBlob(file, layer, name) {
   if (isSvgFile(file)) return importSvgFile(file, layer, name);
+  if (isDxfFile(file)) return importDxfFile(file, layer, name);
   if (!imageMimes.includes(file.type) || file.size > imageLimit) {
     status.textContent = 'Wähle ein SVG-, PNG-, JPEG-, WebP-, GIF- oder BMP-Bild bis 15 MB.';
     return;
@@ -16293,6 +17515,10 @@ get('file').onchange = async event => {
   const file = event.target.files[0];
   event.target.value = '';
   if (!file) return;
+  if (isDxfFile(file)) {
+    await openDxfDocument(file);
+    return;
+  }
   try {
     let data;
     try { data = JSON.parse(await file.text()); } catch (error) {
@@ -17200,6 +18426,7 @@ function downloadDocument(data, name) {
 const exportFormats = {
   ori: { description: 'ORIGO-Dokument', mime: 'application/json', extension: '.ori' },
   svg: { description: 'SVG-Grafik (aktuelle Seite)', mime: 'image/svg+xml', extension: '.svg' },
+  dxf: { description: 'DXF-Zeichnung für CAD (aktuelle Seite)', mime: 'application/dxf', extension: '.dxf' },
   png: { description: 'PNG-Bild (aktuelle Seite)', mime: 'image/png', extension: '.png' },
   pdf: { description: 'PDF-Dokument (alle Seiten)', mime: 'application/pdf', extension: '.pdf' },
   docx: { description: 'Word-Dokument (alle Seiten)', mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', extension: '.docx' }
@@ -17261,7 +18488,7 @@ function svgTextFromHtml(element, origin, zoom, make) {
   return group;
 }
 
-function pageExportSvg({ withoutEditor = false, withoutTextBoxes = false, only, background = true } = {}) {
+function pageExportSvg({ withoutEditor = false, withoutTextBoxes = false, only, background = true, dxfTags = false } = {}) {
   const ns = 'http://www.w3.org/2000/svg';
   const px = 96 / 25.4;
   const width = page.width * px, height = page.height * px;
@@ -17325,6 +18552,10 @@ function pageExportSvg({ withoutEditor = false, withoutTextBoxes = false, only, 
     const box = { x: object.x * px, y: object.y * px, width: object.width * px, height: object.height * px };
     const originY = object.shape === 'circleSegment' ? segmentCenterY(object) * px : box.height / 2;
     const group = make('g', { transform: `rotate(${object.rotation ?? 0} ${box.x + box.width / 2} ${box.y + originY})` });
+    if (dxfTags) {
+      group.setAttribute('data-dxf-layer', layers[Number(element.dataset.layer)].name);
+      group.setAttribute('data-dxf-object', element.dataset.object);
+    }
     if (object.type === 'shape') {
       const source = element.querySelector(':scope > svg');
       const drawing = source.cloneNode(true);
@@ -17764,6 +18995,7 @@ async function exportWordDocument() {
 async function exportDocumentBlob(format) {
   if (format === 'docx') return exportWordDocument();
   if (format === 'svg') return new Blob([pageExportSvg()], { type: 'image/svg+xml' });
+  if (format === 'dxf') return new Blob([dxfExportPage()], { type: 'application/dxf' });
   if (format === 'png') {
     const canvas = await rasterizePage(pageExportSvg(), 300);
     return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('PNG')), 'image/png'));
@@ -17802,7 +19034,8 @@ async function exportDocument(format, handle, name) {
       const writable = await handle.createWritable();
       await writable.write(blob);
       await writable.close();
-      status.textContent = 'Exportiert: ' + handle.name + (['pdf', 'docx'].includes(format) ? '' : ' (aktuelle Seite)');
+      status.textContent = 'Exportiert: ' + handle.name + (['pdf', 'docx'].includes(format) ? '' : ' (aktuelle Seite)') +
+        (format === 'dxf' ? dxfExportNote : '');
     } else {
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -17810,7 +19043,7 @@ async function exportDocument(format, handle, name) {
       link.download = name;
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      status.textContent = 'Download gestartet: ' + name;
+      status.textContent = 'Download gestartet: ' + name + (format === 'dxf' ? dxfExportNote : '');
     }
   } catch {
     status.textContent = 'Der Export ist fehlgeschlagen.';
@@ -17841,7 +19074,7 @@ async function saveDocument(saveAs = false) {
     chosen = await chooseSaveFormat();
     if (!chosen) return;
   }
-  const chosenName = name.replace(/\.(?:json|ori|svg|png|pdf|docx)$/i, '') + exportFormats[chosen].extension;
+  const chosenName = name.replace(/\.(?:json|ori|svg|png|pdf|docx|dxf)$/i, '') + exportFormats[chosen].extension;
   if (saveAs || !handle) {
     handle = undefined;
     if (typeof window.showSaveFilePicker === 'function') {
@@ -17860,7 +19093,7 @@ async function saveDocument(saveAs = false) {
     if (!handle) {
       name = window.prompt('Dateiname (' + exportFormats[chosen].description + ')', chosenName)?.trim();
       if (!name) return;
-      name = name.replace(/\.(?:json|ori|svg|png|pdf|docx)$/i, '') + exportFormats[chosen].extension;
+      name = name.replace(/\.(?:json|ori|svg|png|pdf|docx|dxf)$/i, '') + exportFormats[chosen].extension;
     }
   }
   const format = chosen;
@@ -28845,12 +30078,13 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
       </dl>
     </div></details>
 
-    <details data-keys="datei dokument laden sichern export pdf word docx png svg ori json drucken fehler öffnen geht nicht"><summary>📄 Datei: Neu, Öffnen, Speichern, Drucken</summary><div>
+    <details data-keys="datei dokument laden sichern export pdf word docx png svg ori json dxf dwg autocad cad drucken fehler öffnen geht nicht"><summary>📄 Datei: Neu, Öffnen, Speichern, Drucken</summary><div>
       <dl>
         <dt>Neu</dt><dd>Neues Dokument beginnen – mit der Vorlage, die mit ☆ als Standard markiert ist.</dd>
-        <dt>Öffnen</dt><dd>Eine ORIGO-Datei (<code>.ori</code>, ältere auch <code>.json</code>) öffnen – auch Dateien, die eine KI erstellt hat. Geht eine Datei nicht auf, steht unten in der Statuszeile der genaue Grund (Seite, Ebene, Objektnummer).</dd>
+        <dt>Öffnen</dt><dd>Eine ORIGO-Datei (<code>.ori</code>, ältere auch <code>.json</code>) öffnen – auch Dateien, die eine KI erstellt hat. Auch CAD-Zeichnungen (<code>.dxf</code>) gehen auf, siehe unten „DXF“. Geht eine Datei nicht auf, steht unten in der Statuszeile der genaue Grund (Seite, Ebene, Objektnummer).</dd>
         <dt>Speichern</dt><dd>Speichert das Dokument als <code>.ori</code> (bleibt bearbeitbar).</dd>
-        <dt>Speichern unter</dt><dd>Neuer Name oder anderes Format: Word (<code>.docx</code>), PDF, PNG oder SVG.</dd>
+        <dt>Speichern unter</dt><dd>Neuer Name oder anderes Format: Word (<code>.docx</code>), PDF, PNG, SVG oder DXF (für CAD).</dd>
+        <dt>DXF (AutoCAD &amp; andere CAD-Programme)</dt><dd><strong>Öffnen</strong> einer <code>.dxf</code>-Datei macht daraus ein neues Dokument (A4, hoch oder quer): Linien, Polylinien, Kreise, Bögen, Ellipsen, Splines, Texte, Bemaßungen, Blöcke und Schraffuren werden zu bearbeitbaren ORIGO-Objekten, jeder CAD-Layer wird eine eigene Ebene. Passt die Zeichnung nicht 1:1 aufs Blatt, wählt ORIGO einen Normmaßstab (1:2, 1:5, 1:10 …) und zeigt ihn unten in der Statuszeile. <strong>Einfügen</strong> in die aktuelle Seite: über <strong>Bild</strong> eine <code>.dxf</code> wählen oder die Datei aufs Blatt ziehen – sie kommt als Gruppe. <strong>Speichern unter → DXF</strong> schreibt die aktuelle Seite als DXF (Version R12, Millimeter): Linien, Kreise und Bögen bleiben echte CAD-Geometrie, Texte bleiben Text, Schraffuren werden Linien, jede ORIGO-Ebene wird ein Layer. Bilder und Farbverläufe kommen nicht mit. <strong>DWG</strong> (das eigene Format von AutoCAD) kann ORIGO nicht lesen: in AutoCAD „Speichern unter → DXF“ wählen (oder mit dem kostenlosen ODA File Converter umwandeln).</dd>
         <dt>Autospeichern (Schalter „Auto“)</dt><dd>Ganz rechts oben unter dem Hilfe-Knopf „?“ (iPhone: im Menü ☰). Beim ersten Start an; ORIGO merkt sich, ob du ihn an- oder ausschaltest. Ist er an, sichert ORIGO jede Änderung nach wenigen Sekunden: direkt in die <code>.ori</code>-Datei, wenn der Browser das erlaubt (Chrome/Edge, nachdem du einmal mit „Speichern“ eine Datei gewählt hast), sonst als Sicherung im Browser. Eine nicht gespeicherte Sicherung bietet ORIGO beim nächsten Start zum <strong>Wiederherstellen</strong> an.</dd>
         <dt>Schließen mit ×</dt><dd>Gibt es ungespeicherte Änderungen, fragt der Browser vor dem Schließen nach („Seite verlassen?“). Das Fenster kommt vom Browser selbst und hat keinen „Speichern“-Knopf: zum Speichern „Abbrechen“ wählen und dann „Speichern“. Am iPhone/iPad gibt es diese Rückfrage nicht; dort hilft Autospeichern.</dd>
         <dt>Blattgröße A3, A4, A5</dt><dd>In <strong>Seite &amp; Raster → Seitenformat</strong> DIN A3, A4 oder A5, jeweils hoch oder quer. Jedes Blatt hat seine eigene Größe; gedruckt wird in dieser Größe. <strong>A3 auf einem A4-Drucker:</strong> bei einem A3-Blatt den Haken <strong>A3 auf A4 verkleinert drucken</strong> setzen. Das Blatt wird dann auf 71&nbsp;% verkleinert, ein Plan in 1:50 ist auf dem Papier etwa 1:71 (nicht mehr maßhaltig). Maßhaltig in A3: im Copyshop drucken oder als PDF speichern und dort drucken lassen.</dd>
@@ -29102,7 +30336,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <dt>Link</dt><dd>Knopf mit dem Kettenglied direkt neben „Textfeld“. Ein Link führt zu einer <strong>Webseite</strong> (z.&nbsp;B. www.beispiel.de, auch E-Mail-Adressen), zu einer <strong>Seite im Dokument</strong> oder zu einer <strong>#Marke</strong>. Eine Marke ist ein Wort mit # davor irgendwo im Text, z.&nbsp;B. <em>#Montage</em>; ORIGO hebt Marken gelb hervor (nur am Bildschirm). Schreibst du gerade in einem Textfeld, kommt der Link an die Schreibmarke (markierter Text wird zum Linktext), sonst als eigenes kleines Textfeld. <strong>Antippen</strong> eines Links öffnet ihn. Steht die Schreibmarke beim Schreiben in einem Link, erscheint ein kleines Menü mit <strong>Öffnen</strong>, <strong>Bearbeiten</strong> und <strong>Entfernen</strong> (Entfernen lässt den Text stehen). Im PDF-Export bleiben Links anklickbar.</dd>
         <dt>Nullpunkt</dt><dd>Der rosa Punkt (außen hellrosa, innen weiß) am markierten Objekt zeigt seinen Nullpunkt: Liegt er an einer Ecke oder Seite, ist es der Größen-Griff dort, liegt er in der Mitte, erscheint dort ein eigener rosa Punkt. Welche Ecke oder Mitte das ist, wählst du in den Eigenschaften unter „Position &amp; Größe“ (die neun kleinen Kästchen); X und Y zählen dann von dort.</dd>
         <dt>Tabelle</dt><dd>Zeilen und Spalten wählen; am Griff verschieben, Zellen direkt beschreiben (<kbd>Tab</kbd> springt weiter). Eine gewählte Tabelle hat einen <strong>Auswahlrahmen mit Griffen</strong>: an einer Seite ziehen ändert Breite oder Höhe, an einer Ecke beides – alle Spalten und Zeilen wachsen im gleichen Verhältnis mit. Ist <strong>Einrasten</strong> an, springen dabei die gezogene Kante und die inneren Spalten- und Zeilenlinien aufs Rastermaß. Verschoben wird die Tabelle am blauen runden <strong>Verschiebegriff</strong> (auch am Computer); der rosa Nullpunkt-Griff an der Ecke ändert die Größe.</dd>
-        <dt>Bild</dt><dd>Foto oder Grafik (PNG, JPG, SVG …) von deinem Gerät einfügen.</dd>
+        <dt>Bild</dt><dd>Foto oder Grafik (PNG, JPG, SVG …) von deinem Gerät einfügen. Eine CAD-Zeichnung (<code>.dxf</code>) kommt hier als bearbeitbare Gruppe dazu.</dd>
         <dt>Bild aus dem Internet</dt><dd>Grafiken aus der SvgDraw-Galerie suchen und einfügen.</dd>
         <dt>Bild zuschneiden</dt><dd>Bild wählen, dann die Ränder nach innen ziehen.</dd>
         <dt>Bild begradigen</dt><dd>Bild wählen, dann Knopf <strong>Begradigen</strong> (schräges Bild über einer Linie; auch im Kontextmenü, in den Eigenschaften und am iPhone unter dem Bild). Wie im Foto-Editor am iPhone: <strong>Begradigen</strong> dreht das Bild fein (±45°, Pfeiltasten in 0,1°-Schritten, Doppelklick auf den Regler = 0°), <strong>Vertikal</strong> und <strong>Horizontal</strong> korrigieren stürzende Linien (Perspektive). Das Gitter hilft beim Ausrichten. Die schrägen Ränder werden automatisch abgeschnitten (abschaltbar, dann bleiben sie durchsichtig). <strong>4 Ecken</strong>: für schräg fotografierte Blätter die vier rosa Punkte auf die Blattecken ziehen (beim Ziehen zeigt eine Lupe die Ecke vergrößert) – daraus wird ein gerades Rechteck. Das Original bleibt gespeichert: nochmal <strong>Begradigen</strong> öffnet die alten Werte, auf 0 stellen nimmt es zurück.</dd>
@@ -29349,9 +30583,9 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
     ['Datei und Zwischenablage', 'Kopfleiste ganz links', [
       ['#new', 'Neu', 'Leeres Dokument anfangen.'],
       ['#templates', 'Vorlagen', 'Fertige Blätter wählen (Zeichenblatt, Brief, Schreibheft, Bauplan …) und eigene Vorlagen verwalten.'],
-      ['#open', 'Öffnen', 'ORIGO-Datei (.ori), Bild oder PDF öffnen.'],
+      ['#open', 'Öffnen', 'ORIGO-Datei (.ori), DXF-Zeichnung, Bild oder PDF öffnen.'],
       ['#save', 'Speichern', 'Dokument speichern.'],
-      ['#saveAs', 'Speichern unter', 'Unter neuem Namen oder als PDF, PNG, SVG speichern.'],
+      ['#saveAs', 'Speichern unter', 'Unter neuem Namen oder als PDF, PNG, SVG, DXF speichern.'],
       ['[data-clipboard="copy"]', 'Kopieren', 'Ausgewählte Objekte oder markierten Text kopieren (Strg+C).'],
       ['[data-clipboard="paste"]', 'Einfügen', 'Kopierte Objekte, Bilder oder Text einfügen (Strg+V).'],
       ['[data-clipboard="cut"]', 'Ausschneiden', 'Markierten Text ausschneiden (Strg+X).'],
