@@ -10760,6 +10760,16 @@ function dxfTextWidthMm(text, sizeMm) {
   return dxfMeasureContext.measureText(text).width / 100 * sizeMm;
 }
 
+// Versalhöhe der Textfeld-Schrift im Verhältnis zur Schriftgröße (Calibri ≈ 0,64).
+let dxfCapRatioValue;
+function dxfCapRatio() {
+  if (dxfCapRatioValue) return dxfCapRatioValue;
+  dxfMeasureContext ??= document.createElement('canvas').getContext('2d');
+  dxfMeasureContext.font = '100px Calibri, Carlito, Arial, sans-serif';
+  const ratio = dxfMeasureContext.measureText('H').actualBoundingBoxAscent / 100;
+  return dxfCapRatioValue = ratio > 0.4 && ratio < 0.9 ? ratio : 0.64;
+}
+
 function dxfStroke(weight) {
   const mm = weight >= 0 ? weight / 100 : 0.25;
   return shapeStrokeWidths.filter(value => value > 0).reduce((best, value) => Math.abs(value - mm) < Math.abs(best - mm) ? value : best, 0.25);
@@ -10843,8 +10853,9 @@ function dxfObjects(items, map, scale, report) {
       if (filled) object.fillRule = 'evenodd';
       if (filled && parts.some(part => !part.closed)) object.pathFillOpen = true;
     } else if (item.kind === 'text') {
-      const fontMm = item.height * scale / 0.7;
-      const size = nearestFontSize(fontMm * 72 / 25.4);
+      // DXF-Texthöhe = Höhe der Großbuchstaben (mm). Schriftgröße so wählen, dass ein „H“ genau so hoch wird.
+      const fontMm = item.height * scale / dxfCapRatio();
+      const size = Math.min(200, Math.max(4, Math.round(fontMm * 72 / 25.4)));
       const sizeMm = size * 25.4 / 72;
       const lineHeight = sizeMm * 1.4;
       const widest = Math.max(...item.lines.map(line => dxfTextWidthMm(line, sizeMm)));
@@ -16917,7 +16928,9 @@ function cleanMarkup(markup) {
         if (['left', 'center', 'right', 'justify'].includes(align)) clean.style.textAlign = align;
         const family = node.getAttribute('face') || node.style.fontFamily.replace(/["']/g, '');
         if (validFontFamily(family)) clean.style.fontFamily = JSON.stringify(family.trim());
-        if (/^\d+pt$/.test(node.style.fontSize) && sizes.includes(parseInt(node.style.fontSize, 10))) {
+        // Auch Zwischengrößen (z. B. aus DXF-Zeichnungen), 4–200 pt.
+        if (/^\d+pt$/.test(node.style.fontSize) && (sizes.includes(parseInt(node.style.fontSize, 10)) ||
+            (parseInt(node.style.fontSize, 10) >= 4 && parseInt(node.style.fontSize, 10) <= 200))) {
           clean.style.fontSize = node.style.fontSize;
         }
         if (['normal', 'bold', '400', '700'].includes(node.style.fontWeight)) clean.style.fontWeight = node.style.fontWeight;
