@@ -1761,7 +1761,7 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
     <button type="button" data-clipboard="paste" aria-label="Einfügen" title="Einfügen"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2"/><rect class="af" x="9" y="2.5" width="6" height="3.5" rx="1"/><path d="M9 12h6M9 16h4"/></svg></button>
     <button type="button" data-clipboard="cut" aria-label="Ausschneiden" title="Ausschneiden"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><circle class="af" cx="6" cy="6" r="3"/><circle class="af" cx="6" cy="18" r="3"/><path d="M8.2 8.2 20 20M8.2 15.8 20 4"/></svg></button>
     <button id="print" type="button" aria-label="Drucken" title="Drucken"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6M7 18H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path class="af" d="M7 14h10v7H7z"/></svg></button><span class="tb-sep" aria-hidden="true"></span>
-    <input id="file" type="file" accept=".ori,.json,.dxf" hidden>
+    <input id="file" type="file" accept=".ori,.json,.dxf,.pdf,application/pdf" hidden>
   </div>
   <div class="format-group" role="group" aria-label="Änderungsverlauf">
     <button id="undo" type="button" aria-label="Rückgängig" title="Rückgängig (Strg+Z)" disabled><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
@@ -1836,7 +1836,7 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
         <label class="freehand-opacity" title="Deckkraft"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 3a7 7 0 0 1 0 14z"/></svg><select id="freehandOpacity" aria-label="Deckkraft"></select></label>
       </div>
     </div>
-    <input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/svg+xml,.svg,.dxf" hidden>
+    <input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/svg+xml,.svg,.dxf,.pdf,application/pdf" hidden>
     <input id="ocrFile" type="file" accept="image/*,application/pdf,.pdf" hidden>
   </div>
   <div class="text-tools" role="group" aria-label="Schrift und Absatz">
@@ -7812,7 +7812,7 @@ get('addImage').onclick = () => { leavePageForDrawing(); get('imageFile').click(
   paper.addEventListener('drop', async event => {
     if (!document.body.classList.contains('design') || event.defaultPrevented) return;
     const data = event.dataTransfer;
-    const file = [...(data?.files ?? [])].find(item => isSvgFile(item) || isDxfFile(item) || imageMimes.includes(item.type));
+    const file = [...(data?.files ?? [])].find(item => isSvgFile(item) || isDxfFile(item) || isPdfFile(item) || imageMimes.includes(item.type));
     const link = data?.getData('text/uri-list')?.split(/\r?\n/).find(line => line && !line.startsWith('#'));
     if (!file && !link) return;
     event.preventDefault();
@@ -10785,7 +10785,7 @@ function dxfObjects(items, map, scale, report) {
     const buckets = new Map(), rest = [];
     for (const item of items) {
       if (item.kind === 'text' || item.filled || item.hatch) { rest.push(item); continue; }
-      const key = [item.layer, item.color, item.lineStyle, item.weight].join('|');
+      const key = [item.layer, item.color, item.lineStyle, item.weight, item.keepColor ? 1 : ''].join('|');
       let bucket = buckets.get(key);
       if (!bucket) buckets.set(key, bucket = []);
       if (item.kind === 'line') bucket.push({ start: [item.x1, item.y1], segments: [[item.x1, item.y1, item.x2, item.y2, item.x2, item.y2]], closed: false });
@@ -10794,10 +10794,10 @@ function dxfObjects(items, map, scale, report) {
     }
     items = rest;
     for (const [key, subpaths] of buckets) {
-      const [layer, color, lineStyle, weight] = key.split('|');
+      const [layer, color, lineStyle, weight, keepColor] = key.split('|');
       let chunk = [], nodes = 0;
       const flush = () => {
-        if (chunk.length) items.push({ kind: 'path', subpaths: chunk, filled: false, layer, color, lineStyle, weight: Number(weight) });
+        if (chunk.length) items.push({ kind: 'path', subpaths: chunk, filled: false, layer, color, lineStyle, weight: Number(weight), keepColor: !!keepColor });
         chunk = [];
         nodes = 0;
       };
@@ -10811,7 +10811,7 @@ function dxfObjects(items, map, scale, report) {
     merged = true;
   }
   for (const item of items) {
-    const color = dxfPaperColor(item.color);
+    const color = item.keepColor ? item.color : dxfPaperColor(item.color);
     const stroke = dxfStroke(item.weight);
     const lineStyle = item.lineStyle !== 'solid' ? item.lineStyle : undefined;
     let object;
@@ -11005,6 +11005,509 @@ async function openDxfDocument(file) {
       dxfReportText(result, count, result.objects.length - count) + ' Mit „Speichern“ als ' + documentName + ' sichern.';
   } catch (error) {
     status.textContent = 'Die DXF-Datei konnte nicht geöffnet werden' + (error?.message ? ': ' + error.message : '') + '.';
+  }
+}
+
+// PDF aus CAD-Programmen (AutoCAD, SolidWorks, Inventor, FreeCAD, …), komplett im Browser, ohne Internet:
+// Die echten Linien, Kurven, Kreise, Flächen und Texte der PDF werden maßgenau zu bearbeitbaren ORIGO-Objekten
+// (wie beim DXF-Import). Eingebettete Bilder (z. B. eine 3D-Ansicht) bleiben Bilder. Eingescannte PDFs enthalten
+// keine Linien, nur ein Bild: dann kommt das Bild, und ORIGO weist auf die Texterkennung hin.
+// Gelesen wird mit pdf.js aus dem Ordner „ocr“ (wird beim ersten Mal geladen und im Browser gespeichert).
+const pdfImportLimit = 60 * 1024 * 1024;
+const pdfPtToMm = 25.4 / 72;
+
+function isPdfFile(file) {
+  return /\.pdf$/i.test(file?.name ?? '') || file?.type === 'application/pdf';
+}
+
+async function pdfOpenDocument(file) {
+  if (file.size > pdfImportLimit) throw new Error('die PDF-Datei ist zu groß (höchstens 60 MB)');
+  if (!window.origoPdfLibrary) throw new Error('der PDF-Leser fehlt');
+  let library;
+  try { library = await window.origoPdfLibrary(); } catch (error) {
+    if (location.protocol === 'file:') throw new Error('PDFs lesen braucht ORIGO über die Internetadresse oder über „ORIGO mit lokaler KI starten“ (nicht als Datei geöffnet)');
+    throw new Error('der PDF-Leser ließ sich nicht laden' + (navigator.onLine ? '' : ' – beim ersten Mal ist Internet nötig'));
+  }
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const loading = library.getDocument({ data: bytes, isEvalSupported: false });
+  try {
+    return { library, loading, pdf: await loading.promise };
+  } catch (error) {
+    loading.destroy?.();
+    if (error?.name === 'PasswordException') throw new Error('die PDF ist mit einem Kennwort geschützt');
+    throw new Error('keine gültige PDF-Datei');
+  }
+}
+
+function pdfIsWhite(hex) {
+  const value = parseInt(String(hex).slice(1), 16);
+  return Number.isFinite(value) && (value >> 16) > 245 && ((value >> 8) & 255) > 245 && (value & 255) > 245;
+}
+
+// Bild aus pdf.js (ImageBitmap oder Rohdaten) in eine Leinwand zeichnen.
+function pdfImageSource(image) {
+  if (!image) return null;
+  if (image.bitmap) return image.bitmap;
+  const { width, height, data, kind } = image;
+  if (!width || !height || !data) return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext('2d');
+  const pixels = context.createImageData(width, height);
+  const out = pixels.data;
+  if (kind === 3) out.set(data.subarray(0, out.length));
+  else if (kind === 2) {
+    for (let source = 0, target = 0; target < out.length; source += 3, target += 4) {
+      out[target] = data[source]; out[target + 1] = data[source + 1]; out[target + 2] = data[source + 2]; out[target + 3] = 255;
+    }
+  } else if (kind === 1) {
+    const rowBytes = (width + 7) >> 3;
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+      const bit = (data[y * rowBytes + (x >> 3)] >> (7 - (x & 7))) & 1;
+      const target = (y * width + x) * 4;
+      out[target] = out[target + 1] = out[target + 2] = bit ? 255 : 0;
+      out[target + 3] = 255;
+    }
+  } else return null;
+  context.putImageData(pixels, 0, 0);
+  return canvas;
+}
+
+function pdfObjectData(pdfPage, id) {
+  const store = String(id).startsWith('g_') ? pdfPage.commonObjs : pdfPage.objs;
+  return new Promise(resolve => {
+    const timer = setTimeout(() => resolve(null), 4000);
+    try {
+      store.get(id, value => { clearTimeout(timer); resolve(value); });
+    } catch { clearTimeout(timer); resolve(null); }
+  });
+}
+
+// Eine PDF-Seite lesen: Zeichenelemente in Punkt (1/72 Zoll), Y nach oben, Ursprung unten links.
+async function pdfReadPage(library, pdfPage, report) {
+  const viewport = pdfPage.getViewport({ scale: 1 });
+  const W = viewport.width, H = viewport.height;
+  // Benutzerraum → Seite (Drehung der PDF-Seite eingerechnet), Y nach oben.
+  const pageMatrix = matrixMultiply([1, 0, 0, -1, 0, H], viewport.transform);
+  const OPS = library.OPS;
+  const operators = await pdfPage.getOperatorList();
+  const items = [], images = [], texts = [];
+  let state = { ctm: pageMatrix, lineWidth: 1, dash: false, dashArray: [], stroke: '#000000', fill: '#000000',
+    textMatrix: [1, 0, 0, 1, 0, 0], lineMatrix: [1, 0, 0, 1, 0, 0], leading: 0 };
+  const stack = [];
+  let vectorCount = 0, darkBackground = false;
+  const lineStyleOfDash = (array, scale) => {
+    const parts = (array ?? []).map(value => Math.abs(value) * scale).filter(value => value > 0);
+    if (!parts.length) return 'solid';
+    if (parts.length >= 4) return 'dashdot';
+    return Math.max(...parts) < 0.8 ? 'dotted' : 'dashed';
+  };
+  const pathItems = (data, paint) => {
+    const m = state.ctm;
+    const subpaths = [];
+    let current = null, x = 0, y = 0;
+    const point = (px, py) => matrixApply(m, px, py);
+    for (let index = 0; index < data.length;) {
+      const op = data[index++];
+      if (op === 0) {
+        [x, y] = point(data[index++], data[index++]);
+        current = { start: [x, y], segments: [], closed: false };
+        subpaths.push(current);
+      } else if (op === 1) {
+        const [ex, ey] = point(data[index++], data[index++]);
+        if (!current) { current = { start: [x, y], segments: [], closed: false }; subpaths.push(current); }
+        current.segments.push([x, y, ex, ey, ex, ey]);
+        [x, y] = [ex, ey];
+      } else if (op === 2) {
+        const [c1x, c1y] = point(data[index++], data[index++]);
+        const [c2x, c2y] = point(data[index++], data[index++]);
+        const [ex, ey] = point(data[index++], data[index++]);
+        if (!current) { current = { start: [x, y], segments: [], closed: false }; subpaths.push(current); }
+        current.segments.push([c1x, c1y, c2x, c2y, ex, ey]);
+        [x, y] = [ex, ey];
+      } else if (op === 3) {
+        const [qx, qy] = point(data[index++], data[index++]);
+        const [ex, ey] = point(data[index++], data[index++]);
+        if (!current) { current = { start: [x, y], segments: [], closed: false }; subpaths.push(current); }
+        current.segments.push([x + 2 / 3 * (qx - x), y + 2 / 3 * (qy - y), ex + 2 / 3 * (qx - ex), ey + 2 / 3 * (qy - ey), ex, ey]);
+        [x, y] = [ex, ey];
+      } else if (op === 4) {
+        if (current) {
+          current.closed = true;
+          [x, y] = current.start;
+          current = null;
+        }
+      } else break;
+    }
+    return subpaths.filter(subpath => subpath.segments.length);
+  };
+  const scaleOf = m => Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2])) || 1;
+  const addPath = (data, paint) => {
+    const strokeOps = [OPS.stroke, OPS.closeStroke, OPS.fillStroke, OPS.eoFillStroke, OPS.closeFillStroke, OPS.closeEOFillStroke];
+    const fillOps = [OPS.fill, OPS.eoFill, OPS.fillStroke, OPS.eoFillStroke, OPS.closeFillStroke, OPS.closeEOFillStroke];
+    const stroke = strokeOps.includes(paint), fill = fillOps.includes(paint);
+    if (!stroke && !fill) return;
+    const subpaths = pathItems(data, paint);
+    if (!subpaths.length) return;
+    if ([OPS.closeStroke, OPS.closeFillStroke, OPS.closeEOFillStroke].includes(paint)) subpaths.forEach(subpath => { subpath.closed = true; });
+    const scale = scaleOf(state.ctm);
+    vectorCount += subpaths.length;
+    if (fill && (!pdfIsWhite(state.fill) || darkBackground)) {
+      // Seitenfüllende Hintergrundflächen weglassen.
+      const bounds = dxfBounds([{ kind: 'path', subpaths }]);
+      if (bounds && bounds.width * bounds.height > 0.6 * W * H) {
+        // Dunkler Bildschirm-Hintergrund (wie in CAD-Programmen): helle Linien werden auf Papier dunkel.
+        const value = parseInt(String(state.fill).slice(1), 16);
+        darkBackground = 0.2126 * (value >> 16) + 0.7152 * ((value >> 8) & 255) + 0.0722 * (value & 255) < 80;
+      } else {
+        items.push({ kind: 'path', subpaths, filled: true, color: state.fill, keepColor: !darkBackground, lineStyle: 'solid', weight: 0 });
+      }
+    }
+    if (!stroke || (pdfIsWhite(state.stroke) && !darkBackground)) return;
+    const widthMm = state.lineWidth * scale * pdfPtToMm;
+    const style = { color: state.stroke, keepColor: !darkBackground, weight: Math.max(13, widthMm * 100),
+      lineStyle: state.dash ? lineStyleOfDash(state.dashArray, scale * pdfPtToMm) : 'solid' };
+    for (const subpath of subpaths) {
+      const segments = subpath.segments;
+      const straight = segments.every(([c1x, c1y, c2x, c2y, ex, ey], index) => {
+        const [sx, sy] = index ? segments[index - 1].slice(4) : subpath.start;
+        return c1x === sx && c1y === sy && c2x === ex && c2y === ey;
+      });
+      if (straight && segments.length === 1 && !subpath.closed) {
+        items.push({ kind: 'line', x1: subpath.start[0], y1: subpath.start[1], x2: segments[0][4], y2: segments[0][5], ...style });
+        continue;
+      }
+      const circle = pdfCircle(subpath);
+      if (circle) { items.push({ kind: 'circle', ...circle, ...style }); continue; }
+      items.push({ kind: 'path', subpaths: [subpath], filled: false, ...style });
+    }
+  };
+  const addImage = async (image, id) => {
+    const source = image ?? (id ? await pdfObjectData(pdfPage, id) : null);
+    const drawable = pdfImageSource(source);
+    if (!drawable) { report.add('ein Bild'); return; }
+    const width = source.width ?? drawable.width, height = source.height ?? drawable.height;
+    // Einheitsquadrat des Bildes → Seite (Y nach oben).
+    const m = state.ctm;
+    const corners = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([u, v]) => matrixApply(m, u, v));
+    const xs = corners.map(c => c[0]), ys = corners.map(c => c[1]);
+    const left = Math.min(...xs), right = Math.max(...xs), bottom = Math.min(...ys), top = Math.max(...ys);
+    if (right - left < 1 || top - bottom < 1) return;
+    const pixelScale = Math.min(2400 / Math.max(right - left, top - bottom), Math.max(1, Math.max(width / (right - left), height / (top - bottom))));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round((right - left) * pixelScale));
+    canvas.height = Math.max(1, Math.round((top - bottom) * pixelScale));
+    const context = canvas.getContext('2d');
+    // Seite (Y oben) → Leinwand (Y unten), dann Bildpunkte → Einheitsquadrat (PDF-Bilder stehen auf dem Kopf).
+    const toCanvas = [pixelScale, 0, 0, -pixelScale, -left * pixelScale, top * pixelScale];
+    const full = matrixMultiply(matrixMultiply(toCanvas, m), [1 / width, 0, 0, -1 / height, 0, 1]);
+    context.setTransform(...full);
+    context.drawImage(drawable, 0, 0, width, height);
+    let opaque = true;
+    try {
+      const sample = context.getImageData(0, 0, canvas.width, canvas.height).data;
+      for (let index = 3; index < sample.length; index += 4 * 7) if (sample[index] < 250) { opaque = false; break; }
+    } catch {}
+    let src;
+    if (opaque) {
+      const flat = document.createElement('canvas');
+      flat.width = canvas.width; flat.height = canvas.height;
+      const flatContext = flat.getContext('2d');
+      flatContext.fillStyle = '#ffffff';
+      flatContext.fillRect(0, 0, flat.width, flat.height);
+      flatContext.drawImage(canvas, 0, 0);
+      src = flat.toDataURL('image/jpeg', 0.88);
+    } else src = canvas.toDataURL('image/png');
+    images.push({ left, bottom, right, top, src });
+  };
+  const fnArray = operators.fnArray, argsArray = operators.argsArray;
+  // Bilddaten schickt pdf.js erst beim Zeichnen: Seite einmal klein zeichnen, dann sind die Bilder abrufbar.
+  if (fnArray.includes(OPS.paintImageXObject)) {
+    try {
+      const small = pdfPage.getViewport({ scale: 0.2 });
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(small.width)); canvas.height = Math.max(1, Math.round(small.height));
+      await pdfPage.render({ canvasContext: canvas.getContext('2d'), canvas, viewport: small }).promise;
+    } catch {}
+  }
+  for (let index = 0; index < fnArray.length; index++) {
+    const fn = fnArray[index], args = argsArray[index];
+    switch (fn) {
+      case OPS.save: stack.push({ ...state }); break;
+      case OPS.restore: if (stack.length) state = stack.pop(); break;
+      case OPS.transform: state.ctm = matrixMultiply(state.ctm, args); break;
+      case OPS.paintFormXObjectBegin:
+        stack.push({ ...state });
+        if (Array.isArray(args?.[0]) || ArrayBuffer.isView(args?.[0])) state.ctm = matrixMultiply(state.ctm, [...args[0]]);
+        break;
+      case OPS.paintFormXObjectEnd: if (stack.length) state = stack.pop(); break;
+      case OPS.setLineWidth: state.lineWidth = Number(args[0]) || 0; break;
+      case OPS.setDash: {
+        const array = [...(args?.[0] ?? [])];
+        state.dashArray = array;
+        state.dash = array.some(value => value > 0);
+        break;
+      }
+      case OPS.setStrokeRGBColor: if (typeof args?.[0] === 'string') state.stroke = args[0]; break;
+      case OPS.setFillRGBColor: if (typeof args?.[0] === 'string') state.fill = args[0]; break;
+      case OPS.setGState:
+        for (const [key, value] of args?.[0] ?? []) {
+          if (key === 'LW') state.lineWidth = Number(value) || 0;
+          if (key === 'D' && Array.isArray(value)) { state.dashArray = [...(value[0] ?? [])]; state.dash = state.dashArray.some(v => v > 0); }
+        }
+        break;
+      case OPS.constructPath: {
+        const data = args?.[1]?.[0];
+        if (data && data.length) addPath(data, args[0]);
+        break;
+      }
+      case OPS.beginText: state.textMatrix = [1, 0, 0, 1, 0, 0]; state.lineMatrix = [1, 0, 0, 1, 0, 0]; break;
+      case OPS.setTextMatrix: {
+        const matrix = [...(args?.[0] ?? args)];
+        state.textMatrix = matrix; state.lineMatrix = matrix;
+        break;
+      }
+      case OPS.moveText: case OPS.setLeadingMoveText:
+        state.lineMatrix = matrixMultiply(state.lineMatrix, [1, 0, 0, 1, args[0], args[1]]);
+        state.textMatrix = state.lineMatrix;
+        if (fn === OPS.setLeadingMoveText) state.leading = -args[1];
+        break;
+      case OPS.setLeading: state.leading = args[0]; break;
+      case OPS.nextLine:
+        state.lineMatrix = matrixMultiply(state.lineMatrix, [1, 0, 0, 1, 0, -state.leading]);
+        state.textMatrix = state.lineMatrix;
+        break;
+      case OPS.showText: case OPS.showSpacedText: {
+        const [x, y] = matrixApply(matrixMultiply(state.ctm, state.textMatrix), 0, 0);
+        texts.push({ x, y, color: state.fill });
+        break;
+      }
+      case OPS.paintImageXObject: await addImage(null, args[0]); break;
+      case OPS.paintInlineImageXObject: await addImage(args[0]); break;
+      case OPS.paintImageMaskXObject: case OPS.paintImageXObjectRepeat: case OPS.paintSolidColorImageMask:
+        report.add('Bildmasken'); break;
+      case OPS.shadingFill: report.add('Farbverläufe'); break;
+    }
+  }
+  // Texte: echte Schrift aus der PDF (in Linien umgewandelte Schrift kommt oben als Kurven).
+  const content = await pdfPage.getTextContent();
+  const pieces = [];
+  for (const piece of content.items) {
+    if (!piece.str?.trim() || !piece.transform) continue;
+    const m = matrixMultiply(pageMatrix, piece.transform);
+    const size = Math.hypot(m[2], m[3]);
+    if (!(size > 0.5)) continue;
+    const angle = Math.atan2(m[1], m[0]);
+    const near = texts.reduce((best, entry) => {
+      const distance = Math.hypot(entry.x - m[4], entry.y - m[5]);
+      return distance < best.distance ? { distance, color: entry.color } : best;
+    }, { distance: size * 2, color: '#000000' });
+    pieces.push({ text: piece.str, x: m[4], y: m[5], size, angle, width: piece.width * (size / (Math.hypot(piece.transform[2], piece.transform[3]) || size)),
+      color: pdfIsWhite(near.color) ? '#000000' : darkBackground ? dxfPaperColor(near.color) : near.color });
+  }
+  // Benachbarte Stücke derselben Zeile zusammenfassen.
+  const rows = [];
+  for (const piece of pieces) {
+    const row = rows.at(-1);
+    if (row && Math.abs(row.angle - piece.angle) < 0.01 && Math.abs(row.size - piece.size) < piece.size * 0.15 && row.color === piece.color) {
+      const cos = Math.cos(row.angle), sin = Math.sin(row.angle);
+      const dx = piece.x - row.x, dy = piece.y - row.y;
+      const along = dx * cos + dy * sin, across = -dx * sin + dy * cos;
+      const gap = along - row.width;
+      if (Math.abs(across) < row.size * 0.25 && gap > -row.size * 0.3 && gap < row.size * 1.2) {
+        row.text += (gap > row.size * 0.12 && !/\s$/.test(row.text) && !/^\s/.test(piece.text) ? ' ' : '') + piece.text;
+        row.width = Math.max(row.width, along + piece.width);
+        continue;
+      }
+    }
+    rows.push({ ...piece });
+  }
+  for (const row of rows) {
+    const text = row.text.replace(/\s+/g, ' ').trim();
+    if (!text) continue;
+    items.push({ kind: 'text', x: row.x, y: row.y, height: row.size * (typeof dxfCapRatio === 'function' ? dxfCapRatio() : 0.7), rotation: row.angle * 180 / Math.PI,
+      lines: [text], align: 'left', valign: 'baseline', color: row.color, keepColor: true, lineStyle: 'solid', weight: -3 });
+  }
+  // Teile außerhalb des Blattes (die PDF schneidet sie ab) weglassen.
+  const inside = items.filter(item => {
+    if (item.kind === 'text') return true;
+    const bounds = dxfBounds([item]);
+    return bounds && bounds.left >= -0.5 && bounds.bottom >= -0.5 && bounds.right <= W + 0.5 && bounds.top <= H + 0.5;
+  });
+  if (inside.length < items.length) report.add('!' + (items.length - inside.length) + ' Teile außerhalb des Blattes weggelassen.');
+  return { items: inside, images, width: W, height: H, vectorCount, textCount: rows.length };
+}
+
+// Ein Kreis aus vier (oder mehr) Bézier-Bögen → Mittelpunkt und Radius; sonst null.
+function pdfCircle(subpath) {
+  const segments = subpath.segments;
+  if (segments.length < 4 || segments.length > 8) return null;
+  const end = segments.at(-1);
+  const [sx, sy] = subpath.start;
+  const span = Math.hypot(...[0, 1].map(axis => Math.max(...segments.map(s => s[4 + axis])) - Math.min(...segments.map(s => s[4 + axis]))));
+  if (Math.hypot(end[4] - sx, end[5] - sy) > span * 0.01 + 0.01) return null;
+  const cx = segments.reduce((sum, s) => sum + s[4], 0) / segments.length;
+  const cy = segments.reduce((sum, s) => sum + s[5], 0) / segments.length;
+  const r = Math.hypot(sx - cx, sy - cy);
+  if (!(r > 0.05)) return null;
+  let x = sx, y = sy;
+  for (const [c1x, c1y, c2x, c2y, ex, ey] of segments) {
+    if (c1x === x && c1y === y && c2x === ex && c2y === ey) return null;
+    for (const t of [0.25, 0.5, 0.75, 1]) {
+      const u = 1 - t;
+      const px = u * u * u * x + 3 * u * u * t * c1x + 3 * u * t * t * c2x + t * t * t * ex;
+      const py = u * u * u * y + 3 * u * u * t * c1y + 3 * u * t * t * c2y + t * t * t * ey;
+      if (Math.abs(Math.hypot(px - cx, py - cy) - r) > r * 0.01 + 0.02) return null;
+    }
+    [x, y] = [ex, ey];
+  }
+  return { cx, cy, r };
+}
+
+// Seitenformat für eine PDF-Seite: das kleinste passende DIN-Format (A5, A4, A3), größere Pläne verkleinert auf A3.
+function pdfPageFormat(widthMm, heightMm) {
+  const landscape = widthMm > heightMm;
+  const long = Math.max(widthMm, heightMm), short = Math.min(widthMm, heightMm);
+  let size = 'A3';
+  for (const name of ['A5', 'A4', 'A3']) {
+    const [s, l] = pageSizes[name];
+    if (short <= s * 1.02 && long <= l * 1.02) { size = name; break; }
+  }
+  const [s, l] = pageSizes[size];
+  const width = landscape ? l : s, height = landscape ? s : l;
+  const scale = Math.min(1, width / widthMm, height / heightMm);
+  return { size, landscape, width, height, scale: scale > 0.985 ? 1 : scale };
+}
+
+// Zeichenelemente einer Seite → ORIGO-Objekte (mm), mittig auf dem Blatt.
+function pdfPageObjects(read, format, report) {
+  const k = pdfPtToMm * format.scale;
+  const ox = (format.width - read.width * pdfPtToMm * format.scale) / 2;
+  const oy = (format.height - read.height * pdfPtToMm * format.scale) / 2;
+  const map = [k, 0, 0, -k, ox, oy + read.height * k];
+  const objects = dxfObjects(read.items, map, k, report);
+  const round = value => Math.ceil(value * 1000) / 1000;
+  const pictures = read.images.map((image, index) => {
+    let [x1, y1] = matrixApply(map, image.left, image.top), [x2, y2] = matrixApply(map, image.right, image.bottom);
+    // Am Blattrand abschneiden (seitenfüllende Bilder, z. B. eingescannte Seiten, liegen sonst um Bruchteile darüber).
+    x1 = Math.max(0, x1); y1 = Math.max(0, y1); x2 = Math.min(format.width, x2); y2 = Math.min(format.height, y2);
+    if (x2 - x1 < 1 || y2 - y1 < 1) return null;
+    return { type: 'image', name: 'Bild ' + (index + 1) + ' aus PDF', src: image.src, x: round(x1), y: round(y1),
+      width: Math.floor((x2 - x1) * 1000) / 1000, height: Math.floor((y2 - y1) * 1000) / 1000, lockAspect: true };
+  }).filter(Boolean);
+  // Bilder zuunterst, damit Linien und Texte darüber sichtbar bleiben.
+  return [...pictures, ...objects];
+}
+
+function pdfScaleNote(format) {
+  return format.scale < 1 ? ' Verkleinert auf ' + Math.round(format.scale * 100) + ' % (passt auf ' + format.size + ').' : ' Maßstab 1:1.';
+}
+
+function pdfScanNote(read) {
+  return !read.vectorCount && !read.textCount && read.images.length ?
+    ' Diese PDF ist eingescannt (nur ein Bild, keine Linien): Texte liest „Texterkennung“, Linien bitte nachzeichnen.' : '';
+}
+
+async function pdfReadPages(file, numbers) {
+  const { library, loading, pdf } = await pdfOpenDocument(file);
+  try {
+    const list = numbers ? numbers(pdf.numPages) : [1];
+    const result = [];
+    for (const number of list) {
+      status.textContent = 'PDF wird gelesen: Seite ' + number + ' von ' + pdf.numPages + ' …';
+      const pdfPage = await pdf.getPage(number);
+      const report = new Set();
+      const read = await pdfReadPage(library, pdfPage, report);
+      pdfPage.cleanup();
+      result.push({ number, read, report });
+      await new Promise(resolve => setTimeout(resolve, 0));
+    }
+    return { pages: result, total: pdf.numPages };
+  } finally {
+    loading.destroy?.();
+  }
+}
+
+// Einfügen in die aktuelle Seite (Bild einfügen, Ziehen und Ablegen): Seite 1 der PDF, alles einzeln bearbeitbar.
+async function importPdfFile(file, layer, name) {
+  try {
+    status.textContent = 'PDF „' + name + '“ wird gelesen …';
+    const { pages: [entry], total } = await pdfReadPages(file, null);
+    if (!layers.includes(layer)) return;
+    const { read, report } = entry;
+    const format = { ...pdfPageFormat(read.width * pdfPtToMm, read.height * pdfPtToMm) };
+    format.scale = Math.min(format.scale, page.width / (read.width * pdfPtToMm), page.height / (read.height * pdfPtToMm));
+    if (format.scale > 0.985) format.scale = 1;
+    Object.assign(format, { width: page.width, height: page.height });
+    const objects = pdfPageObjects(read, format, report);
+    const checked = dxfCheckedObjects(objects);
+    if (!checked.length) {
+      status.textContent = 'In der PDF „' + name + '“ wurden keine Linien, Texte oder Bilder gefunden.';
+      return;
+    }
+    recordDocumentHistory();
+    const start = layer.objects.length;
+    layer.objects.push(...checked);
+    if (layer === layers[activeLayer]) selectOnlyObject(start);
+    renderDesignLayers();
+    recordDocumentHistory();
+    const result = { report: [...report] };
+    status.textContent = `PDF „${name}“ eingefügt: ${checked.length} ${checked.length === 1 ? 'Objekt' : 'Objekte'}.` + pdfScaleNote(format) +
+      (pdfScanNote(read) ? '' : ' Alle Teile sind einzeln bearbeitbar.') + (total > 1 ? ' Nur Seite 1 von ' + total + ' – alle Seiten mit „Öffnen“.' : '') +
+      pdfScanNote(read) + dxfReportText(result, checked.length, objects.length - checked.length);
+    return true;
+  } catch (error) {
+    status.textContent = 'Die PDF-Datei konnte nicht gelesen werden' + (error?.message ? ': ' + error.message : '') + '.';
+  }
+}
+
+// Öffnen: neues Dokument, jede PDF-Seite wird eine ORIGO-Seite (A5, A4 oder A3, wie die PDF).
+async function openPdfDocument(file) {
+  try {
+    status.textContent = 'PDF „' + file.name + '“ wird gelesen …';
+    const { pages: list, total } = await pdfReadPages(file, count => Array.from({ length: Math.min(count, pageLimit) }, (_, index) => index + 1));
+    const baseName = file.name.replace(/\.pdf$/i, '') || 'PDF';
+    const newPages = [];
+    let count = 0, skipped = 0, scan = '';
+    const notes = new Set();
+    let scaleNote = ' Maßstab 1:1.';
+    for (const { number, read, report } of list) {
+      const format = pdfPageFormat(read.width * pdfPtToMm, read.height * pdfPtToMm);
+      if (format.scale < 1) scaleNote = pdfScaleNote(format);
+      let objects;
+      setPageDimensions(format.landscape ? 'landscape' : 'portrait', format.size, null);
+      try {
+        objects = dxfCheckedObjects(pdfPageObjects(read, format, report));
+      } finally {
+        setPageDimensions(pageOrientation, pageSize);
+      }
+      count += objects.length;
+      report.forEach(entry => notes.add(entry));
+      scan ||= pdfScanNote(read);
+      newPages.push({
+        name: (list.length > 1 ? baseName + ' S. ' + number : baseName).slice(0, 60), text: '', markup: '', textFrame: false,
+        layout: { anchor: 'tl', originX: 20, originY: 20, x: 20, y: 20, width: format.width - 40, height: format.height - 40 },
+        pageOrientation: format.landscape ? 'landscape' : 'portrait', ...(format.size !== 'A4' ? { pageSize: format.size } : {}),
+        grid: { visible: false }, layers: [{ name: standardLayerName, visible: true, isBase: true, objects }]
+      });
+    }
+    if (!count) {
+      status.textContent = 'In der PDF „' + file.name + '“ wurden keine Linien, Texte oder Bilder gefunden.';
+      return;
+    }
+    const data = newPages.length === 1 ? { version: '0.2', ...newPages[0] } : { version: '0.3', pages: newPages };
+    loadDocumentPages(data, 0);
+    documentRevision++;
+    documentName = baseName + '.ori';
+    documentHandle = undefined;
+    savedDocument = '';
+    resetDocumentHistory();
+    status.textContent = `PDF geöffnet: ${file.name} – ${count} ${count === 1 ? 'Objekt' : 'Objekte'} auf ${newPages.length} ${newPages.length === 1 ? 'Seite' : 'Seiten'}.` +
+      scaleNote + (scan ? '' : ' Alle Teile sind einzeln bearbeitbar (anklicken).') + (total > newPages.length ? ' Nur die ersten ' + newPages.length + ' Seiten.' : '') +
+      scan + dxfReportText({ report: [...notes] }, count, skipped) + ' Mit „Speichern“ als ' + documentName + ' sichern.';
+  } catch (error) {
+    status.textContent = 'Die PDF-Datei konnte nicht geöffnet werden' + (error?.message ? ': ' + error.message : '') + '.';
   }
 }
 
@@ -11385,6 +11888,7 @@ function dxfExportPage() {
 async function insertImageBlob(file, layer, name) {
   if (isSvgFile(file)) return importSvgFile(file, layer, name);
   if (isDxfFile(file)) return importDxfFile(file, layer, name);
+  if (isPdfFile(file)) return importPdfFile(file, layer, name);
   if (!imageMimes.includes(file.type) || file.size > imageLimit) {
     status.textContent = 'Wähle ein SVG-, PNG-, JPEG-, WebP-, GIF- oder BMP-Bild bis 15 MB.';
     return;
@@ -17520,6 +18024,10 @@ get('file').onchange = async event => {
     await openDxfDocument(file);
     return;
   }
+  if (isPdfFile(file)) {
+    await openPdfDocument(file);
+    return;
+  }
   try {
     let data;
     try { data = JSON.parse(await file.text()); } catch (error) {
@@ -17738,6 +18246,8 @@ function downloadDocument(data, name) {
     })().catch(error => { pdfLibrary = undefined; throw error; });
     return pdfLibrary;
   }
+  // Auch für „PDF öffnen“ (Linien und Texte aus CAD-PDFs, Abschnitt „PDF aus CAD-Programmen“).
+  window.origoPdfLibrary = loadPdfLibrary;
 
   // ---------- Erkennung ----------
   // Bildpunkte als Tensor [1, 3, h, w] in BGR-Reihenfolge (wie PaddleOCR trainiert wurde).
@@ -30082,10 +30592,11 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
     <details data-keys="datei dokument laden sichern export pdf word docx png svg ori json dxf dwg autocad cad drucken fehler öffnen geht nicht"><summary>📄 Datei: Neu, Öffnen, Speichern, Drucken</summary><div>
       <dl>
         <dt>Neu</dt><dd>Neues Dokument beginnen – mit der Vorlage, die mit ☆ als Standard markiert ist.</dd>
-        <dt>Öffnen</dt><dd>Eine ORIGO-Datei (<code>.ori</code>, ältere auch <code>.json</code>) öffnen – auch Dateien, die eine KI erstellt hat. Auch CAD-Zeichnungen (<code>.dxf</code>) gehen auf, siehe unten „DXF“. Geht eine Datei nicht auf, steht unten in der Statuszeile der genaue Grund (Seite, Ebene, Objektnummer).</dd>
+        <dt>Öffnen</dt><dd>Eine ORIGO-Datei (<code>.ori</code>, ältere auch <code>.json</code>) öffnen – auch Dateien, die eine KI erstellt hat. Auch CAD-Zeichnungen (<code>.dxf</code>) und PDFs aus CAD-Programmen (<code>.pdf</code>) gehen auf, siehe unten „DXF“ und „PDF aus CAD-Programmen“. Geht eine Datei nicht auf, steht unten in der Statuszeile der genaue Grund (Seite, Ebene, Objektnummer).</dd>
         <dt>Speichern</dt><dd>Speichert das Dokument als <code>.ori</code> (bleibt bearbeitbar).</dd>
         <dt>Speichern unter</dt><dd>Neuer Name oder anderes Format: Word (<code>.docx</code>), PDF, PNG, SVG oder DXF (für CAD).</dd>
         <dt>DXF (AutoCAD &amp; andere CAD-Programme)</dt><dd><strong>Öffnen</strong> einer <code>.dxf</code>-Datei macht daraus ein neues Dokument (A4, hoch oder quer): Linien, Polylinien, Kreise, Bögen, Ellipsen, Splines, Texte, Bemaßungen, Blöcke und Schraffuren werden zu ORIGO-Objekten, die du sofort einzeln anklicken, verschieben und ändern kannst. Alles liegt in „Ebene 1“; der CAD-Layer steht als Name beim Objekt (z.&nbsp;B. „Layer KONTUR“). Passt die Zeichnung nicht 1:1 aufs Blatt, wählt ORIGO einen Normmaßstab (1:2, 1:5, 1:10 …) und zeigt ihn unten in der Statuszeile. <strong>Einfügen</strong> in die aktuelle Seite: über <strong>Bild</strong> eine <code>.dxf</code> wählen oder die Datei aufs Blatt ziehen – auch dann ist jedes Teil einzeln bearbeitbar. <strong>Speichern unter → DXF</strong> schreibt die aktuelle Seite als DXF (Version R12, Millimeter): Linien, Kreise und Bögen bleiben echte CAD-Geometrie, Texte bleiben Text, Schraffuren werden Linien, jede ORIGO-Ebene wird ein Layer. Bilder und Farbverläufe kommen nicht mit. <strong>DWG</strong> (das eigene Format von AutoCAD) kann ORIGO nicht lesen: in AutoCAD „Speichern unter → DXF“ wählen (oder mit dem kostenlosen ODA File Converter umwandeln).</dd>
+        <dt>PDF aus CAD-Programmen</dt><dd><strong>Öffnen</strong> einer <code>.pdf</code> macht daraus ein neues Dokument, jede PDF-Seite wird eine ORIGO-Seite (A5, A4 oder A3 wie die PDF, größere Pläne verkleinert auf A3). ORIGO liest die echten Linien, Kreise, Bögen, Kurven, gefüllten Flächen und Texte aus der PDF und macht daraus Objekte, die du sofort einzeln anklicken, verschieben und ändern kannst, maßgenau (Maßstab 1:1, wenn das Blatt passt) und in den Farben, Strichstärken und Strichlinien der PDF. Alles liegt in „Ebene 1“. Eingebettete Bilder (z.&nbsp;B. eine 3D-Ansicht) bleiben Bilder. <strong>Einfügen</strong> in die aktuelle Seite: über <strong>Bild</strong> eine <code>.pdf</code> wählen oder die Datei aufs Blatt ziehen (Seite 1 der PDF). Das klappt mit PDFs, die direkt aus einem CAD- oder Zeichenprogramm gespeichert wurden. Eine <strong>eingescannte</strong> PDF ist nur ein Foto ohne Linien: sie kommt als Bild, Texte liest dann die <strong>Texterkennung</strong>. Hat das CAD-Programm die Schrift in Linien umgewandelt, kommt sie als Linien statt als Text. Beim ersten Mal wird der PDF-Leser geladen (ca. 2 MB), danach geht es ohne Internet.</dd>
         <dt>Autospeichern (Schalter „Auto“)</dt><dd>Ganz rechts oben unter dem Hilfe-Knopf „?“ (iPhone: im Menü ☰). Beim ersten Start an; ORIGO merkt sich, ob du ihn an- oder ausschaltest. Ist er an, sichert ORIGO jede Änderung nach wenigen Sekunden: direkt in die <code>.ori</code>-Datei, wenn der Browser das erlaubt (Chrome/Edge, nachdem du einmal mit „Speichern“ eine Datei gewählt hast), sonst als Sicherung im Browser. Eine nicht gespeicherte Sicherung bietet ORIGO beim nächsten Start zum <strong>Wiederherstellen</strong> an.</dd>
         <dt>Schließen mit ×</dt><dd>Gibt es ungespeicherte Änderungen, fragt der Browser vor dem Schließen nach („Seite verlassen?“). Das Fenster kommt vom Browser selbst und hat keinen „Speichern“-Knopf: zum Speichern „Abbrechen“ wählen und dann „Speichern“. Am iPhone/iPad gibt es diese Rückfrage nicht; dort hilft Autospeichern.</dd>
         <dt>Blattgröße A3, A4, A5</dt><dd>In <strong>Seite &amp; Raster → Seitenformat</strong> DIN A3, A4 oder A5, jeweils hoch oder quer. Jedes Blatt hat seine eigene Größe; gedruckt wird in dieser Größe. <strong>A3 auf einem A4-Drucker:</strong> bei einem A3-Blatt den Haken <strong>A3 auf A4 verkleinert drucken</strong> setzen. Das Blatt wird dann auf 71&nbsp;% verkleinert, ein Plan in 1:50 ist auf dem Papier etwa 1:71 (nicht mehr maßhaltig). Maßhaltig in A3: im Copyshop drucken oder als PDF speichern und dort drucken lassen.</dd>
@@ -30337,7 +30848,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <dt>Link</dt><dd>Knopf mit dem Kettenglied direkt neben „Textfeld“. Ein Link führt zu einer <strong>Webseite</strong> (z.&nbsp;B. www.beispiel.de, auch E-Mail-Adressen), zu einer <strong>Seite im Dokument</strong> oder zu einer <strong>#Marke</strong>. Eine Marke ist ein Wort mit # davor irgendwo im Text, z.&nbsp;B. <em>#Montage</em>; ORIGO hebt Marken gelb hervor (nur am Bildschirm). Schreibst du gerade in einem Textfeld, kommt der Link an die Schreibmarke (markierter Text wird zum Linktext), sonst als eigenes kleines Textfeld. <strong>Antippen</strong> eines Links öffnet ihn. Steht die Schreibmarke beim Schreiben in einem Link, erscheint ein kleines Menü mit <strong>Öffnen</strong>, <strong>Bearbeiten</strong> und <strong>Entfernen</strong> (Entfernen lässt den Text stehen). Im PDF-Export bleiben Links anklickbar.</dd>
         <dt>Nullpunkt</dt><dd>Der rosa Punkt (außen hellrosa, innen weiß) am markierten Objekt zeigt seinen Nullpunkt: Liegt er an einer Ecke oder Seite, ist es der Größen-Griff dort, liegt er in der Mitte, erscheint dort ein eigener rosa Punkt. Welche Ecke oder Mitte das ist, wählst du in den Eigenschaften unter „Position &amp; Größe“ (die neun kleinen Kästchen); X und Y zählen dann von dort.</dd>
         <dt>Tabelle</dt><dd>Zeilen und Spalten wählen; am Griff verschieben, Zellen direkt beschreiben (<kbd>Tab</kbd> springt weiter). Eine gewählte Tabelle hat einen <strong>Auswahlrahmen mit Griffen</strong>: an einer Seite ziehen ändert Breite oder Höhe, an einer Ecke beides – alle Spalten und Zeilen wachsen im gleichen Verhältnis mit. Ist <strong>Einrasten</strong> an, springen dabei die gezogene Kante und die inneren Spalten- und Zeilenlinien aufs Rastermaß. Verschoben wird die Tabelle am blauen runden <strong>Verschiebegriff</strong> (auch am Computer); der rosa Nullpunkt-Griff an der Ecke ändert die Größe.</dd>
-        <dt>Bild</dt><dd>Foto oder Grafik (PNG, JPG, SVG …) von deinem Gerät einfügen. Eine CAD-Zeichnung (<code>.dxf</code>) kommt hier mit einzeln bearbeitbaren Teilen dazu.</dd>
+        <dt>Bild</dt><dd>Foto oder Grafik (PNG, JPG, SVG …) von deinem Gerät einfügen. Eine CAD-Zeichnung (<code>.dxf</code>) oder eine PDF aus einem CAD-Programm (<code>.pdf</code>) kommt hier mit einzeln bearbeitbaren Teilen dazu.</dd>
         <dt>Bild aus dem Internet</dt><dd>Grafiken aus der SvgDraw-Galerie suchen und einfügen.</dd>
         <dt>Bild zuschneiden</dt><dd>Bild wählen, dann die Ränder nach innen ziehen.</dd>
         <dt>Bild begradigen</dt><dd>Bild wählen, dann Knopf <strong>Begradigen</strong> (schräges Bild über einer Linie; auch im Kontextmenü, in den Eigenschaften und am iPhone unter dem Bild). Wie im Foto-Editor am iPhone: <strong>Begradigen</strong> dreht das Bild fein (±45°, Pfeiltasten in 0,1°-Schritten, Doppelklick auf den Regler = 0°), <strong>Vertikal</strong> und <strong>Horizontal</strong> korrigieren stürzende Linien (Perspektive). Das Gitter hilft beim Ausrichten. Die schrägen Ränder werden automatisch abgeschnitten (abschaltbar, dann bleiben sie durchsichtig). <strong>4 Ecken</strong>: für schräg fotografierte Blätter die vier rosa Punkte auf die Blattecken ziehen (beim Ziehen zeigt eine Lupe die Ecke vergrößert) – daraus wird ein gerades Rechteck. Das Original bleibt gespeichert: nochmal <strong>Begradigen</strong> öffnet die alten Werte, auf 0 stellen nimmt es zurück.</dd>
