@@ -4226,7 +4226,7 @@ arrangeContext.addEventListener('click', event => {
   // Linienstärke und Kontur für Textfelder: 0 heißt kein Rahmen, eine Stärke > 0 schaltet ihn ein.
   get('objectStroke').addEventListener('change', event => {
     const object = textObject();
-    if (!object) return;
+    if (!object || groupStyleTargets().length) return;
     const value = Number(event.target.value);
     object.stroke = value;
     object.noContour = false;
@@ -13753,6 +13753,21 @@ get('objectPen').onchange = event => {
 get('objectStroke').onchange = event => {
   const object = layers[activeLayer].objects[activeObject];
   const value = Number(event.target.value);
+  const group = groupStyleTargets();
+  if (group.length) {
+    if (!shapeStrokeWidths.includes(value)) return;
+    const targets = group.filter(item => item.type === 'shape' && item.shape !== 'cornerJoint');
+    for (const item of targets) {
+      item.stroke = value;
+      if (item.shape === 'symmetricWeb') Object.assign(item, fitShapeBox(item));
+    }
+    renderLayerObjects();
+    renderLayerSettings();
+    status.textContent = targets.length ? 'Linienstärke ' + formatMillimeters.format(value) + ' mm für ' + targets.length +
+      (targets.length === 1 ? ' Form oder Linie' : ' Formen und Linien') + ' der Gruppe – Texte bleiben, wie sie sind.' :
+      'In dieser Gruppe gibt es keine Formen oder Linien – die Linienstärke von Texten bleibt, wie sie ist.';
+    return;
+  }
   if (!object || !(shapeStrokeWidths.includes(value) || value === object.stroke)) return;
   object.stroke = value;
   if (object.shape === 'symmetricWeb') Object.assign(object, fitShapeBox(object));
@@ -14261,6 +14276,62 @@ get('lineColorMenu').onclick = event => {
   showLineColorMenu(false);
   colorControls[activeColorProperty].button.focus();
 };
+// Gruppe oder Mehrfachauswahl als Ganzes gewählt (nicht ein einzelnes Objekt aus der aufgeklappten Gruppenliste):
+// Linienstärke und Linienfarbe gelten dann für alle Objekte darin.
+function groupStyleTargets() {
+  if (gridSelected) return [];
+  const active = layers[activeLayer]?.objects[activeObject];
+  if (!active || (objectListMember && objectListMember === active)) return [];
+  const items = selectedShapes();
+  return items.length > 1 ? items : [];
+}
+// Schriftfarbe eines ganzen Textfelds (auch Tabellenzellen) auf eine Farbe setzen; andere Farben im Text werden ersetzt.
+function recolorTextMarkup(object, color) {
+  const template = document.createElement('template');
+  if (typeof object.markup === 'string') template.innerHTML = object.markup;
+  else template.content.append(document.createTextNode(object.text ?? ''));
+  for (const element of template.content.querySelectorAll('*')) {
+    if (element.closest('[data-formula]')) continue;
+    element.style.removeProperty('color');
+    if (element.localName === 'font') element.removeAttribute('color');
+    if (element.getAttribute('style') === '') element.removeAttribute('style');
+  }
+  const walker = document.createTreeWalker(template.content, NodeFilter.SHOW_TEXT);
+  const texts = [];
+  while (walker.nextNode()) if (walker.currentNode.data.trim() && !walker.currentNode.parentElement?.closest('[data-formula]')) texts.push(walker.currentNode);
+  for (const text of texts) {
+    const span = document.createElement('span');
+    span.style.color = color;
+    text.replaceWith(span);
+    span.append(text);
+  }
+  object.markup = template.innerHTML;
+}
+{
+  const singleColor = setObjectColor;
+  setObjectColor = function (property, color) {
+    const group = property === 'color' ? groupStyleTargets() : [];
+    if (!group.length || colorControls.color.picker.disabled) return singleColor.apply(this, arguments);
+    for (const item of group) {
+      if (item.type === 'shape') {
+        if (item.shape === 'cornerJoint') continue;
+        if (!item.fillColor) item.fillColor = item.color;
+        item.color = color;
+      } else if (item.type === 'text') {
+        recolorTextMarkup(item, color);
+        // Ein sichtbarer Rahmen bekommt die Farbe mit; ein Text ohne Rahmen bekommt keinen neuen.
+        const framed = !item.noContour && (item.stroke ?? (item.color ? 0.25 : 0)) > 0;
+        if (framed) item.color = color;
+      }
+    }
+    colorControls.color.picker.value = color;
+    colorControls.color.sample.style.backgroundColor = color;
+    renderLayerObjects();
+    status.textContent = 'Farbe für alle ' + group.length + ' Objekte der Gruppe' +
+      (group.some(item => item.type === 'text') ? ' – auch für die Texte.' : '.');
+    return true;
+  };
+}
 get('lineColorMore').onclick = () => {
   showLineColorMenu(false);
   const { button, picker } = colorControls[activeColorProperty];
@@ -30632,7 +30703,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
       </dl>
     </div></details>
 
-    <details data-keys="markieren selektieren mehrfachauswahl rahmen gruppe gruppieren gruppenrahmen gruppe-verschieben gruppenfläche greifen gruppenliste aufklappen proportionen schloss proportion seitenverhältnis sperren festhalten fixieren spiegeln reihenfolge vordergrund hintergrund löschen entfernen"><summary>🖱️ Auswählen, Anordnen, Gruppieren, Sperren</summary><div>
+    <details data-keys="markieren selektieren mehrfachauswahl rahmen gruppe gruppieren gruppenfarbe gruppen-linienstärke linienstärke-gruppe farbe-gruppe gruppenrahmen gruppe-verschieben gruppenfläche greifen gruppenliste aufklappen proportionen schloss proportion seitenverhältnis sperren festhalten fixieren spiegeln reihenfolge vordergrund hintergrund löschen entfernen"><summary>🖱️ Auswählen, Anordnen, Gruppieren, Sperren</summary><div>
       <dl>
         <dt>Mauszeiger</dt><dd>Objekte markieren, verschieben und an den Griffen in der Größe ändern. Ecken-Griffe halten die Proportion; mit <kbd>⇧ Umschalt</kbd> frei. Ist <strong>Einrasten</strong> (Raster) an, springt die gezogene Kante oder Ecke aufs Raster – bei Formen, Textfeldern, Tabellen und Bildern, solange sie nicht schräg gedreht sind (0°, 90°, 180°, 270°).</dd>
         <dt>Mehrere auswählen</dt><dd>Mit <kbd>Strg</kbd> oder <kbd>⇧</kbd> weitere Objekte dazuklicken, einen Rahmen aufziehen, oder im Kontextmenü „Mehrfach auswählen“ (praktisch am iPad/iPhone).</dd>
@@ -30644,6 +30715,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <dt>Größe sperren</dt><dd>In den Eigenschaften unter „Weitere“: Die Größe bleibt fest. Die Anfasspunkte verschwinden, Breite und Höhe sind grau, auch eine Gruppe mit gesperrtem Teil lässt sich nicht skalieren. Verschieben, Drehen und Bearbeiten gehen weiter.</dd>
         <dt>Proportionen sperren</dt><dd>In den Eigenschaften unter „Weitere“: Breite und Höhe ändern sich immer zusammen.</dd>
         <dt>„Weitere“ bei einer Gruppe</dt><dd>Ist eine Gruppe gewählt, gelten <strong>Proportionen sperren</strong>, <strong>Position sperren</strong>, <strong>Größe sperren</strong> und <strong>Im Druck ausblenden</strong> für die ganze Gruppe. Proportionen sperren ist bei einer Gruppe standardmäßig an und gehört zur Gruppe selbst: es ist dasselbe wie das Schloss am Gruppenrahmen und wird mit der Datei gespeichert.</dd>
+        <dt>Linienstärke und Farbe einer Gruppe</dt><dd>Ist eine ganze Gruppe gewählt (auch eine Mehrfachauswahl), gilt eine neue <strong>Linienstärke</strong> für alle Formen und Linien darin – Texte, Tabellen und Bilder behalten ihre Stärke. Eine neue <strong>Linienfarbe</strong> gilt für alle Objekte, auch für die Texte: ihre Schrift bekommt die Farbe, ein vorhandener Textrahmen ebenso. Das gilt für jede Gruppe, egal ob in ORIGO gezeichnet oder aus PDF, DXF, SVG oder einer .ori-Datei. Wählt man in der aufgeklappten Liste ein einzelnes Objekt der Gruppe, ändert sich nur dieses.</dd>
         <dt>Gruppe in „Objekt in dieser Ebene“</dt><dd>Eine Gruppe steht in der Liste als ein Eintrag <strong>▸ Gruppe (… Objekte)</strong>. Wählt man sie, wird die ganze Gruppe ausgewählt und die Liste klappt auf (<strong>▾</strong>): darunter stehen eingerückt die Objekte der Gruppe. Ein Objekt daraus zeigt seine eigenen Eigenschaften, die Gruppe bleibt dabei gewählt. Der Knopf <strong>▾/▸</strong> rechts neben der Liste klappt die gewählte Gruppe zu und wieder auf.</dd>
         <dt>Spiegeln</dt><dd>Horizontal (links ↔ rechts) oder vertikal (oben ↔ unten).</dd>
         <dt>Vordergrund / Hintergrund</dt><dd>Reihenfolge der Objekte ändern (<kbd>Alt</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd>, mit <kbd>⇧</kbd> ganz nach vorne/hinten).</dd>
