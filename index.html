@@ -1769,7 +1769,7 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
     <button type="button" data-clipboard="paste" aria-label="Einfügen" title="Einfügen"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2"/><rect class="af" x="9" y="2.5" width="6" height="3.5" rx="1"/><path d="M9 12h6M9 16h4"/></svg></button>
     <button type="button" data-clipboard="cut" aria-label="Ausschneiden" title="Ausschneiden"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><circle class="af" cx="6" cy="6" r="3"/><circle class="af" cx="6" cy="18" r="3"/><path d="M8.2 8.2 20 20M8.2 15.8 20 4"/></svg></button>
     <button id="print" type="button" aria-label="Drucken" title="Drucken"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6M7 18H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path class="af" d="M7 14h10v7H7z"/></svg></button><span class="tb-sep" aria-hidden="true"></span>
-    <input id="file" type="file" accept=".ori,.json,.dxf,.pdf,application/pdf,.ai" hidden>
+    <input id="file" type="file" accept=".ori,.pdf,.dxf,.ai,.json" hidden>
   </div>
   <div class="format-group" role="group" aria-label="Änderungsverlauf">
     <button id="undo" type="button" aria-label="Rückgängig" title="Rückgängig (Strg+Z)" disabled><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
@@ -2513,7 +2513,7 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
 <dialog id="ocrDialog" class="page-dialog ocr-dialog" aria-labelledby="ocrTitle">
   <form id="ocrForm">
     <h2 id="ocrTitle">Text erkennen (Bild oder PDF)</h2>
-    <p class="ocr-note">Macht aus einem Foto, Scan oder PDF ein bearbeitbares ORIGO-Dokument: Jede erkannte Zeile wird ein Textfeld an derselben Stelle. Die Erkennung (PaddleOCR) läuft nur auf diesem Gerät – nichts wird hochgeladen.</p>
+    <p class="ocr-note">Macht aus einem Foto, Scan oder PDF ein bearbeitbares ORIGO-Dokument: Jede erkannte Zeile wird ein Textfeld an derselben Stelle, auf Wunsch werden auch Linien, Formen und Bilder einzelne Objekte. Die Erkennung (PaddleOCR) läuft nur auf diesem Gerät – nichts wird hochgeladen.</p>
     <fieldset name="ocrSettings" class="ocr-settings">
       <fieldset><legend>Genauigkeit</legend>
         <label><input type="radio" name="ocrQuality" value="precise" checked> Genau (empfohlen)</label>
@@ -2528,6 +2528,11 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
         <label><input type="radio" name="ocrTarget" value="new" checked> Als neues Dokument öffnen</label>
         <label><input type="radio" name="ocrTarget" value="append"> Als neue Seiten nach der aktuellen Seite einfügen</label>
         <label><input type="checkbox" name="ocrParagraphs"> Zeilen zu Absätzen zusammenfassen</label>
+      </fieldset>
+      <fieldset><legend>Linien, Formen und Bilder</legend>
+        <label><input type="checkbox" name="ocrShapes" checked> Linien und Formen erkennen (Linien, Rechtecke, Kreise, Bögen)</label>
+        <label><input type="checkbox" name="ocrPictures" checked> Bilder (Fotos, Grafiken) als eigene Bilder herauslösen</label>
+        <p class="ocr-note">Jede Art kommt auf eine eigene Ebene: „Text“, „Bilder“ sowie „Linien und Formen“. Bei Scans und Fotos sind Linien und Formen eine Vorlage zum Nachbearbeiten, nicht maßgenau; bei PDFs aus CAD- und Zeichenprogrammen werden sie exakt aus der PDF übernommen.</p>
       </fieldset>
       <fieldset><legend>Nur bei PDF</legend>
         <label>Seiten<input name="ocrPdfPages" type="text" value="alle" placeholder="alle oder z. B. 1-3, 5" autocomplete="off"></label>
@@ -11432,19 +11437,23 @@ async function pdfReadPage(library, pdfPage, report) {
       const distance = Math.hypot(entry.x - m[4], entry.y - m[5]);
       return distance < best.distance ? { distance, color: entry.color } : best;
     }, { distance: size * 2, color: '#000000' });
-    pieces.push({ text: piece.str, x: m[4], y: m[5], size, angle, width: piece.width * (size / (Math.hypot(piece.transform[2], piece.transform[3]) || size)),
+    let fontName = '';
+    try { fontName = String(pdfPage.commonObjs.has(piece.fontName) ? pdfPage.commonObjs.get(piece.fontName)?.name ?? '' : ''); } catch {}
+    const bold = /bold|black|heavy|semibold|demi/i.test(fontName), italic = /italic|oblique/i.test(fontName);
+    pieces.push({ text: piece.str, x: m[4], y: m[5], size, angle, bold, italic, width: piece.width * (size / (Math.hypot(piece.transform[2], piece.transform[3]) || size)),
       color: pdfIsWhite(near.color) ? '#000000' : darkBackground ? dxfPaperColor(near.color) : near.color });
   }
   // Benachbarte Stücke derselben Zeile zusammenfassen.
   const rows = [];
   for (const piece of pieces) {
     const row = rows.at(-1);
-    if (row && Math.abs(row.angle - piece.angle) < 0.01 && Math.abs(row.size - piece.size) < piece.size * 0.15 && row.color === piece.color) {
+    if (row && Math.abs(row.angle - piece.angle) < 0.01 && Math.abs(row.size - piece.size) < piece.size * 0.15 && row.color === piece.color &&
+        row.bold === piece.bold && row.italic === piece.italic) {
       const cos = Math.cos(row.angle), sin = Math.sin(row.angle);
       const dx = piece.x - row.x, dy = piece.y - row.y;
       const along = dx * cos + dy * sin, across = -dx * sin + dy * cos;
       const gap = along - row.width;
-      if (Math.abs(across) < row.size * 0.25 && gap > -row.size * 0.3 && gap < row.size * 1.2) {
+      if (Math.abs(across) < row.size * 0.25 && gap > -row.size * 0.3 && gap < row.size * 0.45) {
         row.text += (gap > row.size * 0.12 && !/\s$/.test(row.text) && !/^\s/.test(piece.text) ? ' ' : '') + piece.text;
         row.width = Math.max(row.width, along + piece.width);
         continue;
@@ -11456,7 +11465,8 @@ async function pdfReadPage(library, pdfPage, report) {
     const text = row.text.replace(/\s+/g, ' ').trim();
     if (!text) continue;
     items.push({ kind: 'text', x: row.x, y: row.y, height: row.size * (typeof dxfCapRatio === 'function' ? dxfCapRatio() : 0.7), rotation: row.angle * 180 / Math.PI,
-      lines: [text], align: 'left', valign: 'baseline', color: row.color, keepColor: true, lineStyle: 'solid', weight: -3 });
+      lines: [text], align: 'left', valign: 'baseline', color: row.color, keepColor: true, lineStyle: 'solid', weight: -3,
+      pdfSize: row.size, pdfWidth: row.width, bold: row.bold, italic: row.italic });
   }
   // Teile außerhalb des Blattes (die PDF schneidet sie ab) weglassen.
   const inside = items.filter(item => {
@@ -11515,7 +11525,8 @@ function pdfPageObjects(read, format, report) {
   const ox = (format.width - read.width * pdfPtToMm * format.scale) / 2;
   const oy = (format.height - read.height * pdfPtToMm * format.scale) / 2;
   const map = [k, 0, 0, -k, ox, oy + read.height * k];
-  const objects = dxfObjects(read.items, map, k, report);
+  const objects = dxfObjects(read.items.filter(item => item.kind !== 'text'), map, k, report);
+  objects.push(...read.items.filter(item => item.kind === 'text').map(item => pdfTextObject(item, map, k, format)).filter(Boolean));
   const round = value => Math.ceil(value * 1000) / 1000;
   const pictures = read.images.map((image, index) => {
     let [x1, y1] = matrixApply(map, image.left, image.top), [x2, y2] = matrixApply(map, image.right, image.bottom);
@@ -11527,6 +11538,47 @@ function pdfPageObjects(read, format, report) {
   }).filter(Boolean);
   // Bilder zuunterst, damit Linien und Texte darüber sichtbar bleiben.
   return [...pictures, ...objects];
+}
+
+// Text aus der PDF genau an die Originalstelle: Grundlinie und Anfang wie in der PDF.
+// Schrift Arial (entspricht Helvetica/Arial der meisten CAD-PDFs). Die Schriftgröße steht auch am Absatz, sonst
+// hebt die Standardschrift (11 pt) die Zeile an und kleine Texte rutschen nach unten.
+const pdfTextFont = 'Arial';
+const pdfTextAscent = 0.905, pdfTextDescent = 0.212, pdfTextLineHeight = 1.4;
+function pdfTextObject(item, map, k, format) {
+  const points = Math.min(200, Math.max(4, Math.round(item.pdfSize * k / pdfPtToMm)));
+  const sizeMm = points * pdfPtToMm;
+  const text = item.lines.join(' ');
+  dxfMeasureContext ??= document.createElement('canvas').getContext('2d');
+  dxfMeasureContext.font = (item.italic ? 'italic ' : '') + (item.bold ? 'bold ' : '') + '100px Arial, Helvetica, sans-serif';
+  const natural = dxfMeasureContext.measureText(text).width / 100 * sizeMm;
+  const width = Math.max(2, Math.max(natural, item.pdfWidth * k) * 1.04 + 0.6);
+  const height = Math.max(2, sizeMm * pdfTextLineHeight + 0.2);
+  const baseline = sizeMm * ((pdfTextLineHeight - pdfTextAscent - pdfTextDescent) / 2 + pdfTextAscent);
+  // Anfangspunkt der Grundlinie auf dem Blatt; Drehung in ORIGO im Uhrzeigersinn um die Feldmitte.
+  const [ax, ay] = matrixApply(map, item.x, item.y);
+  const rotation = normalizeRotation(-item.rotation);
+  const r = rotation * Math.PI / 180, cos = Math.cos(r), sin = Math.sin(r);
+  const lx = -width / 2, ly = baseline - height / 2;
+  const cx = ax - (cos * lx - sin * ly), cy = ay - (sin * lx + cos * ly);
+  let x = cx - width / 2, y = cy - height / 2;
+  x = Math.min(format.width - width, Math.max(0, x));
+  y = Math.min(format.height - height, Math.max(0, y));
+  const span = document.createElement('span');
+  span.style.fontFamily = pdfTextFont;
+  span.style.fontSize = points + 'pt';
+  span.style.color = item.color;
+  if (item.bold) span.style.fontWeight = 'bold';
+  if (item.italic) span.style.fontStyle = 'italic';
+  span.textContent = text;
+  const paragraph = document.createElement('div');
+  paragraph.style.textAlign = 'left';
+  paragraph.style.fontFamily = pdfTextFont;
+  paragraph.style.fontSize = points + 'pt';
+  paragraph.append(span);
+  const round = value => Number(value.toFixed(4));
+  return { type: 'text', text, markup: cleanMarkup(paragraph.outerHTML).innerHTML, x: round(x), y: round(y),
+    width: round(width), height: round(height), rotation: round(rotation), stroke: 0 };
 }
 
 function pdfScaleNote(format) {
@@ -18251,6 +18303,12 @@ function applyDocument(data, content, loadedLayers) {
     normDimScale = validNormDimScale(data.dimScale) ? data.dimScale : '1:1';
     updatePlanMode();
     activeLayer = layers.findIndex(layer => layer.isBase);
+    // Ist die Standardebene leer (z. B. nach der Texterkennung), wird die oberste sichtbare Ebene mit Inhalt aktiv –
+    // so lassen sich die Objekte gleich anklicken (angeklickt werden nur Objekte der aktiven Ebene).
+    if (!layers[activeLayer]?.objects.length) {
+      const filled = layers.findLastIndex(layer => layer.visible && layer.objects.some(object => !object.lockPosition));
+      if (filled >= 0) activeLayer = filled;
+    }
     selectOnlyObject(standardObject);
     renderDesignLayers();
     baseTabWidth = validTabWidth(data.tabWidth) ? data.tabWidth : defaultTabWidth;
@@ -18295,8 +18353,32 @@ const appleTouchDevice = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
   (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 if (appleTouchDevice) get('file').removeAttribute('accept');
 
-get('open').onclick = () => {
-  if (mayReplaceDocument()) get('file').click();
+// Chrome/Edge am PC: eigener Öffnen-Dialog mit jedem Format als eigenem Eintrag (ORIGO-Datei zuerst und vorgewählt).
+// Andere Browser (Safari, Firefox, iPhone) nehmen das normale Dateifeld.
+const openFileTypes = [
+  { description: 'ORIGO-Dokument (.ori)', accept: { 'application/octet-stream': ['.ori'] } },
+  { description: 'PDF-Dokument (.pdf)', accept: { 'application/pdf': ['.pdf'] } },
+  { description: 'DXF-Zeichnung (.dxf)', accept: { 'application/dxf': ['.dxf'] } },
+  { description: 'Adobe Illustrator (.ai)', accept: { 'application/illustrator': ['.ai'] } },
+  { description: 'Ältere ORIGO-Datei (.json)', accept: { 'application/json': ['.json'] } }
+];
+get('open').onclick = async () => {
+  if (!mayReplaceDocument()) return;
+  if (window.showOpenFilePicker && !appleTouchDevice && window.self === window.top) {
+    let handles;
+    try {
+      handles = await window.showOpenFilePicker({ id: 'origo-open', types: openFileTypes, multiple: false });
+    } catch (error) {
+      if (error?.name === 'AbortError') return;
+      handles = null;
+    }
+    if (handles?.[0]) {
+      const file = await handles[0].getFile();
+      await get('file').onchange({ target: { files: [file], value: '' } });
+      return;
+    }
+  }
+  get('file').click();
 };
 get('file').onchange = async event => {
   const file = event.target.files[0];
@@ -18389,6 +18471,817 @@ function downloadDocument(data, name) {
   link.download = name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// Linien, Kreise, Bögen, Rechtecke und Bildbereiche in einem gescannten Seitenbild finden (Raster → Vektoren).
+// Läuft ganz auf dem Gerät, ohne zusätzliche Erkennungsdaten. Eingabe: Leinwand (canvas) der Seite, Textzeilen als
+// Kästen in Bildpunkten (werden nicht als Linien gelesen) und mm je Bildpunkt. Ergebnis in Bildpunkten der Leinwand.
+function scanVectorShapes(source, options = {}) {
+  const textBoxes = options.textBoxes ?? [];
+  const wantLines = options.lines !== false, wantPictures = options.pictures !== false;
+  const factor = Math.min(1, 2000 / Math.max(source.width, source.height));
+  const W = Math.max(1, Math.round(source.width * factor)), H = Math.max(1, Math.round(source.height * factor));
+  const work = document.createElement('canvas');
+  work.width = W; work.height = H;
+  const workContext = work.getContext('2d', { willReadFrequently: true });
+  workContext.fillStyle = '#ffffff';
+  workContext.fillRect(0, 0, W, H);
+  workContext.imageSmoothingQuality = 'high';
+  // Schief eingescannte Seiten: Neigung schätzen und für die Suche gerade drehen (Ergebnis kommt wieder an die Stelle im Bild).
+  const skew = scanSkewAngle(source);
+  const cosS = Math.cos(skew), sinS = Math.sin(skew);
+  workContext.save();
+  workContext.translate(W / 2, H / 2);
+  workContext.rotate(-skew);
+  workContext.drawImage(source, -W / 2, -H / 2, W, H);
+  workContext.restore();
+  // Arbeitskoordinaten → Bildpunkte der Vorlage.
+  const back = (x, y) => {
+    const dx = x - W / 2, dy = y - H / 2;
+    return [(W / 2 + dx * cosS - dy * sinS) / factor, (H / 2 + dx * sinS + dy * cosS) / factor];
+  };
+  const skewDegrees = skew * 180 / Math.PI;
+  const rgba = workContext.getImageData(0, 0, W, H).data;
+  const N = W * H;
+  const mmPerPx = (options.mmPerPx ?? 0.2) / factor;
+  const gray = new Uint8Array(N), sat = new Uint8Array(N);
+  for (let i = 0, p = 0; i < N; i++, p += 4) {
+    const r = rgba[p], g = rgba[p + 1], b = rgba[p + 2];
+    gray[i] = (r * 299 + g * 587 + b * 114) / 1000;
+    sat[i] = Math.max(r, g, b) - Math.min(r, g, b);
+  }
+
+  // Papierhelligkeit je Kachel (hellster Wert der Umgebung): gleicht Schatten und graues Papier aus.
+  const T = 16, TW = Math.ceil(W / T), TH = Math.ceil(H / T);
+  const tileBright = new Uint8Array(TW * TH);
+  const histogram = new Uint32Array(256);
+  for (let ty = 0; ty < TH; ty++) for (let tx = 0; tx < TW; tx++) {
+    histogram.fill(0);
+    let count = 0;
+    for (let y = ty * T; y < Math.min(H, ty * T + T); y++) for (let x = tx * T; x < Math.min(W, tx * T + T); x++) { histogram[gray[y * W + x]]++; count++; }
+    let seen = 0, value = 255;
+    for (let v = 255; v >= 0; v--) { seen += histogram[v]; if (seen >= count * 0.1) { value = v; break; } }
+    tileBright[ty * TW + tx] = value;
+  }
+  const paper = new Uint8Array(TW * TH);
+  const reach = 4;
+  for (let ty = 0; ty < TH; ty++) for (let tx = 0; tx < TW; tx++) {
+    let best = 0;
+    for (let y = Math.max(0, ty - reach); y <= Math.min(TH - 1, ty + reach); y++)
+      for (let x = Math.max(0, tx - reach); x <= Math.min(TW - 1, tx + reach); x++) best = Math.max(best, tileBright[y * TW + x]);
+    paper[ty * TW + tx] = Math.max(120, best);
+  }
+  const paperAt = i => paper[((i / W | 0) / T | 0) * TW + ((i % W) / T | 0)];
+
+  // Tinte: deutlich dunkler als das Papier oder kräftig farbig.
+  const ink = new Uint8Array(N);
+  for (let i = 0; i < N; i++) {
+    const bg = paperAt(i);
+    if (gray[i] < bg * 0.72 || (sat[i] > 90 && gray[i] < bg - 30)) ink[i] = 1;
+  }
+
+  // ---------- Bildbereiche (Fotos, Renderings, Farbflächen) ----------
+  const pictures = [];
+  const pictureMask = new Uint8Array(N);
+  if (wantPictures) {
+    const tilePicture = new Uint8Array(TW * TH);
+    for (let ty = 0; ty < TH; ty++) for (let tx = 0; tx < TW; tx++) {
+      let count = 0, nonPaper = 0, mid = 0;
+      const bg = paper[ty * TW + tx];
+      for (let y = ty * T; y < Math.min(H, ty * T + T); y++) for (let x = tx * T; x < Math.min(W, tx * T + T); x++) {
+        const i = y * W + x;
+        count++;
+        if (gray[i] < bg - 22 || sat[i] > 45) {
+          nonPaper++;
+          if (gray[i] > bg * 0.3 && gray[i] < bg * 0.85 || sat[i] > 45) mid++;
+        }
+      }
+      if (nonPaper > count * 0.6 && mid > count * 0.3) tilePicture[ty * TW + tx] = 1;
+    }
+    // Lücken schließen (eine Kachel), dann zusammenhängende Kachelgruppen suchen.
+    const grown = new Uint8Array(TW * TH);
+    for (let ty = 0; ty < TH; ty++) for (let tx = 0; tx < TW; tx++) {
+      if (!tilePicture[ty * TW + tx]) continue;
+      for (let y = Math.max(0, ty - 1); y <= Math.min(TH - 1, ty + 1); y++)
+        for (let x = Math.max(0, tx - 1); x <= Math.min(TW - 1, tx + 1); x++) grown[y * TW + x] = 1;
+    }
+    const label = new Int32Array(TW * TH).fill(-1);
+    for (let start = 0; start < TW * TH; start++) {
+      if (!grown[start] || label[start] >= 0) continue;
+      const stack = [start];
+      label[start] = start;
+      let left = TW, right = -1, top = TH, bottom = -1, core = 0;
+      while (stack.length) {
+        const k = stack.pop();
+        const tx = k % TW, ty = k / TW | 0;
+        if (tilePicture[k]) {
+          core++;
+          left = Math.min(left, tx); right = Math.max(right, tx); top = Math.min(top, ty); bottom = Math.max(bottom, ty);
+        }
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          const nx = tx + dx, ny = ty + dy;
+          if (nx < 0 || ny < 0 || nx >= TW || ny >= TH) continue;
+          const n = ny * TW + nx;
+          if (grown[n] && label[n] < 0) { label[n] = start; stack.push(n); }
+        }
+      }
+      if (right < 0) continue;
+      const bw = right - left + 1, bh = bottom - top + 1;
+      if (core < 12 || bw < 4 || bh < 4 || core < bw * bh * 0.45 || bw * bh * T * T < N * 0.004) continue;
+      // Ränder auf Bildpunkte genau nachziehen.
+      let x0 = left * T, x1 = Math.min(W - 1, right * T + T - 1), y0 = top * T, y1 = Math.min(H - 1, bottom * T + T - 1);
+      const busyRow = y => { let n = 0; for (let x = x0; x <= x1; x++) { const i = y * W + x; if (gray[i] < paperAt(i) - 22 || sat[i] > 45) n++; } return n / (x1 - x0 + 1); };
+      const busyCol = x => { let n = 0; for (let y = y0; y <= y1; y++) { const i = y * W + x; if (gray[i] < paperAt(i) - 22 || sat[i] > 45) n++; } return n / (y1 - y0 + 1); };
+      for (let step = 0; step < T && y0 > 0 && busyRow(y0 - 1) > 0.3; step++) y0--;
+      for (let step = 0; step < T && y1 < H - 1 && busyRow(y1 + 1) > 0.3; step++) y1++;
+      for (let step = 0; step < T && x0 > 0 && busyCol(x0 - 1) > 0.3; step++) x0--;
+      for (let step = 0; step < T && x1 < W - 1 && busyCol(x1 + 1) > 0.3; step++) x1++;
+      while (y1 - y0 > 8 && busyRow(y0) < 0.1) y0++;
+      while (y1 - y0 > 8 && busyRow(y1) < 0.1) y1--;
+      while (x1 - x0 > 8 && busyCol(x0) < 0.1) x0++;
+      while (x1 - x0 > 8 && busyCol(x1) < 0.1) x1--;
+      // Keine Bilder: schmale Streifen am Rand (Schatten, Tischkante) und gleichmäßig graue Flächen.
+      const bw2 = x1 - x0 + 1, bh2 = y1 - y0 + 1;
+      const atEdge = x0 <= 2 || y0 <= 2 || x1 >= W - 3 || y1 >= H - 3;
+      if (Math.max(bw2, bh2) / Math.min(bw2, bh2) > (atEdge ? 3 : 8)) continue;
+      let sum = 0, sum2 = 0, colour = 0, n = 0;
+      for (let y = y0; y <= y1; y += 3) for (let x = x0; x <= x1; x += 3) { const i = y * W + x; sum += gray[i]; sum2 += gray[i] * gray[i]; colour += sat[i]; n++; }
+      const spread = Math.sqrt(Math.max(0, sum2 / n - (sum / n) ** 2));
+      if (spread < 14 && colour / n < 35) continue;
+      pictures.push({ x0, y0, x1, y1 });
+    }
+    // Überlappende Bereiche zusammenfassen.
+    for (let changed = true; changed;) {
+      changed = false;
+      for (let a = 0; a < pictures.length && !changed; a++) for (let b = a + 1; b < pictures.length; b++) {
+        const p = pictures[a], q = pictures[b];
+        if (p.x0 <= q.x1 + 4 && q.x0 <= p.x1 + 4 && p.y0 <= q.y1 + 4 && q.y0 <= p.y1 + 4) {
+          pictures[a] = { x0: Math.min(p.x0, q.x0), y0: Math.min(p.y0, q.y0), x1: Math.max(p.x1, q.x1), y1: Math.max(p.y1, q.y1) };
+          pictures.splice(b, 1);
+          changed = true;
+          break;
+        }
+      }
+    }
+    // Eine ganze Seite als „Bild“ ist meist ein Foto vom Blatt: nicht als Bild herauslösen.
+    for (let index = pictures.length - 1; index >= 0; index--) {
+      const p = pictures[index];
+      if ((p.x1 - p.x0) * (p.y1 - p.y0) > N * 0.85) pictures.splice(index, 1);
+    }
+    for (const p of pictures) for (let y = Math.max(0, p.y0 - 2); y <= Math.min(H - 1, p.y1 + 2); y++)
+      for (let x = Math.max(0, p.x0 - 2); x <= Math.min(W - 1, p.x1 + 2); x++) { pictureMask[y * W + x] = 1; ink[y * W + x] = 0; }
+  }
+
+  const result = { segments: [], arcs: [], rects: [], pictures: [] };
+  const toSource = value => value / factor;
+  result.skew = skewDegrees;
+  result.pictures = pictures.map(p => {
+    const corners = [back(p.x0, p.y0), back(p.x1 + 1, p.y0), back(p.x0, p.y1 + 1), back(p.x1 + 1, p.y1 + 1)];
+    const xs = corners.map(c => c[0]), ys = corners.map(c => c[1]);
+    const x = Math.max(0, Math.min(...xs)), y = Math.max(0, Math.min(...ys));
+    return { x, y, width: Math.min(source.width, Math.max(...xs)) - x, height: Math.min(source.height, Math.max(...ys)) - y };
+  });
+  if (!wantLines) return result;
+
+  // Textkästen (Arbeitsauflösung, etwas größer).
+  const boxes = textBoxes.map(box => ({ x0: box.x * factor - 2, y0: box.y * factor - 2,
+    x1: (box.x + box.width) * factor + 2, y1: (box.y + box.height) * factor + 2 }));
+  const textMask = new Uint8Array(N);
+  for (const box of boxes) for (let y = Math.max(0, Math.floor(box.y0)); y <= Math.min(H - 1, Math.ceil(box.y1)); y++)
+    for (let x = Math.max(0, Math.floor(box.x0)); x <= Math.min(W - 1, Math.ceil(box.x1)); x++) textMask[y * W + x] = 1;
+  const insideText = (x0, y0, x1, y1) => boxes.some(box => x0 >= box.x0 && x1 <= box.x1 && y0 >= box.y0 && y1 <= box.y1);
+
+  const minLen = Math.max(18, Math.round(Math.min(W, H) * 0.022));
+  const maxThick = Math.max(6, Math.round(Math.max(W, H) * 0.008));
+
+  // ---------- Waagrechte und senkrechte Linien (auch gestrichelt) ----------
+  // Läuft je Zeile (bzw. Spalte) über die Tinte, sammelt lange und kurze Stücke und fasst benachbarte Zeilen zusammen.
+  function axisLines(vertical) {
+    const A = vertical ? H : W, B = vertical ? W : H;
+    const at = vertical ? (a, b) => ink[a * W + b] : (a, b) => ink[b * W + a];
+    const longOpen = [], shortOpen = [], longDone = [], shortDone = [];
+    const step = (open, done, runs, b) => {
+      const next = [];
+      for (const run of runs) {
+        const match = open.find(seg => !seg.taken && seg.b1 === b - 1 &&
+          Math.min(seg.a1, run[1]) - Math.max(seg.a0, run[0]) >= 0.7 * Math.min(seg.a1 - seg.a0, run[1] - run[0]));
+        if (match) {
+          match.taken = true;
+          next.push({ a0: Math.min(match.a0, run[0]), a1: Math.max(match.a1, run[1]), b0: match.b0, b1: b, best: Math.max(match.best, run[1] - run[0]), taken: false });
+        } else next.push({ a0: run[0], a1: run[1], b0: b, b1: b, best: run[1] - run[0], taken: false });
+      }
+      for (const seg of open) if (!seg.taken) done.push(seg);
+      return next;
+    };
+    let openLong = longOpen, openShort = shortOpen;
+    for (let b = 0; b < B; b++) {
+      const longRuns = [], shortRuns = [];
+      let a = 0;
+      while (a < A) {
+        if (!at(a, b)) { a++; continue; }
+        let end = a;
+        let gap = 0;
+        for (let k = a + 1; k < A; k++) {
+          if (at(k, b)) { end = k; gap = 0; } else if (++gap > 1) break;
+        }
+        const length = end - a + 1;
+        if (length >= minLen) longRuns.push([a, end]);
+        else if (length >= 3) shortRuns.push([a, end]);
+        a = end + 2;
+      }
+      openLong = step(openLong, longDone, longRuns, b);
+      openShort = step(openShort, shortDone, shortRuns, b);
+    }
+    longDone.push(...openLong);
+    shortDone.push(...openShort);
+    const ratioOutside = (a0, a1, b) => {
+      if (b < 0 || b >= B) return 0;
+      let n = 0;
+      for (let a = a0; a <= a1; a++) n += at(a, b);
+      return n / (a1 - a0 + 1);
+    };
+    const box = seg => vertical ? [seg.b0, seg.a0, seg.b1, seg.a1] : [seg.a0, seg.b0, seg.a1, seg.b1];
+    const lines = [];
+    for (const seg of longDone) {
+      const thick = seg.b1 - seg.b0 + 1;
+      if (thick > maxThick || seg.best < minLen) continue;
+      if (ratioOutside(seg.a0, seg.a1, seg.b0 - 2) > 0.6 || ratioOutside(seg.a0, seg.a1, seg.b1 + 2) > 0.6) continue;
+      if (insideText(...box(seg))) continue;
+      // Auf der Mittellinie fast lückenlos Tinte (Wörter aus kleiner Schrift sind das nicht).
+      let solid = 0;
+      for (let b = seg.b0; b <= seg.b1; b++) solid = Math.max(solid, ratioOutside(seg.a0, seg.a1, b));
+      if (solid < 0.9) continue;
+      lines.push({ a0: seg.a0, a1: seg.a1, b: (seg.b0 + seg.b1) / 2, thick, style: 'solid', box: box(seg) });
+    }
+    // Leicht schräg eingescannte Linien zerfallen in Treppenstufen: aneinander anschließende Stufen wieder verbinden.
+    for (const line of lines) { line.bStart = line.bEnd = line.b; }
+    lines.sort((p, q) => p.a0 - q.a0);
+    for (let changed = true; changed;) {
+      changed = false;
+      for (let i = 0; i < lines.length && !changed; i++) {
+        const p = lines[i];
+        for (let j = 0; j < lines.length; j++) {
+          const q = lines[j];
+          if (q === p || q.a0 < p.a0 + (p.a1 - p.a0) / 2 || q.a0 > p.a1 + 3 || q.a1 <= p.a1) continue;
+          if (Math.abs(q.bStart - p.bEnd) > Math.max(p.thick, q.thick) + 1.5) continue;
+          const merged = { a0: p.a0, a1: q.a1, bStart: p.bStart, bEnd: q.bEnd, thick: Math.max(p.thick, q.thick), style: 'solid',
+            box: [Math.min(p.box[0], q.box[0]), Math.min(p.box[1], q.box[1]), Math.max(p.box[2], q.box[2]), Math.max(p.box[3], q.box[3])] };
+          lines.splice(Math.max(i, j), 1);
+          lines.splice(Math.min(i, j), 1, merged);
+          changed = true;
+          break;
+        }
+      }
+    }
+    // Strichel: kurze, dünne Stücke auf einer Höhe mit regelmäßigen Lücken.
+    const dashes = shortDone.filter(seg => {
+      const thick = seg.b1 - seg.b0 + 1, length = seg.a1 - seg.a0 + 1;
+      if (thick > Math.min(maxThick, 6) || length < thick * 1.5 && length < 3) return false;
+      if (ratioOutside(seg.a0, seg.a1, seg.b0 - 2) > 0.2 || ratioOutside(seg.a0, seg.a1, seg.b1 + 2) > 0.2) return false;
+      return !insideText(...box(seg));
+    }).map(seg => ({ ...seg, b: (seg.b0 + seg.b1) / 2, thick: seg.b1 - seg.b0 + 1 }));
+    dashes.sort((p, q) => p.b - q.b || p.a0 - q.a0);
+    const used = new Set();
+    for (let index = 0; index < dashes.length; index++) {
+      if (used.has(index)) continue;
+      const chain = [dashes[index]];
+      let last = dashes[index];
+      for (let other = index + 1; other < dashes.length; other++) {
+        const dash = dashes[other];
+        if (dash.b - last.b > 1.6 && dash.b - chain[0].b > 1.6) break;
+        if (used.has(other) || Math.abs(dash.b - chain[0].b) > 1.6 || dash.a0 <= last.a1) continue;
+        const gap = dash.a0 - last.a1 - 1;
+        const longest = Math.max(...chain.map(d => d.a1 - d.a0 + 1), dash.a1 - dash.a0 + 1);
+        if (gap < 1 || gap > Math.max(12, longest * 1.6)) continue;
+        if (Math.abs(dash.thick - chain[0].thick) > 3) continue;
+        chain.push(dash);
+        used.add(other);
+        last = dash;
+      }
+      const span = last.a1 - chain[0].a0 + 1;
+      if (chain.length < 4 || span < minLen * 1.5) continue;
+      used.add(index);
+      const lengths = chain.map(d => d.a1 - d.a0 + 1).sort((p, q) => p - q);
+      const shortest = lengths[0], longest = lengths.at(-1);
+      const thick = Math.round(chain.reduce((sum, d) => sum + d.thick, 0) / chain.length);
+      const shortCount = lengths.filter(value => value < longest * 0.4).length;
+      const style = longest <= thick * 2.5 + 1 ? 'dotted' : shortCount >= chain.length * 0.25 ? 'dashdot' : 'dashed';
+      const seg = { a0: chain[0].a0, a1: last.a1, b0: Math.min(...chain.map(d => d.b0)), b1: Math.max(...chain.map(d => d.b1)) };
+      const middle = chain.reduce((sum, d) => sum + d.b, 0) / chain.length;
+      lines.push({ a0: seg.a0, a1: seg.a1, b: middle, bStart: middle, bEnd: middle, thick, style, box: box(seg) });
+    }
+    return lines.map(line => vertical ?
+      { x1: line.bStart, y1: line.a0, x2: line.bEnd, y2: line.a1, thick: line.thick, style: line.style, box: line.box } :
+      { x1: line.a0, y1: line.bStart, x2: line.a1, y2: line.bEnd, thick: line.thick, style: line.style, box: line.box });
+  }
+
+  const segments = [...axisLines(false), ...axisLines(true)];
+  const erase = (x0, y0, x1, y1) => {
+    for (let y = Math.max(0, Math.floor(y0)); y <= Math.min(H - 1, Math.ceil(y1)); y++)
+      for (let x = Math.max(0, Math.floor(x0)); x <= Math.min(W - 1, Math.ceil(x1)); x++) ink[y * W + x] = 0;
+  };
+  for (const seg of segments) erase(seg.box[0] - 1, seg.box[1] - 1, seg.box[2] + 1, seg.box[3] + 1);
+  const thicknesses = segments.map(seg => seg.thick).sort((a, b) => a - b);
+  const typicalThick = thicknesses.length ? thicknesses[thicknesses.length >> 1] : 3;
+
+  // Verbleibende Tinte ohne Text: Punkte für Kreise und schräge Linien.
+  const rest = new Uint8Array(N);
+  for (let i = 0; i < N; i++) rest[i] = ink[i] && !textMask[i] ? 1 : 0;
+
+  // ---------- Kreise und Kreisbögen (je zusammenhängendem Stück, RANSAC) ----------
+  const arcs = [];
+  const minR = Math.max(5, 1.4 / mmPerPx);
+  const maxR = Math.max(W, H) * 0.6;
+  const bins = 90;
+  let seed = 12345;
+  const random = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  const label = new Int32Array(N).fill(-1);
+  const components = [];
+  for (let start = 0; start < N; start++) {
+    if (!rest[start] || label[start] >= 0) continue;
+    const points = [];
+    const stack = [start];
+    label[start] = start;
+    while (stack.length) {
+      const i = stack.pop();
+      points.push(i);
+      const x = i % W, y = i / W | 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+        const n = ny * W + nx;
+        if (rest[n] && label[n] < 0) { label[n] = start; stack.push(n); }
+      }
+    }
+    if (points.length >= minR * 2) components.push(points);
+  }
+  const circleFrom3 = (a, b, c) => {
+    const ax = a % W, ay = a / W | 0, bx = b % W, by = b / W | 0, cx = c % W, cy = c / W | 0;
+    const d = 2 * (ax * (by - cy) + bx * (cy - ay) + cx * (ay - by));
+    if (Math.abs(d) < 1e-6) return null;
+    const a2 = ax * ax + ay * ay, b2 = bx * bx + by * by, c2 = cx * cx + cy * cy;
+    const ux = (a2 * (by - cy) + b2 * (cy - ay) + c2 * (ay - by)) / d;
+    const uy = (a2 * (cx - bx) + b2 * (ax - cx) + c2 * (bx - ax)) / d;
+    return { cx: ux, cy: uy, r: Math.hypot(ax - ux, ay - uy) };
+  };
+  const fitCircle = list => {
+    // Algebraischer Kreisausgleich (Kåsa).
+    let sx = 0, sy = 0, n = list.length;
+    for (const i of list) { sx += i % W; sy += i / W | 0; }
+    const mx = sx / n, my = sy / n;
+    let suu = 0, svv = 0, suv = 0, suuu = 0, svvv = 0, suvv = 0, svuu = 0;
+    for (const i of list) {
+      const u = i % W - mx, v = (i / W | 0) - my;
+      suu += u * u; svv += v * v; suv += u * v; suuu += u * u * u; svvv += v * v * v; suvv += u * v * v; svuu += v * u * u;
+    }
+    const det = suu * svv - suv * suv;
+    if (Math.abs(det) < 1e-9) return null;
+    const b1 = (suuu + suvv) / 2, b2 = (svvv + svuu) / 2;
+    const uc = (b1 * svv - b2 * suv) / det, vc = (b2 * suu - b1 * suv) / det;
+    return { cx: uc + mx, cy: vc + my, r: Math.sqrt(uc * uc + vc * vc + (suu + svv) / n) };
+  };
+  // Geometrischer Ausgleich (Gauß-Newton), ausgehend von einem Startkreis: genauer als Kåsa bei kurzen Bögen.
+  const refineCircle = (list, start) => {
+    let { cx, cy, r } = start;
+    const step = Math.max(1, Math.floor(list.length / 3000));
+    for (let iteration = 0; iteration < 12; iteration++) {
+      let a11 = 0, a12 = 0, a13 = 0, a22 = 0, a23 = 0, a33 = 0, b1 = 0, b2 = 0, b3 = 0;
+      for (let k = 0; k < list.length; k += step) {
+        const i = list[k];
+        const dx = cx - i % W, dy = cy - (i / W | 0), d = Math.hypot(dx, dy) || 1e-6;
+        const j1 = dx / d, j2 = dy / d, j3 = -1, res = d - r;
+        a11 += j1 * j1; a12 += j1 * j2; a13 += j1 * j3; a22 += j2 * j2; a23 += j2 * j3; a33 += j3 * j3;
+        b1 -= j1 * res; b2 -= j2 * res; b3 -= j3 * res;
+      }
+      const det = a11 * (a22 * a33 - a23 * a23) - a12 * (a12 * a33 - a23 * a13) + a13 * (a12 * a23 - a22 * a13);
+      if (Math.abs(det) < 1e-12) break;
+      const d1 = (b1 * (a22 * a33 - a23 * a23) - a12 * (b2 * a33 - a23 * b3) + a13 * (b2 * a23 - a22 * b3)) / det;
+      const d2 = (a11 * (b2 * a33 - a23 * b3) - b1 * (a12 * a33 - a23 * a13) + a13 * (a12 * b3 - b2 * a13)) / det;
+      const d3 = (a11 * (a22 * b3 - b2 * a23) - a12 * (a12 * b3 - b2 * a13) + b1 * (a12 * a23 - a22 * a13)) / det;
+      cx += d1; cy += d2; r += d3;
+      if (!(r > 0) || !Number.isFinite(cx + cy + r)) return null;
+      if (Math.abs(d1) + Math.abs(d2) + Math.abs(d3) < 0.01) break;
+    }
+    let sum = 0, n = 0;
+    for (let k = 0; k < list.length; k += step) { const i = list[k]; const e = Math.hypot(cx - i % W, cy - (i / W | 0)) - r; sum += e * e; n++; }
+    return { cx, cy, r, rms: Math.sqrt(sum / Math.max(1, n)) };
+  };
+  for (const points of components) {
+    let remaining = points;
+    for (let round = 0; round < 4 && remaining.length >= minR * 2; round++) {
+      let best = null;
+      const tries = Math.min(250, 40 + remaining.length / 4);
+      const sample = remaining.length > 4000 ? remaining.filter((_, k) => k % Math.ceil(remaining.length / 4000) === 0) : remaining;
+      for (let attempt = 0; attempt < tries; attempt++) {
+        const a = sample[random() * sample.length | 0], b = sample[random() * sample.length | 0], c = sample[random() * sample.length | 0];
+        const circle = circleFrom3(a, b, c);
+        if (!circle || circle.r < minR || circle.r > maxR) continue;
+        const tol = 1.2 + typicalThick / 2 + circle.r * 0.01;
+        let support = 0;
+        for (const i of sample) if (Math.abs(Math.hypot(i % W - circle.cx, (i / W | 0) - circle.cy) - circle.r) <= tol) support++;
+        if (!best || support > best.support) best = { ...circle, support };
+      }
+      if (!best || best.support < minR) break;
+      // Nachrechnen mit allen nahen Punkten.
+      let tol = 1.2 + typicalThick / 2 + best.r * 0.01;
+      let inliers = remaining.filter(i => Math.abs(Math.hypot(i % W - best.cx, (i / W | 0) - best.cy) - best.r) <= tol);
+      const refined = inliers.length >= 6 ? refineCircle(inliers, best) : null;
+      if (refined && refined.r >= minR && refined.r <= maxR) {
+        tol = 1.2 + typicalThick / 2 + refined.r * 0.01;
+        const again = remaining.filter(i => Math.abs(Math.hypot(i % W - refined.cx, (i / W | 0) - refined.cy) - refined.r) <= tol);
+        if (again.length >= inliers.length * 0.9) { Object.assign(best, refined); inliers = again; }
+      }
+      const covered = new Uint8Array(bins);
+      for (const i of inliers) {
+        const angle = Math.atan2((i / W | 0) - best.cy, i % W - best.cx);
+        covered[Math.floor(((angle + 2 * Math.PI) % (2 * Math.PI)) / (2 * Math.PI) * bins) % bins] = 1;
+      }
+      const filled = covered.reduce((sum, v) => sum + v, 0);
+      const sweepDeg = filled * 360 / bins;
+      // Genug Punkte für die Bogenlänge? Wirklich gekrümmt (nicht nur eine gerade Linie)?
+      const arcLength = best.r * sweepDeg * Math.PI / 180;
+      const sagitta = best.r * (1 - Math.cos(Math.min(Math.PI, sweepDeg * Math.PI / 360)));
+      if (sweepDeg < 40 || inliers.length < arcLength * 0.75 || sagitta < Math.max(3, typicalThick * 1.5)) break;
+      // Dicke: Streuung der Abstände.
+      const radial = inliers.map(i => Math.hypot(i % W - best.cx, (i / W | 0) - best.cy) - best.r).sort((a, b) => a - b);
+      const thick = Math.max(1, radial[Math.floor(radial.length * 0.95)] - radial[Math.floor(radial.length * 0.05)] + 1);
+      if (thick > maxThick || thick > best.r * 0.3) break;
+      arcs.push({ cx: best.cx, cy: best.cy, r: best.r, thick, covered, points: inliers });
+      const taken = new Set(inliers);
+      remaining = remaining.filter(i => !taken.has(i));
+    }
+  }
+  // Bögen desselben Kreises (z. B. von Mittellinien geteilt) zusammenfassen.
+  for (let a = 0; a < arcs.length; a++) for (let b = arcs.length - 1; b > a; b--) {
+    const p = arcs[a], q = arcs[b];
+    const close = Math.max(4, 0.15 * p.r);
+    if (Math.hypot(p.cx - q.cx, p.cy - q.cy) > close || Math.abs(p.r - q.r) > close) continue;
+    const together = p.points.concat(q.points);
+    const refit = refineCircle(together, { cx: (p.cx + q.cx) / 2, cy: (p.cy + q.cy) / 2, r: (p.r + q.r) / 2 });
+    if (refit && refit.rms <= Math.max(p.thick, q.thick) / 2 + 1.5 + refit.r * 0.006) {
+      Object.assign(p, { cx: refit.cx, cy: refit.cy, r: refit.r });
+      p.thick = Math.max(p.thick, q.thick);
+      for (let k = 0; k < bins; k++) p.covered[k] |= q.covered[k];
+      p.points = p.points.concat(q.points);
+      arcs.splice(b, 1);
+    }
+  }
+  for (const arc of arcs) {
+    arc.covered = new Uint8Array(bins);
+    for (const i of arc.points) {
+      const angle = Math.atan2((i / W | 0) - arc.cy, i % W - arc.cx);
+      arc.covered[Math.floor(((angle + 2 * Math.PI) % (2 * Math.PI)) / (2 * Math.PI) * bins) % bins] = 1;
+    }
+  }
+  for (const arc of arcs) {
+    for (const i of arc.points) rest[i] = 0;
+    // Größte Lücke suchen: was übrig bleibt, ist der Bogen (Winkel im Uhrzeigersinn, 0 = rechts).
+    let bestGap = 0, gapEnd = 0;
+    for (let k = 0; k < bins; k++) {
+      if (arc.covered[k]) continue;
+      let length = 0;
+      while (length < bins && !arc.covered[(k + length) % bins]) length++;
+      if (length > bestGap) { bestGap = length; gapEnd = (k + length) % bins; }
+    }
+    const full = bestGap * 360 / bins < 30;
+    const [cx, cy] = back(arc.cx, arc.cy);
+    result.arcs.push({ cx, cy, r: toSource(arc.r), thick: toSource(arc.thick), work: arc,
+      start: full ? 0 : ((gapEnd * 360 / bins + skewDegrees) % 360 + 360) % 360, sweep: full ? 360 : 360 - bestGap * 360 / bins, color: null, full });
+  }
+
+  // ---------- Schräge Linien (Hough-Verfahren mit Nachverfolgen) ----------
+  const points = [];
+  for (let i = 0; i < N; i++) if (rest[i]) points.push(i);
+  const diagonals = [];
+  if (points.length) {
+    const angles = 180, D = Math.ceil(Math.hypot(W, H)), R = 2 * D + 1;
+    const cos = new Float64Array(angles), sin = new Float64Array(angles);
+    for (let t = 0; t < angles; t++) { cos[t] = Math.cos(t * Math.PI / angles); sin[t] = Math.sin(t * Math.PI / angles); }
+    const votes = new Int32Array(angles * R);
+    const voted = new Uint8Array(N);
+    const vote = (i, sign) => {
+      const x = i % W, y = i / W | 0;
+      for (let t = 0; t < angles; t++) votes[t * R + Math.round(x * cos[t] + y * sin[t]) + D] += sign;
+    };
+    for (let k = points.length - 1; k > 0; k--) { const j = random() * (k + 1) | 0; [points[k], points[j]] = [points[j], points[k]]; }
+    const threshold = Math.max(12, minLen * 0.6);
+    for (const i of points) {
+      if (!rest[i]) continue;
+      vote(i, 1);
+      voted[i] = 1;
+      const x = i % W, y = i / W | 0;
+      let bestT = -1, bestVotes = 0;
+      for (let t = 0; t < angles; t++) {
+        const v = votes[t * R + Math.round(x * cos[t] + y * sin[t]) + D];
+        if (v > bestVotes) { bestVotes = v; bestT = t; }
+      }
+      if (bestVotes < threshold) continue;
+      // Richtung der Linie (senkrecht zur Normalen des Hough-Winkels) und nach beiden Seiten verfolgen.
+      const dx = -sin[bestT], dy = cos[bestT];
+      const walk = sign => {
+        let reachEnd = 0, gap = 0;
+        for (let s = 1; s < D; s++) {
+          let hit = false;
+          for (const off of [0, -1, 1]) {
+            const px = Math.round(x + sign * s * dx + off * cos[bestT]), py = Math.round(y + sign * s * dy + off * sin[bestT]);
+            if (px >= 0 && py >= 0 && px < W && py < H && rest[py * W + px]) { hit = true; break; }
+          }
+          if (hit) { reachEnd = s; gap = 0; } else if (++gap > 3) break;
+        }
+        return reachEnd;
+      };
+      const forward = walk(1), backward = walk(-1);
+      if (forward + backward < minLen) continue;
+      // Punkte im Streifen um die Linie einsammeln, Linie nachrechnen (kleinste Quadrate) und entfernen.
+      const band = Math.max(2, typicalThick);
+      const collected = [];
+      for (let s = -backward - 1; s <= forward + 1; s++) for (let off = -band; off <= band; off++) {
+        const px = Math.round(x + s * dx + off * cos[bestT]), py = Math.round(y + s * dy + off * sin[bestT]);
+        if (px < 0 || py < 0 || px >= W || py >= H) continue;
+        const k = py * W + px;
+        if (rest[k]) { rest[k] = 0; collected.push(k); if (voted[k]) { vote(k, -1); voted[k] = 0; } }
+      }
+      if (collected.length < (forward + backward) * 0.6) continue;
+      let mx = 0, my = 0;
+      for (const k of collected) { mx += k % W; my += k / W | 0; }
+      mx /= collected.length; my /= collected.length;
+      let sxx = 0, syy = 0, sxy = 0;
+      for (const k of collected) { const u = k % W - mx, v = (k / W | 0) - my; sxx += u * u; syy += v * v; sxy += u * v; }
+      const theta = 0.5 * Math.atan2(2 * sxy, sxx - syy);
+      const ux = Math.cos(theta), uy = Math.sin(theta);
+      let lo = Infinity, hi = -Infinity, spread = [];
+      for (const k of collected) {
+        const u = k % W - mx, v = (k / W | 0) - my;
+        const along = u * ux + v * uy;
+        lo = Math.min(lo, along); hi = Math.max(hi, along);
+        spread.push(-u * uy + v * ux);
+      }
+      spread.sort((a, b) => a - b);
+      const thick = Math.max(1, spread[Math.floor(spread.length * 0.95)] - spread[Math.floor(spread.length * 0.05)] + 1);
+      if (thick > maxThick || hi - lo < minLen) continue;
+      // Echte Linie: durchgehend Tinte auf der Linie, daneben frei (Textzeilen und Flächen fallen hier heraus).
+      const samples = Math.max(8, Math.round((hi - lo) / 2));
+      let onLine = 0, sideA = 0, sideB = 0;
+      const offset = thick / 2 + 2, offsetFar = thick / 2 + 5;
+      const inkAt = (x, y) => { const px = Math.round(x), py = Math.round(y); return px >= 0 && py >= 0 && px < W && py < H && ink[py * W + px]; };
+      for (let k = 0; k <= samples; k++) {
+        const t = lo + (hi - lo) * k / samples, cx = mx + t * ux, cy = my + t * uy;
+        if (inkAt(cx, cy) || inkAt(cx - uy, cy + ux) || inkAt(cx + uy, cy - ux) || inkAt(cx + ux, cy + uy)) onLine++;
+        if (inkAt(cx - uy * offset, cy + ux * offset) || inkAt(cx - uy * offsetFar, cy + ux * offsetFar)) sideA++;
+        if (inkAt(cx + uy * offset, cy - ux * offset) || inkAt(cx + uy * offsetFar, cy - ux * offsetFar)) sideB++;
+      }
+      if (onLine < (samples + 1) * 0.85 || sideA > (samples + 1) * 0.35 || sideB > (samples + 1) * 0.35) continue;
+      diagonals.push({ x1: mx + lo * ux, y1: my + lo * uy, x2: mx + hi * ux, y2: my + hi * uy, thick, style: 'solid' });
+      if (diagonals.length > 3000) break;
+    }
+  }
+  segments.push(...diagonals);
+
+  // ---------- Aufräumen ----------
+  // Kurze gerade Stücke, die nur der flache Scheitel eines Kreises sind, weglassen.
+  for (let index = segments.length - 1; index >= 0; index--) {
+    const s = segments[index];
+    const onCircle = arcs.some(arc => {
+      const ring = 2 + arc.thick + s.thick;
+      for (let k = 0; k <= 8; k++) {
+        const x = s.x1 + (s.x2 - s.x1) * k / 8, y = s.y1 + (s.y2 - s.y1) * k / 8;
+        if (Math.abs(Math.hypot(x - arc.cx, y - arc.cy) - arc.r) > ring) return false;
+      }
+      return true;
+    });
+    if (onCircle) segments.splice(index, 1);
+  }
+  // Gestrichelte Stücke auf einer Linie (unterbrochen an Kreuzungen) zusammenfassen.
+  for (let changed = true; changed;) {
+    changed = false;
+    for (let a = 0; a < segments.length && !changed; a++) {
+      const p = segments[a];
+      if (p.style === 'solid' || p.x1 !== p.x2 && p.y1 !== p.y2) continue;
+      for (let b = a + 1; b < segments.length; b++) {
+        const q = segments[b];
+        if (q.style === 'solid') continue;
+        const horizontalPair = p.y1 === p.y2 && q.y1 === q.y2 && Math.abs(p.y1 - q.y1) <= 2;
+        const verticalPair = p.x1 === p.x2 && q.x1 === q.x2 && Math.abs(p.x1 - q.x1) <= 2;
+        if (!horizontalPair && !verticalPair) continue;
+        const k = horizontalPair ? 'x' : 'y';
+        const p0 = Math.min(p[k + 1], p[k + 2]), p1 = Math.max(p[k + 1], p[k + 2]);
+        const q0 = Math.min(q[k + 1], q[k + 2]), q1 = Math.max(q[k + 1], q[k + 2]);
+        const gap = Math.max(q0 - p1, p0 - q1);
+        if (gap > Math.max(40, minLen * 2)) continue;
+        const lo = Math.min(p0, q0), hi = Math.max(p1, q1);
+        const style = (p1 - p0) >= (q1 - q0) ? p.style : q.style;
+        const other = horizontalPair ? (p.y1 + q.y1) / 2 : (p.x1 + q.x1) / 2;
+        segments[a] = horizontalPair ? { x1: lo, y1: other, x2: hi, y2: other, thick: Math.max(p.thick, q.thick), style, box: p.box } :
+          { x1: other, y1: lo, x2: other, y2: hi, thick: Math.max(p.thick, q.thick), style, box: p.box };
+        segments.splice(b, 1);
+        changed = true;
+        break;
+      }
+    }
+  }
+  // Lange Striche (z. B. Mittellinien mit langen Strichen) in einer Reihe mit regelmäßigen Lücken → eine Strichlinie.
+  for (const horizontalAxis of [true, false]) {
+    const k = horizontalAxis ? 'x' : 'y', o = horizontalAxis ? 'y' : 'x';
+    const list = segments.filter(s => s.style === 'solid' && (horizontalAxis ? s.y1 === s.y2 : s.x1 === s.x2 && s.y1 !== s.y2))
+      .sort((p, q) => p[o + 1] - q[o + 1] || Math.min(p[k + 1], p[k + 2]) - Math.min(q[k + 1], q[k + 2]));
+    const taken = new Set();
+    for (let a = 0; a < list.length; a++) {
+      if (taken.has(list[a])) continue;
+      const chain = [list[a]];
+      for (let b = a + 1; b < list.length; b++) {
+        const last = chain.at(-1), next = list[b];
+        if (Math.abs(next[o + 1] - chain[0][o + 1]) > 1.6) { if (next[o + 1] - chain[0][o + 1] > 1.6) break; continue; }
+        if (taken.has(next)) continue;
+        const gap = Math.min(next[k + 1], next[k + 2]) - Math.max(last[k + 1], last[k + 2]);
+        const lastLength = Math.abs(last[k + 2] - last[k + 1]);
+        if (gap < 2) continue;
+        if (gap > Math.max(16, lastLength * 0.5)) break;
+        chain.push(next);
+      }
+      if (chain.length < 3) continue;
+      const lengths = chain.map(s => Math.abs(s[k + 2] - s[k + 1]));
+      const mean = lengths.reduce((sum, v) => sum + v, 0) / lengths.length;
+      const inner = lengths.slice(1, -1);
+      if (inner.some(v => Math.abs(v - mean) > mean * 0.45)) continue;
+      // Punkte in den Lücken? Dann Strichpunktlinie.
+      let dots = 0;
+      for (let index = 1; index < chain.length; index++) {
+        const from = Math.max(chain[index - 1][k + 1], chain[index - 1][k + 2]), to = Math.min(chain[index][k + 1], chain[index][k + 2]);
+        const middle = Math.round((from + to) / 2), line = Math.round(chain[0][o + 1]);
+        let hit = false;
+        for (let d = -2; d <= 2 && !hit; d++) for (let e = -1; e <= 1 && !hit; e++) {
+          const x = horizontalAxis ? middle + d : line + e, y = horizontalAxis ? line + e : middle + d;
+          if (x >= 0 && y >= 0 && x < W && y < H && (rest[y * W + x] || ink[y * W + x])) hit = true;
+        }
+        if (hit) dots++;
+      }
+      const lo = Math.min(...chain.map(s => Math.min(s[k + 1], s[k + 2]))), hi = Math.max(...chain.map(s => Math.max(s[k + 1], s[k + 2])));
+      const across = chain.reduce((sum, s) => sum + s[o + 1], 0) / chain.length;
+      chain.forEach(s => taken.add(s));
+      const merged = { thick: Math.max(...chain.map(s => s.thick)), style: dots >= (chain.length - 1) / 2 ? 'dashdot' : 'dashed' };
+      merged[k + 1] = lo; merged[k + 2] = hi; merged[o + 1] = merged[o + 2] = across;
+      segments.push(merged);
+    }
+    for (let index = segments.length - 1; index >= 0; index--) if (taken.has(segments[index])) segments.splice(index, 1);
+  }
+  // Doppelt gefundene Stücke (dicke Linien) weglassen: liegt ein Stück ganz an einer längeren Linie, fällt es weg.
+  segments.sort((p, q) => Math.hypot(q.x2 - q.x1, q.y2 - q.y1) - Math.hypot(p.x2 - p.x1, p.y2 - p.y1));
+  for (let index = segments.length - 1; index > 0; index--) {
+    const s = segments[index];
+    const covered = segments.slice(0, index).some(longer => {
+      const tol = (longer.thick + s.thick) / 2 + 2;
+      for (let k = 0; k <= 6; k++) {
+        const x = s.x1 + (s.x2 - s.x1) * k / 6, y = s.y1 + (s.y2 - s.y1) * k / 6;
+        const vx = longer.x2 - longer.x1, vy = longer.y2 - longer.y1, len2 = vx * vx + vy * vy || 1;
+        const t = Math.max(0, Math.min(1, ((x - longer.x1) * vx + (y - longer.y1) * vy) / len2));
+        if (Math.hypot(x - longer.x1 - t * vx, y - longer.y1 - t * vy) > tol) return false;
+      }
+      return true;
+    });
+    if (covered) segments.splice(index, 1);
+  }
+  // Enden an Ecken und Anschlüssen zusammenführen.
+  const snapTol = Math.max(4, typicalThick * 2.5);
+  for (const seg of segments) {
+    // Fast waagrecht/senkrecht → genau.
+    const angle = Math.atan2(seg.y2 - seg.y1, seg.x2 - seg.x1) * 180 / Math.PI;
+    const folded = ((angle % 180) + 180) % 180;
+    if (Math.min(folded, 180 - folded) < 1.2) { const y = (seg.y1 + seg.y2) / 2; seg.y1 = seg.y2 = y; }
+    else if (Math.abs(folded - 90) < 1.2) { const x = (seg.x1 + seg.x2) / 2; seg.x1 = seg.x2 = x; }
+  }
+  const intersect = (p, q) => {
+    const d = (p.x2 - p.x1) * (q.y2 - q.y1) - (p.y2 - p.y1) * (q.x2 - q.x1);
+    if (Math.abs(d) < 1e-9) return null;
+    const t = ((q.x1 - p.x1) * (q.y2 - q.y1) - (q.y1 - p.y1) * (q.x2 - q.x1)) / d;
+    return [p.x1 + t * (p.x2 - p.x1), p.y1 + t * (p.y2 - p.y1)];
+  };
+  const distanceToSegment = (px, py, s) => {
+    const vx = s.x2 - s.x1, vy = s.y2 - s.y1, len2 = vx * vx + vy * vy || 1;
+    const t = Math.max(0, Math.min(1, ((px - s.x1) * vx + (py - s.y1) * vy) / len2));
+    return Math.hypot(px - s.x1 - t * vx, py - s.y1 - t * vy);
+  };
+  if (segments.length <= 4000) {
+    for (const p of segments) for (const end of [1, 2]) {
+      const ex = p['x' + end], ey = p['y' + end];
+      let best = null;
+      for (const q of segments) {
+        if (q === p) continue;
+        if (distanceToSegment(ex, ey, q) > snapTol + q.thick / 2) continue;
+        const point = intersect(p, q);
+        if (!point || Math.hypot(point[0] - ex, point[1] - ey) > snapTol + q.thick / 2) continue;
+        if (distanceToSegment(point[0], point[1], q) > snapTol) continue;
+        const shift = Math.hypot(point[0] - ex, point[1] - ey);
+        if (!best || shift < best.shift) best = { point, shift };
+      }
+      if (best) { p['x' + end] = best.point[0]; p['y' + end] = best.point[1]; }
+    }
+  }
+
+  // ---------- Farben aus dem Bild (dunkle Bildpunkte auf der Linie, Arbeitskoordinaten) ----------
+  const sampleColor = list => {
+    let r = 0, g = 0, b = 0, n = 0;
+    for (const [x, y] of list) {
+      const px = Math.round(x), py = Math.round(y);
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const qx = px + dx, qy = py + dy;
+        if (qx < 0 || qy < 0 || qx >= W || qy >= H) continue;
+        const i = qy * W + qx;
+        if (gray[i] >= paperAt(i) * 0.72 && sat[i] <= 90) continue;
+        r += rgba[i * 4]; g += rgba[i * 4 + 1]; b += rgba[i * 4 + 2]; n++;
+      }
+    }
+    if (!n) return '#000000';
+    r /= n; g /= n; b /= n;
+    const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+    if (Math.max(r, g, b) - Math.min(r, g, b) < 45) return lum < 115 ? '#000000' : '#' + [lum, lum, lum].map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+    return '#' + [r, g, b].map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
+  };
+  const along = (x1, y1, x2, y2) => Array.from({ length: 12 }, (_, k) => [x1 + (x2 - x1) * (k + 0.5) / 12, y1 + (y2 - y1) * (k + 0.5) / 12]);
+
+  // ---------- Rechtecke aus vier Linien ----------
+  const used = new Set();
+  const horizontal = segments.filter(s => s.y1 === s.y2 && s.style === 'solid');
+  const vertical = segments.filter(s => s.x1 === s.x2 && s.style === 'solid');
+  const near = (a, b) => Math.abs(a - b) <= snapTol;
+  const span = s => [Math.min(s.x1, s.x2), Math.max(s.x1, s.x2), Math.min(s.y1, s.y2), Math.max(s.y1, s.y2)];
+  for (const top of horizontal) {
+    if (used.has(top)) continue;
+    const [tx0, tx1, ty] = span(top);
+    for (const bottom of horizontal) {
+      if (bottom === top || used.has(bottom) || used.has(top)) continue;
+      const [bx0, bx1, by] = span(bottom);
+      if (by <= ty + 2 * snapTol || !near(tx0, bx0) || !near(tx1, bx1)) continue;
+      const left = vertical.find(v => !used.has(v) && near(span(v)[0], tx0) && near(span(v)[2], ty) && near(span(v)[3], by));
+      const right = vertical.find(v => !used.has(v) && v !== left && near(span(v)[0], tx1) && near(span(v)[2], ty) && near(span(v)[3], by));
+      if (!left || !right) continue;
+      [top, bottom, left, right].forEach(s => used.add(s));
+      const thick = (top.thick + bottom.thick + left.thick + right.thick) / 4;
+      const x0 = (tx0 + bx0) / 2, width = (tx1 + bx1 - tx0 - bx0) / 2;
+      const [cx, cy] = back(x0 + width / 2, (ty + by) / 2);
+      // Kleine Schieflage: gerade lassen; deutliche Schieflage (Foto): Rechteck mitdrehen.
+      const rotation = Math.abs(skewDegrees) > 1.2 ? (skewDegrees + 360) % 360 : 0;
+      result.rects.push({ x: cx - toSource(width) / 2, y: cy - toSource(by - ty) / 2, width: toSource(width), height: toSource(by - ty),
+        rotation, thick: toSource(thick), color: sampleColor([...along(x0, ty, x0 + width, ty), ...along(x0, ty, x0, by)]) });
+      break;
+    }
+  }
+  result.segments = segments.filter(s => !used.has(s)).map(s => {
+    let [x1, y1] = back(s.x1, s.y1), [x2, y2] = back(s.x2, s.y2);
+    // Bei kleiner Schieflage waagrechte und senkrechte Linien um ihre Mitte gerade stellen.
+    if (Math.abs(skewDegrees) <= 1.2 && s.y1 === s.y2) { const y = (y1 + y2) / 2; y1 = y2 = y; }
+    else if (Math.abs(skewDegrees) <= 1.2 && s.x1 === s.x2) { const x = (x1 + x2) / 2; x1 = x2 = x; }
+    return { x1, y1, x2, y2, thick: toSource(s.thick), style: s.style, color: sampleColor(along(s.x1, s.y1, s.x2, s.y2)) };
+  });
+  for (const arc of result.arcs) {
+    const a = arc.work;
+    delete arc.work;
+    arc.color = sampleColor(Array.from({ length: 16 }, (_, k) => {
+      const angle = (arc.start - skewDegrees + arc.sweep * (k + 0.5) / 16) * Math.PI / 180;
+      return [a.cx + a.r * Math.cos(angle), a.cy + a.r * Math.sin(angle)];
+    }));
+  }
+  return result;
+}
+
+// Neigung einer eingescannten Seite (Bogenmaß, im Uhrzeigersinn positiv): der Winkel, bei dem die Tinte die
+// schärfsten Zeilen bildet (Projektionsprofil), gesucht zwischen −4° und +4°.
+function scanSkewAngle(source) {
+  const factor = Math.min(1, 900 / Math.max(source.width, source.height));
+  const w = Math.max(1, Math.round(source.width * factor)), h = Math.max(1, Math.round(source.height * factor));
+  const canvas = document.createElement('canvas');
+  canvas.width = w; canvas.height = h;
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  context.fillStyle = '#ffffff';
+  context.fillRect(0, 0, w, h);
+  context.drawImage(source, 0, 0, w, h);
+  const data = context.getImageData(0, 0, w, h).data;
+  const xs = [], ys = [];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const p = (y * w + x) * 4;
+    if (data[p] * 0.299 + data[p + 1] * 0.587 + data[p + 2] * 0.114 < 150) { xs.push(x - w / 2); ys.push(y - h / 2); }
+  }
+  if (xs.length < 200 || xs.length > w * h * 0.4) return 0;
+  const size = Math.ceil(Math.hypot(w, h)) + 4;
+  const profile = new Float64Array(size);
+  const score = angle => {
+    profile.fill(0);
+    const sin = Math.sin(angle), cos = Math.cos(angle);
+    for (let k = 0; k < xs.length; k++) profile[Math.round(ys[k] * cos - xs[k] * sin + size / 2)]++;
+    let sum = 0;
+    for (let k = 0; k < size; k++) sum += profile[k] * profile[k];
+    return sum;
+  };
+  const flat = score(0);
+  let best = 0, bestScore = flat;
+  for (let degrees = -4; degrees <= 4.001; degrees += 0.1) {
+    const value = score(degrees * Math.PI / 180);
+    if (value > bestScore) { bestScore = value; best = degrees; }
+  }
+  for (let degrees = best - 0.08; degrees <= best + 0.081; degrees += 0.02) {
+    const value = score(degrees * Math.PI / 180);
+    if (value > bestScore) { bestScore = value; best = degrees; }
+  }
+  return Math.abs(best) >= 0.12 && bestScore > flat * 1.03 ? best * Math.PI / 180 : 0;
 }
 
 // Texterkennung (offline): Bilder und PDF-Seiten werden auf diesem Gerät mit PaddleOCR (PP-OCRv6, als ONNX-Modell
@@ -18759,6 +19652,8 @@ function downloadDocument(data, name) {
       onLine(index + 1, boxes.length);
       if (index % 4 === 3) await pause();
     }
+    // Alle gefundenen Textkästen (auch unsicher gelesene): dort sucht die Linienerkennung keine Linien.
+    lines.boxes = boxes;
     return lines;
   }
 
@@ -18802,7 +19697,126 @@ function downloadDocument(data, name) {
     return canvas.toDataURL('image/jpeg', 0.85);
   }
 
-  function buildPage(name, format, page, lines, options) {
+
+  // ---------- Linien, Formen und Bilder ----------
+  // Auf Wunsch sucht die Erkennung zusätzlich Linien, Rechtecke, Kreise und Bögen (bei Scans aus den Bildpunkten, bei
+  // PDFs aus CAD-Programmen exakt aus der PDF) und löst Bildbereiche als eigene Bilder heraus. Alles kommt auf eigene
+  // Ebenen: „Text“, „Bilder“ sowie „Linien und Formen“.
+  const extrasKey = 'origo-ocr-extras';
+  const scanStrokes = [0.15, 0.25, 0.35, 0.5, 0.7, 1, 1.4, 2];
+  const strokeFor = mm => scanStrokes.reduce((best, value) => Math.abs(value - mm) < Math.abs(best - mm) ? value : best, 0.25);
+  const r3 = value => Math.round(value * 1000) / 1000;
+
+  // Textzeilen als Kästen in Bildpunkten der Seite (damit Schrift nicht als Linie oder Kreis gelesen wird).
+  function lineBoxes(lines, map) {
+    if (lines.boxes) return lines.boxes;
+    return lines.map(line => {
+      const across = line.lineHeight / map.scale, along = line.width / map.scale;
+      return line.rotation ?
+        { x: (line.cx - map.x) / map.scale - across / 2, y: (line.cy - map.y) / map.scale - along / 2, width: across, height: along } :
+        { x: (line.x - map.x) / map.scale, y: (line.y - map.y) / map.scale, width: along, height: across };
+    });
+  }
+
+  // Ergebnis der Bildpunkt-Erkennung → ORIGO-Formen (mm).
+  function scanObjects(found, map) {
+    const mm = value => value * map.scale;
+    const X = value => map.x + value * map.scale, Y = value => map.y + value * map.scale;
+    const strokeOf = thick => strokeFor(mm(Math.max(1, thick - 0.5)));
+    const shapes = [];
+    for (const rect of found.rects) {
+      const stroke = strokeOf(rect.thick);
+      shapes.push({ type: 'shape', shape: 'rect', x: r3(X(rect.x) - stroke / 2), y: r3(Y(rect.y) - stroke / 2),
+        width: r3(mm(rect.width) + stroke), height: r3(mm(rect.height) + stroke), color: rect.color, outline: true, stroke,
+        ...(rect.rotation ? { rotation: r3(rect.rotation) } : {}),
+        customName: 'Rechteck (erkannt)' });
+    }
+    for (const arc of found.arcs) {
+      const stroke = strokeOf(arc.thick);
+      const size = 2 * mm(arc.r) + stroke;
+      const frame = { type: 'shape', x: r3(X(arc.cx) - size / 2), y: r3(Y(arc.cy) - size / 2), width: r3(size), height: r3(size), color: arc.color, stroke };
+      shapes.push(arc.full ? { ...frame, shape: 'ellipse', outline: true, customName: 'Kreis (erkannt)' } :
+        { ...frame, shape: 'ellipseArc', arcStart: Math.round(arc.start) % 360, arcSweep: Math.max(1, Math.min(359, Math.round(arc.sweep))), customName: 'Bogen (erkannt)' });
+    }
+    for (const segment of found.segments) {
+      const x1 = X(segment.x1), y1 = Y(segment.y1), x2 = X(segment.x2), y2 = Y(segment.y2);
+      const length = Math.hypot(x2 - x1, y2 - y1);
+      if (length < 0.5) continue;
+      shapes.push({ type: 'shape', shape: 'line', x: r3((x1 + x2 - length) / 2), y: r3((y1 + y2) / 2 - 2), width: r3(length), height: 4,
+        rotation: r3(normalizeRotation(Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI)), color: segment.color, stroke: strokeOf(segment.thick),
+        ...(segment.style !== 'solid' ? { lineStyle: segment.style } : {}) });
+    }
+    return shapes;
+  }
+
+  // Bildbereiche ausschneiden (höchstens 1800 Bildpunkte lang).
+  function pictureObjects(found, canvas, map) {
+    return found.pictures.map((area, index) => {
+      const x = Math.max(0, Math.round(area.x)), y = Math.max(0, Math.round(area.y));
+      const width = Math.min(canvas.width - x, Math.round(area.width)), height = Math.min(canvas.height - y, Math.round(area.height));
+      if (width < 4 || height < 4) return null;
+      const limit = Math.min(1, 1800 / Math.max(width, height));
+      const crop = scaledCanvas(canvas, x, y, width, height, Math.max(1, Math.round(width * limit)), Math.max(1, Math.round(height * limit)));
+      return { type: 'image', name: 'Bild ' + (index + 1), src: crop.toDataURL('image/jpeg', 0.88),
+        x: r3(map.x + x * map.scale), y: r3(map.y + y * map.scale),
+        width: Math.floor(width * map.scale * 1000) / 1000, height: Math.floor(height * map.scale * 1000) / 1000,
+        lockAspect: true, customName: 'Bild ' + (index + 1) };
+    }).filter(Boolean);
+  }
+
+  // PDF aus CAD- oder Zeichenprogramm: Linien und Bilder exakt aus der PDF (wie „PDF öffnen“). Eingescannte PDFs → null.
+  async function pdfVectorParts(library, pdfPage, viewport, map, lines, options) {
+    const read = await pdfReadPage(library, pdfPage, new Set());
+    if (read.vectorCount < 8) return null;
+    const k = viewport.scale * map.scale;
+    const matrix = [k, 0, 0, -k, map.x, map.y + read.height * k];
+    let shapes = [];
+    if (options.shapes) {
+      // Schrift, die in der PDF aus Kurven besteht, liest schon die Texterkennung: diese Kurven weglassen.
+      const boxes = lineBoxes(lines, map).map(box => ({ left: box.x / viewport.scale - 1, right: (box.x + box.width) / viewport.scale + 1,
+        top: read.height - box.y / viewport.scale + 1, bottom: read.height - (box.y + box.height) / viewport.scale - 1 }));
+      const items = read.items.filter(item => {
+        if (item.kind === 'text') return false;
+        const bounds = dxfBounds([item]);
+        return !bounds || !boxes.some(box => bounds.left >= box.left && bounds.right <= box.right && bounds.bottom >= box.bottom && bounds.top <= box.top);
+      });
+      shapes = dxfObjects(items, matrix, k, new Set()).map(({ dxfLayer, ...object }) => object);
+    }
+    const pictures = !options.pictures ? [] : read.images
+      .filter(image => (image.right - image.left) * (image.top - image.bottom) < read.width * read.height * 0.8)
+      .map((image, index) => {
+        const x = map.x + image.left * k, y = map.y + (read.height - image.top) * k;
+        return { type: 'image', name: 'Bild ' + (index + 1) + ' aus PDF', src: image.src, x: r3(x), y: r3(y),
+          width: Math.floor((image.right - image.left) * k * 1000) / 1000, height: Math.floor((image.top - image.bottom) * k * 1000) / 1000,
+          lockAspect: true, customName: 'Bild ' + (index + 1) };
+      });
+    return { shapes, pictures };
+  }
+
+  // Objekte wie beim Öffnen prüfen, und zwar für das Format der neuen Seite (nicht der gerade offenen).
+  function checkedForPage(objects, format) {
+    if (!objects.length) return objects;
+    const oldOrientation = pageOrientation, oldSize = pageSize;
+    try {
+      setPageDimensions(format.landscape ? 'landscape' : 'portrait', format.size, null);
+      return dxfCheckedObjects(objects);
+    } finally {
+      setPageDimensions(oldOrientation, oldSize);
+    }
+  }
+
+  async function shapeParts(canvas, map, lines, options, format, vector) {
+    if (!options.shapes && !options.pictures) return { shapes: [], pictures: [] };
+    await pause();
+    let parts = vector;
+    if (!parts) {
+      const found = scanVectorShapes(canvas, { textBoxes: lineBoxes(lines, map), mmPerPx: map.scale, lines: options.shapes, pictures: options.pictures });
+      parts = { shapes: options.shapes ? scanObjects(found, map) : [], pictures: options.pictures ? pictureObjects(found, canvas, map) : [] };
+    }
+    return { shapes: checkedForPage(parts.shapes, format), pictures: checkedForPage(parts.pictures, format) };
+  }
+
+  function buildPage(name, format, page, lines, options, parts) {
     const layers = [];
     const map = page.map;
     if (options.original !== 'none') {
@@ -18813,7 +19827,11 @@ function downloadDocument(data, name) {
         ...(options.original === 'faint' ? { transparency: 65, noPrint: true } : {})
       }] });
     }
-    layers.push({ name: 'Ebene 1', visible: true, isBase: true, objects: textObjects(lines, format, options.paragraphs) });
+    // Eigene Ebenen: Bilder, Linien und Formen, Text; darüber die leere Standardebene für Eigenes.
+    if (parts?.pictures.length) layers.push({ name: 'Bilder', visible: true, objects: parts.pictures });
+    if (parts?.shapes.length) layers.push({ name: 'Linien und Formen', visible: true, objects: parts.shapes });
+    layers.push({ name: 'Text', visible: true, objects: textObjects(lines, format, options.paragraphs) });
+    layers.push({ name: 'Ebene 1', visible: true, isBase: true, objects: [] });
     return {
       name: name.slice(0, 60), text: '', markup: '', textFrame: false,
       layout: { anchor: 'tl', originX: 20, originY: 20, x: 20, y: 20, width: format.width - 40, height: format.height - 40 },
@@ -18848,7 +19866,8 @@ function downloadDocument(data, name) {
     const room = options.target === 'append' ? pageLimit - pages.length : pageLimit;
     if (room < 1) throw ocrError('Das Dokument hat schon ' + pageLimit + ' Seiten');
     if (infiniteSheet && options.target === 'append') throw ocrError('Das unendliche Blatt hat keine weiteren Seiten. Wähle „Als neues Dokument öffnen“');
-    let lineCount = 0;
+    let lineCount = 0, shapeCount = 0, pictureCount = 0;
+    const searchLabel = options.shapes ? 'Linien und Formen werden gesucht …' : 'Bilder werden gesucht …';
     if (isPdf) {
       setInfo('PDF wird geöffnet …');
       const library = await loadPdfLibrary();
@@ -18880,7 +19899,15 @@ function downloadDocument(data, name) {
             setInfo(label + ': Zeile ' + done + ' von ' + total, (position + done / total) / numbers.length));
         }
         lineCount += lines.length;
-        results.push(buildPage(numbers.length > 1 ? baseName + ' S. ' + number : baseName, format, { canvas, map }, lines, options));
+        let parts;
+        if (options.shapes || options.pictures) {
+          setInfo(label + ': ' + searchLabel, (position + 0.95) / numbers.length);
+          const vector = await pdfVectorParts(library, pdfPage, viewport, map, lines, options);
+          parts = await shapeParts(canvas, map, lines, options, format, vector);
+          shapeCount += parts.shapes.length;
+          pictureCount += parts.pictures.length;
+        }
+        results.push(buildPage(numbers.length > 1 ? baseName + ' S. ' + number : baseName, format, { canvas, map }, lines, options, parts));
         pdfPage.cleanup();
         await pause();
       }
@@ -18899,14 +19926,23 @@ function downloadDocument(data, name) {
       const map = fitMap(format, canvas.width, canvas.height);
       const lines = await recognisePage(canvas, map, options.quality, (done, total) => setInfo('Zeile ' + done + ' von ' + total, done / total));
       lineCount += lines.length;
-      results.push(buildPage(baseName, format, { canvas, map }, lines, options));
+      let parts;
+      if (options.shapes || options.pictures) {
+        setInfo(searchLabel, 0.98);
+        parts = await shapeParts(canvas, map, lines, options, format, null);
+        shapeCount += parts.shapes.length;
+        pictureCount += parts.pictures.length;
+      }
+      results.push(buildPage(baseName, format, { canvas, map }, lines, options, parts));
     }
-    return { pages: results, baseName, lineCount };
+    return { pages: results, baseName, lineCount, shapeCount, pictureCount };
   }
 
-  function applyResult({ pages: newPages, baseName, lineCount }, options) {
-    const summary = lineCount + (lineCount === 1 ? ' Textzeile' : ' Textzeilen') + ' auf ' +
-      newPages.length + (newPages.length === 1 ? ' Seite' : ' Seiten');
+  function applyResult({ pages: newPages, baseName, lineCount, shapeCount, pictureCount }, options) {
+    const summary = lineCount + (lineCount === 1 ? ' Textzeile' : ' Textzeilen') +
+      (options.shapes ? ', ' + shapeCount + (shapeCount === 1 ? ' Linie/Form' : ' Linien/Formen') : '') +
+      (options.pictures ? ', ' + pictureCount + (pictureCount === 1 ? ' Bild' : ' Bilder') : '') + ' auf ' +
+      newPages.length + (newPages.length === 1 ? ' Seite' : ' Seiten') + (options.shapes || options.pictures ? ' (je Art eine eigene Ebene)' : '');
     if (options.target === 'append') {
       const prepared = newPages.map(entry => preparePage(entry));
       const position = activePage + 1;
@@ -18936,6 +19972,8 @@ function downloadDocument(data, name) {
       target: values.get('ocrTarget') === 'append' ? 'append' : 'new',
       original: ['faint', 'full', 'none'].includes(values.get('ocrOriginal')) ? values.get('ocrOriginal') : 'faint',
       paragraphs: values.get('ocrParagraphs') === 'on',
+      shapes: values.get('ocrShapes') === 'on',
+      pictures: values.get('ocrPictures') === 'on',
       pdfText: values.get('ocrPdfText') === 'on',
       pdfPages: String(values.get('ocrPdfPages') ?? '')
     };
@@ -18963,7 +20001,15 @@ function downloadDocument(data, name) {
     firstUseNote();
     dialog.showModal();
   };
-  form.onchange = firstUseNote;
+  // Die beiden Schalter „Linien und Formen“ und „Bilder“ merkt sich der Browser.
+  try {
+    const saved = JSON.parse(localStorage.getItem(extrasKey) ?? 'null');
+    if (saved) { form.elements.ocrShapes.checked = saved.shapes !== false; form.elements.ocrPictures.checked = saved.pictures !== false; }
+  } catch {}
+  form.onchange = () => {
+    firstUseNote();
+    try { localStorage.setItem(extrasKey, JSON.stringify({ shapes: form.elements.ocrShapes.checked, pictures: form.elements.ocrPictures.checked })); } catch {}
+  };
   form.onsubmit = event => {
     event.preventDefault();
     if (running) return;
@@ -30923,15 +31969,18 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
       </dl>
     </div></details>
 
-    <details data-keys="text erkennen texterkennung ocr scan scannen foto bild pdf umwandeln abtippen paddleocr offline vorlage original"><summary>🔎 Text erkennen: Bild oder PDF in ORIGO umwandeln</summary><div>
-      <p>Knopf <strong>Text erkennen</strong> (Rahmen mit T, neben „Bild aus dem Internet“; am iPhone im <strong>☰ Menü</strong>): Foto, Scan oder PDF wählen – ORIGO liest den Text und legt ein bearbeitbares Dokument an.</p>
+    <details data-keys="text erkennen texterkennung ocr scan scannen foto bild pdf umwandeln abtippen paddleocr offline vorlage original linien formen kreise rechtecke bögen bilder herauslösen ebenen vektorisieren nachzeichnen"><summary>🔎 Text erkennen: Bild oder PDF in ORIGO umwandeln (auch Linien, Formen und Bilder)</summary><div>
+      <p>Knopf <strong>Text erkennen</strong> (Rahmen mit T, neben „Bild aus dem Internet“; am iPhone im <strong>☰ Menü</strong>): Foto, Scan oder PDF wählen – ORIGO liest den Text und legt ein bearbeitbares Dokument an – auf Wunsch auch mit Linien, Formen und Bildern als einzelnen Objekten.</p>
       <dl>
         <dt>Ergebnis</dt><dd>Jede erkannte Zeile wird ein <strong>Textfeld</strong> an derselben Stelle, mit passender Schriftgröße (und Farbe, wenn sie farbig ist). Jede PDF-Seite wird eine eigene ORIGO-Seite (A4, bei A3/A5-PDFs in dieser Größe). Mit „Zeilen zu Absätzen zusammenfassen“ werden untereinanderstehende Zeilen ein gemeinsames Textfeld.</dd>
         <dt>Original</dt><dd>Das Bild bzw. die PDF-Seite liegt auf der Ebene <strong>Original</strong> unter dem Text – gesperrt, damit es beim Bearbeiten nicht verrutscht. „Blass“ wird nicht gedruckt; „Normal“ wird mitgedruckt (gut, wenn Fotos oder Zeichnungen auf der Seite sind). Die Ebene lässt sich in den Ebenen-Einstellungen ausblenden oder löschen.</dd>
+        <dt>Linien und Formen</dt><dd>Mit „Linien und Formen erkennen“ werden gerade Linien (auch gestrichelt und Strichpunkt), Rechtecke, Kreise und Kreisbögen zu bearbeitbaren ORIGO-Formen – mit passender Farbe und Strichstärke, an Ecken verbunden. Schief eingescannte Seiten werden dabei ausgeglichen. Bei <strong>Scans und Fotos</strong> ist das eine gute Vorlage zum Nachbearbeiten, aber <strong>nicht maßgenau</strong>: freie Kurven, Schraffuren und Pfeilspitzen werden nur teilweise oder gar nicht erkannt, und manchmal entsteht ein überflüssiges Stück – das Original darunter zeigt, was fehlt. Bei <strong>PDFs aus CAD- oder Zeichenprogrammen</strong> übernimmt ORIGO Linien, Kreise und Kurven <strong>exakt</strong> aus der PDF (wie „PDF öffnen“).</dd>
+        <dt>Bilder</dt><dd>Mit „Bilder als eigene Bilder herauslösen“ werden Fotos, Renderings und farbige Grafiken auf der Seite ausgeschnitten und als eigene Bilder eingesetzt (bei PDFs die eingebetteten Bilder in Originalqualität). So lassen sie sich einzeln verschieben, vergrößern oder austauschen.</dd>
+        <dt>Ebenen</dt><dd>Jede Art liegt auf einer eigenen Ebene: <strong>Original</strong> (unten), <strong>Bilder</strong>, <strong>Linien und Formen</strong>, <strong>Text</strong> und darüber die leere <strong>Ebene 1</strong> für eigene Ergänzungen. Angeklickt werden nur Objekte der <strong>aktiven Ebene</strong>: Nach der Erkennung ist „Text“ aktiv; zum Bearbeiten der Linien oder Bilder unter <strong>Eigenschaften → Ebenen → Aktive Ebene</strong> umschalten. Einzelne Ebenen lassen sich dort auch ausblenden, z.&nbsp;B. den Text, um die Linien besser zu sehen.</dd>
         <dt>PDF</dt><dd>Bei PDFs mit echtem Text (z.&nbsp;B. aus Word erzeugt) übernimmt ORIGO diesen Text direkt – das ist genauer. Gescannte PDFs werden erkannt. Unter „Seiten“ nur bestimmte Seiten wählen, z.&nbsp;B. <code>1-3, 5</code> (höchstens 100 Seiten).</dd>
         <dt>Genau oder Schnell</dt><dd><strong>Genau</strong> liest besser (Umlaute, ß, ⌀, Ø, ±, Sonderzeichen); <strong>Schnell</strong> braucht weniger Speicher und eignet sich für ältere Geräte.</dd>
         <dt>Offline</dt><dd>Die Erkennung läuft ganz auf deinem Gerät, nichts wird hochgeladen. Beim <strong>ersten Mal</strong> lädt ORIGO die Erkennungsdaten (ca. 25–40 MB) und speichert sie im Browser; danach geht es ohne Internet. Als Datei direkt geöffnet (<code>index.html</code> per Doppelklick) geht die Erkennung nicht – dann über die Internetadresse oder „ORIGO mit lokaler KI starten“ öffnen.</dd>
-        <dt>Grenzen</dt><dd>Gedruckte Schrift klappt gut, Handschrift nur mäßig. Schräg fotografierte Seiten vorher gerade ziehen (Bild einfügen, <strong>Begradigen → 4 Ecken</strong>, dann „Grafik speichern unter“). Fett/kursiv, Tabellenlinien und Bilder werden nicht nachgebaut – dafür gibt es das Original darunter.</dd>
+        <dt>Grenzen</dt><dd>Gedruckte Schrift klappt gut, Handschrift nur mäßig. Schräg fotografierte Seiten vorher gerade ziehen (Bild einfügen, <strong>Begradigen → 4 Ecken</strong>, dann „Grafik speichern unter“). Fett und kursiv werden nicht nachgebaut; Linien, Formen und Bilder nur, wenn die Schalter dafür an sind – sonst gibt es dafür das Original darunter.</dd>
         <dt>Lizenzen</dt><dd>Texterkennung: PaddleOCR / PP-OCRv6 (© PaddlePaddle Authors, Apache License 2.0), ONNX Runtime Web (© Microsoft, MIT-Lizenz), PDF-Leser pdf.js (© Mozilla, Apache License 2.0). Die Lizenztexte stehen in <code>ocr/LIZENZEN.txt</code>.</dd>
       </dl>
     </div></details>
@@ -31541,7 +32590,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
       ['#addWebImage', 'Bild aus dem Internet', 'Grafiken aus der SvgDraw-Galerie suchen.'],
       ['#formulaOpen', 'Formel', 'Formel mit Brüchen, Wurzeln, Hoch- und Tiefzahlen.'],
       ['#symbolOpen', 'Sonderzeichen', 'Zeichen wie ⌀ ° ± ⌖ einfügen (Liste siehe „Sonderzeichen“).'],
-      ['#ocrOpen', 'Text erkennen', 'Foto, Scan oder PDF in ein bearbeitbares Dokument umwandeln (offline).'],
+      ['#ocrOpen', 'Text erkennen', 'Foto, Scan oder PDF in ein bearbeitbares Dokument umwandeln (offline), auf Wunsch mit Linien, Formen und Bildern auf eigenen Ebenen.'],
       ['#aiDrawingOpen', 'Mit KI zeichnen', 'Motiv beschreiben, die KI zeichnet es als Formen.'],
       ['#aiWritingOpen', 'Mit KI schreiben', 'Text schreiben oder umformulieren lassen.']
     ]],
