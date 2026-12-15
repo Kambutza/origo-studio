@@ -1845,7 +1845,7 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
         <label class="freehand-opacity" title="Deckkraft"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 3a7 7 0 0 1 0 14z"/></svg><select id="freehandOpacity" aria-label="Deckkraft"></select></label>
       </div>
     </div>
-    <input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/svg+xml,.svg,.dxf,.pdf,application/pdf,.ai,.docx,.rtf,.txt,.md,.markdown,.csv,.tsv" hidden>
+    <input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/svg+xml,.svg,.dxf,.pdf,application/pdf,.ai,.docx,.pptx,.rtf,.txt,.md,.markdown,.csv,.tsv" hidden>
     <input id="ocrFile" type="file" accept="image/*,application/pdf,.pdf" hidden>
   </div>
   <div class="text-tools" role="group" aria-label="Schrift und Absatz">
@@ -11698,10 +11698,11 @@ async function openPdfDocument(file) {
 // 20 Zeilen je Tabelle, längere werden geteilt), Bilder → Bilder, Word-Formen (Rechteck, Ellipse, Linie, Pfeil,
 // Blockpfeile, Textfelder, Gruppen, SmartArt) → ORIGO-Formen mit Farbe und Strichstärke.
 const textDocLimit = 40 * 1024 * 1024;
-const textDocNames = { docx: 'Word-Dokument', rtf: 'RTF-Dokument', txt: 'Textdatei', md: 'Markdown-Datei', csv: 'CSV-Tabelle' };
-const textDocExtensions = { docx: 'docx', docm: 'docx', dotx: 'docx', rtf: 'rtf', txt: 'txt', text: 'txt', log: 'txt',
+const textDocNames = { pptx: 'PowerPoint-Präsentation', docx: 'Word-Dokument', rtf: 'RTF-Dokument', txt: 'Textdatei', md: 'Markdown-Datei', csv: 'CSV-Tabelle' };
+const textDocExtensions = { pptx: 'pptx', pptm: 'pptx', ppsx: 'pptx', potx: 'pptx', docx: 'docx', docm: 'docx', dotx: 'docx', rtf: 'rtf', txt: 'txt', text: 'txt', log: 'txt',
   md: 'md', markdown: 'md', csv: 'csv', tsv: 'csv' };
 const textDocMimes = { 'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation': 'pptx',
   'application/rtf': 'rtf', 'text/rtf': 'rtf', 'text/plain': 'txt', 'text/markdown': 'md', 'text/x-markdown': 'md',
   'text/csv': 'csv', 'text/tab-separated-values': 'csv' };
 
@@ -12947,6 +12948,90 @@ async function textDocParseDocx(buffer, notes) {
     return null;
   }
   // Teile auf die Zielposition setzen (x, y = linke obere Ecke der Zeichnung, factor = Verkleinerung).
+  const { placer, emuMap, collectGroup, collectShape } = textDocDrawingKit({ colors, notes, mediaImage,
+    shapeText: async (shape, fontColor) => {
+      const textBox = tdPath(shape, 'txbx', 'txbxContent');
+      if (!textBox) return null;
+      const parts = [];
+      for (const child of textBox.children) {
+        if (child.localName === 'p') parts.push(...await paragraphBlocks(child, { defaultColor: fontColor }));
+        else if (child.localName === 'tbl') parts.push(...await tableBlocks(child));
+      }
+      return { markup: parts.filter(part => part.kind === 'para').map(part => part.markup).join(''),
+        text: parts.filter(part => part.kind === 'para').map(part => part.text).join('\n') };
+    } });
+
+  // --- Tabellen ---
+  async function tableBlocks(table) {
+    const widths = tdKids(tdKid(table, 'tblGrid'), 'gridCol').map(column => tdTwip(tdAttr(column, 'w')));
+    const rows = [];
+    let header = 0, headerDone = false;
+    const extra = [];
+    for (const row of tdKids(table, 'tr')) {
+      const cells = [];
+      const trPr = tdKid(row, 'trPr');
+      if (!headerDone && tdKid(trPr, 'tblHeader') && tdOn(tdKid(trPr, 'tblHeader'))) header++;
+      else headerDone = true;
+      const before = Number(tdAttr(tdKid(trPr, 'gridBefore'), 'val')) || 0;
+      for (let index = 0; index < before; index++) cells.push({ html: '' });
+      const cellNodes = [...row.children].flatMap(node => node.localName === 'tc' ? [node] :
+        node.localName === 'sdt' ? tdKids(tdKid(node, 'sdtContent'), 'tc') : node.localName === 'customXml' ? tdKids(node, 'tc') : []);
+      for (const cell of cellNodes) {
+        const tcPr = tdKid(cell, 'tcPr');
+        const span = Math.max(1, Number(tdAttr(tdKid(tcPr, 'gridSpan'), 'val')) || 1);
+        const merged = tdKid(tcPr, 'vMerge') && (tdAttr(tdKid(tcPr, 'vMerge'), 'val') ?? 'continue') === 'continue';
+        const parts = [], texts = [];
+        let align;
+        const shading = tdAttr(tdKid(tcPr, 'shd'), 'fill');
+        void shading;
+        if (!merged) {
+          for (const child of cell.children) {
+            if (child.localName === 'p') {
+              for (const block of await paragraphBlocks(child, { inline: true })) {
+                if (block.kind === 'inline') { parts.push(block.html); texts.push(block.text); }
+                else extra.push(block);
+              }
+              align ??= paragraphStyle(tdAttr(tdPath(child, 'pPr', 'pStyle'), 'val')).paragraph.align;
+              const own = tdAttr(tdPath(child, 'pPr', 'jc'), 'val');
+              if (own) align = { center: 'center', right: 'right', end: 'right', both: 'justify' }[own];
+            } else if (child.localName === 'tbl') {
+              notes.add('!Verschachtelte Tabellen wurden als Text übernommen.');
+              const text = child.textContent.replace(/\s+/g, ' ').trim();
+              parts.push(textDocEscape(text));
+              texts.push(text);
+            }
+          }
+        }
+        cells.push({ html: parts.join('<br>'), text: texts.join('\n'), align: align && align !== 'left' ? align : undefined });
+        for (let index = 1; index < span; index++) cells.push({ html: '' });
+      }
+      if (cells.length) rows.push(cells);
+    }
+    if (rows.length && rows.every(row => row.every(cell => !cell.html && !cell.text))) return extra;
+    return [{ kind: 'table', rows, widths: widths.length ? widths : null, header, fill: false }, ...extra];
+  }
+
+  // --- Dokument durchgehen ---
+  const blocks = [];
+  async function walkBody(node) {
+    for (const child of node.children) {
+      if (child.localName === 'p') blocks.push(...await paragraphBlocks(child));
+      else if (child.localName === 'tbl') blocks.push(...await tableBlocks(child));
+      else if (child.localName === 'sdt') await walkBody(tdKid(child, 'sdtContent') ?? child);
+      else if (child.localName === 'customXml' || child.localName === 'ins') await walkBody(child);
+      else if (child.localName === 'AlternateContent') { const choice = tdKid(child, 'Choice'); if (choice) await walkBody(choice); }
+    }
+  }
+  await walkBody(body);
+  if ([...relations.values()].some(relation => /\/(header|footer)$/.test(relation.type))) notes.add('Kopf- und Fußzeilen');
+  return { blocks, word: { width: wordWidth, height: wordHeight, margin } };
+}
+
+// Formen aus DrawingML (Word-Formen, PowerPoint-Folien, SmartArt) → ORIGO-Objekte.
+// context: colors, notes, mediaImage(id), dazu wahlweise shapeText(shape, fontColor) (Word-Textfelder),
+// bodyText(shape, txBody, fontColor, drawingText) (PowerPoint), xfrmOf(shape) (geerbte Lage) und graphicFrame(node, map, items).
+function textDocDrawingKit(context) {
+  const { colors, notes, mediaImage } = context;
   const placer = items => (x0, y0, factor) => {
     const groupId = items.length > 1 ? 'word-' + Math.random().toString(36).slice(2, 10) : undefined;
     return items.flatMap(item => item(x0, y0, factor, groupId));
@@ -12971,8 +13056,8 @@ async function textDocParseDocx(buffer, notes) {
     }
     for (const child of group.children) {
       const name = child.localName;
-      if (name === 'wsp' || name === 'sp') {
-        const xfrm = tdPath(child, 'spPr', 'xfrm');
+      if (name === 'wsp' || name === 'sp' || name === 'cxnSp') {
+        const xfrm = context.xfrmOf?.(child) ?? tdPath(child, 'spPr', 'xfrm');
         const off = tdKid(xfrm, 'off'), ext = tdKid(xfrm, 'ext');
         const box = { x: inner.ax * (Number(tdAttr(off, 'x')) || 0) + inner.bx, y: inner.ay * (Number(tdAttr(off, 'y')) || 0) + inner.by,
           w: inner.ax * (Number(tdAttr(ext, 'cx')) || 0), h: inner.ay * (Number(tdAttr(ext, 'cy')) || 0) };
@@ -12988,7 +13073,10 @@ async function textDocParseDocx(buffer, notes) {
         items.push((x0, y0, factor, groupId) => [{ type: 'image', ...image, lockAspect: true, groupId,
           x: textDocRound(x0 + box.x * factor), y: textDocRound(y0 + box.y * factor),
           width: textDocRound(Math.max(1, box.w * factor)), height: textDocRound(Math.max(1, box.h * factor)) }]);
-      } else if (name === 'graphicFrame') notes.add('Diagramme in Gruppen');
+      } else if (name === 'graphicFrame') {
+        if (context.graphicFrame) await context.graphicFrame(child, inner, items);
+        else notes.add('Diagramme in Gruppen');
+      }
       else if (name === 'AlternateContent') {
         const choice = tdKid(child, 'Choice');
         if (choice) await collectGroup(choice, inner, items, true);
@@ -13030,7 +13118,7 @@ async function textDocParseDocx(buffer, notes) {
   async function collectShape(shape, box, items) {
     const spPr = tdKid(shape, 'spPr');
     const style = tdKid(shape, 'style');
-    const xfrm = tdKid(spPr, 'xfrm');
+    const xfrm = context.xfrmOf?.(shape) ?? tdKid(spPr, 'xfrm');
     const rotation = (Number(tdAttr(xfrm, 'rot')) || 0) / 60000;
     const flipH = tdAttr(xfrm, 'flipH') === '1', flipV = tdAttr(xfrm, 'flipV') === '1';
     const prst = tdAttr(tdKid(spPr, 'prstGeom'), 'prst') ?? (tdKid(spPr, 'custGeom') ? 'custom' : 'rect');
@@ -13059,29 +13147,20 @@ async function textDocParseDocx(buffer, notes) {
     const head = tdAttr(tdKid(line, 'headEnd'), 'type'), tail = tdAttr(tdKid(line, 'tailEnd'), 'type');
     const headArrow = head && head !== 'none', tailArrow = tail && tail !== 'none';
     // Text in der Form
-    const textBox = tdPath(shape, 'txbx', 'txbxContent');
     const txBody = tdKid(shape, 'txBody');
     const bodyPr = tdKid(shape, 'bodyPr') ?? tdKid(txBody, 'bodyPr');
     const fontColor = colors.resolve(styleFont);
     let textMarkup = '', plainText = '';
-    if (textBox) {
-      const parts = [];
-      for (const child of textBox.children) {
-        if (child.localName === 'p') parts.push(...await paragraphBlocks(child, { defaultColor: fontColor }));
-        else if (child.localName === 'tbl') parts.push(...await tableBlocks(child));
-      }
-      textMarkup = parts.filter(part => part.kind === 'para').map(part => part.markup).join('');
-      plainText = parts.filter(part => part.kind === 'para').map(part => part.text).join('\n');
-    } else if (txBody) {
-      ({ markup: textMarkup, text: plainText } = drawingText(txBody, fontColor));
-    }
+    const ownText = context.shapeText ? await context.shapeText(shape, fontColor) : null;
+    if (ownText) ({ markup: textMarkup, text: plainText } = ownText);
+    else if (txBody) ({ markup: textMarkup, text: plainText } = context.bodyText ? context.bodyText(shape, txBody, fontColor, drawingText) : drawingText(txBody, fontColor));
     const hasText = plainText.trim() !== '';
     const anchor = tdAttr(bodyPr, 'anchor');
     const inset = (key, fallback) => tdAttr(bodyPr, key) !== null ? tdEmu(tdAttr(bodyPr, key)) : fallback;
     const insets = { l: inset('lIns', 2.54), t: inset('tIns', 1.27), r: inset('rIns', 2.54), b: inset('bIns', 1.27) };
     const vertical = /^vert|^eaVert|^wordArtVert/.test(tdAttr(bodyPr, 'vert') ?? '') ? 270 : 0;
     const unknown = !linePresets.has(prst) && !presetShapes[prst] && !presetPolygons[prst] && prst !== 'custom';
-    if (unknown) notes.add('!Einige besondere Word-Formen wurden als Rechteck übernommen.');
+    if (unknown) notes.add('!Einige besondere Formen wurden als Rechteck übernommen.');
     const customParts = prst === 'custom' ? customGeometry(tdKid(spPr, 'custGeom'), box.w, box.h) : null;
     items.push((x0, y0, factor, groupId) => {
       const x = x0 + box.x * factor, y = y0 + box.y * factor, w = Math.max(0.01, box.w * factor), h = Math.max(0.01, box.h * factor);
@@ -13211,20 +13290,41 @@ async function textDocParseDocx(buffer, notes) {
     return parts.filter(part => part.points.length >= 2);
   }
   // Text in DrawingML (SmartArt, Diagramm-Formen): a:p / a:r / a:t.
-  function drawingText(txBody, fontColor) {
+  // options: scale (Schriftgröße mal Faktor), level(Ebene) → Vorgaben { size, bullet, color, bold, align } (PowerPoint-Platzhalter).
+  function drawingText(txBody, fontColor, options = {}) {
     const paragraphs = [];
     const texts = [];
+    const fontScale = (Number(tdAttr(tdPath(txBody, 'bodyPr', 'normAutofit'), 'fontScale')) || 100000) / 100000;
+    const scale = (options.scale ?? 1) * fontScale;
+    const numbers = [];
     for (const paragraph of tdKids(txBody, 'p')) {
-      const align = { ctr: 'center', r: 'right', just: 'justify' }[tdAttr(tdKid(paragraph, 'pPr'), 'algn')];
-      let html = '', text = '', size = 11;
+      const pPr = tdKid(paragraph, 'pPr');
+      const level = Number(tdAttr(pPr, 'lvl')) || 0;
+      const preset = options.level?.(level) ?? {};
+      const align = { ctr: 'center', r: 'right', just: 'justify' }[tdAttr(pPr, 'algn') ?? preset.align];
+      let html = '', text = '', size = (preset.size ?? 18) * scale;
+      const hasRuns = [...paragraph.children].some(node => (node.localName === 'r' || node.localName === 'fld') && tdKid(node, 't')?.textContent);
+      let bullet = tdKid(pPr, 'buNone') ? '' : tdKid(pPr, 'buChar') ? tdAttr(tdKid(pPr, 'buChar'), 'char') : tdKid(pPr, 'buAutoNum') ? '#' : preset.bullet ?? '';
+      numbers.length = level + 1;
+      if (bullet === '#') { numbers[level] = (numbers[level] ?? 0) + 1; bullet = numbers[level] + '.'; }
+      if (bullet && hasRuns) {
+        if (/[\uf000-\uf8ff]/.test(bullet) || bullet === '§' || bullet === 'Ø') bullet = '•';
+        const marker = '\u2003'.repeat(level * 2) + bullet + '\u2002';
+        html += textDocSpan(marker, { size, color: fontColor ?? preset.color });
+        text += marker;
+      } else if (level && hasRuns) {
+        html += textDocSpan('\u2003'.repeat(level * 2), { size });
+        text += '\u2003'.repeat(level * 2);
+      }
       for (const run of paragraph.children) {
         if (run.localName === 'br') { html += '<br>'; text += '\n'; continue; }
         if (run.localName !== 'r' && run.localName !== 'fld') continue;
         const rPr = tdKid(run, 'rPr');
         const value = tdKid(run, 't')?.textContent ?? '';
-        size = Number(tdAttr(rPr, 'sz')) / 100 || 11;
-        const color = colors.resolve(tdKid(rPr, 'solidFill')) ?? fontColor;
-        html += textDocSpan(value, { size, bold: tdAttr(rPr, 'b') === '1', italic: tdAttr(rPr, 'i') === '1',
+        size = (Number(tdAttr(rPr, 'sz')) / 100 || preset.size || 11) * (tdAttr(rPr, 'sz') || preset.size ? scale : 1);
+        const color = colors.resolve(tdKid(rPr, 'solidFill')) ?? fontColor ?? preset.color;
+        const bold = tdAttr(rPr, 'b') !== null ? tdAttr(rPr, 'b') === '1' : !!preset.bold;
+        html += textDocSpan(value, { size, bold, italic: tdAttr(rPr, 'i') === '1',
           underline: (tdAttr(rPr, 'u') ?? 'none') !== 'none', color, font: tdAttr(tdKid(rPr, 'latin'), 'typeface')?.replace(/^\+m[nj]-lt$/, '') || undefined });
         text += value;
       }
@@ -13235,70 +13335,252 @@ async function textDocParseDocx(buffer, notes) {
     return { markup: paragraphs.join(''), text: texts.join('\n') };
   }
 
-  // --- Tabellen ---
-  async function tableBlocks(table) {
-    const widths = tdKids(tdKid(table, 'tblGrid'), 'gridCol').map(column => tdTwip(tdAttr(column, 'w')));
-    const rows = [];
-    let header = 0, headerDone = false;
-    const extra = [];
-    for (const row of tdKids(table, 'tr')) {
-      const cells = [];
-      const trPr = tdKid(row, 'trPr');
-      if (!headerDone && tdKid(trPr, 'tblHeader') && tdOn(tdKid(trPr, 'tblHeader'))) header++;
-      else headerDone = true;
-      const before = Number(tdAttr(tdKid(trPr, 'gridBefore'), 'val')) || 0;
-      for (let index = 0; index < before; index++) cells.push({ html: '' });
-      const cellNodes = [...row.children].flatMap(node => node.localName === 'tc' ? [node] :
-        node.localName === 'sdt' ? tdKids(tdKid(node, 'sdtContent'), 'tc') : node.localName === 'customXml' ? tdKids(node, 'tc') : []);
-      for (const cell of cellNodes) {
-        const tcPr = tdKid(cell, 'tcPr');
-        const span = Math.max(1, Number(tdAttr(tdKid(tcPr, 'gridSpan'), 'val')) || 1);
-        const merged = tdKid(tcPr, 'vMerge') && (tdAttr(tdKid(tcPr, 'vMerge'), 'val') ?? 'continue') === 'continue';
-        const parts = [], texts = [];
-        let align;
-        const shading = tdAttr(tdKid(tcPr, 'shd'), 'fill');
-        void shading;
-        if (!merged) {
-          for (const child of cell.children) {
-            if (child.localName === 'p') {
-              for (const block of await paragraphBlocks(child, { inline: true })) {
-                if (block.kind === 'inline') { parts.push(block.html); texts.push(block.text); }
-                else extra.push(block);
-              }
-              align ??= paragraphStyle(tdAttr(tdPath(child, 'pPr', 'pStyle'), 'val')).paragraph.align;
-              const own = tdAttr(tdPath(child, 'pPr', 'jc'), 'val');
-              if (own) align = { center: 'center', right: 'right', end: 'right', both: 'justify' }[own];
-            } else if (child.localName === 'tbl') {
-              notes.add('!Verschachtelte Tabellen wurden als Text übernommen.');
-              const text = child.textContent.replace(/\s+/g, ' ').trim();
-              parts.push(textDocEscape(text));
-              texts.push(text);
-            }
-          }
-        }
-        cells.push({ html: parts.join('<br>'), text: texts.join('\n'), align: align && align !== 'left' ? align : undefined });
-        for (let index = 1; index < span; index++) cells.push({ html: '' });
-      }
-      if (cells.length) rows.push(cells);
-    }
-    if (rows.length && rows.every(row => row.every(cell => !cell.html && !cell.text))) return extra;
-    return [{ kind: 'table', rows, widths: widths.length ? widths : null, header, fill: false }, ...extra];
-  }
+  return { placer, emuMap, collectGroup, collectShape, drawingText };
+}
 
-  // --- Dokument durchgehen ---
-  const blocks = [];
-  async function walkBody(node) {
-    for (const child of node.children) {
-      if (child.localName === 'p') blocks.push(...await paragraphBlocks(child));
-      else if (child.localName === 'tbl') blocks.push(...await tableBlocks(child));
-      else if (child.localName === 'sdt') await walkBody(tdKid(child, 'sdtContent') ?? child);
-      else if (child.localName === 'customXml' || child.localName === 'ins') await walkBody(child);
-      else if (child.localName === 'AlternateContent') { const choice = tdKid(child, 'Choice'); if (choice) await walkBody(choice); }
-    }
+// ---------- PowerPoint (PPTX) ----------
+// Jede Folie wird eine ORIGO-Seite (A4 quer bzw. hoch, Folie maßstäblich eingepasst). Formen, Textfelder, Platzhalter
+// (mit Lage und Schrift aus Folienlayout und Master), Bilder, Linien, Gruppen, Tabellen, SmartArt und der Folienhintergrund
+// werden bearbeitbare ORIGO-Objekte. Excel-Diagramme, Videos und Animationen kommen nicht mit.
+async function textDocParsePptx(buffer, notes) {
+  const zip = await textDocUnzip(buffer);
+  const packageRels = await zip.xml('_rels/.rels');
+  let main = 'ppt/presentation.xml';
+  for (const relation of packageRels ? [...packageRels.getElementsByTagName('*')].filter(node => node.localName === 'Relationship') : []) {
+    if (/\/officeDocument$/.test(relation.getAttribute('Type') ?? '')) main = (relation.getAttribute('Target') ?? main).replace(/^\//, '');
   }
-  await walkBody(body);
-  if ([...relations.values()].some(relation => /\/(header|footer)$/.test(relation.type))) notes.add('Kopf- und Fußzeilen');
-  return { blocks, word: { width: wordWidth, height: wordHeight, margin } };
+  const presentation = await zip.xml(main);
+  if (!presentation) throw new Error('keine gültige PowerPoint-Datei (.pptx)');
+  const presentationRels = await textDocRelations(zip, main);
+  const slideSize = tdKid(presentation.documentElement, 'sldSz');
+  const slideWidth = tdEmu(tdAttr(slideSize, 'cx') ?? 9144000), slideHeight = tdEmu(tdAttr(slideSize, 'cy') ?? 6858000);
+  const landscape = slideWidth >= slideHeight;
+  const format = { width: landscape ? 297 : 210, height: landscape ? 210 : 297, size: 'A4', landscape };
+  const scale = Math.min(format.width / slideWidth, format.height / slideHeight);
+  const slideIds = tdKids(tdKid(presentation.documentElement, 'sldIdLst'), 'sldId').map(node => presentationRels.get([...node.attributes].find(item => item.localName === 'id' && /relationships$/.test(item.namespaceURI ?? ''))?.value)?.target).filter(Boolean);
+  if (!slideIds.length) throw new Error('die Präsentation enthält keine Folien');
+
+  const parts = new Map();
+  const part = async path => {
+    if (!path) return null;
+    if (parts.has(path)) return parts.get(path);
+    const xml = await zip.xml(path);
+    const entry = xml ? { path, xml, rels: await textDocRelations(zip, path) } : null;
+    parts.set(path, entry);
+    return entry;
+  };
+  const relTarget = (entry, type) => [...(entry?.rels.values() ?? [])].find(relation => relation.type.endsWith('/' + type))?.target;
+  const imageCache = new Map();
+  const mediaFor = rels => async id => {
+    const relation = rels.get(id);
+    if (!relation || relation.external) return null;
+    if (imageCache.has(relation.target)) return imageCache.get(relation.target);
+    const extension = /\.([a-z0-9]+)$/i.exec(relation.target)?.[1]?.toLowerCase();
+    const mime = { png: 'png', jpg: 'jpeg', jpeg: 'jpeg', jpe: 'jpeg', gif: 'gif', bmp: 'bmp', webp: 'webp' }[extension];
+    let result = null;
+    if (!mime) notes.add('Bilder im Format ' + (extension ?? '?').toUpperCase());
+    else {
+      const data = await zip.read(relation.target);
+      if (data && data.length <= 15 * 1024 * 1024) {
+        let binary = '';
+        for (let index = 0; index < data.length; index += 0x8000) binary += String.fromCharCode(...data.subarray(index, index + 0x8000));
+        result = { src: 'data:image/' + mime + ';base64,' + btoa(binary), name: relation.target.split('/').pop() };
+      } else if (data) notes.add('zu große Bilder (über 15 MB)');
+    }
+    imageCache.set(relation.target, result);
+    return result;
+  };
+  const spTree = entry => entry ? [...entry.xml.getElementsByTagName('*')].find(node => node.localName === 'spTree') : null;
+  const placeholderOf = shape => {
+    const nv = [...shape.children].find(node => /^nv/.test(node.localName));
+    const ph = tdPath(nv, 'nvPr', 'ph');
+    return ph ? { type: tdAttr(ph, 'type') ?? 'body', idx: tdAttr(ph, 'idx'), hasType: tdAttr(ph, 'type') !== null } : null;
+  };
+  const findPlaceholder = (entry, ph) => {
+    const tree = spTree(entry);
+    if (!tree || !ph) return null;
+    const candidates = [...tree.getElementsByTagName('*')].filter(node => node.localName === 'sp' && placeholderOf(node));
+    const kind = type => ['title', 'ctrTitle'].includes(type) ? 'title' : ['body', 'subTitle', 'obj'].includes(type) ? 'body' : type;
+    return (ph.idx !== null && candidates.find(node => placeholderOf(node).idx === ph.idx)) ||
+      candidates.find(node => placeholderOf(node).type === ph.type) ||
+      candidates.find(node => kind(placeholderOf(node).type) === kind(ph.type)) || null;
+  };
+  const background = (...entries) => {
+    for (const entry of entries) {
+      const bg = entry ? [...entry.xml.getElementsByTagName('*')].find(node => node.localName === 'bg') : null;
+      if (!bg) continue;
+      const properties = tdKid(bg, 'bgPr'), reference = tdKid(bg, 'bgRef');
+      if (properties) {
+        const fill = tdKid(properties, 'solidFill') ?? tdPath(properties, 'gradFill', 'gsLst', 'gs');
+        return { node: fill, placeholder: undefined };
+      }
+      if (reference) return { node: reference };
+    }
+    return null;
+  };
+
+  const slides = [];
+  let hidden = 0;
+  for (const path of slideIds.slice(0, pageLimit)) {
+    const slide = await part(path);
+    if (!slide) continue;
+    if (tdAttr(slide.xml.documentElement, 'show') === '0') { hidden++; continue; }
+    const layout = await part(relTarget(slide, 'slideLayout'));
+    const master = await part(relTarget(layout, 'slideMaster'));
+    const theme = await part(relTarget(master, 'theme'));
+    const colors = textDocColorTools(theme?.xml ?? null);
+    const txStyles = master ? [...master.xml.getElementsByTagName('*')].find(node => node.localName === 'txStyles') : null;
+    const levelStyle = (lists, level) => {
+      const result = {};
+      for (const list of lists) {
+        const node = tdKid(list, 'lvl' + (level + 1) + 'pPr');
+        if (!node) continue;
+        const run = tdKid(node, 'defRPr');
+        if (result.size === undefined && Number(tdAttr(run, 'sz'))) result.size = Number(tdAttr(run, 'sz')) / 100;
+        if (result.bold === undefined && tdAttr(run, 'b') !== null) result.bold = tdAttr(run, 'b') === '1';
+        if (result.color === undefined && tdKid(run, 'solidFill')) result.color = colors.resolve(tdKid(run, 'solidFill'));
+        if (result.align === undefined && tdAttr(node, 'algn')) result.align = tdAttr(node, 'algn');
+        if (result.bullet === undefined) {
+          if (tdKid(node, 'buNone')) result.bullet = '';
+          else if (tdKid(node, 'buChar')) result.bullet = tdAttr(tdKid(node, 'buChar'), 'char');
+          else if (tdKid(node, 'buAutoNum')) result.bullet = '#';
+        }
+      }
+      return result;
+    };
+    // Kit je Teil (Folie, Layout, Master), weil Bilder über die Beziehungen des jeweiligen Teils gefunden werden.
+    const kitFor = (entry, isSlide) => {
+      let kit;
+      const inherited = shape => {
+        const ph = placeholderOf(shape);
+        return ph && isSlide ? [findPlaceholder(layout, ph), findPlaceholder(master, ph)].filter(Boolean) : [];
+      };
+      kit = textDocDrawingKit({ colors, notes, mediaImage: mediaFor(entry.rels),
+        xfrmOf: shape => {
+          const own = tdPath(shape, 'spPr', 'xfrm');
+          if (own && tdKid(own, 'ext')) return own;
+          for (const source of inherited(shape)) {
+            const xfrm = tdPath(source, 'spPr', 'xfrm');
+            if (xfrm && tdKid(xfrm, 'ext')) return xfrm;
+          }
+          return own ?? null;
+        },
+        bodyText: (shape, txBody, fontColor, drawingText) => {
+          const ph = placeholderOf(shape);
+          const lists = [tdKid(txBody, 'lstStyle'), ...inherited(shape).map(source => tdPath(source, 'txBody', 'lstStyle'))];
+          const master = ph ? (['title', 'ctrTitle'].includes(ph.type) ? 'titleStyle' : ['body', 'subTitle', 'obj'].includes(ph.type) || !ph.hasType ? 'bodyStyle' : 'otherStyle') : 'otherStyle';
+          if (txStyles) lists.push(tdKid(txStyles, master));
+          return drawingText(txBody, fontColor, { scale, level: level => {
+            const style = levelStyle(lists.filter(Boolean), level);
+            if (ph?.type === 'subTitle' && style.bullet === undefined) style.bullet = '';
+            if (!ph) style.bullet ??= '';
+            style.size ??= ph && master === 'titleStyle' ? 44 : ph ? 28 - level * 4 : 18;
+            if (style.color === undefined) style.color = colors.schemeColor('tx1');
+            return style;
+          } });
+        },
+        graphicFrame: async (node, map, items) => {
+          const xfrm = tdKid(node, 'xfrm');
+          const off = tdKid(xfrm, 'off'), ext = tdKid(xfrm, 'ext');
+          const box = { x: map.ax * (Number(tdAttr(off, 'x')) || 0) + map.bx, y: map.ay * (Number(tdAttr(off, 'y')) || 0) + map.by,
+            w: map.ax * (Number(tdAttr(ext, 'cx')) || 0), h: map.ay * (Number(tdAttr(ext, 'cy')) || 0) };
+          const data = tdPath(node, 'graphic', 'graphicData');
+          const uri = tdAttr(data, 'uri') ?? '';
+          const table = tdKid(data, 'tbl');
+          if (table) { items.push(pptxTable(table, box, kit, colors)); return; }
+          if (uri.endsWith('/diagram')) {
+            const ids = tdKid(data, 'relIds');
+            const dataPart = await part(entry.rels.get(tdAttr(ids, 'dm'))?.target);
+            const drawingId = dataPart ? tdAttr([...dataPart.xml.getElementsByTagName('*')].find(item => item.localName === 'dataModelExt'), 'relId') : null;
+            const drawing = await part(drawingId ? entry.rels.get(drawingId)?.target : null);
+            const tree = spTree(drawing);
+            if (tree) {
+              const sub = [];
+              await kit.collectGroup(tree, { ax: map.ax, bx: box.x, ay: map.ay, by: box.y }, sub, true);
+              if (sub.length) { items.push(kit.placer(sub)); return; }
+            }
+            notes.add('SmartArt ohne gespeicherte Ansicht');
+            return;
+          }
+          if (uri.endsWith('/chart') || uri.includes('chartex')) notes.add('Diagramme (Excel-Diagramme)');
+          else if (uri.includes('/ole')) notes.add('eingebettete Objekte');
+        } });
+      return kit;
+    };
+    const items = [];
+    const base = { ax: 1, bx: 0, ay: 1, by: 0 };
+    const emu = { ax: 1 / 36000, bx: 0, ay: 1 / 36000, by: 0 };
+    void base;
+    const collectTree = async (entry, isSlide) => {
+      const tree = spTree(entry);
+      if (!tree) return;
+      const kit = kitFor(entry, isSlide);
+      for (const child of tree.children) {
+        if (!['sp', 'cxnSp', 'pic', 'grpSp', 'graphicFrame', 'AlternateContent'].includes(child.localName)) continue;
+        if (!isSlide && child.localName === 'sp' && placeholderOf(child)) continue;
+        if (child.localName === 'grpSp') {
+          const sub = [];
+          await kit.collectGroup(child, emu, sub);
+          if (sub.length) items.push(kit.placer(sub));
+        } else await kit.collectGroup({ children: [child] }, emu, items, true);
+      }
+    };
+    const showMaster = tdAttr(slide.xml.documentElement, 'showMasterSp') !== '0' && tdAttr(layout?.xml.documentElement, 'showMasterSp') !== '0';
+    if (master && showMaster) await collectTree(master, false);
+    if (layout && tdAttr(slide.xml.documentElement, 'showMasterSp') !== '0') await collectTree(layout, false);
+    await collectTree(slide, true);
+    const bg = background(slide, layout, master);
+    const bgColor = bg?.node ? colors.resolve(bg.node, colors.schemeColor('lt1')) : undefined;
+    slides.push((x0, y0, factor) => {
+      const objects = [];
+      if (bgColor && bgColor !== '#ffffff') objects.push({ type: 'shape', shape: 'rect', x: textDocRound(x0), y: textDocRound(y0),
+        width: textDocRound(slideWidth * factor), height: textDocRound(slideHeight * factor), color: bgColor, fillColor: bgColor, stroke: 0,
+        customName: 'Folienhintergrund' });
+      for (const item of items) objects.push(...item(x0, y0, factor));
+      return objects;
+    });
+  }
+  if (hidden) notes.add('!' + hidden + (hidden === 1 ? ' ausgeblendete Folie' : ' ausgeblendete Folien') + ' ausgelassen.');
+  return { slides, format, scale, slideWidth, slideHeight, total: slideIds.length };
+}
+
+// PowerPoint-Tabelle → ORIGO-Tabelle (höchstens 12 Spalten und 20 Zeilen).
+function pptxTable(table, box, kit, colors) {
+  const widths = tdKids(tdKid(table, 'tblGrid'), 'gridCol').map(column => tdEmu(tdAttr(column, 'w')));
+  const rows = tdKids(table, 'tr').map(row => ({ height: tdEmu(tdAttr(row, 'h')), cells: tdKids(row, 'tc').map(cell => {
+    if (tdAttr(cell, 'hMerge') === '1' || tdAttr(cell, 'vMerge') === '1') return { html: '', text: '' };
+    const txBody = tdKid(cell, 'txBody');
+    return { txBody };
+  }) }));
+  return (x0, y0, factor, groupId) => {
+    const columnCount = Math.min(12, widths.length || Math.max(...rows.map(row => row.cells.length)));
+    const used = rows.slice(0, 20);
+    const columnWidths = Array.from({ length: columnCount }, (_, index) => Math.max(1, textDocRound((widths[index] ?? box.w / columnCount) * factor)));
+    const cells = used.map(row => Array.from({ length: columnCount }, (_, index) => {
+      const cell = row.cells[index];
+      if (!cell?.txBody) return { html: '', text: '' };
+      const { markup, text } = kit.drawingText(cell.txBody, colors.schemeColor('tx1'), { scale: factor, level: () => ({ size: 18, bullet: '' }) });
+      const holder = document.createElement('template');
+      holder.innerHTML = markup;
+      const paragraphs = [...holder.content.children];
+      const align = paragraphs[0]?.style.textAlign;
+      return { html: paragraphs.map(paragraph => paragraph.innerHTML).join('<br>'), text, align: ['center', 'right', 'justify'].includes(align) ? align : undefined };
+    }));
+    const rowMarkup = cells.map(row => '<tr>' + row.map(cell => '<td' + (cell.align ? ' style="text-align: ' + cell.align + '"' : '') + '>' + (cell.html || '<br>') + '</td>').join('') + '</tr>');
+    const clean = rowMarkup.map(markup => cleanMarkup('<table><tbody>' + markup + '</tbody></table>').content.querySelector('tr').outerHTML);
+    const tableWidth = columnWidths.reduce((sum, value) => sum + value, 0);
+    const probe = document.createElement('div');
+    probe.className = 'layout-object-text';
+    probe.style.cssText = 'position: absolute; left: -4000mm; top: 0; visibility: hidden; width: ' + tableWidth + 'mm;';
+    probe.innerHTML = '<table><colgroup>' + columnWidths.map(value => '<col style="width: ' + value + 'mm">').join('') + '</colgroup><tbody>' + clean.join('') + '</tbody></table>';
+    probe.firstElementChild.style.setProperty('--table-stroke', '0.25mm');
+    document.body.append(probe);
+    const rowHeights = [...probe.querySelectorAll('tr')].map((row, index) => Math.max(textDocRound(used[index].height * factor), textDocRound(textDocMm(row) + 0.4), 3));
+    probe.remove();
+    return [{ type: 'text', text: cells.map(row => row.map(cell => cell.text).join('\t')).join('\n'), markup: '<table><tbody>' + clean.join('') + '</tbody></table>',
+      x: textDocRound(x0 + box.x * factor), y: textDocRound(y0 + box.y * factor), width: textDocRound(tableWidth),
+      height: textDocRound(rowHeights.reduce((sum, value) => sum + value, 0)), columnWidths, rowHeights, stroke: 0.25, groupId }];
+  };
 }
 
 // Blattformat für das neue Dokument: Hoch- oder Querformat, A5/A4/A3 (wie in Word, sonst A4).
@@ -13324,6 +13606,11 @@ async function textDocRead(file, kind) {
   const buffer = await file.arrayBuffer();
   const notes = new Set();
   let parsed;
+  if (kind === 'pptx') {
+    parsed = await textDocParsePptx(buffer, notes);
+    parsed.notes = notes;
+    return parsed;
+  }
   if (kind === 'docx') parsed = await textDocParseDocx(buffer, notes);
   else if (kind === 'rtf') parsed = textDocParseRtf(new Uint8Array(buffer), notes);
   else {
@@ -13365,12 +13652,17 @@ async function openTextDocument(file) {
   try {
     status.textContent = label + ' „' + file.name + '“ wird gelesen …';
     const parsed = await textDocRead(file, kind);
-    const format = textDocFormat(parsed);
+    const format = parsed.slides ? parsed.format : textDocFormat(parsed);
     const orientation = format.landscape ? 'landscape' : 'portrait';
     let layout, checkedPages;
     setPageDimensions(orientation, format.size, null);
     try {
-      layout = textDocLayout(parsed.blocks, format);
+      if (parsed.slides) {
+        // Folie mittig und maßstäblich aufs Blatt.
+        const x0 = (format.width - parsed.slideWidth * parsed.scale) / 2, y0 = (format.height - parsed.slideHeight * parsed.scale) / 2;
+        layout = { pages: parsed.slides.map(build => build(x0, y0, parsed.scale)), truncated: parsed.total > pageLimit };
+        if (!layout.pages.length) layout.pages = [[]];
+      } else layout = textDocLayout(parsed.blocks, format);
       checkedPages = layout.pages.map(objects => dxfCheckedObjects(objects));
     } finally {
       setPageDimensions(pageOrientation, pageSize);
@@ -13382,7 +13674,7 @@ async function openTextDocument(file) {
     }
     const baseName = file.name.replace(/\.[a-z0-9]+$/i, '') || 'Dokument';
     const newPages = checkedPages.map((objects, index) => ({
-      name: (checkedPages.length > 1 ? baseName + ' S. ' + (index + 1) : baseName).slice(0, 60), text: '', markup: '', textFrame: false,
+      name: (kind === 'pptx' ? 'Folie ' + (index + 1) : checkedPages.length > 1 ? baseName + ' S. ' + (index + 1) : baseName).slice(0, 60), text: '', markup: '', textFrame: false,
       layout: { anchor: 'tl', originX: 20, originY: 20, x: 20, y: 20, width: format.width - 40, height: format.height - 40 },
       pageOrientation: orientation, ...(format.size !== 'A4' ? { pageSize: format.size } : {}),
       grid: { visible: false }, layers: [{ name: standardLayerName, visible: true, isBase: true, objects }]
@@ -13411,6 +13703,25 @@ async function importTextDocFile(file, layer, name) {
     status.textContent = textDocNames[kind] + ' „' + name + '“ wird gelesen …';
     const parsed = await textDocRead(file, kind);
     if (!layers.includes(layer)) return;
+    if (parsed.slides) {
+      // Folie 1 maßstäblich auf die aktuelle Seite (10 mm Rand).
+      const factor = Math.min((page.width - 20) / parsed.slideWidth, (page.height - 20) / parsed.slideHeight);
+      const objects = parsed.slides[0]?.((page.width - parsed.slideWidth * factor) / 2, (page.height - parsed.slideHeight * factor) / 2, factor) ?? [];
+      const checked = dxfCheckedObjects(objects);
+      if (!checked.length) {
+        status.textContent = 'Auf der ersten Folie von „' + name + '“ wurde nichts gefunden.' + textDocNotes(parsed.notes);
+        return;
+      }
+      recordDocumentHistory();
+      const start = layer.objects.length;
+      layer.objects.push(...checked);
+      if (layer === layers[activeLayer]) selectOnlyObject(start);
+      renderDesignLayers();
+      recordDocumentHistory();
+      status.textContent = `PowerPoint „${name}“ eingefügt (Folie 1): ${textDocSummary(kind, [checked])}. Alles ist einzeln bearbeitbar.` +
+        (parsed.slides.length > 1 ? ' Alle ' + parsed.slides.length + ' Folien mit „Öffnen“.' : '') + textDocNotes(parsed.notes);
+      return true;
+    }
     const contentWidth = Math.min(page.width - 40, parsed.landscape ? 257 : Math.max(170, page.width - 40 > 257 ? 170 : page.width - 40));
     const format = { width: page.width, height: page.height, margin: { left: 20, right: page.width - 20 - contentWidth, top: 20, bottom: 20 } };
     const layout = textDocLayout(parsed.blocks, format, 1);
@@ -20137,7 +20448,7 @@ if (appleTouchDevice) get('file').removeAttribute('accept');
 
 // Chrome/Edge am PC: eigener Öffnen-Dialog mit „Alle Dateien (*.*)“ als einzigem und damit vorgewähltem Filter.
 // (Der Browser kann „Alle Dateien“ nur als letzten Eintrag hinter eigenen Formaten zeigen und nicht vorwählen.)
-// ORIGO erkennt das Format beim Laden selbst: .ori, .json, PDF, AI, DXF, Word, RTF, Text, Markdown, CSV.
+// ORIGO erkennt das Format beim Laden selbst: .ori, .json, PDF, AI, DXF, Word, PowerPoint, RTF, Text, Markdown, CSV.
 // Andere Browser (Safari, Firefox, iPhone) nehmen das normale Dateifeld (ebenfalls ohne Filter).
 const openFileTypes = [];
 get('open').onclick = async () => {
@@ -20178,7 +20489,7 @@ get('file').onchange = async event => {
   if (extension && !['ori', 'json'].includes(extension)) {
     status.textContent = isSvgFile(file) || imageMimes.includes(file.type) ?
       'Bilder bitte mit „Bild“ in die Seite einfügen.' :
-      'Das Format „.' + extension + '“ kann ORIGO nicht öffnen. Möglich sind ORIGO (.ori), PDF, Illustrator (.ai), DXF, Word (.docx), RTF, Text (.txt), Markdown (.md) und CSV.';
+      'Das Format „.' + extension + '“ kann ORIGO nicht öffnen. Möglich sind ORIGO (.ori), PDF, Illustrator (.ai), DXF, Word (.docx), PowerPoint (.pptx), RTF, Text (.txt), Markdown (.md) und CSV.';
     return;
   }
   try {
@@ -33746,10 +34057,10 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
     <details data-keys="datei dokument laden sichern export pdf word docx png svg ori json dxf dwg autocad cad drucken fehler öffnen geht nicht"><summary>📄 Datei: Neu, Öffnen, Speichern, Drucken</summary><div>
       <dl>
         <dt>Neu</dt><dd>Neues Dokument beginnen – mit der Vorlage, die mit ☆ als Standard markiert ist.</dd>
-        <dt>Öffnen</dt><dd>Eine ORIGO-Datei (<code>.ori</code>, ältere auch <code>.json</code>) öffnen – auch Dateien, die eine KI erstellt hat. Auch CAD-Zeichnungen (<code>.dxf</code>) und PDFs aus CAD-Programmen (<code>.pdf</code>) und Illustrator-Dateien (<code>.ai</code>) gehen auf, siehe unten „DXF“ und „PDF aus CAD-Programmen“. Ebenso Word (<code>.docx</code>), RTF, Text (<code>.txt</code>), Markdown (<code>.md</code>) und CSV-Tabellen, siehe unten „Word, RTF, Text, Markdown und CSV“. Im Öffnen-Fenster ist „Alle Dateien“ vorgewählt; ORIGO erkennt das Format selbst. Geht eine Datei nicht auf, steht unten in der Statuszeile der genaue Grund (Seite, Ebene, Objektnummer).</dd>
+        <dt>Öffnen</dt><dd>Eine ORIGO-Datei (<code>.ori</code>, ältere auch <code>.json</code>) öffnen – auch Dateien, die eine KI erstellt hat. Auch CAD-Zeichnungen (<code>.dxf</code>) und PDFs aus CAD-Programmen (<code>.pdf</code>) und Illustrator-Dateien (<code>.ai</code>) gehen auf, siehe unten „DXF“ und „PDF aus CAD-Programmen“. Ebenso Word (<code>.docx</code>), PowerPoint (<code>.pptx</code>), RTF, Text (<code>.txt</code>), Markdown (<code>.md</code>) und CSV-Tabellen, siehe unten „Word, PowerPoint, RTF, Text, Markdown und CSV“. Im Öffnen-Fenster ist „Alle Dateien“ vorgewählt; ORIGO erkennt das Format selbst. Geht eine Datei nicht auf, steht unten in der Statuszeile der genaue Grund (Seite, Ebene, Objektnummer).</dd>
         <dt>Speichern</dt><dd>Speichert das Dokument als <code>.ori</code> (bleibt bearbeitbar).</dd>
         <dt>Speichern unter</dt><dd>Neuer Name oder anderes Format: Word (<code>.docx</code>), PDF, PNG, SVG oder DXF (für CAD).</dd>
-        <dt>Word, RTF, Text, Markdown und CSV</dt><dd><strong>Öffnen</strong> macht daraus ein neues Dokument mit so vielen Seiten wie nötig (höchstens 100), alles sofort bearbeitbar: <strong>Word</strong> (<code>.docx</code>): Text mit Schriftgröße, Farbe, fett/kursiv/unterstrichen, Ausrichtung, Überschriften, Aufzählungen und Nummerierung, Tabellen, Bilder und Seitenumbrüche; Word-Formen (Rechteck, Ellipse, Raute, Dreieck, Blockpfeile, Linien und Pfeile, Verbinder, Textfelder, Gruppen, SmartArt) werden ORIGO-Formen mit Farbe und Strichstärke, zusammengehörige Teile als Gruppe. Excel-Diagramme, Kopf- und Fußzeilen sowie Bilder im Format EMF/WMF kommen nicht mit (die Statuszeile nennt, was fehlt). Alte <code>.doc</code>-Dateien in Word zuerst als <code>.docx</code> speichern. <strong>RTF</strong>: Text mit fett/kursiv/unterstrichen, Größe, Farbe, Ausrichtung, Links, einfache Tabellen und PNG/JPEG-Bilder. <strong>Text</strong> (<code>.txt</code>): jede Zeile bleibt eine Zeile (UTF-8 oder Windows-Zeichensatz). <strong>Markdown</strong> (<code>.md</code>): Überschriften, fett/kursiv, Code, Links, Listen, Zitate, Trennlinien und Tabellen. <strong>CSV</strong> (<code>.csv</code>, <code>.tsv</code>): wird eine ORIGO-Tabelle (Trennzeichen <code>;</code> <code>,</code> Tab oder <code>|</code> wird erkannt, Zahlen rechtsbündig, Kopfzeile fett); lange Listen werden in Tabellen zu je 20 Zeilen auf mehrere Seiten geteilt, mehr als 12 Spalten in Blöcke zu je 12 Spalten. <strong>Einfügen</strong> in die aktuelle Seite: über <strong>Bild</strong> die Datei wählen oder aufs Blatt ziehen – dann kommt, was auf die Seite passt.</dd>
+        <dt>Word, PowerPoint, RTF, Text, Markdown und CSV</dt><dd><strong>Öffnen</strong> macht daraus ein neues Dokument mit so vielen Seiten wie nötig (höchstens 100), alles sofort bearbeitbar: <strong>Word</strong> (<code>.docx</code>): Text mit Schriftgröße, Farbe, fett/kursiv/unterstrichen, Ausrichtung, Überschriften, Aufzählungen und Nummerierung, Tabellen, Bilder und Seitenumbrüche; Word-Formen (Rechteck, Ellipse, Raute, Dreieck, Blockpfeile, Linien und Pfeile, Verbinder, Textfelder, Gruppen, SmartArt) werden ORIGO-Formen mit Farbe und Strichstärke, zusammengehörige Teile als Gruppe. Excel-Diagramme, Kopf- und Fußzeilen sowie Bilder im Format EMF/WMF kommen nicht mit (die Statuszeile nennt, was fehlt). Alte <code>.doc</code>-Dateien in Word zuerst als <code>.docx</code> speichern. <strong>PowerPoint</strong> (<code>.pptx</code>): jede Folie wird eine Seite (A4 quer, Folie maßstäblich eingepasst); Titel und Texte mit Aufzählungen, Formen, Linien und Pfeile, Gruppen, Bilder, Tabellen, SmartArt und eine farbige Folienfarbe als Hintergrund-Rechteck, auch Logos und Formen aus dem Folienmaster. Excel-Diagramme, Videos und Animationen kommen nicht mit; ausgeblendete Folien werden ausgelassen. <strong>RTF</strong>: Text mit fett/kursiv/unterstrichen, Größe, Farbe, Ausrichtung, Links, einfache Tabellen und PNG/JPEG-Bilder. <strong>Text</strong> (<code>.txt</code>): jede Zeile bleibt eine Zeile (UTF-8 oder Windows-Zeichensatz). <strong>Markdown</strong> (<code>.md</code>): Überschriften, fett/kursiv, Code, Links, Listen, Zitate, Trennlinien und Tabellen. <strong>CSV</strong> (<code>.csv</code>, <code>.tsv</code>): wird eine ORIGO-Tabelle (Trennzeichen <code>;</code> <code>,</code> Tab oder <code>|</code> wird erkannt, Zahlen rechtsbündig, Kopfzeile fett); lange Listen werden in Tabellen zu je 20 Zeilen auf mehrere Seiten geteilt, mehr als 12 Spalten in Blöcke zu je 12 Spalten. <strong>Einfügen</strong> in die aktuelle Seite: über <strong>Bild</strong> die Datei wählen oder aufs Blatt ziehen – dann kommt, was auf die Seite passt (bei PowerPoint die erste Folie).</dd>
         <dt>DXF (AutoCAD &amp; andere CAD-Programme)</dt><dd><strong>Öffnen</strong> einer <code>.dxf</code>-Datei macht daraus ein neues Dokument (A4, hoch oder quer): Linien, Polylinien, Kreise, Bögen, Ellipsen, Splines, Texte, Bemaßungen, Blöcke und Schraffuren werden zu ORIGO-Objekten, die du sofort einzeln anklicken, verschieben und ändern kannst. Alles liegt in „Ebene 1“; der CAD-Layer steht als Name beim Objekt (z.&nbsp;B. „Layer KONTUR“). Passt die Zeichnung nicht 1:1 aufs Blatt, wählt ORIGO einen Normmaßstab (1:2, 1:5, 1:10 …) und zeigt ihn unten in der Statuszeile. <strong>Einfügen</strong> in die aktuelle Seite: über <strong>Bild</strong> eine <code>.dxf</code> wählen oder die Datei aufs Blatt ziehen – auch dann ist jedes Teil einzeln bearbeitbar. <strong>Speichern unter → DXF</strong> schreibt die aktuelle Seite als DXF (Version R12, Millimeter): Linien, Kreise und Bögen bleiben echte CAD-Geometrie, Texte bleiben Text, Schraffuren werden Linien, jede ORIGO-Ebene wird ein Layer. Bilder und Farbverläufe kommen nicht mit. <strong>DWG</strong> (das eigene Format von AutoCAD) kann ORIGO nicht lesen: in AutoCAD „Speichern unter → DXF“ wählen (oder mit dem kostenlosen ODA File Converter umwandeln).</dd>
         <dt>PDF aus CAD-Programmen und Adobe Illustrator</dt><dd><strong>Öffnen</strong> einer <code>.pdf</code> oder einer Illustrator-Datei (<code>.ai</code>) macht daraus ein neues Dokument, jede PDF-Seite wird eine ORIGO-Seite (A5, A4 oder A3 wie die PDF, größere Pläne verkleinert auf A3). ORIGO liest die echten Linien, Kreise, Bögen, Kurven, gefüllten Flächen und Texte aus der PDF und macht daraus Objekte, die du sofort einzeln anklicken, verschieben und ändern kannst, maßgenau (Maßstab 1:1, wenn das Blatt passt) und in den Farben, Strichstärken und Strichlinien der PDF. Alles liegt in „Ebene 1“. Eingebettete Bilder (z.&nbsp;B. eine 3D-Ansicht) bleiben Bilder. <strong>Einfügen</strong> in die aktuelle Seite: über <strong>Bild</strong> eine <code>.pdf</code> wählen oder die Datei aufs Blatt ziehen (Seite 1 der PDF). Das klappt mit PDFs, die direkt aus einem CAD- oder Zeichenprogramm gespeichert wurden. Eine <strong>eingescannte</strong> PDF ist nur ein Foto ohne Linien: sie kommt als Bild, Texte liest dann die <strong>Texterkennung</strong>. Hat das CAD-Programm die Schrift in Linien umgewandelt, kommt sie als Linien statt als Text. <strong>Illustrator (<code>.ai</code>)</strong>: geht, wenn die Datei mit „PDF-kompatible Datei erstellen“ gespeichert wurde (in Illustrator Standard); jede Zeichenfläche wird eine Seite. Ältere <code>.ai</code>-Dateien ohne diesen Teil in Illustrator als PDF oder SVG speichern. Beim ersten Mal wird der PDF-Leser geladen (ca. 2 MB), danach geht es ohne Internet.</dd>
         <dt>Autospeichern (Schalter „Auto“)</dt><dd>Ganz rechts oben unter dem Hilfe-Knopf „?“ (iPhone: im Menü ☰). Der Schalter wird erst aktiv, wenn das Dokument einmal mit „Speichern“ als <code>.ori</code> gespeichert wurde; bis dahin ist er blass und zeigt ein orangefarbenes <strong>!</strong> (nach Neu, Öffnen, Vorlage oder Import wieder). Danach sichert ORIGO jede Änderung nach wenigen Sekunden: in Chrome/Edge direkt in die gewählte <code>.ori</code>-Datei. Safari und iPhone/iPad können eine Datei nicht selbst überschreiben; dort sichert ORIGO die Änderungen im Browser und bietet sie beim nächsten Start zum <strong>Wiederherstellen</strong> an. Für die Datei dort weiter „Speichern“. ORIGO merkt sich, ob du den Schalter an- oder ausschaltest (beim ersten Start an).</dd>
@@ -34008,7 +34319,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <dt>Link</dt><dd>Knopf mit dem Kettenglied direkt neben „Textfeld“. Ein Link führt zu einer <strong>Webseite</strong> (z.&nbsp;B. www.beispiel.de, auch E-Mail-Adressen), zu einer <strong>Seite im Dokument</strong> oder zu einer <strong>#Marke</strong>. Eine Marke ist ein Wort mit # davor irgendwo im Text, z.&nbsp;B. <em>#Montage</em>; ORIGO hebt Marken gelb hervor (nur am Bildschirm). Schreibst du gerade in einem Textfeld, kommt der Link an die Schreibmarke (markierter Text wird zum Linktext), sonst als eigenes kleines Textfeld. <strong>Antippen</strong> eines Links öffnet ihn. Steht die Schreibmarke beim Schreiben in einem Link, erscheint ein kleines Menü mit <strong>Öffnen</strong>, <strong>Bearbeiten</strong> und <strong>Entfernen</strong> (Entfernen lässt den Text stehen). Im PDF-Export bleiben Links anklickbar.</dd>
         <dt>Nullpunkt</dt><dd>Der rosa Punkt (außen hellrosa, innen weiß) am markierten Objekt zeigt seinen Nullpunkt: Liegt er an einer Ecke oder Seite, ist es der Größen-Griff dort, liegt er in der Mitte, erscheint dort ein eigener rosa Punkt. Welche Ecke oder Mitte das ist, wählst du in den Eigenschaften unter „Position &amp; Größe“ (die neun kleinen Kästchen); X und Y zählen dann von dort.</dd>
         <dt>Tabelle</dt><dd>Zeilen und Spalten wählen; am Griff verschieben, Zellen direkt beschreiben (<kbd>Tab</kbd> springt weiter). Eine gewählte Tabelle hat einen <strong>Auswahlrahmen mit Griffen</strong>: an einer Seite ziehen ändert Breite oder Höhe, an einer Ecke beides – alle Spalten und Zeilen wachsen im gleichen Verhältnis mit. Ist <strong>Einrasten</strong> an, springen dabei die gezogene Kante und die inneren Spalten- und Zeilenlinien aufs Rastermaß. Verschoben wird die Tabelle am blauen runden <strong>Verschiebegriff</strong> (auch am Computer); der rosa Nullpunkt-Griff an der Ecke ändert die Größe.</dd>
-        <dt>Bild</dt><dd>Foto oder Grafik (PNG, JPG, SVG …) von deinem Gerät einfügen. Eine CAD-Zeichnung (<code>.dxf</code>) oder eine PDF aus einem CAD-Programm (<code>.pdf</code>, auch Illustrator <code>.ai</code>) kommt hier mit einzeln bearbeitbaren Teilen dazu, ebenso Word, RTF, Text, Markdown und CSV.</dd>
+        <dt>Bild</dt><dd>Foto oder Grafik (PNG, JPG, SVG …) von deinem Gerät einfügen. Eine CAD-Zeichnung (<code>.dxf</code>) oder eine PDF aus einem CAD-Programm (<code>.pdf</code>, auch Illustrator <code>.ai</code>) kommt hier mit einzeln bearbeitbaren Teilen dazu, ebenso Word, PowerPoint, RTF, Text, Markdown und CSV.</dd>
         <dt>Bild aus dem Internet</dt><dd>Grafiken aus der SvgDraw-Galerie suchen und einfügen.</dd>
         <dt>Bild zuschneiden</dt><dd>Bild wählen, dann die Ränder nach innen ziehen.</dd>
         <dt>Bild begradigen</dt><dd>Bild wählen, dann Knopf <strong>Begradigen</strong> (schräges Bild über einer Linie; auch im Kontextmenü, in den Eigenschaften und am iPhone unter dem Bild). Wie im Foto-Editor am iPhone: <strong>Begradigen</strong> dreht das Bild fein (±45°, Pfeiltasten in 0,1°-Schritten, Doppelklick auf den Regler = 0°), <strong>Vertikal</strong> und <strong>Horizontal</strong> korrigieren stürzende Linien (Perspektive). Das Gitter hilft beim Ausrichten. Die schrägen Ränder werden automatisch abgeschnitten (abschaltbar, dann bleiben sie durchsichtig). <strong>4 Ecken</strong>: für schräg fotografierte Blätter die vier rosa Punkte auf die Blattecken ziehen (beim Ziehen zeigt eine Lupe die Ecke vergrößert) – daraus wird ein gerades Rechteck. Das Original bleibt gespeichert: nochmal <strong>Begradigen</strong> öffnet die alten Werte, auf 0 stellen nimmt es zurück.</dd>
