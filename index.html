@@ -12135,7 +12135,8 @@ function textDocParseCsv(text) {
   const natural = Array.from({ length: Math.min(columns, 12) }, (_, column) => Math.min(70, Math.max(8,
     ...rows.slice(0, 400).map(row => dxfMeasureContext.measureText(row[column] ?? '').width * 25.4 / 96 + 3))));
   const landscape = natural.reduce((sum, value) => sum + value, 0) > 175;
-  return { blocks: [{ kind: 'table', rows: cells, header: header ? 1 : 0, size }], landscape, rowCount: rows.length, columnCount: columns };
+  return { blocks: [{ kind: 'table', rows: cells, header: header ? 1 : 0, size }], landscape, rowCount: rows.length, columnCount: columns,
+    csv: { rows, header, columnCount: columns } };
 }
 
 // ---------- Markdown ----------
@@ -13663,6 +13664,191 @@ function pptxTable(table, box, kit, colors) {
   };
 }
 
+// CSV am Stück: alle Zeilen untereinander (Tabellen zu je 20 Zeilen, als eine Gruppe), mehr als 12 Spalten nebeneinander.
+// Nichts wird auf weitere Seiten verteilt; passt die Tabelle auf kein Blatt, wächst das Blatt mit (unendliches Blatt).
+const textDocCsvSize = 10;
+function textDocCsvWidths(csv) {
+  dxfMeasureContext ??= document.createElement('canvas').getContext('2d');
+  dxfMeasureContext.font = textDocCsvSize + 'pt Calibri, Arial, sans-serif';
+  return Array.from({ length: csv.columnCount }, (_, column) => textDocRound(Math.min(70, Math.max(8,
+    ...csv.rows.slice(0, 400).map(row => dxfMeasureContext.measureText(row[column] ?? '').width * 25.4 / 96 + 3)))));
+}
+
+function textDocCsvObjects(csv, columns, maxHeight = 19900) {
+  const numeric = value => /^\s*[-+]?(?:[$€£]\s?)?\d[\d.,'\s]*(?:\s?(?:%|€|\$|£|EUR|CHF))?\s*$/.test(value);
+  const groupId = 'csv-' + Math.random().toString(36).slice(2, 10);
+  const objects = [];
+  const probe = document.createElement('div');
+  probe.className = 'layout-object-text';
+  probe.style.cssText = 'position: absolute; left: -4000mm; top: 0; visibility: hidden; padding: 0;';
+  document.body.append(probe);
+  let x = 0, height = 0, truncated = false;
+  try {
+    for (let first = 0; first < columns.length; first += 12) {
+      const block = columns.slice(first, first + 12);
+      const widths = block.map(column => csv.widths[column]);
+      const blockWidth = widths.reduce((sum, value) => sum + value, 0);
+      const markup = csv.rows.map((row, rowIndex) => {
+        const cells = block.map(column => {
+          const value = row[column] ?? '';
+          const bold = csv.header && rowIndex === 0;
+          const align = !bold && numeric(value) ? ' style="text-align: right"' : '';
+          return '<td' + align + '>' + (textDocSpan(value, { size: textDocCsvSize, bold }) || '<br>') + '</td>';
+        }).join('');
+        return cleanMarkup('<table><tbody><tr>' + cells + '</tr></tbody></table>').content.querySelector('tr').outerHTML;
+      });
+      probe.style.width = blockWidth + 'mm';
+      probe.innerHTML = '<table><colgroup>' + widths.map(value => '<col style="width: ' + value + 'mm">').join('') +
+        '</colgroup><tbody>' + markup.join('') + '</tbody></table>';
+      probe.firstElementChild.style.setProperty('--table-stroke', '0.25mm');
+      const heights = [...probe.querySelectorAll('tr')].map(row => Math.max(4, textDocRound(textDocMm(row) + 0.4)));
+      probe.replaceChildren();
+      let y = 0;
+      for (let start = 0; start < csv.rows.length; start += 20) {
+        const rowHeights = heights.slice(start, start + 20);
+        const total = rowHeights.reduce((sum, value) => sum + value, 0);
+        if (y + total > maxHeight) { truncated = true; break; }
+        objects.push({ type: 'text', groupId, stroke: 0.25, x: textDocRound(x), y: textDocRound(y), width: textDocRound(blockWidth),
+          height: textDocRound(total), columnWidths: widths, rowHeights,
+          text: csv.rows.slice(start, start + 20).map(row => block.map(column => row[column] ?? '').join('\t')).join('\n'),
+          markup: '<table><tbody>' + markup.slice(start, start + 20).join('') + '</tbody></table>' });
+        y += total;
+      }
+      height = Math.max(height, y);
+      x += blockWidth + (first + 12 < columns.length ? 4 : 0);
+    }
+  } finally {
+    probe.remove();
+  }
+  if (objects.length < 2) objects.forEach(object => delete object.groupId);
+  return { objects, width: x, height, truncated };
+}
+
+// Fenster „Spalten wählen“ (nur wenn die Tabelle breiter ist als der Platz): gibt die gewählten Spalten zurück oder null.
+function textDocCsvChoose(csv, room, roomName, grows = true) {
+  return new Promise(resolve => {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'page-dialog';
+    dialog.setAttribute('aria-labelledby', 'csvColumnsTitle');
+    dialog.style.width = 'min(640px, calc(100vw - 24px))';
+    dialog.innerHTML = '<h2 id="csvColumnsTitle">CSV-Tabelle: Spalten wählen</h2>' +
+      '<p>Die Tabelle ist breiter als ' + textDocEscape(roomName) + '. Wähle die Spalten, die du brauchst. Die Tabelle bleibt am Stück; ' +
+      (grows ? 'passt sie nicht aufs Blatt, wächst das Blatt mit und du kannst sie danach selbst anpassen.' :
+        'auf diese Seite kommt nur, was passt (mit „Öffnen“ wächst das Blatt mit).') + '</p>' +
+      '<div class="csv-columns" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 4px 12px; max-height: 45vh; overflow: auto; padding: 4px 0;"></div>' +
+      '<p class="csv-size" style="margin: 10px 0 0;"></p>' +
+      '<footer><button type="button" data-act="all">Alle</button><button type="button" data-act="none">Keine</button>' +
+      '<span style="flex: 1"></span><button type="button" data-act="cancel">Abbrechen</button><button type="button" data-act="ok">Übernehmen</button></footer>';
+    const list = dialog.querySelector('.csv-columns');
+    const boxes = Array.from({ length: csv.columnCount }, (_, column) => {
+      const label = document.createElement('label');
+      label.style.cssText = 'display: flex; gap: 6px; align-items: center; min-width: 0;';
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.checked = true;
+      const name = document.createElement('span');
+      name.style.cssText = 'overflow: hidden; text-overflow: ellipsis; white-space: nowrap;';
+      const title = (csv.header ? csv.rows[0][column] : '') || 'Spalte ' + (column + 1);
+      name.textContent = title;
+      label.title = title;
+      label.append(box, name);
+      list.append(label);
+      return box;
+    });
+    const size = dialog.querySelector('.csv-size');
+    const update = () => {
+      const chosen = boxes.flatMap((box, column) => box.checked ? [column] : []);
+      const width = chosen.reduce((sum, column) => sum + csv.widths[column], 0) + Math.max(0, Math.ceil(chosen.length / 12) - 1) * 4;
+      size.textContent = !chosen.length ? 'Keine Spalte gewählt.' : chosen.length + ' von ' + csv.columnCount + ' Spalten, Breite etwa ' +
+        Math.round(width) + ' mm – ' + (width <= room ? 'passt auf ' + roomName + '.' : 'breiter als ' + roomName + (grows ? ' (Blatt wächst mit).' : ' (es kommt nur, was passt).'));
+      dialog.querySelector('[data-act="ok"]').disabled = !chosen.length;
+    };
+    dialog.addEventListener('change', update);
+    const finish = value => { dialog.close(); dialog.remove(); resolve(value); };
+    dialog.addEventListener('cancel', event => { event.preventDefault(); finish(null); });
+    dialog.addEventListener('click', event => {
+      const act = event.target.closest?.('[data-act]')?.dataset.act;
+      if (act === 'all' || act === 'none') { boxes.forEach(box => { box.checked = act === 'all'; }); update(); }
+      else if (act === 'cancel') finish(null);
+      else if (act === 'ok') finish(boxes.flatMap((box, column) => box.checked ? [column] : []));
+    });
+    document.body.append(dialog);
+    update();
+    dialog.showModal();
+  });
+}
+
+async function openCsvDocument(file, csv, notes) {
+  csv.widths = textDocCsvWidths(csv);
+  const all = csv.widths.map((_, column) => column);
+  const fullWidth = csv.widths.reduce((sum, value) => sum + value, 0) + Math.max(0, Math.ceil(all.length / 12) - 1) * 4;
+  const columns = fullWidth > 380 ? await textDocCsvChoose(csv, 380, 'ein A3-Blatt quer') : all;
+  if (!columns) { status.textContent = 'Öffnen abgebrochen.'; return; }
+  const table = textDocCsvObjects(csv, columns);
+  // Kleinstes Blatt, auf das die Tabelle am Stück passt (20 mm Rand); sonst unendliches Blatt.
+  const sizes = [['A4', 'portrait', 210, 297], ['A4', 'landscape', 297, 210], ['A3', 'portrait', 297, 420], ['A3', 'landscape', 420, 297]];
+  const fit = sizes.find(([, , width, height]) => table.width <= width - 40 + 0.01 && table.height <= height - 40 + 0.01);
+  const sheet = fit ? null : { width: Math.min(20000, Math.max(297, Math.ceil(table.width + 40))), height: Math.min(20000, Math.max(210, Math.ceil(table.height + 40))) };
+  const [size, orientation, width, height] = fit ?? ['A4', 'landscape', sheet.width, sheet.height];
+  const objects = table.objects.map(object => ({ ...object, x: textDocRound(object.x + 20), y: textDocRound(object.y + 20) }));
+  let checked;
+  setPageDimensions(orientation, size, sheet);
+  try { checked = dxfCheckedObjects(objects); } finally { setPageDimensions(pageOrientation, pageSize); }
+  if (!checked.length) { status.textContent = 'In der Datei „' + file.name + '“ wurden keine Daten gefunden.'; return; }
+  const baseName = file.name.replace(/\.[a-z0-9]+$/i, '') || 'Tabelle';
+  const data = { version: '0.2', name: baseName.slice(0, 60), text: '', markup: '', textFrame: false,
+    layout: { anchor: 'tl', originX: 20, originY: 20, x: 20, y: 20, width: (sheet ? 297 : width) - 40, height: (sheet ? 210 : height) - 40 },
+    pageOrientation: orientation, ...(size !== 'A4' ? { pageSize: size } : {}), ...(sheet ? { infiniteSheet: sheet } : {}),
+    grid: { visible: false }, layers: [{ name: standardLayerName, visible: true, isBase: true, objects: checked }] };
+  loadDocumentPages(data, 0);
+  documentRevision++;
+  documentName = baseName + '.ori';
+  documentHandle = undefined;
+  savedDocument = '';
+  resetDocumentHistory();
+  status.textContent = `CSV-Tabelle geöffnet: ${file.name} – ${csv.rows.length} Zeilen, ${columns.length} ${columns.length === 1 ? 'Spalte' : 'Spalten'}, am Stück (` +
+    (sheet ? 'unendliches Blatt, wächst mit' : size + (orientation === 'landscape' ? ' quer' : ' hoch')) + ').' +
+    (checked.length > 1 ? ' Die Teile sind gruppiert und lassen sich gemeinsam verschieben.' : '') +
+    (table.truncated ? ' Sehr lange Tabelle: nur der Anfang (20 m).' : '') + textDocNotes(notes) + ' Mit „Speichern“ als ' + documentName + ' sichern.';
+}
+
+async function insertCsvTable(csv, layer, name, notes) {
+  csv.widths = textDocCsvWidths(csv);
+  const all = csv.widths.map((_, column) => column);
+  const room = page.width - 40;
+  const fullWidth = csv.widths.reduce((sum, value) => sum + value, 0) + Math.max(0, Math.ceil(all.length / 12) - 1) * 4;
+  const columns = fullWidth > room && !infiniteSheet ? await textDocCsvChoose(csv, room, 'diese Seite', false) : all;
+  if (!columns) { status.textContent = 'Einfügen abgebrochen.'; return; }
+  if (!layers.includes(layer)) return;
+  const table = textDocCsvObjects(csv, columns);
+  let objects = table.objects.map(object => ({ ...object, x: textDocRound(object.x + 20), y: textDocRound(object.y + 20) }));
+  let note = '';
+  if (infiniteSheet && (table.width + 40 > page.width || table.height + 40 > page.height)) {
+    // Unendliches Blatt: wächst für die Tabelle mit.
+    infiniteSheet = { width: Math.min(20000, Math.max(page.width, Math.ceil(table.width + 40))), height: Math.min(20000, Math.max(page.height, Math.ceil(table.height + 40))) };
+    setPageDimensions(pageOrientation, pageSize);
+    renderPageOrientation();
+  } else if (!infiniteSheet && (table.width > page.width - 20 || table.height > page.height - 20)) {
+    // Normales Blatt: die Tabelle darf nicht über den Rand; es kommen so viele Zeilen, wie passen (am Stück).
+    objects = objects.filter(object => object.y + object.height <= page.height - 10 && object.x + object.width <= page.width - 10);
+    note = ' Die ganze Tabelle passt nicht auf diese Seite: es kam nur, was passt. Weniger Spalten wählen oder die CSV mit „Öffnen“ laden – dann wächst das Blatt mit.';
+  }
+  const checked = dxfCheckedObjects(objects);
+  if (!checked.length) {
+    status.textContent = 'Die Tabelle passt nicht auf diese Seite. Weniger Spalten wählen oder die CSV mit „Öffnen“ laden – dann wächst das Blatt mit.';
+    return;
+  }
+  recordDocumentHistory();
+  const start = layer.objects.length;
+  layer.objects.push(...checked);
+  if (layer === layers[activeLayer]) selectOnlyObject(start);
+  renderDesignLayers();
+  recordDocumentHistory();
+  status.textContent = `CSV-Tabelle „${name}“ eingefügt: ${columns.length} ${columns.length === 1 ? 'Spalte' : 'Spalten'}, am Stück.` +
+    (checked.length > 1 ? ' Die Teile sind gruppiert.' : '') + note + textDocNotes(notes);
+  return true;
+}
+
 // Blattformat für das neue Dokument: Hoch- oder Querformat, A5/A4/A3 (wie in Word, sonst A4).
 function textDocFormat(parsed) {
   const landscape = parsed.word ? parsed.word.width > parsed.word.height + 1 : !!parsed.landscape;
@@ -13732,6 +13918,11 @@ async function openTextDocument(file) {
   try {
     status.textContent = label + ' „' + file.name + '“ wird gelesen …';
     const parsed = await textDocRead(file, kind);
+    if (parsed.csv) {
+      if (!parsed.csv.rows.length) { status.textContent = 'In der Datei „' + file.name + '“ wurden keine Daten gefunden.'; return; }
+      await openCsvDocument(file, parsed.csv, parsed.notes);
+      return;
+    }
     const format = parsed.slides ? parsed.format : textDocFormat(parsed);
     const orientation = format.landscape ? 'landscape' : 'portrait';
     let layout, checkedPages;
@@ -13783,6 +13974,7 @@ async function importTextDocFile(file, layer, name) {
     status.textContent = textDocNames[kind] + ' „' + name + '“ wird gelesen …';
     const parsed = await textDocRead(file, kind);
     if (!layers.includes(layer)) return;
+    if (parsed.csv?.rows.length) return insertCsvTable(parsed.csv, layer, name, parsed.notes);
     if (parsed.slides) {
       // Folie 1 maßstäblich auf die aktuelle Seite (10 mm Rand).
       const factor = Math.min((page.width - 20) / parsed.slideWidth, (page.height - 20) / parsed.slideHeight);
@@ -34193,7 +34385,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <dt>Öffnen</dt><dd>Eine ORIGO-Datei (<code>.ori</code>, ältere auch <code>.json</code>) öffnen – auch Dateien, die eine KI erstellt hat. Auch CAD-Zeichnungen (<code>.dxf</code>) und PDFs aus CAD-Programmen (<code>.pdf</code>) und Illustrator-Dateien (<code>.ai</code>) gehen auf, siehe unten „DXF“ und „PDF aus CAD-Programmen“. Ebenso Word (<code>.docx</code>), PowerPoint (<code>.pptx</code>), RTF, Text (<code>.txt</code>), Markdown (<code>.md</code>) und CSV-Tabellen, siehe unten „Word, PowerPoint, RTF, Text, Markdown und CSV“. Im Öffnen-Fenster ist „Alle Dateien“ vorgewählt; ORIGO erkennt das Format selbst. Geht eine Datei nicht auf, steht unten in der Statuszeile der genaue Grund (Seite, Ebene, Objektnummer).</dd>
         <dt>Speichern</dt><dd>Speichert das Dokument als <code>.ori</code> (bleibt bearbeitbar).</dd>
         <dt>Speichern unter</dt><dd>Neuer Name oder anderes Format: Word (<code>.docx</code>), PDF, PNG, SVG oder DXF (für CAD).</dd>
-        <dt>Word, PowerPoint, RTF, Text, Markdown und CSV</dt><dd><strong>Öffnen</strong> macht daraus ein neues Dokument mit so vielen Seiten wie nötig (höchstens 100), alles sofort bearbeitbar: <strong>Word</strong> (<code>.docx</code>): Text mit Schriftgröße, Farbe, fett/kursiv/unterstrichen, Ausrichtung, Überschriften, Aufzählungen und Nummerierung, Tabellen, Bilder und Seitenumbrüche; Word-Formen (Rechteck, Ellipse, Raute, Dreieck, Blockpfeile, Linien und Pfeile, Verbinder, Textfelder, Gruppen, SmartArt) werden ORIGO-Formen mit Farbe und Strichstärke, zusammengehörige Teile als Gruppe. Excel-Diagramme, Kopf- und Fußzeilen sowie Bilder im Format EMF/WMF kommen nicht mit (die Statuszeile nennt, was fehlt). Alte <code>.doc</code>-Dateien in Word zuerst als <code>.docx</code> speichern. <strong>PowerPoint</strong> (<code>.pptx</code>): jede Folie wird eine Seite (A4 quer, Folie maßstäblich eingepasst); Titel und Texte mit Aufzählungen, Formen, Linien und Pfeile, Gruppen, Bilder, Tabellen, SmartArt und eine farbige Folienfarbe als Hintergrund-Rechteck, auch Logos und Formen aus dem Folienmaster. Excel-Diagramme, Videos und Animationen kommen nicht mit; ausgeblendete Folien werden ausgelassen. <strong>RTF</strong>: Text mit fett/kursiv/unterstrichen, Größe, Farbe, Ausrichtung, Links, einfache Tabellen und PNG/JPEG-Bilder. <strong>Text</strong> (<code>.txt</code>): jede Zeile bleibt eine Zeile (UTF-8 oder Windows-Zeichensatz). <strong>Markdown</strong> (<code>.md</code>): Überschriften, fett/kursiv, Code, Links, Listen, Zitate, Trennlinien und Tabellen. <strong>CSV</strong> (<code>.csv</code>, <code>.tsv</code>): wird eine ORIGO-Tabelle (Trennzeichen <code>;</code> <code>,</code> Tab oder <code>|</code> wird erkannt, Zahlen rechtsbündig, Kopfzeile fett); lange Listen werden in Tabellen zu je 20 Zeilen auf mehrere Seiten geteilt, mehr als 12 Spalten in Blöcke zu je 12 Spalten. <strong>Einfügen</strong> in die aktuelle Seite: über <strong>Bild</strong> die Datei wählen oder aufs Blatt ziehen – dann kommt, was auf die Seite passt (bei PowerPoint die erste Folie).</dd>
+        <dt>Word, PowerPoint, RTF, Text, Markdown und CSV</dt><dd><strong>Öffnen</strong> macht daraus ein neues Dokument mit so vielen Seiten wie nötig (höchstens 100), alles sofort bearbeitbar: <strong>Word</strong> (<code>.docx</code>): Text mit Schriftgröße, Farbe, fett/kursiv/unterstrichen, Ausrichtung, Überschriften, Aufzählungen und Nummerierung, Tabellen, Bilder und Seitenumbrüche; Word-Formen (Rechteck, Ellipse, Raute, Dreieck, Blockpfeile, Linien und Pfeile, Verbinder, Textfelder, Gruppen, SmartArt) werden ORIGO-Formen mit Farbe und Strichstärke, zusammengehörige Teile als Gruppe. Excel-Diagramme, Kopf- und Fußzeilen sowie Bilder im Format EMF/WMF kommen nicht mit (die Statuszeile nennt, was fehlt). Alte <code>.doc</code>-Dateien in Word zuerst als <code>.docx</code> speichern. <strong>PowerPoint</strong> (<code>.pptx</code>): jede Folie wird eine Seite (A4 quer, Folie maßstäblich eingepasst); Titel und Texte mit Aufzählungen, Formen, Linien und Pfeile, Gruppen, Bilder, Tabellen, SmartArt und eine farbige Folienfarbe als Hintergrund-Rechteck, auch Logos und Formen aus dem Folienmaster. Excel-Diagramme, Videos und Animationen kommen nicht mit; ausgeblendete Folien werden ausgelassen. <strong>RTF</strong>: Text mit fett/kursiv/unterstrichen, Größe, Farbe, Ausrichtung, Links, einfache Tabellen und PNG/JPEG-Bilder. <strong>Text</strong> (<code>.txt</code>): jede Zeile bleibt eine Zeile (UTF-8 oder Windows-Zeichensatz). <strong>Markdown</strong> (<code>.md</code>): Überschriften, fett/kursiv, Code, Links, Listen, Zitate, Trennlinien und Tabellen. <strong>CSV</strong> (<code>.csv</code>, <code>.tsv</code>): wird eine ORIGO-Tabelle am Stück (Trennzeichen <code>;</code> <code>,</code> Tab oder <code>|</code> wird erkannt, Zahlen rechtsbündig, Kopfzeile fett). Ist sie breiter als das Blatt, fragt ORIGO zuerst, welche Spalten du brauchst. Nichts wird auf weitere Seiten verteilt: ORIGO wählt A4 oder A3, und wenn die Tabelle auch dafür zu groß ist, ein unendliches Blatt, das mitwächst – die Tabelle lässt sich danach frei anpassen. Lange Tabellen bestehen aus Teilen zu je 20 Zeilen (mehr als 12 Spalten: Teile nebeneinander), die als Gruppe zusammenbleiben. Beim Einfügen über <strong>Bild</strong> in ein normales Blatt kommt nur, was auf die Seite passt. <strong>Einfügen</strong> in die aktuelle Seite: über <strong>Bild</strong> die Datei wählen oder aufs Blatt ziehen – dann kommt, was auf die Seite passt (bei PowerPoint die erste Folie).</dd>
         <dt>DXF (AutoCAD &amp; andere CAD-Programme)</dt><dd><strong>Öffnen</strong> einer <code>.dxf</code>-Datei macht daraus ein neues Dokument (A4, hoch oder quer): Linien, Polylinien, Kreise, Bögen, Ellipsen, Splines, Texte, Bemaßungen, Blöcke und Schraffuren werden zu ORIGO-Objekten, die du sofort einzeln anklicken, verschieben und ändern kannst. Alles liegt in „Ebene 1“; der CAD-Layer steht als Name beim Objekt (z.&nbsp;B. „Layer KONTUR“). Passt die Zeichnung nicht 1:1 aufs Blatt, wählt ORIGO einen Normmaßstab (1:2, 1:5, 1:10 …) und zeigt ihn unten in der Statuszeile. <strong>Einfügen</strong> in die aktuelle Seite: über <strong>Bild</strong> eine <code>.dxf</code> wählen oder die Datei aufs Blatt ziehen – auch dann ist jedes Teil einzeln bearbeitbar. <strong>Speichern unter → DXF</strong> schreibt die aktuelle Seite als DXF (Version R12, Millimeter): Linien, Kreise und Bögen bleiben echte CAD-Geometrie, Texte bleiben Text, Schraffuren werden Linien, jede ORIGO-Ebene wird ein Layer. Bilder und Farbverläufe kommen nicht mit. Texte aus DXF-Dateien erscheinen in der eingebauten Normschrift <strong>osifont</strong> (ISO 3098), wie im CAD-Programm. <strong>DWG</strong> (das eigene Format von AutoCAD) kann ORIGO nicht lesen: in AutoCAD „Speichern unter → DXF“ wählen (oder mit dem kostenlosen ODA File Converter umwandeln).</dd>
         <dt>PDF aus CAD-Programmen und Adobe Illustrator</dt><dd><strong>Öffnen</strong> einer <code>.pdf</code> oder einer Illustrator-Datei (<code>.ai</code>) macht daraus ein neues Dokument, jede PDF-Seite wird eine ORIGO-Seite (A5, A4 oder A3 wie die PDF, größere Pläne verkleinert auf A3). ORIGO liest die echten Linien, Kreise, Bögen, Kurven, gefüllten Flächen und Texte aus der PDF und macht daraus Objekte, die du sofort einzeln anklicken, verschieben und ändern kannst, maßgenau (Maßstab 1:1, wenn das Blatt passt) und in den Farben, Strichstärken und Strichlinien der PDF. Alles liegt in „Ebene 1“. Eingebettete Bilder (z.&nbsp;B. eine 3D-Ansicht) bleiben Bilder. <strong>Einfügen</strong> in die aktuelle Seite: über <strong>Bild</strong> eine <code>.pdf</code> wählen oder die Datei aufs Blatt ziehen (Seite 1 der PDF). Das klappt mit PDFs, die direkt aus einem CAD- oder Zeichenprogramm gespeichert wurden. Eine <strong>eingescannte</strong> PDF ist nur ein Foto ohne Linien: sie kommt als Bild, Texte liest dann die <strong>Texterkennung</strong>. Hat das CAD-Programm die Schrift in Linien umgewandelt, kommt sie als Linien statt als Text. Texte bekommen die ähnlichste ORIGO-Schrift (Normschriften wie ISOCPEUR, romans, txt → osifont; Helvetica/Arial → Arial; Times → Times New Roman; Courier → Courier New); unter „Objekt in dieser Ebene“ steht beim Textfeld die <strong>Originalschrift</strong> der PDF mit Größe, z.&nbsp;B. „Original in der PDF: ArialMT, 8 pt“. <strong>Illustrator (<code>.ai</code>)</strong>: geht, wenn die Datei mit „PDF-kompatible Datei erstellen“ gespeichert wurde (in Illustrator Standard); jede Zeichenfläche wird eine Seite. Ältere <code>.ai</code>-Dateien ohne diesen Teil in Illustrator als PDF oder SVG speichern. Beim ersten Mal wird der PDF-Leser geladen (ca. 2 MB), danach geht es ohne Internet.</dd>
         <dt>Autospeichern (Schalter „Auto“)</dt><dd>Ganz rechts oben unter dem Hilfe-Knopf „?“ (iPhone: im Menü ☰). Der Schalter wird erst aktiv, wenn das Dokument einmal mit „Speichern“ als <code>.ori</code> gespeichert wurde; bis dahin ist er blass und zeigt ein orangefarbenes <strong>!</strong> (nach Neu, Öffnen, Vorlage oder Import wieder). Danach sichert ORIGO jede Änderung nach wenigen Sekunden: in Chrome/Edge direkt in die gewählte <code>.ori</code>-Datei. Safari und iPhone/iPad können eine Datei nicht selbst überschreiben; dort sichert ORIGO die Änderungen im Browser und bietet sie beim nächsten Start zum <strong>Wiederherstellen</strong> an. Für die Datei dort weiter „Speichern“. ORIGO merkt sich, ob du den Schalter an- oder ausschaltest (beim ersten Start an).</dd>
