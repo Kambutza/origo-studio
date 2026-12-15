@@ -10907,7 +10907,9 @@ function dxfPlace(prepared, area) {
 
 // Prüft die Objekte wie beim Öffnen einer .ori-Datei; ungültige werden ausgelassen.
 function dxfCheckedObjects(objects) {
-  const strip = list => list.map(({ dxfLayer, ...object }) => object);
+  // Der CAD-Layer bleibt als Objektname sichtbar (Liste „Objekt in dieser Ebene“).
+  const strip = list => list.map(({ dxfLayer, ...object }) => ({ ...object,
+    customName: object.customName ?? (dxfLayer ? ('Layer ' + dxfLayer).replace(/\s+/g, ' ').slice(0, 60) : undefined) }));
   try { return readDesignLayers([{ name: standardLayerName, visible: true, objects: strip(objects) }])[0].objects; } catch {}
   const checked = [];
   for (const object of strip(objects)) {
@@ -10935,15 +10937,14 @@ async function importDxfFile(file, layer, name) {
       return;
     }
     recordDocumentHistory();
-    const shapesOnly = checked.filter(object => object.type === 'shape');
-    if (shapesOnly.length > 1) assignShapeGroup(shapesOnly, 'dxf-');
+    // Nicht gruppiert: jede Linie, jeder Kreis und jeder Text ist sofort einzeln bearbeitbar.
     const start = layer.objects.length;
     layer.objects.push(...checked);
-    if (layer === layers[activeLayer]) selectOnlyObject(start + Math.max(0, checked.indexOf(shapesOnly[0])));
+    if (layer === layers[activeLayer]) selectOnlyObject(start);
     renderDesignLayers();
     recordDocumentHistory();
     status.textContent = `DXF „${name}“ eingefügt: ${checked.length} ${checked.length === 1 ? 'Objekt' : 'Objekte'}, Maßstab ${result.scaleLabel}` +
-      (shapesOnly.length > 1 ? '. Die Formen sind gruppiert – zum Bearbeiten einzelner Teile die Gruppe auflösen.' : '.') +
+      '. Alle Teile sind einzeln bearbeitbar.' +
       dxfReportText(result, checked.length, result.objects.length - checked.length);
     return true;
   } catch (error) {
@@ -10969,40 +10970,27 @@ async function openDxfDocument(file) {
       status.textContent = 'In der DXF-Datei „' + file.name + '“ wurden keine darstellbaren Objekte gefunden.' + dxfReportText(result, 0, 0);
       return;
     }
-    const byLayer = new Map();
-    for (const object of result.objects) {
-      const key = String(object.dxfLayer ?? '0');
-      if (!byLayer.has(key)) byLayer.set(key, []);
-      byLayer.get(key).push(object);
-    }
+    // Alles in die Standardebene: In ORIGO lassen sich nur Objekte der aktiven Ebene anklicken und bearbeiten.
     const designLayers = [{ name: standardLayerName, visible: true, isBase: true, objects: [] }];
-    let count = 0;
     setPageDimensions(landscape ? 'landscape' : 'portrait', 'A4', null);
     try {
-      for (const [key, objects] of byLayer) {
-        const checked = dxfCheckedObjects(objects);
-        count += checked.length;
-        if (!checked.length) continue;
-        const name = (key === '0' ? 'Layer 0' : key).replace(/\s+/g, ' ').trim().slice(0, 60) || 'Layer';
-        if (byLayer.size > 40) designLayers[0].objects.push(...checked);
-        else designLayers.push({ name, visible: true, objects: checked });
-      }
+      designLayers[0].objects = dxfCheckedObjects(result.objects);
     } finally {
       setPageDimensions(pageOrientation, pageSize);
     }
+    const count = designLayers[0].objects.length;
     const data = { version: '0.2', name: file.name.replace(/\.dxf$/i, '').slice(0, 60), text: '', markup: '', textFrame: false,
       layout: { anchor: 'tl', originX: 20, originY: 20, x: 20, y: 20, width: format.width - 40, height: format.height - 40 },
       pageOrientation: landscape ? 'landscape' : 'portrait', grid: { visible: false },
       ...(validNormDimScale('1:' + result.divisor) ? { dimScale: '1:' + result.divisor } : {}),
       layers: designLayers };
-    const filledLayers = designLayers.filter(layer => layer.objects.length).length;
     loadDocumentPages(data, 0);
     documentRevision++;
     documentName = file.name.replace(/\.dxf$/i, '') + '.ori';
     documentHandle = undefined;
     savedDocument = '';
     resetDocumentHistory();
-    status.textContent = `DXF geöffnet: ${file.name} – ${count} ${count === 1 ? 'Objekt' : 'Objekte'} auf ${filledLayers} ${filledLayers === 1 ? 'Ebene' : 'Ebenen'}, Maßstab ${result.scaleLabel}.` +
+    status.textContent = `DXF geöffnet: ${file.name} – ${count} ${count === 1 ? 'Objekt' : 'Objekte'}, Maßstab ${result.scaleLabel}. Alle Teile sind einzeln bearbeitbar (anklicken).` +
       dxfReportText(result, count, result.objects.length - count) + ' Mit „Speichern“ als ' + documentName + ' sichern.';
   } catch (error) {
     status.textContent = 'Die DXF-Datei konnte nicht geöffnet werden' + (error?.message ? ': ' + error.message : '') + '.';
@@ -30084,7 +30072,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <dt>Öffnen</dt><dd>Eine ORIGO-Datei (<code>.ori</code>, ältere auch <code>.json</code>) öffnen – auch Dateien, die eine KI erstellt hat. Auch CAD-Zeichnungen (<code>.dxf</code>) gehen auf, siehe unten „DXF“. Geht eine Datei nicht auf, steht unten in der Statuszeile der genaue Grund (Seite, Ebene, Objektnummer).</dd>
         <dt>Speichern</dt><dd>Speichert das Dokument als <code>.ori</code> (bleibt bearbeitbar).</dd>
         <dt>Speichern unter</dt><dd>Neuer Name oder anderes Format: Word (<code>.docx</code>), PDF, PNG, SVG oder DXF (für CAD).</dd>
-        <dt>DXF (AutoCAD &amp; andere CAD-Programme)</dt><dd><strong>Öffnen</strong> einer <code>.dxf</code>-Datei macht daraus ein neues Dokument (A4, hoch oder quer): Linien, Polylinien, Kreise, Bögen, Ellipsen, Splines, Texte, Bemaßungen, Blöcke und Schraffuren werden zu bearbeitbaren ORIGO-Objekten, jeder CAD-Layer wird eine eigene Ebene. Passt die Zeichnung nicht 1:1 aufs Blatt, wählt ORIGO einen Normmaßstab (1:2, 1:5, 1:10 …) und zeigt ihn unten in der Statuszeile. <strong>Einfügen</strong> in die aktuelle Seite: über <strong>Bild</strong> eine <code>.dxf</code> wählen oder die Datei aufs Blatt ziehen – sie kommt als Gruppe. <strong>Speichern unter → DXF</strong> schreibt die aktuelle Seite als DXF (Version R12, Millimeter): Linien, Kreise und Bögen bleiben echte CAD-Geometrie, Texte bleiben Text, Schraffuren werden Linien, jede ORIGO-Ebene wird ein Layer. Bilder und Farbverläufe kommen nicht mit. <strong>DWG</strong> (das eigene Format von AutoCAD) kann ORIGO nicht lesen: in AutoCAD „Speichern unter → DXF“ wählen (oder mit dem kostenlosen ODA File Converter umwandeln).</dd>
+        <dt>DXF (AutoCAD &amp; andere CAD-Programme)</dt><dd><strong>Öffnen</strong> einer <code>.dxf</code>-Datei macht daraus ein neues Dokument (A4, hoch oder quer): Linien, Polylinien, Kreise, Bögen, Ellipsen, Splines, Texte, Bemaßungen, Blöcke und Schraffuren werden zu ORIGO-Objekten, die du sofort einzeln anklicken, verschieben und ändern kannst. Alles liegt in „Ebene 1“; der CAD-Layer steht als Name beim Objekt (z.&nbsp;B. „Layer KONTUR“). Passt die Zeichnung nicht 1:1 aufs Blatt, wählt ORIGO einen Normmaßstab (1:2, 1:5, 1:10 …) und zeigt ihn unten in der Statuszeile. <strong>Einfügen</strong> in die aktuelle Seite: über <strong>Bild</strong> eine <code>.dxf</code> wählen oder die Datei aufs Blatt ziehen – auch dann ist jedes Teil einzeln bearbeitbar. <strong>Speichern unter → DXF</strong> schreibt die aktuelle Seite als DXF (Version R12, Millimeter): Linien, Kreise und Bögen bleiben echte CAD-Geometrie, Texte bleiben Text, Schraffuren werden Linien, jede ORIGO-Ebene wird ein Layer. Bilder und Farbverläufe kommen nicht mit. <strong>DWG</strong> (das eigene Format von AutoCAD) kann ORIGO nicht lesen: in AutoCAD „Speichern unter → DXF“ wählen (oder mit dem kostenlosen ODA File Converter umwandeln).</dd>
         <dt>Autospeichern (Schalter „Auto“)</dt><dd>Ganz rechts oben unter dem Hilfe-Knopf „?“ (iPhone: im Menü ☰). Beim ersten Start an; ORIGO merkt sich, ob du ihn an- oder ausschaltest. Ist er an, sichert ORIGO jede Änderung nach wenigen Sekunden: direkt in die <code>.ori</code>-Datei, wenn der Browser das erlaubt (Chrome/Edge, nachdem du einmal mit „Speichern“ eine Datei gewählt hast), sonst als Sicherung im Browser. Eine nicht gespeicherte Sicherung bietet ORIGO beim nächsten Start zum <strong>Wiederherstellen</strong> an.</dd>
         <dt>Schließen mit ×</dt><dd>Gibt es ungespeicherte Änderungen, fragt der Browser vor dem Schließen nach („Seite verlassen?“). Das Fenster kommt vom Browser selbst und hat keinen „Speichern“-Knopf: zum Speichern „Abbrechen“ wählen und dann „Speichern“. Am iPhone/iPad gibt es diese Rückfrage nicht; dort hilft Autospeichern.</dd>
         <dt>Blattgröße A3, A4, A5</dt><dd>In <strong>Seite &amp; Raster → Seitenformat</strong> DIN A3, A4 oder A5, jeweils hoch oder quer. Jedes Blatt hat seine eigene Größe; gedruckt wird in dieser Größe. <strong>A3 auf einem A4-Drucker:</strong> bei einem A3-Blatt den Haken <strong>A3 auf A4 verkleinert drucken</strong> setzen. Das Blatt wird dann auf 71&nbsp;% verkleinert, ein Plan in 1:50 ist auf dem Papier etwa 1:71 (nicht mehr maßhaltig). Maßhaltig in A3: im Copyshop drucken oder als PDF speichern und dort drucken lassen.</dd>
@@ -30336,7 +30324,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <dt>Link</dt><dd>Knopf mit dem Kettenglied direkt neben „Textfeld“. Ein Link führt zu einer <strong>Webseite</strong> (z.&nbsp;B. www.beispiel.de, auch E-Mail-Adressen), zu einer <strong>Seite im Dokument</strong> oder zu einer <strong>#Marke</strong>. Eine Marke ist ein Wort mit # davor irgendwo im Text, z.&nbsp;B. <em>#Montage</em>; ORIGO hebt Marken gelb hervor (nur am Bildschirm). Schreibst du gerade in einem Textfeld, kommt der Link an die Schreibmarke (markierter Text wird zum Linktext), sonst als eigenes kleines Textfeld. <strong>Antippen</strong> eines Links öffnet ihn. Steht die Schreibmarke beim Schreiben in einem Link, erscheint ein kleines Menü mit <strong>Öffnen</strong>, <strong>Bearbeiten</strong> und <strong>Entfernen</strong> (Entfernen lässt den Text stehen). Im PDF-Export bleiben Links anklickbar.</dd>
         <dt>Nullpunkt</dt><dd>Der rosa Punkt (außen hellrosa, innen weiß) am markierten Objekt zeigt seinen Nullpunkt: Liegt er an einer Ecke oder Seite, ist es der Größen-Griff dort, liegt er in der Mitte, erscheint dort ein eigener rosa Punkt. Welche Ecke oder Mitte das ist, wählst du in den Eigenschaften unter „Position &amp; Größe“ (die neun kleinen Kästchen); X und Y zählen dann von dort.</dd>
         <dt>Tabelle</dt><dd>Zeilen und Spalten wählen; am Griff verschieben, Zellen direkt beschreiben (<kbd>Tab</kbd> springt weiter). Eine gewählte Tabelle hat einen <strong>Auswahlrahmen mit Griffen</strong>: an einer Seite ziehen ändert Breite oder Höhe, an einer Ecke beides – alle Spalten und Zeilen wachsen im gleichen Verhältnis mit. Ist <strong>Einrasten</strong> an, springen dabei die gezogene Kante und die inneren Spalten- und Zeilenlinien aufs Rastermaß. Verschoben wird die Tabelle am blauen runden <strong>Verschiebegriff</strong> (auch am Computer); der rosa Nullpunkt-Griff an der Ecke ändert die Größe.</dd>
-        <dt>Bild</dt><dd>Foto oder Grafik (PNG, JPG, SVG …) von deinem Gerät einfügen. Eine CAD-Zeichnung (<code>.dxf</code>) kommt hier als bearbeitbare Gruppe dazu.</dd>
+        <dt>Bild</dt><dd>Foto oder Grafik (PNG, JPG, SVG …) von deinem Gerät einfügen. Eine CAD-Zeichnung (<code>.dxf</code>) kommt hier mit einzeln bearbeitbaren Teilen dazu.</dd>
         <dt>Bild aus dem Internet</dt><dd>Grafiken aus der SvgDraw-Galerie suchen und einfügen.</dd>
         <dt>Bild zuschneiden</dt><dd>Bild wählen, dann die Ränder nach innen ziehen.</dd>
         <dt>Bild begradigen</dt><dd>Bild wählen, dann Knopf <strong>Begradigen</strong> (schräges Bild über einer Linie; auch im Kontextmenü, in den Eigenschaften und am iPhone unter dem Bild). Wie im Foto-Editor am iPhone: <strong>Begradigen</strong> dreht das Bild fein (±45°, Pfeiltasten in 0,1°-Schritten, Doppelklick auf den Regler = 0°), <strong>Vertikal</strong> und <strong>Horizontal</strong> korrigieren stürzende Linien (Perspektive). Das Gitter hilft beim Ausrichten. Die schrägen Ränder werden automatisch abgeschnitten (abschaltbar, dann bleiben sie durchsichtig). <strong>4 Ecken</strong>: für schräg fotografierte Blätter die vier rosa Punkte auf die Blattecken ziehen (beim Ziehen zeigt eine Lupe die Ecke vergrößert) – daraus wird ein gerades Rechteck. Das Original bleibt gespeichert: nochmal <strong>Begradigen</strong> öffnet die alten Werte, auf 0 stellen nimmt es zurück.</dd>
