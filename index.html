@@ -4167,14 +4167,16 @@ function rotateSelection(delta) {
     const next = objectCoordinates(object);
     object.x += previous.x - next.x;
     object.y += previous.y - next.y;
-  } else object.rotation = Number(normalizeRotation((object.rotation ?? 0) + turn).toFixed(8)) % 360;
+  } else done = rotateShapeGroup([object], turn);
   if (!done) return;
   renderDesignLayers();
   renderLayerSettings();
   recordDocumentHistory();
   const angle = formatMillimeters.format(delta > 180 ? delta - 360 : delta < -180 ? delta + 360 : delta).replace('-', '−');
   status.textContent = (items.length > 1 ? (selectedGroup().length ? 'Gruppe' : 'Auswahl') + ' als Ganzes' : 'Objekt') +
-    ' um ' + angle + '° gedreht' + (Math.abs(delta) === 180 ? '.' : delta > 0 ? ' (im Uhrzeigersinn).' : ' (gegen den Uhrzeigersinn).');
+    ' um ' + angle + '° gedreht' + (Math.abs(delta) === 180 ? '.' : delta > 0 ? ' (im Uhrzeigersinn).' : ' (gegen den Uhrzeigersinn).') +
+    (rotateShapeGroup.shrink < 1 ? ' Gedreht war sie größer als das Blatt und wurde auf ' +
+      Math.floor(rotateShapeGroup.shrink * 100) + ' % verkleinert (Strg+Z macht es rückgängig).' : '');
 }
 const rotateMenu = document.createElement('div');
 rotateMenu.className = 'table-context rotate-menu';
@@ -4729,8 +4731,13 @@ function fitsPaper(object) {
       return p.x >= -1e-7 && p.x <= page.width + 1e-7 && p.y >= -1e-7 && p.y <= page.height + 1e-7;
     }));
   }
-  return x >= 0 && y >= 0 &&
-    x + width <= page.width + 1e-8 && y + height <= page.height + 1e-8;
+  if (x >= 0 && y >= 0 && x + width <= page.width + 1e-8 && y + height <= page.height + 1e-8) return true;
+  // Gedrehte Objekte: es reicht, wenn der gedrehte Umriss auf dem Blatt liegt (z. B. ein langes Teil, 90° gedreht).
+  if (!normalizeRotation(object.rotation ?? 0)) return false;
+  return [[0, 0], [width, 0], [width, height], [0, height]].every(([px, py]) => {
+    const p = objectPointToPage(object, { x: px, y: py });
+    return p.x >= -1e-6 && p.y >= -1e-6 && p.x <= page.width + 1e-6 && p.y <= page.height + 1e-6;
+  });
 }
 
 // Rahmen passend zu Sehne und Pfeilhöhe, um denselben Mittelpunkt.
@@ -13987,22 +13994,7 @@ for (const [id, measure] of [['groupWidth', 'width'], ['groupHeight', 'height']]
     if (!Number.isFinite(factor) || factor <= 0) return updateGroupDimensions();
     const centerX = (bounds.left + bounds.right) / 2;
     const centerY = (bounds.top + bounds.bottom) / 2;
-    const scaled = group.map(object => {
-      const width = object.width * factor;
-      const height = object.shape === 'line' ? object.height : object.height * factor;
-      return { ...object, width, height,
-        ...(object.stroke !== undefined ? { stroke: scaledStroke(object.stroke, factor, object) } : {}),
-        x: centerX + (object.x + object.width / 2 - centerX) * factor - width / 2,
-        y: centerY + (object.y + object.height / 2 - centerY) * factor - height / 2,
-        ...(object.shape === 'circleSegment' ? { segmentDiameter: object.segmentDiameter * factor } : {}),
-        ...(object.shape === 'chordArc' ? scaledChordArc(object, factor, centerX, centerY) : {}),
-        ...(object.shape === 'symmetricWeb' ? { webSpan: object.webSpan * factor, webGap: object.webGap * factor } : {}),
-        ...(Number.isFinite(object.bandRadius) ? { bandRadius: object.bandRadius * factor, bandThickness: object.bandThickness * factor } : {}),
-        ...(object.cornerCuts ? { cornerCuts: object.cornerCuts.map(cut => ({ ...cut, size: cut.size * factor })) } : {}),
-        ...(object.joint ? { joint: { ...object.joint, size: object.joint.size * factor,
-          pieces: object.joint.pieces.map(piece => ({ ...piece, points: piece.points.map(value => value * factor),
-            radius: piece.radius === undefined ? undefined : piece.radius * factor })) } } : {}) };
-    });
+    const scaled = scaledGroupObjects(group, factor, centerX, centerY);
     const fitted = resizeGroupBounds(scaled);
     if (fitted.left < -1e-7 || fitted.top < -1e-7 || fitted.right > page.width + 1e-7 || fitted.bottom > page.height + 1e-7 ||
         scaled.some(object => !fitsPaper(object) || (object.cornerCuts?.length &&
@@ -14026,6 +14018,25 @@ for (const [id, measure] of [['groupWidth', 'width'], ['groupHeight', 'height']]
     }
   };
 }
+// Eine Gruppe um ihre Mitte proportional vergrößern oder verkleinern (gibt neue Objekte zurück).
+function scaledGroupObjects(group, factor, centerX, centerY) {
+    return group.map(object => {
+      const width = object.width * factor;
+      const height = object.shape === 'line' ? object.height : object.height * factor;
+      return { ...object, width, height,
+        ...(object.stroke !== undefined ? { stroke: scaledStroke(object.stroke, factor, object) } : {}),
+        x: centerX + (object.x + object.width / 2 - centerX) * factor - width / 2,
+        y: centerY + (object.y + object.height / 2 - centerY) * factor - height / 2,
+        ...(object.shape === 'circleSegment' ? { segmentDiameter: object.segmentDiameter * factor } : {}),
+        ...(object.shape === 'chordArc' ? scaledChordArc(object, factor, centerX, centerY) : {}),
+        ...(object.shape === 'symmetricWeb' ? { webSpan: object.webSpan * factor, webGap: object.webGap * factor } : {}),
+        ...(Number.isFinite(object.bandRadius) ? { bandRadius: object.bandRadius * factor, bandThickness: object.bandThickness * factor } : {}),
+        ...(object.cornerCuts ? { cornerCuts: object.cornerCuts.map(cut => ({ ...cut, size: cut.size * factor })) } : {}),
+        ...(object.joint ? { joint: { ...object.joint, size: object.joint.size * factor,
+          pieces: object.joint.pieces.map(piece => ({ ...piece, points: piece.points.map(value => value * factor),
+            radius: piece.radius === undefined ? undefined : piece.radius * factor })) } } : {}) };
+    });
+}
 
 function layoutSelectionSnapshot(primary) {
   const shapes = selectedShapes();
@@ -14040,7 +14051,10 @@ function moveLayoutGroup(snapshot, dx, dy) {
     status.textContent = 'Position gesperrt – zum Verschieben in den Eigenschaften unter „Weitere“ „Position sperren“ abhaken.';
     return;
   }
-  const bounds = shapeGroupBounds(snapshot);
+  const box = shapeGroupBounds(snapshot);
+  const outline = resizeGroupBounds(snapshot.map(item => ({ ...item.object, x: item.x, y: item.y })));
+  const bounds = { left: Math.max(box.left, outline.left), right: Math.min(box.right, outline.right),
+    top: Math.max(box.top, outline.top), bottom: Math.min(box.bottom, outline.bottom) };
   dx = Math.max(-bounds.left, Math.min(page.width - bounds.right, dx));
   dy = Math.max(-bounds.top, Math.min(page.height - bounds.bottom, dy));
   const items = layers[activeLayer].objects;
@@ -14080,7 +14094,7 @@ function rotateShapeGroup(group, angle, pivot) {
   const radians = normalizeRotation(angle) * Math.PI / 180;
   const cos = Math.cos(radians);
   const sin = Math.sin(radians);
-  const rotated = fitShapeGroup(group.map(object => {
+  const turned = group.map(object => {
     const originY = object.shape === 'circleSegment' ? segmentCenterY(object) : object.height / 2;
     const dx = object.x + object.width / 2 - centerX;
     const dy = object.y + originY - centerY;
@@ -14088,13 +14102,31 @@ function rotateShapeGroup(group, angle, pivot) {
     return { ...object, x: Number((centerX + dx * cos - dy * sin - object.width / 2).toFixed(8)),
       y: Number((centerY + dx * sin + dy * cos - originY).toFixed(8)),
       rotation: rotation >= 360 ? 0 : rotation };
-  }));
+  });
+  // Ragt die gedrehte Gruppe über den Rand, wird sie als Ganzes zurück aufs Blatt geschoben.
+  // Ist sie gedreht größer als das Blatt, wird sie so weit verkleinert, dass sie gerade hineinpasst.
+  rotateShapeGroup.shrink = 1;
+  let rotated = placeGroupOnPaper(turned);
+  if (!rotated) {
+    const box = resizeGroupBounds(turned);
+    const factor = Math.min(1, page.width / (box.right - box.left), page.height / (box.bottom - box.top)) * 0.995;
+    rotated = placeGroupOnPaper(scaledGroupObjects(turned, factor, (box.left + box.right) / 2, (box.top + box.bottom) / 2));
+    if (rotated) rotateShapeGroup.shrink = factor;
+  }
   if (!rotated) {
     status.textContent = 'Die gedrehte Gruppe passt nicht auf die Seite.';
     return false;
   }
   group.forEach((object, index) => Object.assign(object, rotated[index]));
   return true;
+}
+function placeGroupOnPaper(items) {
+  const box = resizeGroupBounds(items);
+  if (box.right - box.left > page.width + 1e-6 || box.bottom - box.top > page.height + 1e-6) return null;
+  const dx = Math.max(-box.left, Math.min(page.width - box.right, 0));
+  const dy = Math.max(-box.top, Math.min(page.height - box.bottom, 0));
+  const placed = items.map(object => ({ ...object, x: Number((object.x + dx).toFixed(8)), y: Number((object.y + dy).toFixed(8)) }));
+  return placed.every(fitsPaper) ? placed : null;
 }
 
 const shapeClipboardType = 'web application/x-origo-shapes';
@@ -16133,6 +16165,12 @@ window.addEventListener('pointermove', event => {
     const nextX = dragCoordinate(start.x + (event.clientX - clientX) * page.width / bounds.width, page.width, 'x');
     const nextY = dragCoordinate(start.y + (event.clientY - clientY) * page.height / bounds.height, page.height, 'y');
     moveLayoutGroup(snapshot, nextX - start.x, nextY - start.y);
+    return;
+  }
+  // Gedrehtes Objekt, dessen ungedrehter Rahmen über den Rand reicht: frei mitziehen (die Gruppe bleibt auf dem Blatt).
+  if (!objectDrag.standard && (x < -1e-8 || y < -1e-8 || x + object.width > page.width + 1e-8 || y + object.height > page.height + 1e-8)) {
+    moveLayoutGroup(snapshot, Math.round((event.clientX - clientX) * page.width / bounds.width * 10) / 10,
+      Math.round((event.clientY - clientY) * page.height / bounds.height * 10) / 10);
     return;
   }
   const nextX = dragCoordinate(x + (event.clientX - clientX) * page.width / bounds.width, page.width - object.width, 'x');
