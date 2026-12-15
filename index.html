@@ -2519,7 +2519,7 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
         <label><input type="radio" name="ocrQuality" value="precise" checked> Genau (empfohlen)</label>
         <label><input type="radio" name="ocrQuality" value="fast"> Schnell (kleiner, für ältere Geräte)</label>
       </fieldset>
-      <fieldset><legend>Original</legend>
+      <fieldset><legend>Original (eigene Ebene „Original“ ganz hinten, jederzeit löschbar)</legend>
         <label><input type="radio" name="ocrOriginal" value="faint" checked> Blass als Vorlage darunter (wird nicht gedruckt)</label>
         <label><input type="radio" name="ocrOriginal" value="full"> Normal darunter (wird mitgedruckt, z. B. wegen Bildern)</label>
         <label><input type="radio" name="ocrOriginal" value="none"> Weglassen, nur Text</label>
@@ -19943,6 +19943,8 @@ function scanSkewAngle(source) {
       (options.shapes ? ', ' + shapeCount + (shapeCount === 1 ? ' Linie/Form' : ' Linien/Formen') : '') +
       (options.pictures ? ', ' + pictureCount + (pictureCount === 1 ? ' Bild' : ' Bilder') : '') + ' auf ' +
       newPages.length + (newPages.length === 1 ? ' Seite' : ' Seiten') + (options.shapes || options.pictures ? ' (je Art eine eigene Ebene)' : '');
+    const originalNote = options.original !== 'none' ?
+      ' Das Original liegt ganz hinten auf der Ebene „Original“ (zum Entfernen: Eigenschaften → Ebenen → „Original“ wählen → Ebene löschen).' : '';
     if (options.target === 'append') {
       const prepared = newPages.map(entry => preparePage(entry));
       const position = activePage + 1;
@@ -19952,7 +19954,7 @@ function scanSkewAngle(source) {
       });
       propertiesContext = 'page';
       renderLayerSettings();
-      status.textContent = 'Text erkannt: ' + summary + ' als neue Seiten eingefügt.';
+      status.textContent = 'Text erkannt: ' + summary + ' als neue Seiten eingefügt.' + originalNote;
       return;
     }
     const data = newPages.length === 1 ? { version: '0.2', ...newPages[0] } : { version: '0.3', pages: newPages };
@@ -19962,7 +19964,7 @@ function scanSkewAngle(source) {
     documentHandle = undefined;
     savedDocument = '';
     resetDocumentHistory();
-    status.textContent = 'Text erkannt: ' + summary + '. Mit „Speichern“ als ' + documentName + ' sichern.';
+    status.textContent = 'Text erkannt: ' + summary + '.' + originalNote + ' Mit „Speichern“ als ' + documentName + ' sichern.';
   }
 
   function readOptions() {
@@ -31973,7 +31975,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
       <p>Knopf <strong>Text erkennen</strong> (Rahmen mit T, neben „Bild aus dem Internet“; am iPhone im <strong>☰ Menü</strong>): Foto, Scan oder PDF wählen – ORIGO liest den Text und legt ein bearbeitbares Dokument an – auf Wunsch auch mit Linien, Formen und Bildern als einzelnen Objekten.</p>
       <dl>
         <dt>Ergebnis</dt><dd>Jede erkannte Zeile wird ein <strong>Textfeld</strong> an derselben Stelle, mit passender Schriftgröße (und Farbe, wenn sie farbig ist). Jede PDF-Seite wird eine eigene ORIGO-Seite (A4, bei A3/A5-PDFs in dieser Größe). Mit „Zeilen zu Absätzen zusammenfassen“ werden untereinanderstehende Zeilen ein gemeinsames Textfeld.</dd>
-        <dt>Original</dt><dd>Das Bild bzw. die PDF-Seite liegt auf der Ebene <strong>Original</strong> unter dem Text – gesperrt, damit es beim Bearbeiten nicht verrutscht. „Blass“ wird nicht gedruckt; „Normal“ wird mitgedruckt (gut, wenn Fotos oder Zeichnungen auf der Seite sind). Die Ebene lässt sich in den Ebenen-Einstellungen ausblenden oder löschen.</dd>
+        <dt>Original</dt><dd>Das Bild bzw. die PDF-Seite liegt auf der Ebene <strong>Original</strong> unter dem Text – gesperrt, damit es beim Bearbeiten nicht verrutscht. „Blass“ wird nicht gedruckt; „Normal“ wird mitgedruckt (gut, wenn Fotos oder Zeichnungen auf der Seite sind). Die Ebene „Original“ liegt immer ganz hinten; zum Entfernen unter <strong>Eigenschaften → Ebenen</strong> als aktive Ebene „Original“ wählen und <strong>Ebene löschen</strong> (oder nur ausblenden). Alles andere bleibt dabei erhalten.</dd>
         <dt>Linien und Formen</dt><dd>Mit „Linien und Formen erkennen“ werden gerade Linien (auch gestrichelt und Strichpunkt), Rechtecke, Kreise und Kreisbögen zu bearbeitbaren ORIGO-Formen – mit passender Farbe und Strichstärke, an Ecken verbunden. Schief eingescannte Seiten werden dabei ausgeglichen. Bei <strong>Scans und Fotos</strong> ist das eine gute Vorlage zum Nachbearbeiten, aber <strong>nicht maßgenau</strong>: freie Kurven, Schraffuren und Pfeilspitzen werden nur teilweise oder gar nicht erkannt, und manchmal entsteht ein überflüssiges Stück – das Original darunter zeigt, was fehlt. Bei <strong>PDFs aus CAD- oder Zeichenprogrammen</strong> übernimmt ORIGO Linien, Kreise und Kurven <strong>exakt</strong> aus der PDF (wie „PDF öffnen“).</dd>
         <dt>Bilder</dt><dd>Mit „Bilder als eigene Bilder herauslösen“ werden Fotos, Renderings und farbige Grafiken auf der Seite ausgeschnitten und als eigene Bilder eingesetzt (bei PDFs die eingebetteten Bilder in Originalqualität). So lassen sie sich einzeln verschieben, vergrößern oder austauschen.</dd>
         <dt>Ebenen</dt><dd>Jede Art liegt auf einer eigenen Ebene: <strong>Original</strong> (unten), <strong>Bilder</strong>, <strong>Linien und Formen</strong>, <strong>Text</strong> und darüber die leere <strong>Ebene 1</strong> für eigene Ergänzungen. Angeklickt werden nur Objekte der <strong>aktiven Ebene</strong>: Nach der Erkennung ist „Text“ aktiv; zum Bearbeiten der Linien oder Bilder unter <strong>Eigenschaften → Ebenen → Aktive Ebene</strong> umschalten. Einzelne Ebenen lassen sich dort auch ausblenden, z.&nbsp;B. den Text, um die Linien besser zu sehen.</dd>
