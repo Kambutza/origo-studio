@@ -17575,11 +17575,32 @@ get('pageOrientation').onchange = event => {
   const previous = position(layout);
   const standardSize = layout.width === oldWidth - 40 && layout.height === oldHeight - 40;
   setPageDimensions(next, nextSize);
+  let fittedNote = '';
   if (layers.some(layer => layer.objects.some(object => !fitsPaper(object)))) {
-    setPageDimensions(pageOrientation, pageSize);
-    event.target.value = (pageSize === 'A4' ? '' : pageSize.toLowerCase() + '-') + pageOrientation;
-    status.textContent = 'Ein Objekt liegt außerhalb des neuen Seitenformats. Verschiebe oder verkleinere es zuerst.';
-    return;
+    // Passt die Zeichnung nicht aufs neue Format (z. B. A3-Plan auf A4): auf Wunsch alles maßstäblich verkleinern.
+    const factor = Math.min(page.width / oldWidth, page.height / oldHeight);
+    const restore = () => {
+      setPageDimensions(pageOrientation, pageSize);
+      event.target.value = (pageSize === 'A4' ? '' : pageSize.toLowerCase() + '-') + pageOrientation;
+    };
+    const percent = Math.round(factor * 1000) / 10;
+    if (!(factor < 1) || !window.confirm('Die Zeichnung ist größer als ' + pageSizeName(next, nextSize) + '.\n\n' +
+        'Soll ORIGO alles passend verkleinern (auf ' + String(percent).replace('.', ',') + ' %)? Die Maße auf dem Blatt ändern sich dann um diesen Faktor.\n\n' +
+        '„Abbrechen“ lässt das Format, wie es ist.')) {
+      restore();
+      status.textContent = 'Ein Objekt liegt außerhalb des neuen Seitenformats. Verschiebe oder verkleinere es zuerst.';
+      return;
+    }
+    const offsetX = (page.width - oldWidth * factor) / 2, offsetY = (page.height - oldHeight * factor) / 2;
+    const scaled = layers.map(layer => layer.objects.map(object => scalePageObject(object, factor, offsetX, offsetY)));
+    if (scaled.some(list => list.some(object => !fitsPaper(object)))) {
+      restore();
+      status.textContent = 'Die Zeichnung ließ sich nicht passend verkleinern. Verschiebe oder verkleinere die Teile am Rand zuerst.';
+      return;
+    }
+    recordDocumentHistory();
+    layers.forEach((layer, index) => layer.objects.forEach((object, position) => Object.assign(object, scaled[index][position])));
+    fittedNote = ' Zeichnung auf ' + String(percent).replace('.', ',') + ' % verkleinert.';
   }
   const adjusted = { ...layout, originX: Math.min(layout.originX, page.width), originY: Math.min(layout.originY, page.height),
     width: standardSize ? page.width - 40 : Math.min(layout.width, page.width),
@@ -17595,8 +17616,34 @@ get('pageOrientation').onchange = event => {
   renderPageOrientation();
   renderLayout();
   renderDesignLayers();
-  status.textContent = pageSizeName(next, nextSize) + '.';
+  status.textContent = pageSizeName(next, nextSize) + '.' + fittedNote;
 };
+
+// Ein Objekt beim Wechsel auf ein kleineres Blatt maßstäblich verkleinern (um die Blattecke, dann verschoben).
+// Linienstärken bleiben, Schriftgrößen werden mitverkleinert.
+function scalePageObject(object, factor, offsetX, offsetY) {
+  const width = object.width * factor;
+  const height = object.shape === 'line' ? object.height : object.height * factor;
+  const result = { ...object, width, height,
+    x: offsetX + (object.x + object.width / 2) * factor - width / 2,
+    y: offsetY + (object.y + object.height / 2) * factor - height / 2,
+    ...(object.shape === 'circleSegment' ? { segmentDiameter: object.segmentDiameter * factor } : {}),
+    ...(object.shape === 'symmetricWeb' ? { webSpan: object.webSpan * factor, webGap: object.webGap * factor } : {}),
+    ...(Number.isFinite(object.bandRadius) ? { bandRadius: object.bandRadius * factor, bandThickness: object.bandThickness * factor } : {}),
+    ...(object.cornerCuts ? { cornerCuts: object.cornerCuts.map(cut => ({ ...cut, size: cut.size * factor })) } : {}),
+    ...(object.joint ? { joint: { ...object.joint, size: object.joint.size * factor,
+      pieces: object.joint.pieces.map(piece => ({ ...piece, points: piece.points.map(value => value * factor),
+        radius: piece.radius === undefined ? undefined : piece.radius * factor })) } } : {}) };
+  if (object.shape === 'chordArc') {
+    Object.assign(result, scaledChordArc(object, factor, 0, 0));
+    result.x += offsetX; result.y += offsetY;
+  }
+  if (typeof object.markup === 'string') {
+    result.markup = object.markup.replace(/font-size:\s*(\d+(?:\.\d+)?)pt/g, (match, size) =>
+      'font-size: ' + Math.min(200, Math.max(4, Math.round(Number(size) * factor))) + 'pt');
+  }
+  return result;
+}
 get('printFitA4').addEventListener('change', event => {
   try { localStorage.setItem(printFitKey, event.target.checked ? '1' : '0'); } catch {}
   renderPageOrientation();
