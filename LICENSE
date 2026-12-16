@@ -18,7 +18,7 @@ eigene Projekte zu übernehmen.
 
 Ausgenommen sind Bestandteile Dritter, die unter ihrer eigenen Lizenz
 stehen (zum Beispiel die Schrift Andika, SIL Open Font License 1.1,
-und Bilder aus der Galerie, SvgDraw, CC BY 4.0).
+und die Normschrift osifont, GNU LGPL 3 mit Font-Ausnahme).
 
 ENGLISH
 
@@ -34,5 +34,5 @@ modify, distribute, publish, sell, host or incorporate this work, in
 whole or in part, into your own projects.
 
 Third-party components remain under their own licenses (for example
-the Andika font, SIL Open Font License 1.1, and gallery images,
-SvgDraw, CC BY 4.0).
+the Andika font, SIL Open Font License 1.1, and the osifont
+technical font, GNU LGPL 3 with font exception).
