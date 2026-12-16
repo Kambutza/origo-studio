@@ -34749,7 +34749,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
     <details data-keys="menü menüleiste menu datei einfügen zeichnen snap bemaßung layout ansicht hilfe seitenformat rastermuster zoom prozent"><summary>☰ Menüleiste ganz oben</summary><div>
       <p>Ganz oben steht eine Menüleiste wie in klassischen Programmen (Computer und iPad; am iPhone gibt es das <strong>☰ Menü</strong>). Klicken öffnet ein Menü, mit der Maus wechselst du durch Darüberfahren zum nächsten. Jeder Eintrag macht genau dasselbe wie der Knopf in der Leiste, ein Häkchen zeigt, was gerade an ist.</p>
       <dl>
-        <dt>Datei</dt><dd>Neu, Öffnen, Vorlage öffnen, Speichern und Speichern unter.</dd>
+        <dt>Datei</dt><dd>Neu, Öffnen, Vorlage öffnen, Speichern und Speichern unter. <strong>Importieren</strong> holt eine Datei ins aktuelle Dokument (wie „Bild einfügen“): DXF, PDF, Illustrator (.ai), SVG, Bilder, Word (.docx), PowerPoint (.pptx), RTF, Text, Markdown und CSV/TSV. Die Dateiauswahl zeigt dann nur das gewählte Format.</dd>
         <dt>Einfügen</dt><dd>Textfeld, Link, Tabelle, Bild, Text aus Bild/PDF und Form.</dd>
         <dt>Zeichnen</dt><dd>Linie, Bézierlinie, Dreieck, Rechteck, Vieleck, Kreis/Ellipse, Kreis vom Mittelpunkt, Gebogenes Band, Bogen und Kreisbogen.</dd>
         <dt>Snap und Bemaßung</dt><dd>Alle Knöpfe der Snap- und der Bemaßungsleiste mit Namen und Symbol – auch wenn die Leiste ausgeblendet ist.</dd>
@@ -37911,6 +37911,46 @@ body.phone .menu-bar { display: none !important; }
     } }
   ];
 
+  // Importieren: eine Datei ins aktuelle Dokument holen (wie „Bild einfügen“), die Dateiauswahl zeigt nur das gewählte Format.
+  const importFormats = [
+    ['DXF', 'CAD-Zeichnung (.dxf)', '.dxf'],
+    ['PDF', 'PDF (.pdf)', '.pdf,application/pdf'],
+    ['AI', 'Illustrator (.ai)', '.ai'],
+    ['SVG', 'Vektorgrafik (.svg)', '.svg,image/svg+xml'],
+    ['IMG', 'Bild (.png, .jpg, .webp, .gif, .bmp)', 'image/png,image/jpeg,image/webp,image/gif,image/bmp,.png,.jpg,.jpeg,.webp,.gif,.bmp'],
+    '-',
+    ['DOC', 'Word (.docx)', '.docx'],
+    ['PPT', 'PowerPoint (.pptx)', '.pptx'],
+    ['RTF', 'Rich Text (.rtf)', '.rtf'],
+    ['TXT', 'Text (.txt)', '.txt'],
+    ['MD', 'Markdown (.md)', '.md,.markdown'],
+    ['CSV', 'Tabelle (.csv, .tsv)', '.csv,.tsv']
+  ];
+  const importFile = accept => {
+    const input = $('#imageFile');
+    if (!input) return;
+    const all = input.dataset.acceptAll ??= input.accept;
+    const restore = () => { input.accept = all; };
+    input.accept = accept || all;
+    input.addEventListener('change', restore, { once: true });
+    input.addEventListener('cancel', restore, { once: true });
+    window.addEventListener('focus', () => setTimeout(restore, 500), { once: true });
+    if (typeof leavePageForDrawing === 'function') leavePageForDrawing();
+    input.click();
+  };
+  const badge = text => () => Object.assign(document.createElement('span'), { className: 'mi-text', textContent: text });
+  const importIcon = () => {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.innerHTML = '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z M14 3v5h5"/><path d="M12 10.5v7M9 14.5l3 3 3-3"/>';
+    return svg;
+  };
+  const importItems = () => [
+    { label: 'Alle unterstützten Dateien …', icon: importIcon, run: () => importFile('') },
+    '-',
+    ...importFormats.map(entry => entry === '-' ? '-' : { label: entry[1] + ' …', icon: badge(entry[0]), run: () => importFile(entry[2]) })
+  ];
+
   // Hilfe: die Einträge des Hilfe-Menüs „?“.
   const helpItems = () => [...document.querySelectorAll('#helpMenu > button')].map(button => {
     const label = button.querySelector('span:not(.hm-icon)')?.firstChild?.textContent?.trim() || button.textContent.trim();
@@ -37930,7 +37970,9 @@ body.phone .menu-bar { display: none !important; }
       } }),
       '-',
       tool('Speichern', '#save', { check: () => false }),
-      tool('Speichern unter …', '#saveAs', { check: () => false })
+      tool('Speichern unter …', '#saveAs', { check: () => false }),
+      '-',
+      { label: 'Importieren', icon: importIcon, sub: importItems }
     ]],
     ['Einfügen', () => [
       tool('Textfeld', '#addTextBox', { check: () => false }),
