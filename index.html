@@ -6915,8 +6915,11 @@ layerStage.addEventListener('focusin', event => {
   const cell = event.target.closest('td[contenteditable=true]');
   const table = activePageTable();
   if (!cell || !table?.contains(cell)) return;
-  tableSelection = { object: layers[activeLayer].objects[activeObject], row: cell.parentElement.rowIndex, column: cell.cellIndex };
+  tableSelection = { object: layers[activeLayer].objects[activeObject], row: cell.parentElement.rowIndex, column: cell.cellIndex, editing: true };
   updateTableMeasures();
+  // Die obere Schriftleiste (Schriftart, Größe, Fett …) wirkt jetzt in dieser Zelle.
+  updateTextControls();
+  updateToolbar();
 });
 function savePageTable(table, object) {
   scheduleDocumentHistory();
@@ -18932,7 +18935,11 @@ function applyToTableCells(property, cssValue) {
   }
   savePageTable(table, tableSelection.object);
   renderDesignLayers();
-  // Größere Schrift: Zeilen, in die der Text nicht mehr passt, wachsen mit (sonst ragte die Tabelle über ihren Rahmen).
+  fitTableRowsToText();
+}
+
+// Größere Schrift: Zeilen, in die der Text nicht mehr passt, wachsen mit (sonst ragte die Tabelle über ihren Rahmen).
+function fitTableRowsToText() {
   const shown = activePageTable(), object = tableSelection?.object;
   if (!shown || !object) return;
   const scale = page.height / paper.getBoundingClientRect().height;
@@ -19321,7 +19328,55 @@ for (const side of Object.keys(spacingFields)) {
 function currentTextField() {
   if (gridSelected) return null;
   // Nur Textfelder mit Anfasspunkten nehmen Text auf; das alte feste Standardtextfeld ist abgeschafft.
-  return shownTextObject ? objectTextBox : null;
+  // In einer Tabelle ist die Zelle, in die zuletzt geklickt wurde, das Textfeld (für die obere Schriftleiste).
+  return shownTextObject ? objectTextBox : tableEditCell();
+}
+
+function tableEditCell() {
+  if (!tableSelection?.editing || tableSelection.all || tableSelection.object !== layers[activeLayer]?.objects[activeObject]) return null;
+  const cell = textPropertyCell();
+  return cell?.isContentEditable ? cell : null;
+}
+
+// Ganze Tabelle ausgewählt: Fett, Kursiv, Unterstrichen, Farbe und Ausrichtung aus der oberen Leiste für alle Zellen.
+function formatTableCells(command, value) {
+  const table = activePageTable();
+  if (!table) return;
+  if (command.startsWith('justify')) {
+    applyToTableCells('textAlign', { justifyLeft: 'left', justifyCenter: 'center', justifyRight: 'right', justifyFull: 'justify' }[command]);
+    for (const button of formatButtons) {
+      if (button.dataset.command.startsWith('justify')) button.setAttribute('aria-pressed', String(button.dataset.command === command));
+    }
+    return;
+  }
+  const selection = getSelection();
+  const cells = [...table.querySelectorAll('td')];
+  const toggle = ['bold', 'italic', 'underline'].includes(command);
+  let wanted;
+  for (const cell of cells) {
+    if (!cell.textContent.trim()) continue;
+    cell.focus({ preventScroll: true });
+    const range = document.createRange();
+    range.selectNodeContents(cell);
+    selection.removeAllRanges();
+    selection.addRange(range);
+    document.execCommand('styleWithCSS', false, command === 'foreColor');
+    if (toggle) {
+      const state = document.queryCommandState(command);
+      wanted ??= !state;
+      if (state === wanted) continue;
+    }
+    document.execCommand(command, false, value);
+    if (command === 'foreColor') colorIntoSpans(cell);
+  }
+  selection.removeAllRanges();
+  paper.focus({ preventScroll: true });
+  tableSelection.all = true;
+  savePageTable(table, tableSelection.object);
+  if (toggle && wanted !== undefined) {
+    formatButtons.find(button => button.dataset.command === command)?.setAttribute('aria-pressed', String(wanted));
+  }
+  updateTableMeasures();
 }
 
 function currentTextRange(field) {
@@ -19349,6 +19404,7 @@ function updateTextControls() {
     updateTabWidth();
   }
   if (!field && tableAllSelected()) {
+    for (const control of [...formatButtons, get('fontColorApply'), get('fontColorMenuButton')]) control.disabled = false;
     get('font').disabled = get('size').disabled = false;
     get('font').value = get('propertyFont').value;
     get('size').value = get('propertySize').value;
@@ -19696,16 +19752,52 @@ for (const button of clipboardButtons) {
   button.onclick = () => useClipboard(button.dataset.clipboard);
 }
 
+// Chrome setzt die Schriftfarbe manchmal direkt an <i>, <b> oder <u>; gespeichert bleibt Farbe nur an <span>.
+function colorIntoSpans(root) {
+  for (const element of root.querySelectorAll('b[style], i[style], u[style], strong[style], em[style], div[style], p[style]')) {
+    const color = element.style.color;
+    if (!color) continue;
+    const span = document.createElement('span');
+    span.style.color = color;
+    span.append(...element.childNodes);
+    element.append(span);
+    element.style.color = '';
+    if (!element.getAttribute('style')) element.removeAttribute('style');
+  }
+}
+
 function format(command, value = null) {
+  if (tableAllSelected()) return formatTableCells(command, value);
   const field = currentTextField();
   if (!field) return;
   const selection = focusTextFieldAt(field);
+  const cell = field instanceof HTMLTableCellElement;
+  // Tabellenzelle ohne markierten Text: Schrift, Größe, Fett … gelten für die ganze Zelle.
+  if (cell && selection.isCollapsed && field.textContent.trim() && !command.startsWith('justify')) {
+    const range = document.createRange();
+    range.selectNodeContents(field);
+    selection.removeAllRanges();
+    selection.addRange(range);
+  }
   document.execCommand('styleWithCSS', false, command === 'foreColor');
   if (command === 'fontSize' && selection.isCollapsed) previewTypingSize(selection, field);
   else if (command === 'fontName' && selection.isCollapsed && value) previewTypingSize(selection, field, value);
   else document.execCommand(command, false, value);
   normalizeSizes(field);
+  if (command === 'foreColor') colorIntoSpans(field);
   if (field === objectTextBox) storeObjectText();
+  else if (cell && field.closest('table') === activePageTable()) {
+    savePageTable(field.closest('table'), tableSelection.object);
+    if (command === 'fontSize' || command === 'fontName') {
+      const { row, column } = tableSelection;
+      fitTableRowsToText();
+      const again = activePageTable()?.rows[row]?.cells[column];
+      if (again && again !== field) {
+        again.focus({ preventScroll: true });
+        tableSelection.editing = true;
+      }
+    }
+  }
   updateToolbar();
   scheduleGlyphGaps();
 }
@@ -19735,6 +19827,11 @@ get('font').onchange = event => {
   showColor();
   const applyColor = () => {
     const field = currentTextField();
+    if (!field && tableAllSelected()) {
+      format('foreColor', colorInput.value);
+      status.textContent = 'Schriftfarbe ' + colorInput.value.toUpperCase() + ' für die ganze Tabelle.';
+      return;
+    }
     if (!field) {
       status.textContent = 'Klicke zuerst in einen Text und markiere die Wörter, die farbig werden sollen.';
       return;
