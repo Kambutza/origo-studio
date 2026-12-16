@@ -35029,7 +35029,7 @@ dialog.about-dialog::backdrop { background: #18253a70; }
         <dt>Bild</dt><dd>Erst ein Bild anklicken, dann: Zuschneiden, Begradigen und entzerren, Drehen (90° rechts/links, 180°, freier Winkel), Helligkeit/Kontrast/Farbe (Foto anpassen), Transparenz (Regler in den Eigenschaften) und Zauberstab (Farbe transparent machen oder ersetzen). Graue Einträge gehen erst mit ausgewähltem Bild. „Bild einfügen …“ steht ganz oben.</dd>
         <dt>Zeichnen</dt><dd>Linie, Bézierlinie, Dreieck, Rechteck, Vieleck, Kreis/Ellipse, Kreis vom Mittelpunkt, Gebogenes Band, Bogen und Kreisbogen.</dd>
         <dt>Malen</dt><dd>Pinsel (Malwerkzeug), Freihandstrich (Fineliner), Radiergummi, „Freihandschrift in Text umwandeln“ und der <strong>Kindermodus</strong>. Tastatur: <kbd>Alt+N</kbd>.</dd>
-        <dt>Kindermodus</dt><dd><strong>Malen → Kindermodus …</strong> (am iPhone „Kinder“ in der Leiste unten): Der ganze Bildschirm wird zur Malfläche. Links (am iPhone unten) eine große Leiste mit <strong>Pinsel</strong> (mit dem Apple Pencil je nach Druck dicker), <strong>Stift</strong>, <strong>Marker</strong> (durchscheinend) und <strong>Gummi</strong>, vier Größen, 16 Farben und „Eigene“ Farbe. ↶ Zurück, ↷ Vor, 🗑️ Neu, 💾 als PNG speichern. <strong>Ins Dokument</strong> setzt das Bild aufs Blatt. <strong>Beenden</strong> (oder <kbd>Esc</kbd>) fragt, ob das Bild aufs Blatt soll. Solange der Kindermodus offen ist, wirken keine Tastenkürzel von ORIGO.</dd>
+        <dt>Kindermodus</dt><dd><strong>Malen → Kindermodus …</strong> (am iPhone „Kinder“ in der Leiste unten): Der ganze Bildschirm wird zur Malfläche. Links (am iPhone unten) eine große Leiste mit <strong>Pinsel</strong> (mit dem Apple Pencil je nach Druck dicker), <strong>Stift</strong>, <strong>Marker</strong> (durchscheinend) und <strong>Gummi</strong>, vier Größen, 16 Farben und „Eigene“ Farbe. <strong>🪣 Eimer</strong> füllt eine Fläche bis zu den Linien. <strong>🖼️ Ausmalbild</strong>: fertige Motive (Haus, Blume, Fisch, Schmetterling, Auto, Sonne und Wolke) oder ein eigenes SVG-/Bild laden – es liegt fest und verrutscht nicht, die Linien bleiben immer obenauf; auch beim Drehen des iPads wird nur skaliert. ↶ Zurück, ↷ Vor, 🗑️ Neu, 💾 als PNG speichern. <strong>Ins Dokument</strong> setzt das Bild aufs Blatt. <strong>Beenden</strong> (oder <kbd>Esc</kbd>) fragt, ob das Bild aufs Blatt soll. Solange der Kindermodus offen ist, wirken keine Tastenkürzel von ORIGO.</dd>
         <dt>Snap und Bemaßung</dt><dd>Alle Knöpfe der Snap- und der Bemaßungsleiste mit Namen und Symbol – auch wenn die Leiste ausgeblendet ist.</dd>
         <dt>Layout</dt><dd><strong>Seitenformat</strong>: A4, A3 und A5 jeweils hoch oder quer sowie das unendliche Blatt (vom unendlichen Blatt zurück wird das Zeichenblatt geladen, die Objekte bleiben). <strong>Rastermuster</strong>: Raster an/aus und alle Rasterarten. <strong>Leisten</strong>: ganz oben „Alle einblenden“ und „Alle ausblenden“; darunter die <em>Seitenleisten</em> (Seiten, Zeichnen, Snap, Bemaßung, Eigenschaften – dieselben Schalter wie rechts in der Werkzeugleiste) und die Gruppen der <em>oberen Leiste</em> (Datei, Rückgängig/Wiederholen, Ansicht, Einfügen, Mauszeiger und Hand, Auswählen und Gruppieren, Drehen und Spiegeln, Reihenfolge, Bild, Schrift, Absatz, Leisten-Schalter), jeweils einzeln. Häkchen = sichtbar. Logo und Schalter „Auto“ stehen oben in der Zeile der Menüleiste, so haben die Symbolleisten die ganze Breite. Sind Gruppen aus, wird die Kopfzeile schmaler; sind alle aus, bleibt nur die dünne Zeile mit Menüleiste, Logo und „Auto“.</dd>
         <dt>Ansicht</dt><dd>Seitenbreite, Ganze Seite, <strong>Zoom in %</strong> (25, 50, 75, 100, 200, 300 % oder ein eigener Wert) und Ansicht gesperrt.</dd>
@@ -38958,6 +38958,9 @@ body.toolbar-groups-all-hidden:not(.phone) .app-toolbar { padding-bottom: 4px; }
 // Kindermodus (Menü Malen): der ganze Bildschirm ist eine Malfläche, links eine große Leiste mit Pinsel, Stift, Marker,
 // Radiergummi, vier Größen und großen Farbfeldern. Rückgängig, neues Bild, ins Dokument übernehmen oder beenden.
 // Gemalt wird in einer eigenen Fläche; „Ins Dokument“ fügt das Bild als Bild-Objekt aufs aktuelle Blatt ein.
+// Ausmalbild: ein Motiv (eingebaut oder eigenes SVG/Bild) liegt fest über der Malfläche (multipliziert: Weiß wird
+// durchsichtig, Linien bleiben obenauf) – es lässt sich nicht verschieben. Der Farbeimer füllt eine Fläche bis zu den Linien.
+// Alles steht in einem festen Blatt-Koordinatensystem: dreht man das iPad, wird nur skaliert, nichts verrutscht.
 (() => {
   const settingsKey = 'origo-kids-mode';
   let settings = { tool: 'brush', size: 2, color: '#e53935' };
@@ -38967,7 +38970,18 @@ body.toolbar-groups-all-hidden:not(.phone) .app-toolbar { padding-bottom: 4px; }
     ['brush', 'Pinsel', '🖌️'],
     ['pen', 'Stift', '✏️'],
     ['marker', 'Marker', '🖍️'],
+    ['fill', 'Eimer', '🪣'],
     ['eraser', 'Gummi', '🧽']
+  ];
+  // Eingebaute Ausmalbilder (schwarze Linien, weiße Flächen).
+  const line = 'fill="#fff" stroke="#111" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"';
+  const motifs = [
+    ['Haus', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><g ' + line + '><path d="M60 190 200 70l140 120"/><rect x="85" y="175" width="230" height="185"/><rect x="175" y="270" width="55" height="90"/><rect x="110" y="205" width="50" height="45"/><rect x="245" y="205" width="50" height="45"/><path d="M260 120V75h35v75"/><circle cx="345" cy="55" r="28"/><path d="M20 360h360"/></g></svg>'],
+    ['Blume', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><g ' + line + '><path d="M200 230v140"/><path d="M200 320c-40-40-90-30-100-10 30 20 70 20 100 10zM200 290c40-40 90-30 100-10-30 20-70 20-100 10z"/><circle cx="200" cy="75" r="45"/><circle cx="200" cy="205" r="45"/><circle cx="135" cy="140" r="45"/><circle cx="265" cy="140" r="45"/><circle cx="154" cy="94" r="40"/><circle cx="246" cy="94" r="40"/><circle cx="154" cy="186" r="40"/><circle cx="246" cy="186" r="40"/><circle cx="200" cy="140" r="38"/></g></svg>'],
+    ['Fisch', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><g ' + line + '><path d="M300 200 370 140v120z"/><path d="M60 200c40-80 190-100 245 0-55 100-205 80-245 0z"/><path d="M150 130c20-40 70-50 100-20M150 270c20 40 70 50 100 20"/><path d="M190 140c25 35 25 85 0 120"/><circle cx="110" cy="185" r="13"/><circle cx="330" cy="70" r="14"/><circle cx="355" cy="35" r="9"/><path d="M20 370c40-20 80 20 120 0s80 20 120 0 80 20 120 0"/></g></svg>'],
+    ['Schmetterling', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><g ' + line + '><path d="M195 190C140 60 40 60 50 140c8 60 90 70 145 60zM205 190c55-130 155-130 145-50-8 60-90 70-145 60z"/><path d="M195 210c-60 0-120 40-95 100 25 50 85 10 95-60zM205 210c60 0 120 40 95 100-25 50-85 10-95-60z"/><ellipse cx="200" cy="215" rx="16" ry="90"/><circle cx="110" cy="140" r="22"/><circle cx="290" cy="140" r="22"/><path d="M195 128c-15-40-35-60-55-70M205 128c15-40 35-60 55-70"/></g></svg>'],
+    ['Auto', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><g ' + line + '><path d="M40 260v-60l40-10 50-60h140l50 60 40 15v55z"/><path d="M145 145h55v55h-95zM215 145h50l40 55h-90z"/><circle cx="115" cy="265" r="38"/><circle cx="295" cy="265" r="38"/><circle cx="115" cy="265" r="14"/><circle cx="295" cy="265" r="14"/><path d="M20 310h360"/></g></svg>'],
+    ['Sonne und Wolke', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><g ' + line + '><path d="M150 40v35M150 225v35M40 150h35M225 150h35M72 72l25 25M203 203l25 25M228 72l-25 25M97 203l-25 25"/><circle cx="150" cy="150" r="65"/><path d="M160 330c-40 0-50-55-10-60 5-45 70-55 90-15 30-30 90-5 80 35 40 5 35 45 5 40z"/><path d="M60 380c20-30 40-30 60 0M280 380c20-30 40-30 60 0"/></g></svg>']
   ];
   const sizes = [[1, 'Klein', 8], [2, 'Mittel', 16], [3, 'Groß', 28], [4, 'Riesig', 44]];
   const colors = ['#1b1b1b', '#ffffff', '#8d6e63', '#9e9e9e', '#e53935', '#fb8c00', '#fdd835', '#7cb342', '#2e7d32',
@@ -39000,8 +39014,14 @@ body.toolbar-groups-all-hidden:not(.phone) .app-toolbar { padding-bottom: 4px; }
 .kids-actions small { font-size: 11px; font-weight: 600; }
 .kids-actions .kids-done { grid-column: 1 / -1; flex-direction: row; display: flex; justify-content: center; gap: 8px; background: #43a047; color: #fff; font-size: 16px; }
 .kids-actions .kids-exit { grid-column: 1 / -1; display: flex; justify-content: center; gap: 8px; font-size: 15px; }
-.kids-canvas-wrap { position: relative; flex: 1; min-width: 0; overflow: hidden; background: #fff; }
+.kids-canvas-wrap { position: relative; flex: 1; min-width: 0; overflow: hidden; background: #dfe6ef; }
+.kids-sheet { position: absolute; background: #fff; box-shadow: 0 2px 10px #17223422; }
 .kids-canvas-wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+.kids-canvas-wrap canvas.kids-outline { pointer-events: none; mix-blend-mode: multiply; }
+.kids-motifs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 6px; }
+.kids-ask .kids-motifs button { display: grid; justify-items: center; gap: 4px; margin: 0; padding: 8px 4px; font-size: 13px; }
+.kids-motifs img { width: 64px; height: 64px; }
+.kids-picture { grid-column: 1 / -1; display: flex !important; justify-content: center; gap: 8px; font-size: 15px; }
 .kids-ask { position: absolute; inset: 0; display: grid; place-items: center; background: #18253a66; z-index: 2; }
 .kids-ask[hidden] { display: none; }
 .kids-ask > div { width: min(380px, calc(100% - 32px)); padding: 22px; border-radius: 22px; background: #fff; text-align: center; box-shadow: 0 20px 60px #0f1a2c55; }
@@ -39036,7 +39056,13 @@ body.toolbar-groups-all-hidden:not(.phone) .app-toolbar { padding-bottom: 4px; }
   wrap.className = 'kids-canvas-wrap';
   const canvas = document.createElement('canvas');
   canvas.setAttribute('aria-label', 'Malfläche');
-  wrap.append(canvas);
+  const outlineCanvas = document.createElement('canvas');
+  outlineCanvas.className = 'kids-outline';
+  outlineCanvas.setAttribute('aria-hidden', 'true');
+  const sheetView = document.createElement('div');
+  sheetView.className = 'kids-sheet';
+  wrap.append(sheetView, canvas, outlineCanvas);
+  const outlineContext = outlineCanvas.getContext('2d');
   const ask = document.createElement('div');
   ask.className = 'kids-ask';
   ask.hidden = true;
@@ -39119,23 +39145,37 @@ body.toolbar-groups-all-hidden:not(.phone) .app-toolbar { padding-bottom: 4px; }
   const redoButton = button('', '↷<small>Vor</small>', 'Wiederholen', () => { if (redo.length) { strokes.push(redo.pop()); paintAll(); } });
   const clearButton = button('', '🗑️<small>Neu</small>', 'Neues Bild (alles weg)', () => {
     if (!strokes.length) return;
-    question('Alles wegmachen und neu anfangen?', [['Ja, neues Bild', 'yes', () => { strokes = []; redo = []; paintAll(); }], ['Nein', '', () => {}]]);
+    question(outline ? 'Alle Farben wegmachen? Das Ausmalbild bleibt.' : 'Alles wegmachen und neu anfangen?', [['Ja, neues Bild', 'yes', () => { strokes = []; redo = []; paintAll(); }], ['Nein', '', () => {}]]);
   });
   const saveButton = button('', '💾<small>Speichern</small>', 'Als Bild (PNG) speichern', () => savePng());
   const doneButton = button('kids-done', '✔️ <span>Ins Dokument</span>', 'Bild aufs Blatt übernehmen und Kindermodus beenden', () => finish(true));
   const exitButton = button('kids-exit', '✕ <span>Beenden</span>', 'Kindermodus beenden (Esc)', () => leave());
   actions.append(undoButton, redoButton, clearButton, saveButton, doneButton, exitButton);
-  side.append(heading('Malen'), toolGrid, heading('Größe'), sizeGrid, heading('Farbe'), colorGrid, own, actions);
+  const pictureButton = button('kids-picture', '🖼️ <span>Ausmalbild</span>', 'Ausmalbild wählen (liegt fest, zum Ausmalen)', () => chooseOutline());
+  side.append(heading('Malen'), toolGrid, pictureButton, heading('Größe'), sizeGrid, heading('Farbe'), colorGrid, own, actions);
 
-  let ratio = 1;
+  // Festes Blatt: logische Größe (CSS-Pixel beim Öffnen). Angezeigt wird es eingepasst (skaliert, mittig).
+  let ratio = 1, sheet = null, view = { scale: 1, x: 0, y: 0 }, outline = null;
   const resize = () => {
     const box = wrap.getBoundingClientRect();
     ratio = Math.min(2, window.devicePixelRatio || 1);
-    canvas.width = Math.max(1, Math.round(box.width * ratio));
-    canvas.height = Math.max(1, Math.round(box.height * ratio));
+    for (const element of [canvas, outlineCanvas]) {
+      element.width = Math.max(1, Math.round(box.width * ratio));
+      element.height = Math.max(1, Math.round(box.height * ratio));
+    }
+    if (!sheet || (!strokes.length && !outline)) sheet = { width: Math.max(1, box.width), height: Math.max(1, box.height) };
+    const scale = Math.min(box.width / sheet.width, box.height / sheet.height);
+    view = { scale, x: (box.width - sheet.width * scale) / 2, y: (box.height - sheet.height * scale) / 2 };
+    Object.assign(sheetView.style, { left: view.x + 'px', top: view.y + 'px', width: sheet.width * scale + 'px', height: sheet.height * scale + 'px' });
     paintAll();
+    paintOutline();
   };
-  const drawStroke = (target, stroke, scale) => {
+  const toView = target => target.setTransform(ratio * view.scale, 0, 0, ratio * view.scale, ratio * view.x, ratio * view.y);
+  const drawStroke = (target, stroke) => {
+    if (stroke.tool === 'fill') {
+      if (stroke.image) { target.save(); target.globalCompositeOperation = 'source-over'; target.drawImage(stroke.image, 0, 0, sheet.width, sheet.height); target.restore(); }
+      return;
+    }
     const points = stroke.points;
     if (!points.length) return;
     target.save();
@@ -39143,14 +39183,14 @@ body.toolbar-groups-all-hidden:not(.phone) .app-toolbar { padding-bottom: 4px; }
     target.globalCompositeOperation = stroke.tool === 'eraser' ? 'destination-out' : 'source-over';
     target.globalAlpha = stroke.tool === 'marker' ? 0.45 : 1;
     target.strokeStyle = target.fillStyle = stroke.color;
-    const base = stroke.width * scale;
+    const base = stroke.width;
     if (stroke.tool === 'marker') {
       // Marker: ein Pfad mit gleichmäßiger Deckkraft (keine dunklen Überlappungen).
       target.lineWidth = base;
       target.beginPath();
-      target.moveTo(points[0][0] * scale, points[0][1] * scale);
-      for (const [x, y] of points.slice(1)) target.lineTo(x * scale, y * scale);
-      if (points.length === 1) target.lineTo(points[0][0] * scale + 0.01, points[0][1] * scale);
+      target.moveTo(points[0][0], points[0][1]);
+      for (const [x, y] of points.slice(1)) target.lineTo(x, y);
+      if (points.length === 1) target.lineTo(points[0][0] + 0.01, points[0][1]);
       target.stroke();
     } else {
       for (let index = 0; index < points.length; index++) {
@@ -39158,8 +39198,8 @@ body.toolbar-groups-all-hidden:not(.phone) .app-toolbar { padding-bottom: 4px; }
         const previous = points[index - 1] ?? points[index];
         target.lineWidth = base * (stroke.tool === 'brush' ? 0.55 + 0.9 * pressure : 1);
         target.beginPath();
-        target.moveTo(previous[0] * scale, previous[1] * scale);
-        target.lineTo(x * scale + (index ? 0 : 0.01), y * scale);
+        target.moveTo(previous[0], previous[1]);
+        target.lineTo(x + (index ? 0 : 0.01), y);
         target.stroke();
       }
     }
@@ -39168,35 +39208,124 @@ body.toolbar-groups-all-hidden:not(.phone) .app-toolbar { padding-bottom: 4px; }
   const paintAll = () => {
     context.setTransform(1, 0, 0, 1, 0, 0);
     context.clearRect(0, 0, canvas.width, canvas.height);
-    for (const stroke of strokes) drawStroke(context, stroke, ratio);
+    if (!sheet) return;
+    toView(context);
+    for (const stroke of strokes) drawStroke(context, stroke);
     undoButton.disabled = !strokes.length;
     redoButton.disabled = !redo.length;
-    clearButton.disabled = saveButton.disabled = doneButton.disabled = !strokes.length;
+    clearButton.disabled = !strokes.length && !outline;
+    saveButton.disabled = doneButton.disabled = !strokes.length && !outline;
+  };
+  // Ausmalbild eingepasst ins Blatt (mit Rand), Seitenverhältnis bleibt.
+  const outlineBox = () => {
+    const margin = Math.min(sheet.width, sheet.height) * 0.04;
+    const scale = Math.min((sheet.width - 2 * margin) / outline.width, (sheet.height - 2 * margin) / outline.height);
+    const width = outline.width * scale, height = outline.height * scale;
+    return { x: (sheet.width - width) / 2, y: (sheet.height - height) / 2, width, height };
+  };
+  const drawOutline = target => {
+    if (!outline) return;
+    const box = outlineBox();
+    target.drawImage(outline.image, box.x, box.y, box.width, box.height);
+  };
+  const paintOutline = () => {
+    outlineContext.setTransform(1, 0, 0, 1, 0, 0);
+    outlineContext.clearRect(0, 0, outlineCanvas.width, outlineCanvas.height);
+    if (!outline || !sheet) return;
+    toView(outlineContext);
+    drawOutline(outlineContext);
   };
   const undo = () => { if (strokes.length) { redo.push(strokes.pop()); paintAll(); } };
   const point = event => {
     const box = canvas.getBoundingClientRect();
     const pressure = event.pointerType === 'pen' && event.pressure > 0 ? event.pressure : 0.5;
-    return [event.clientX - box.left, event.clientY - box.top, pressure];
+    return [(event.clientX - box.left - view.x) / view.scale, (event.clientY - box.top - view.y) / view.scale, pressure];
+  };
+  // Farbeimer: füllt die zusammenhängende Fläche gleicher Farbe (Malerei × Ausmalbild) bis zu den Linien.
+  const floodFill = (x, y, color) => {
+    const width = Math.max(1, Math.round(sheet.width)), height = Math.max(1, Math.round(sheet.height));
+    const look = document.createElement('canvas');
+    look.width = width;
+    look.height = height;
+    const lookContext = look.getContext('2d', { willReadFrequently: true });
+    lookContext.fillStyle = '#fff';
+    lookContext.fillRect(0, 0, width, height);
+    for (const stroke of strokes) drawStroke(lookContext, stroke);
+    lookContext.globalCompositeOperation = 'multiply';
+    drawOutline(lookContext);
+    const data = lookContext.getImageData(0, 0, width, height).data;
+    const startX = Math.floor(x), startY = Math.floor(y);
+    if (startX < 0 || startY < 0 || startX >= width || startY >= height) return null;
+    const at = (startY * width + startX) * 4;
+    const seed = [data[at], data[at + 1], data[at + 2]];
+    // Auf einer dunklen Linie nichts füllen.
+    if (outline && seed[0] + seed[1] + seed[2] < 200) return null;
+    const same = index => Math.abs(data[index] - seed[0]) + Math.abs(data[index + 1] - seed[1]) + Math.abs(data[index + 2] - seed[2]) < 90;
+    const mask = new Uint8Array(width * height);
+    const stack = [startX, startY];
+    while (stack.length) {
+      const sy = stack.pop(), sx = stack.pop();
+      let left = sx;
+      while (left >= 0 && !mask[sy * width + left] && same((sy * width + left) * 4)) left--;
+      left++;
+      let right = sx;
+      while (right < width && !mask[sy * width + right] && same((sy * width + right) * 4)) right++;
+      for (let column = left; column < right; column++) {
+        mask[sy * width + column] = 1;
+        for (const ny of [sy - 1, sy + 1]) {
+          if (ny < 0 || ny >= height) continue;
+          const index = ny * width + column;
+          if (!mask[index] && same(index * 4)) stack.push(column, ny);
+        }
+      }
+    }
+    // 2 Pixel unter die Linien hinein, damit kein weißer Rand bleibt.
+    const out = new Uint8Array(mask);
+    for (let pass = 0; pass < 2; pass++) {
+      const from = pass ? out.slice() : mask;
+      for (let row = 1; row < height - 1; row++) for (let column = 1; column < width - 1; column++) {
+        const index = row * width + column;
+        if (!from[index] && (from[index - 1] || from[index + 1] || from[index - width] || from[index + width])) out[index] = 1;
+      }
+    }
+    const image = document.createElement('canvas');
+    image.width = width;
+    image.height = height;
+    const imageContext = image.getContext('2d');
+    const pixels = imageContext.createImageData(width, height);
+    const red = parseInt(color.slice(1, 3), 16), green = parseInt(color.slice(3, 5), 16), blue = parseInt(color.slice(5, 7), 16);
+    for (let index = 0; index < out.length; index++) if (out[index]) {
+      pixels.data[index * 4] = red; pixels.data[index * 4 + 1] = green; pixels.data[index * 4 + 2] = blue; pixels.data[index * 4 + 3] = 255;
+    }
+    imageContext.putImageData(pixels, 0, 0);
+    return image;
   };
   canvas.addEventListener('pointerdown', event => {
-    if (event.button > 0 || !ask.hidden) return;
+    if (event.button > 0 || !ask.hidden || !sheet) return;
     event.preventDefault();
+    if (settings.tool === 'fill') {
+      const [x, y] = point(event);
+      const image = floodFill(x, y, /^#[0-9a-f]{6}$/i.test(settings.color) ? settings.color : '#e53935');
+      if (image) { strokes.push({ tool: 'fill', image }); redo = []; paintAll(); }
+      return;
+    }
     canvas.setPointerCapture?.(event.pointerId);
-    current = { id: event.pointerId, tool: settings.tool, color: settings.color, width: width(settings.tool, settings.size), points: [point(event)] };
+    current = { id: event.pointerId, tool: settings.tool, color: settings.color, width: width(settings.tool, settings.size) / view.scale, points: [point(event)] };
     strokes.push(current);
     redo = [];
-    drawStroke(context, { ...current, points: current.points }, ratio);
+    toView(context);
+    drawStroke(context, current);
   });
   canvas.addEventListener('pointermove', event => {
     if (!current || event.pointerId !== current.id) return;
     event.preventDefault();
     const events = event.getCoalescedEvents?.() ?? [event];
+    toView(context);
     for (const item of events) {
       const next = point(item);
       const last = current.points[current.points.length - 1];
       current.points.push(next);
-      if (current.tool !== 'marker') drawStroke(context, { ...current, points: [last, next] }, ratio);
+      if (current.tool !== 'marker') drawStroke(context, { ...current, points: [last, next] });
     }
     if (current.tool === 'marker') paintAll();
   });
@@ -39207,20 +39336,83 @@ body.toolbar-groups-all-hidden:not(.phone) .app-toolbar { padding-bottom: 4px; }
   };
   canvas.addEventListener('pointerup', end);
   canvas.addEventListener('pointercancel', end);
+  // Ausmalbild wählen: eingebaute Motive, eigenes SVG/Bild oder keins. Ein neues Bild beginnt eine leere Malfläche.
+  const fileInput = document.createElement('input');
+  fileInput.type = 'file';
+  fileInput.accept = '.svg,image/svg+xml,image/png,image/jpeg,image/webp,image/gif';
+  fileInput.hidden = true;
+  root.append(fileInput);
+  const loadOutline = async (src, name) => {
+    const image = new Image();
+    image.src = src;
+    try { await image.decode(); } catch { return false; }
+    let width = image.naturalWidth || 400, height = image.naturalHeight || 400;
+    if (!image.naturalWidth || !image.naturalHeight) { width = 400; height = 400; }
+    strokes = []; redo = [];
+    sheet = null;
+    outline = null;
+    resize();
+    outline = { image, width, height, name };
+    paintAll();
+    paintOutline();
+    return true;
+  };
+  fileInput.addEventListener('change', async () => {
+    const file = fileInput.files?.[0];
+    fileInput.value = '';
+    if (!file || file.size > 15 * 1024 * 1024) return;
+    const src = await new Promise(resolve => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = () => resolve(null); reader.readAsDataURL(file); });
+    if (typeof src === 'string') await loadOutline(src, file.name);
+  });
+  const chooseOutline = () => {
+    const apply = run => () => { if (strokes.length) question('Das Bild wird dafür geleert. Weiter?', [['Ja', 'yes', run], ['Nein', '', () => {}]]); else run(); };
+    const box = document.createElement('div');
+    box.append(Object.assign(document.createElement('p'), { textContent: 'Welches Bild möchtest du ausmalen?' }));
+    const grid = document.createElement('div');
+    grid.className = 'kids-motifs';
+    for (const [name, svg] of motifs) {
+      const element = document.createElement('button');
+      element.type = 'button';
+      const src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+      element.innerHTML = '<img alt="" src="' + src + '"><span></span>';
+      element.querySelector('span').textContent = name;
+      element.onclick = () => { ask.hidden = true; apply(() => loadOutline(src, name))(); };
+      grid.append(element);
+    }
+    box.append(grid);
+    const ownButton = document.createElement('button');
+    ownButton.type = 'button';
+    ownButton.className = 'kids-yes';
+    ownButton.textContent = 'Eigenes Bild laden (SVG, PNG, JPG) …';
+    ownButton.onclick = () => { ask.hidden = true; apply(() => fileInput.click())(); };
+    const none = document.createElement('button');
+    none.type = 'button';
+    none.textContent = 'Ohne Ausmalbild';
+    none.onclick = () => { ask.hidden = true; if (outline) apply(() => { outline = null; strokes = []; redo = []; sheet = null; resize(); })(); };
+    const cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.textContent = 'Abbrechen';
+    cancel.onclick = () => { ask.hidden = true; };
+    box.append(ownButton, none, cancel);
+    ask.replaceChildren(box);
+    ask.hidden = false;
+  };
   canvas.addEventListener('contextmenu', event => event.preventDefault());
 
-  // Bild mit weißem Hintergrund, auf das Gemalte zugeschnitten (mit etwas Rand).
+  // Bild mit weißem Hintergrund, auf das Gemalte (und das Ausmalbild) zugeschnitten, mit etwas Rand.
   const picture = () => {
-    const box = wrap.getBoundingClientRect();
+    if (!sheet) return null;
     let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
-    for (const stroke of strokes) if (stroke.tool !== 'eraser') for (const [x, y] of stroke.points) {
-      const half = stroke.width;
-      left = Math.min(left, x - half); top = Math.min(top, y - half);
-      right = Math.max(right, x + half); bottom = Math.max(bottom, y + half);
+    const grow = (x0, y0, x1, y1) => { left = Math.min(left, x0); top = Math.min(top, y0); right = Math.max(right, x1); bottom = Math.max(bottom, y1); };
+    for (const stroke of strokes) {
+      if (stroke.tool === 'eraser') continue;
+      if (stroke.tool === 'fill') { if (outline) { const box = outlineBox(); grow(box.x, box.y, box.x + box.width, box.y + box.height); } else grow(0, 0, sheet.width, sheet.height); continue; }
+      for (const [x, y] of stroke.points) grow(x - stroke.width, y - stroke.width, x + stroke.width, y + stroke.width);
     }
+    if (outline) { const box = outlineBox(); grow(box.x, box.y, box.x + box.width, box.y + box.height); }
     if (!Number.isFinite(left)) return null;
     left = Math.max(0, left - 10); top = Math.max(0, top - 10);
-    right = Math.min(box.width, right + 10); bottom = Math.min(box.height, bottom + 10);
+    right = Math.min(sheet.width, right + 10); bottom = Math.min(sheet.height, bottom + 10);
     const scale = 2;
     const out = document.createElement('canvas');
     out.width = Math.max(1, Math.round((right - left) * scale));
@@ -39230,11 +39422,16 @@ body.toolbar-groups-all-hidden:not(.phone) .app-toolbar { padding-bottom: 4px; }
     layer.width = out.width;
     layer.height = out.height;
     const layerContext = layer.getContext('2d');
-    layerContext.translate(-left * scale, -top * scale);
-    for (const stroke of strokes) drawStroke(layerContext, stroke, scale);
+    layerContext.setTransform(scale, 0, 0, scale, -left * scale, -top * scale);
+    for (const stroke of strokes) drawStroke(layerContext, stroke);
     target.fillStyle = '#fff';
     target.fillRect(0, 0, out.width, out.height);
     target.drawImage(layer, 0, 0);
+    if (outline) {
+      target.setTransform(scale, 0, 0, scale, -left * scale, -top * scale);
+      target.globalCompositeOperation = 'multiply';
+      drawOutline(target);
+    }
     return out;
   };
   const blob = () => new Promise(resolve => { const out = picture(); if (!out) resolve(null); else out.toBlob(resolve, 'image/png'); });
@@ -39270,7 +39467,7 @@ body.toolbar-groups-all-hidden:not(.phone) .app-toolbar { padding-bottom: 4px; }
     document.documentElement.style.overflow = '';
   };
   const finish = async insert => {
-    if (insert && strokes.length) {
+    if (insert && (strokes.length || outline)) {
       const data = await blob();
       close();
       if (data && typeof insertImageBlob === 'function') {
@@ -39293,17 +39490,17 @@ body.toolbar-groups-all-hidden:not(.phone) .app-toolbar { padding-bottom: 4px; }
           status.textContent = 'Das Bild aus dem Kindermodus ist auf dem Blatt.';
         }
       }
-      strokes = []; redo = [];
+      strokes = []; redo = []; outline = null; sheet = null;
       return;
     }
     close();
   };
   const leave = () => {
-    if (!strokes.length) return finish(false);
+    if (!strokes.length && !outline) return finish(false);
     question('Was soll mit dem Bild passieren?', [
       ['Aufs Blatt übernehmen', 'yes', () => finish(true)],
       ['Weitermalen', '', () => {}],
-      ['Wegwerfen und beenden', '', () => { strokes = []; redo = []; finish(false); }]
+      ['Wegwerfen und beenden', '', () => { strokes = []; redo = []; outline = null; sheet = null; finish(false); }]
     ]);
   };
   window.openKidsMode = () => {
