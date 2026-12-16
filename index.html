@@ -34752,6 +34752,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
       <dl>
         <dt>Datei</dt><dd>Neu, Öffnen, Vorlage öffnen, Speichern und Speichern unter. <strong>Importieren</strong> holt eine Datei ins aktuelle Dokument (wie „Bild einfügen“): DXF, PDF, Illustrator (.ai), SVG, Bilder, Word (.docx), PowerPoint (.pptx), RTF, Text, Markdown und CSV/TSV. Die Dateiauswahl zeigt dann nur das gewählte Format.</dd>
         <dt>Einfügen</dt><dd>Textfeld, Link, Tabelle, Bild, Text aus Bild/PDF und Form.</dd>
+        <dt>Bild</dt><dd>Erst ein Bild anklicken, dann: Zuschneiden, Begradigen und entzerren, Drehen (90° rechts/links, 180°, freier Winkel), Helligkeit/Kontrast/Farbe (Foto anpassen), Transparenz (Regler in den Eigenschaften) und Zauberstab (Farbe transparent machen oder ersetzen). Graue Einträge gehen erst mit ausgewähltem Bild. „Bild einfügen …“ steht ganz oben.</dd>
         <dt>Zeichnen</dt><dd>Linie, Bézierlinie, Dreieck, Rechteck, Vieleck, Kreis/Ellipse, Kreis vom Mittelpunkt, Gebogenes Band, Bogen und Kreisbogen.</dd>
         <dt>Snap und Bemaßung</dt><dd>Alle Knöpfe der Snap- und der Bemaßungsleiste mit Namen und Symbol – auch wenn die Leiste ausgeblendet ist.</dd>
         <dt>Layout</dt><dd><strong>Seitenformat</strong>: A4, A3 und A5 jeweils hoch oder quer sowie das unendliche Blatt (vom unendlichen Blatt zurück wird das Zeichenblatt geladen, die Objekte bleiben). <strong>Rastermuster</strong>: Raster an/aus und alle Rasterarten.</dd>
@@ -37952,6 +37953,12 @@ body.phone .menu-bar { display: none !important; }
     ...importFormats.map(entry => entry === '-' ? '-' : { label: entry[1] + ' …', icon: badge(entry[0]), run: () => importFile(entry[2]) })
   ];
 
+  const transparencyIcon = () => {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.innerHTML = '<rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M3.5 3.5h5.7v5.7H3.5zM14.9 3.5h5.6v5.7h-5.6zM9.2 9.2h5.7v5.7H9.2zM3.5 14.9h5.7v5.6H3.5zM14.9 14.9h5.6v5.6h-5.6z" fill="currentColor" stroke="none" opacity=".35"/>';
+    return svg;
+  };
   // Hilfe: die Einträge des Hilfe-Menüs „?“.
   const helpItems = () => [...document.querySelectorAll('#helpMenu > button')].map(button => {
     const label = button.querySelector('span:not(.hm-icon)')?.firstChild?.textContent?.trim() || button.textContent.trim();
@@ -37983,6 +37990,39 @@ body.phone .menu-bar { display: none !important; }
       tool('Text aus Bild/PDF einfügen …', '#ocrOpen', { check: () => false }),
       tool('Form einfügen …', '#addShape', { check: () => false })
     ]],
+    ['Bild', () => {
+      const image = () => layers[activeLayer]?.objects?.[activeObject]?.type === 'image';
+      const rotate = (label, degrees, iconSelector) => ({ label, icon: () => icon(iconSelector), disabled: () => $('#rotateShapes')?.disabled,
+        run: () => rotateSelection(degrees) });
+      return [
+        tool('Bild einfügen …', '#addImage', { check: () => false }),
+        '-',
+        tool('Zuschneiden', '#cropImageTool'),
+        tool('Begradigen und entzerren …', '#straightenImageTool', { check: () => false }),
+        { label: 'Drehen', icon: () => icon('#rotateShapes'), disabled: () => $('#rotateShapes')?.disabled, sub: () => [
+          rotate('90° nach rechts', 90, '#rotateShapes'),
+          rotate('90° nach links', -90, '#undo'),
+          rotate('180° drehen', 180, '#rotateShapes'),
+          '-',
+          { label: 'Freier Winkel …', icon: () => icon('#rotateShapes'), disabled: () => $('#rotateShapes')?.disabled, run: () => press('#rotateShapes') }
+        ] },
+        '-',
+        tool('Helligkeit, Kontrast, Farbe …', '#adjustImageTool', { check: () => false }),
+        { label: 'Transparenz …', icon: transparencyIcon, disabled: () => !image(), run: () => {
+          if (!image()) return;
+          showPropertiesPanel(true);
+          const row = $('#imageTransparencyRow');
+          row?.closest('details')?.setAttribute('open', '');
+          requestAnimationFrame(() => {
+            row?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+            $('#imageTransparency')?.focus({ preventScroll: true });
+            status.textContent = 'Transparenz: Regler in den Eigenschaften verschieben (0 % = deckend).';
+          });
+        } },
+        '-',
+        tool('Zauberstab (transparent machen, Farbe ersetzen) …', '#openImageWand', { check: () => false })
+      ];
+    }],
     ['Zeichnen', () => [
       tool('Linie', '#lineTool'),
       tool('Bézierlinie', '#bezierLineTool'),
