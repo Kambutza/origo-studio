@@ -35010,7 +35010,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
     <details data-keys="menü menüleiste menu datei einfügen zeichnen snap bemaßung layout ansicht hilfe seitenformat rastermuster zoom prozent"><summary>☰ Menüleiste ganz oben</summary><div>
       <p>Ganz oben steht eine Menüleiste wie in klassischen Programmen (Computer und iPad; am iPhone gibt es das <strong>☰ Menü</strong>). Klicken öffnet ein Menü, mit der Maus wechselst du durch Darüberfahren zum nächsten. Jeder Eintrag macht genau dasselbe wie der Knopf in der Leiste, ein Häkchen zeigt, was gerade an ist.</p>
       <dl>
-        <dt>Datei</dt><dd>Neu, Vorlage öffnen, Speichern und Speichern unter.</dd>
+        <dt>Datei</dt><dd>Neu, Öffnen, Vorlage öffnen, Speichern und Speichern unter.</dd>
         <dt>Einfügen</dt><dd>Textfeld, Link, Tabelle, Bild, Text aus Bild/PDF und Form.</dd>
         <dt>Zeichnen</dt><dd>Linie, Bézierlinie, Dreieck, Rechteck, Vieleck, Kreis/Ellipse, Kreis vom Mittelpunkt, Gebogenes Band, Bogen und Kreisbogen.</dd>
         <dt>Snap und Bemaßung</dt><dd>Alle Knöpfe der Snap- und der Bemaßungsleiste mit Namen und Symbol – auch wenn die Leiste ausgeblendet ist.</dd>
@@ -38181,6 +38181,7 @@ body.phone .menu-bar { display: none !important; }
   const menus = [
     ['Datei', () => [
       tool('Neu', '#new', { check: () => false }),
+      tool('Öffnen …', '#open', { check: () => false }),
       tool('Vorlage öffnen …', '#templates', { check: () => false, run: () => {
         const button = $('#templates');
         if (!button) return;
