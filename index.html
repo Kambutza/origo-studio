@@ -35323,7 +35323,7 @@ dialog.about-dialog::backdrop { background: #18253a70; }
 
     <details data-keys="schrift font größe fett kursiv unterstrichen farbe absatz abstand oben unten tabulator ausrichtung zentriert blocksatz zeilenabstand rasterlinien andika calibri zeichenabstand"><summary>🔤 Schrift und Absatz</summary><div>
       <dl>
-        <dt>Schriftart, Größe</dt><dd>Für markierten Text. Standard ist Calibri 11. Der Pfeil-Kreis lädt die auf dem Gerät installierten Schriften neu. <strong>Andika</strong> ist eingebaut (Leselernschrift, geht auf jedem Gerät). <strong>osifont</strong> ist ebenfalls eingebaut: die Normschrift für technische Zeichnungen nach ISO 3098 (DIN 6776), mit Ø, ±, °, Umlauten und griechischen Buchstaben; sie geht auf jedem Gerät und auch ohne Internet. Freie Schrift (GNU LGPL 3 mit Font-Ausnahme), Lizenz im Ordner <code>schriften/osifont</code>.</dd>
+        <dt>Schriftart, Größe</dt><dd>Für markierten Text. Standard ist Calibri 11. Die Schriftliste zeigt jede Schrift gleich in ihrem eigenen Aussehen (wie in Word), oben die zuletzt verwendeten; Buchstaben tippen springt zur Schrift, <kbd>Enter</kbd> übernimmt. Am iPad und iPhone erscheint beim Antippen die Liste des Geräts. Der Pfeil-Kreis lädt die auf dem Gerät installierten Schriften neu. <strong>Andika</strong> ist eingebaut (Leselernschrift, geht auf jedem Gerät). <strong>osifont</strong> ist ebenfalls eingebaut: die Normschrift für technische Zeichnungen nach ISO 3098 (DIN 6776), mit Ø, ±, °, Umlauten und griechischen Buchstaben; sie geht auf jedem Gerät und auch ohne Internet. Freie Schrift (GNU LGPL 3 mit Font-Ausnahme), Lizenz im Ordner <code>schriften/osifont</code>.</dd>
         <dt>Schriftfarbe</dt><dd>„A“ färbt den markierten Text, der kleine Pfeil daneben öffnet die Farben.</dd>
         <dt>F, K, U</dt><dd>Fett, Kursiv, Unterstrichen.</dd>
         <dt>Zeichenabstand</dt><dd>Buchstaben enger oder weiter setzen.</dd>
@@ -38710,6 +38710,153 @@ body.toolbar-groups-all-hidden:not(.phone) .menu-bar { margin: 0; }
   }, true);
   window.addEventListener('resize', closeAll);
   window.addEventListener('blur', closeAll);
+})();
+
+// Schriftauswahl mit Vorschau (wie in Word): jede Schrift steht in ihrem eigenen Aussehen in der Liste. Gilt für die
+// Schriftart oben und in den Eigenschaften. Das Auswahlfeld bleibt im Hintergrund und bekommt die Wahl (change).
+// Mit Maus und Tastatur; Fingertipp am iPad/iPhone zeigt weiter die Liste des Geräts. Der Text behält den Fokus.
+(() => {
+  const $ = selector => document.querySelector(selector);
+  const quote = name => '"' + name.replace(/["\\]/g, '') + '", Calibri, Arial, sans-serif';
+  const style = document.createElement('style');
+  style.textContent = `
+.font-picker { position: fixed; z-index: 10060; display: flex; flex-direction: column; min-width: 260px; max-width: min(420px, calc(100vw - 16px)); padding: 4px; background: #fff; border: 1px solid #cfd8e5; border-radius: 9px; box-shadow: 0 12px 32px -10px #17223466, 0 2px 6px #17223418; }
+.font-picker[hidden] { display: none; }
+.font-picker .fp-hint { padding: 4px 8px 6px; font: 11px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; color: #6b778c; border-bottom: 1px solid #e3e9f2; }
+.font-picker .fp-hint b { color: #1d5fd1; }
+.font-picker .fp-list { overflow: auto; overscroll-behavior: contain; padding-top: 3px; }
+.font-picker .fp-item { display: block; width: 100%; min-height: 0; height: auto; margin: 0; padding: 5px 10px; border: 0; border-radius: 6px; background: transparent; box-shadow: none; color: #1d2733; font-size: 17px; line-height: 1.25; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: default; }
+.font-picker .fp-item:hover, .font-picker .fp-item.fp-active { background: #e8eef7; }
+.font-picker .fp-item[aria-selected="true"] { color: #1d5fd1; box-shadow: inset 3px 0 0 #1d5fd1; }
+.font-picker .fp-head { padding: 6px 10px 2px; font: 600 11px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; color: #6b778c; text-transform: uppercase; letter-spacing: .04em; }
+`;
+  document.head.append(style);
+  const picker = document.createElement('div');
+  picker.className = 'font-picker';
+  picker.setAttribute('role', 'listbox');
+  picker.setAttribute('aria-label', 'Schriftart');
+  picker.hidden = true;
+  picker.innerHTML = '<div class="fp-hint">Buchstaben tippen springt zur Schrift · <b>Enter</b> übernimmt · <b>Esc</b> schließt</div><div class="fp-list"></div>';
+  document.body.append(picker);
+  const list = picker.querySelector('.fp-list');
+  let select = null, items = [], active = -1, typed = '', typedTimer;
+  const recentKey = 'origo-recent-fonts';
+  const recent = () => { try { return JSON.parse(localStorage.getItem(recentKey) || '[]').filter(name => typeof name === 'string'); } catch { return []; } };
+  // Die Schrift im geschlossenen Feld selbst zeigen.
+  const showOwnFont = field => { if (field?.value) field.style.fontFamily = quote(field.value); };
+  const setActive = index => {
+    items[active]?.classList.remove('fp-active');
+    active = Math.max(0, Math.min(items.length - 1, index));
+    items[active]?.classList.add('fp-active');
+    items[active]?.scrollIntoView({ block: 'nearest' });
+  };
+  const close = () => {
+    if (picker.hidden) return;
+    picker.hidden = true;
+    select?.setAttribute('aria-expanded', 'false');
+    select = null;
+  };
+  const choose = name => {
+    const field = select;
+    close();
+    if (!field || !name) return;
+    try { localStorage.setItem(recentKey, JSON.stringify([name, ...recent().filter(item => item !== name)].slice(0, 5))); } catch {}
+    if (field.value !== name) {
+      field.value = name;
+      field.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    showOwnFont(field);
+  };
+  const item = name => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'fp-item';
+    button.setAttribute('role', 'option');
+    button.setAttribute('aria-selected', String(name === select.value));
+    button.textContent = name;
+    button.title = name;
+    button.style.fontFamily = quote(name);
+    button.dataset.font = name;
+    button.addEventListener('mousedown', event => event.preventDefault()); // Text bleibt markiert
+    button.addEventListener('click', () => choose(name));
+    return button;
+  };
+  const head = text => Object.assign(document.createElement('div'), { className: 'fp-head', textContent: text });
+  const open = field => {
+    if (field.disabled) return;
+    if (select === field) return close();
+    close();
+    select = field;
+    const names = [...field.options].filter(option => !option.disabled && option.value).map(option => option.value);
+    const used = recent().filter(name => names.includes(name));
+    const rows = [];
+    if (used.length) rows.push(head('Zuletzt verwendet'), ...used.map(item), head('Alle Schriften'));
+    rows.push(...names.map(item));
+    list.replaceChildren(...rows);
+    items = [...list.querySelectorAll('.fp-item')];
+    picker.hidden = false;
+    field.setAttribute('aria-expanded', 'true');
+    const box = field.getBoundingClientRect();
+    picker.style.minWidth = Math.max(260, box.width) + 'px';
+    const below = innerHeight - box.bottom - 12, above = box.top - 12;
+    const up = below < 240 && above > below;
+    picker.style.maxHeight = Math.min(520, up ? above : below) + 'px';
+    picker.style.left = Math.round(Math.max(8, Math.min(box.left, innerWidth - picker.offsetWidth - 8))) + 'px';
+    picker.style.top = Math.round(up ? box.top - 4 - picker.offsetHeight : box.bottom + 4) + 'px';
+    const current = items.findIndex((button, index) => index >= used.length && button.dataset.font === field.value);
+    active = -1;
+    setActive(current >= 0 ? current : 0);
+    if (current >= 0) items[current].scrollIntoView({ block: 'center' });
+  };
+  const fields = () => ['#font', '#propertyFont'].map($).filter(Boolean);
+  for (const field of fields()) {
+    field.setAttribute('aria-haspopup', 'listbox');
+    field.addEventListener('mousedown', event => {
+      if (event.button !== 0 || (event.sourceCapabilities && event.sourceCapabilities.firesTouchEvents)) return;
+      event.preventDefault();
+      open(field);
+    });
+    field.addEventListener('keydown', event => {
+      if (!picker.hidden) return;
+      if ((event.altKey && event.key === 'ArrowDown') || event.key === 'F4' || event.key === ' ' || event.key === 'Enter') {
+        event.preventDefault();
+        event.stopPropagation();
+        open(field);
+      }
+    });
+    field.addEventListener('change', () => showOwnFont(field));
+    showOwnFont(field);
+  }
+  // Das Programm setzt die Schrift auch selbst (Cursor im Text): das Feld zeigt dann die neue Schrift.
+  setInterval(() => { for (const field of fields()) if (field.value && !field.style.fontFamily.includes(field.value)) showOwnFont(field); }, 400);
+  document.addEventListener('keydown', event => {
+    if (picker.hidden) return;
+    let handled = true;
+    if (event.key === 'Escape') close();
+    else if (event.key === 'ArrowDown') setActive(active + 1);
+    else if (event.key === 'ArrowUp') setActive(active - 1);
+    else if (event.key === 'PageDown') setActive(active + 10);
+    else if (event.key === 'PageUp') setActive(active - 10);
+    else if (event.key === 'Home') setActive(0);
+    else if (event.key === 'End') setActive(items.length - 1);
+    else if (event.key === 'Enter' || event.key === 'Tab') choose(items[active]?.dataset.font);
+    else if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      clearTimeout(typedTimer);
+      typed += event.key.toLowerCase();
+      typedTimer = setTimeout(() => { typed = ''; }, 900);
+      const start = items.findIndex(button => button.previousElementSibling?.textContent === 'Alle Schriften') ;
+      const from = Math.max(0, start);
+      const found = items.findIndex((button, index) => index >= from && button.dataset.font.toLowerCase().startsWith(typed));
+      if (found >= 0) setActive(found);
+    } else handled = false;
+    if (handled) { event.preventDefault(); event.stopImmediatePropagation(); }
+  }, true);
+  document.addEventListener('pointerdown', event => {
+    if (!picker.hidden && !picker.contains(event.target) && event.target !== select) close();
+  }, true);
+  window.addEventListener('resize', close);
+  window.addEventListener('blur', close);
+  document.addEventListener('scroll', event => { if (!picker.contains(event.target)) close(); }, true);
 })();
 </script>
 </body>
