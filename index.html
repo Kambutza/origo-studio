@@ -34992,7 +34992,7 @@ dialog.about-dialog::backdrop { background: #18253a70; }
 
     <details open data-keys="neu neuigkeiten version 2.0 2 was ist neu änderungen update"><summary>🆕 Neu in Version 2.0</summary><div>
       <dl>
-        <dt>Menüleiste ganz oben</dt><dd>Datei, Einfügen, Bild, Zeichnen, Snap, Bemaßung, Layout, Ansicht und Hilfe – wie in Word. Alle Funktionen sind dort mit Namen und Symbol zu finden, auch wenn die passende Leiste ausgeblendet ist. Siehe „Menüleiste ganz oben“.</dd>
+        <dt>Menüleiste ganz oben</dt><dd>Datei, Einfügen, Bild, Zeichnen, Malen, Snap, Bemaßung, Layout, Ansicht und Hilfe – wie in Word. Alle Funktionen sind dort mit Namen und Symbol zu finden, auch wenn die passende Leiste ausgeblendet ist. Siehe „Menüleiste ganz oben“.</dd>
         <dt>Bedienen nur mit der Tastatur</dt><dd><kbd>Alt</kbd> + unterstrichener Buchstabe öffnet ein Menü (z.&nbsp;B. <kbd>Alt+D</kbd> für Datei), dann der unterstrichene Buchstabe des Eintrags oder die Pfeiltasten und <kbd>Enter</kbd>.</dd>
         <dt>Datei → Importieren</dt><dd>Holt DXF, PDF, Illustrator, SVG, Bilder, Word, PowerPoint, RTF, Text, Markdown oder CSV ins <em>aktuelle</em> Dokument – „Öffnen“ macht daraus dagegen ein neues Dokument.</dd>
         <dt>Vorlagen mit Vorschau</dt><dd>Der Knopf <strong>Vorlagen</strong> (oder <strong>Datei → Vorlage öffnen …</strong>) zeigt alle Vorlagen als Kacheln mit Vorschaubild, wie „Neu“ in Word. Oben nach Kategorie filtern (Technik, Büro, Schule, Eigene) oder suchen. Mit ☆ wird eine Vorlage zum Standard für „Neu“. Ab Werk ist das <strong>Schreibblatt hochkant</strong>: A4 hoch mit einem Textfeld über das ganze Blatt.</dd>
@@ -35024,6 +35024,7 @@ dialog.about-dialog::backdrop { background: #18253a70; }
         <dt>Einfügen</dt><dd>Textfeld, Link, Tabelle, Bild, Text aus Bild/PDF und Form, dazu Formel und Sonderzeichen/Symbol (⌀ ° ± …) – an der Cursorstelle im Text; steht der Cursor in keinem Text, legt ORIGO dafür ein neues Textfeld an.</dd>
         <dt>Bild</dt><dd>Erst ein Bild anklicken, dann: Zuschneiden, Begradigen und entzerren, Drehen (90° rechts/links, 180°, freier Winkel), Helligkeit/Kontrast/Farbe (Foto anpassen), Transparenz (Regler in den Eigenschaften) und Zauberstab (Farbe transparent machen oder ersetzen). Graue Einträge gehen erst mit ausgewähltem Bild. „Bild einfügen …“ steht ganz oben.</dd>
         <dt>Zeichnen</dt><dd>Linie, Bézierlinie, Dreieck, Rechteck, Vieleck, Kreis/Ellipse, Kreis vom Mittelpunkt, Gebogenes Band, Bogen und Kreisbogen.</dd>
+        <dt>Malen</dt><dd>Pinsel (Malwerkzeug), Freihandstrich (Fineliner), Radiergummi und „Freihandschrift in Text umwandeln“. Tastatur: <kbd>Alt+N</kbd>.</dd>
         <dt>Snap und Bemaßung</dt><dd>Alle Knöpfe der Snap- und der Bemaßungsleiste mit Namen und Symbol – auch wenn die Leiste ausgeblendet ist.</dd>
         <dt>Layout</dt><dd><strong>Seitenformat</strong>: A4, A3 und A5 jeweils hoch oder quer sowie das unendliche Blatt (vom unendlichen Blatt zurück wird das Zeichenblatt geladen, die Objekte bleiben). <strong>Rastermuster</strong>: Raster an/aus und alle Rasterarten. <strong>Leisten</strong>: ganz oben „Alle einblenden“ und „Alle ausblenden“; darunter die <em>Seitenleisten</em> (Seiten, Zeichnen, Snap, Bemaßung, Eigenschaften – dieselben Schalter wie rechts in der Werkzeugleiste) und die Gruppen der <em>oberen Leiste</em> (Datei, Rückgängig/Wiederholen, Ansicht, Einfügen, Mauszeiger und Hand, Auswählen und Gruppieren, Drehen und Spiegeln, Reihenfolge, Bild, Schrift, Absatz, Leisten-Schalter), jeweils einzeln. Häkchen = sichtbar. Logo und Schalter „Auto“ stehen oben in der Zeile der Menüleiste, so haben die Symbolleisten die ganze Breite. Sind Gruppen aus, wird die Kopfzeile schmaler; sind alle aus, bleibt nur die dünne Zeile mit Menüleiste, Logo und „Auto“.</dd>
         <dt>Ansicht</dt><dd>Seitenbreite, Ganze Seite, <strong>Zoom in %</strong> (25, 50, 75, 100, 200, 300 % oder ein eigener Wert) und Ansicht gesperrt.</dd>
@@ -38494,6 +38495,13 @@ body.toolbar-groups-all-hidden:not(.phone) .app-toolbar { padding-bottom: 4px; }
       shape('Bogen', 'ellipseArc'),
       shape('Kreisbogen', 'chordArc')
     ]],
+    ['Malen', () => [
+      tool('Pinsel (Malwerkzeug)', '#brushTool'),
+      tool('Freihandstrich (Fineliner)', '#freehandQuick'),
+      tool('Radiergummi', '#eraserTool'),
+      '-',
+      tool('Freihandschrift in Text umwandeln …', '#freehandToText', { check: () => false })
+    ]],
     ['Snap', railItems('#snapRail', /PhoneToggle$/)],
     ['Bemaßung', railItems('#normDimRail', /PhoneToggle$/)],
     ['Layout', () => [
@@ -38649,7 +38657,7 @@ body.toolbar-groups-all-hidden:not(.phone) .app-toolbar { padding-bottom: 4px; }
   // Tastatur wie in Windows-Programmen: Alt + unterstrichener Buchstabe öffnet das Menü, Pfeiltasten wählen,
   // Enter führt aus, Esc schließt. Buchstaben: Datei D, Einfügen E, Bild B, Zeichnen Z, Snap S, Bemaßung M,
   // Layout L, Ansicht A, Hilfe H.
-  const accessKeys = { Datei: 'D', Einfügen: 'E', Bild: 'B', Zeichnen: 'Z', Snap: 'S', Bemaßung: 'M', Layout: 'L', Ansicht: 'A', Hilfe: 'H' };
+  const accessKeys = { Datei: 'D', Einfügen: 'E', Bild: 'B', Zeichnen: 'Z', Malen: 'N', Snap: 'S', Bemaßung: 'M', Layout: 'L', Ansicht: 'A', Hilfe: 'H' };
   const topButtons = [];
   for (const [label, items] of menus) {
     const button = document.createElement('button');
