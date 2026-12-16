@@ -23,7 +23,7 @@
 
 ## Neu in Version 2.0
 
-- **Menüleiste wie in Word**: Datei, Einfügen, Bild, Zeichnen, Malen, Snap, Bemaßung, Layout, Ansicht, Hilfe – komplett mit der Tastatur bedienbar (Alt + unterstrichener Buchstabe, Pfeiltasten, Enter). Logo und Autospeichern stehen in derselben Zeile, die Symbolleisten haben die ganze Breite.
+- **Menüleiste**: Datei, Einfügen, Bild, Zeichnen, Malen, Snap, Bemaßung, Layout, Ansicht, Hilfe – komplett mit der Tastatur bedienbar (Alt + unterstrichener Buchstabe, Pfeiltasten, Enter). Logo und Autospeichern stehen in derselben Zeile, die Symbolleisten haben die ganze Breite.
 - **Vorlagen mit Vorschau**: alle Vorlagen als Kacheln mit Vorschaubild, nach Kategorien (Technik, Büro, Schule, Eigene) filterbar und durchsuchbar. Mit ☆ wird jede Vorlage zum Standard für „Neu“.
 - **Sofort schreiben**: Standard ist das Schreibblatt A4 hoch mit einem Textfeld über das ganze Blatt – es ist beim Start schon ausgewählt, einfach lostippen.
 - **Schriftauswahl mit Vorschau**: jede Schrift steht in ihrem eigenen Aussehen in der Liste, die zuletzt verwendeten oben; gezeigt werden nur Schriften, die auf dem Gerät vorhanden sind.
