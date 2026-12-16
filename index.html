@@ -557,13 +557,47 @@ body.marquee-active .text { user-select: none; }
 .layout-object-text td[data-vertical-align="middle"] { vertical-align: middle; }
 .text[data-vertical-align="middle"], .layout-object-text[data-vertical-align="middle"] { align-content: safe center; }
 .layout-object-text td[contenteditable=true]:focus { outline: 1px dotted #566174; outline-offset: -2px; }
-.table-measures { display: flex; gap: 6px; padding: 4px 6px; position: absolute; transform: translateY(-100%); background: white; border: 1px solid #aab8cb; border-radius: 6px; white-space: nowrap; }
-.table-measures label { font-size: 12px; }
-.table-measures input { width: 72px; padding: 2px 4px; }
-/* Griff zum Verschieben der Tabelle (Touch): im Feld mit Spaltenbreite und Zeilenhöhe. */
-/* Verschiebegriff der Tabelle: auch am PC sichtbar (der rosa Nullpunkt-Griff an der Ecke ändert die Größe). */
-.touch-ui .table-move-grip { width: 34px; height: 34px; }
-.table-move-grip { display: block; align-self: center; flex: 0 0 auto; width: 24px; height: 24px; border: 2px solid #fff; border-radius: 50%; background: #2864bc center / 70% no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3'/%3E%3C/svg%3E"); box-shadow: 0 1px 4px #18253a55; cursor: move; touch-action: none; }
+/* Tabellen-Bearbeitungsrand (wie in einer Tabellenkalkulation): graue Kopfzeile mit A, B, C … über der Tabelle,
+   graue Spalte mit 1, 2, 3 … links, Eckfeld zum Verschieben. Nur Bearbeitungshilfe: wird nicht gedruckt oder exportiert.
+   Ziehen an den Trennlinien im grauen Rand ändert Spaltenbreite bzw. Zeilenhöhe; daneben erscheint ein Maßfeld zum Eintippen. */
+.table-measures { --band: calc(18px / var(--paper-zoom, 1)); position: absolute; box-sizing: border-box; pointer-events: none; transform-origin: 50% 50%; font: calc(11px / var(--paper-zoom, 1)) / 1 system-ui, sans-serif; color: #44505f; user-select: none; -webkit-user-select: none; }
+.touch-ui .table-measures { --band: calc(28px / var(--paper-zoom, 1)); font-size: calc(13px / var(--paper-zoom, 1)); }
+#tableMeasures.table-measures { padding: 0; background: transparent; border: 0; border-radius: 0; box-shadow: none; }
+.table-ruler { position: absolute; z-index: 1; pointer-events: auto; background: #dfe3e8; touch-action: none; }
+.table-ruler-columns { z-index: 2; left: 0; right: 0; top: calc(0px - var(--band)); height: var(--band); }
+.table-ruler-rows { top: 0; bottom: 0; left: calc(0px - var(--band)); width: var(--band); }
+.table-measures.band-inside-top .table-ruler-columns { top: var(--shift-y, 0px); }
+.table-measures.band-inside-left .table-ruler-rows { left: var(--shift-x, 0px); }
+.table-ruler-cell { position: absolute; box-sizing: border-box; display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: pointer; }
+.table-ruler-columns .table-ruler-cell { top: 0; bottom: 0; border-left: calc(1px / var(--paper-zoom, 1)) solid #b4bcc7; }
+.table-ruler-rows .table-ruler-cell { left: 0; right: 0; border-top: calc(1px / var(--paper-zoom, 1)) solid #b4bcc7; }
+.table-ruler-cell[aria-selected="true"] { background: #c4d3ea; color: #1d4f99; font-weight: 600; }
+.table-ruler-line { position: absolute; z-index: 1; touch-action: none; }
+.table-ruler-columns .table-ruler-line { top: 0; bottom: 0; width: calc(9px / var(--paper-zoom, 1)); transform: translateX(-50%); cursor: col-resize; }
+.table-ruler-rows .table-ruler-line { left: 0; right: 0; height: calc(9px / var(--paper-zoom, 1)); transform: translateY(-50%); cursor: row-resize; }
+.touch-ui .table-ruler-columns .table-ruler-line { width: calc(22px / var(--paper-zoom, 1)); }
+.touch-ui .table-ruler-rows .table-ruler-line { height: calc(22px / var(--paper-zoom, 1)); }
+.table-ruler-line::after { content: ''; position: absolute; background: #6b7686; }
+.table-ruler-columns .table-ruler-line::after { left: 50%; top: 0; bottom: 0; width: calc(1.5px / var(--paper-zoom, 1)); transform: translateX(-50%); }
+.table-ruler-rows .table-ruler-line::after { top: 50%; left: 0; right: 0; height: calc(1.5px / var(--paper-zoom, 1)); transform: translateY(-50%); }
+.table-ruler-line:hover::after, .table-ruler-line.dragging::after { background: #2864bc; }
+.table-ruler-columns .table-ruler-line:hover::after, .table-ruler-columns .table-ruler-line.dragging::after { width: calc(3px / var(--paper-zoom, 1)); }
+.table-ruler-rows .table-ruler-line:hover::after, .table-ruler-rows .table-ruler-line.dragging::after { height: calc(3px / var(--paper-zoom, 1)); }
+/* Hilfslinie über die ganze Tabelle, solange gezogen wird. */
+.table-ruler-guide { position: absolute; pointer-events: none; border: 0 dashed #2864bc; }
+.table-ruler-columns .table-ruler-guide { top: var(--band); width: 0; border-left-width: calc(1px / var(--paper-zoom, 1)); }
+.table-ruler-rows .table-ruler-guide { left: var(--band); height: 0; border-top-width: calc(1px / var(--paper-zoom, 1)); }
+.table-move-grip { position: absolute; z-index: 3; left: calc(0px - var(--band)); top: calc(0px - var(--band)); width: var(--band); height: var(--band); box-sizing: border-box; pointer-events: auto; background: #c9ced6 center / 80% no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d4f99' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3'/%3E%3C/svg%3E"); border-right: calc(1px / var(--paper-zoom, 1)) solid #b4bcc7; border-bottom: calc(1px / var(--paper-zoom, 1)) solid #b4bcc7; cursor: move; touch-action: none; }
+.table-move-grip:hover { background-color: #b7c6dd; }
+.table-measures.band-inside-top .table-move-grip { top: var(--shift-y, 0px); }
+.table-measures.band-inside-left .table-move-grip { left: var(--shift-x, 0px); }
+@media screen { .layout-object-text.table-all-selected td { background-color: #2864bc26 !important; } }
+.table-track-field { position: absolute; z-index: 4; display: flex; align-items: center; gap: calc(4px / var(--paper-zoom, 1)); padding: calc(3px / var(--paper-zoom, 1)) calc(6px / var(--paper-zoom, 1)); pointer-events: auto; white-space: nowrap; background: #fff; border: calc(1px / var(--paper-zoom, 1)) solid #2864bc; border-radius: calc(5px / var(--paper-zoom, 1)); box-shadow: 0 calc(2px / var(--paper-zoom, 1)) calc(8px / var(--paper-zoom, 1)) #18253a40; font-size: calc(12px / var(--paper-zoom, 1)); color: #1d2733; }
+.table-track-field input { width: calc(64px / var(--paper-zoom, 1)); padding: calc(2px / var(--paper-zoom, 1)) calc(4px / var(--paper-zoom, 1)); font-size: calc(12px / var(--paper-zoom, 1)); }
+.touch-ui .table-track-field, .touch-ui .table-track-field input { font-size: calc(16px / var(--paper-zoom, 1)); }
+/* Am Rand oben/links liegen Kopfzeile und Zeilennummern; die Griffe dort würden sie verdecken. */
+.touch-handles.table-handles > .touch-handle[data-fx="0"][data-fy="0"], .touch-handles.table-handles > .touch-handle[data-fx="0.5"][data-fy="0"],
+.touch-handles.table-handles > .touch-handle[data-fx="0"][data-fy="0.5"] { display: none; }
 .table-context { position: fixed; z-index: 100; display: grid; gap: 3px; padding: 5px; background: white; border: 1px solid #aab8cb; border-radius: 6px; box-shadow: 0 4px 12px #25395629; }
 .table-context button { text-align: left; }
 .table-context button:disabled, .table-context button:disabled:hover { color: #a3afbf; background: transparent; cursor: default; }
@@ -1957,8 +1991,9 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
       <div id="webGapSize" class="web-size web-size-right" hidden><input id="webGap" type="number" min="0" step="any" aria-label="Abstand der rechten Linien (mm)" title="Abstand der rechten Linien (mm)"></div>
       <div id="tableMeasures" class="table-measures" hidden>
         <span id="tableMoveGrip" class="table-move-grip" role="button" aria-label="Tabelle verschieben" title="Ziehen verschiebt die Tabelle"></span>
-        <label>Spaltenbreite (mm)<input id="cellWidth" type="number" min="1" step="any"></label>
-        <label>Zeilenhöhe (mm)<input id="cellHeight" type="number" min="1" step="any"></label>
+        <div id="tableColumnRuler" class="table-ruler table-ruler-columns" aria-label="Spalten"></div>
+        <div id="tableRowRuler" class="table-ruler table-ruler-rows" aria-label="Zeilen"></div>
+        <label id="tableTrackField" class="table-track-field" hidden><span id="tableTrackLabel">Breite</span><input id="tableTrackSize" type="number" min="1" step="any"> mm</label>
       </div>
       <span id="origin" class="origin" aria-hidden="true" hidden></span>
       <span id="standardMoveHandle" class="text-move-handle" title="Standardtextfeld verschieben" hidden></span>
@@ -2396,6 +2431,8 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
   <button id="contextDelete" type="button" role="menuitem">Objekt löschen</button>
 </div>
 <div id="tableContext" class="table-context" aria-label="Tabellenaktionen" hidden>
+  <button id="tableSelectAll" type="button">Ganze Tabelle auswählen (Schrift, Größe für alle Zellen)</button>
+  <hr class="context-sep">
   <button id="insertTableRowAbove" type="button">Zeile darüber einfügen</button>
   <button id="insertTableRow" type="button">Zeile darunter einfügen</button>
   <button id="insertTableColumnLeft" type="button">Spalte links einfügen</button>
@@ -4722,6 +4759,11 @@ function fitsPaper(object) {
   const { x, y, width, height } = object;
   const minimum = object.type === 'shape' ? 0.001 : 1;
   if (![x, y, width, height].every(Number.isFinite) || width < minimum || height < minimum) return false;
+  // Tabellen dürfen über den Blattrand hinausragen (z. B. viele Spalten); ein Stück muss auf dem Blatt bleiben,
+  // damit man sie noch greifen und zurückschieben kann. Gedruckt wird nur, was auf dem Blatt liegt.
+  if (object.type === 'text' && typeof object.markup === 'string' && object.markup.startsWith('<table>') && !normalizeRotation(object.rotation ?? 0)) {
+    return x <= page.width - 5 && y <= page.height - 5 && x + width >= 5 && y + height >= 5;
+  }
   if (object.shape === 'circleSegment') {
     const radius = segmentCenterY(object);
     const centerX = x + width / 2, centerY = y + radius;
@@ -6583,18 +6625,130 @@ function activePageTable() {
   return layerStage.querySelector('.selected.layout-object-text > table');
 }
 
-// Ziehen am Griff im Maßfeld verschiebt die Tabelle (gleiche Rasterung und Rückgängig wie das Ziehen am Objekt).
+// Ziehen am Eckfeld (oben links im grauen Rand) verschiebt die Tabelle (gleiche Rasterung und Rückgängig wie das Ziehen am Objekt).
 get('tableMoveGrip').addEventListener('pointerdown', event => {
   if (event.button !== 0) return;
   const object = layers[activeLayer]?.objects[activeObject];
   if (!activePageTable() || !object) return;
   event.preventDefault();
   event.stopPropagation();
+  hideTableTrackField();
   const { x, y } = object;
   objectDrag = { pointer: event.pointerId, layer: layers[activeLayer], snapshot: layoutSelectionSnapshot(object),
     object, x, y, clientX: event.clientX, clientY: event.clientY };
   try { event.currentTarget.setPointerCapture(event.pointerId); } catch {}
 });
+
+function tablePaperZoom() {
+  return parseFloat(paper.style.getPropertyValue('--paper-zoom')) || 1;
+}
+
+// Spaltenname wie in einer Tabellenkalkulation: A … Z, AA, AB …
+function tableColumnName(index) {
+  let name = '';
+  for (let value = index + 1; value > 0; value = Math.floor((value - 1) / 26)) name = String.fromCharCode(65 + (value - 1) % 26) + name;
+  return name;
+}
+
+// Maßfeld am grauen Rand: gehört zu einer Spalte (Breite) oder Zeile (Höhe) der gewählten Tabelle.
+let tableTrack = null;
+let tableTrackDrag = null;
+let tableRulerKey = '';
+
+function hideTableTrackField() {
+  tableTrack = null;
+  get('tableTrackField').hidden = true;
+  for (const cell of get('tableMeasures').querySelectorAll('.table-ruler-cell[aria-selected]')) cell.removeAttribute('aria-selected');
+}
+
+function showTableTrackField(object, columns, index, focus) {
+  tableTrack = { object, columns, index };
+  get('tableTrackField').hidden = false;
+  get('tableTrackLabel').textContent = columns ? 'Breite ' + tableColumnName(index) : 'Höhe ' + (index + 1);
+  get('tableTrackSize').setAttribute('aria-label', columns ? `Breite der Spalte ${tableColumnName(index)} (mm)` : `Höhe der Zeile ${index + 1} (mm)`);
+  const table = activePageTable();
+  if (table) get('tableTrackSize').value = Number(tableTracks(object, table, columns)[index]?.toFixed(2) ?? 0);
+  placeTableTrackField();
+  if (focus && !document.body.classList.contains('touch-ui')) {
+    const input = get('tableTrackSize');
+    input.focus({ preventScroll: true });
+    input.select();
+  }
+}
+
+function placeTableTrackField() {
+  const table = activePageTable();
+  const field = get('tableTrackField');
+  if (!tableTrack || !table) return;
+  const { object, columns, index } = tableTrack;
+  const tracks = tableTracks(object, table, columns);
+  if (index >= tracks.length) {
+    hideTableTrackField();
+    return;
+  }
+  const line = tracks.slice(0, index + 1).reduce((sum, size) => sum + size, 0);
+  const input = get('tableTrackSize');
+  if (document.activeElement !== input) input.value = Number(tracks[index].toFixed(2));
+  const panel = get('tableMeasures');
+  for (const cell of panel.querySelectorAll('.table-ruler-cell')) {
+    const own = cell.parentElement.classList.contains('table-ruler-columns') === columns && Number(cell.dataset.index) === index;
+    if (own) cell.setAttribute('aria-selected', 'true');
+    else cell.removeAttribute('aria-selected');
+  }
+  // Das Feld steht am Ende der Spalte bzw. Zeile, gleich neben dem grauen Rand, innerhalb des Blatts.
+  const insideTop = panel.classList.contains('band-inside-top'), insideLeft = panel.classList.contains('band-inside-left');
+  const shiftX = Math.max(0, -object.x), shiftY = Math.max(0, -object.y);
+  // Liegt die Linie außerhalb des Blatts, steht das Feld am Blattrand.
+  const at = columns ? Math.min(Math.max(line, shiftX), page.width - object.x) : Math.min(Math.max(line, shiftY), page.height - object.y);
+  if (columns) {
+    field.style.left = `calc(${at}mm + 4px / var(--paper-zoom, 1))`;
+    field.style.top = insideTop ? `calc(${shiftY}mm + var(--band) + 3px / var(--paper-zoom, 1))` : 'calc(0px - var(--band) - 3px / var(--paper-zoom, 1))';
+    field.style.transform = insideTop ? '' : 'translateY(-100%)';
+    // Am rechten Blattrand: links neben die Linie.
+    if ((object.x + at) * 96 / 25.4 + 130 / tablePaperZoom() > page.width * 96 / 25.4) {
+      field.style.left = `calc(${at}mm - 4px / var(--paper-zoom, 1))`;
+      field.style.transform = insideTop ? 'translateX(-100%)' : 'translate(-100%, -100%)';
+    }
+  } else {
+    field.style.left = insideLeft ? `calc(${shiftX}mm + var(--band) + 3px / var(--paper-zoom, 1))` : 'calc(0px - var(--band) - 3px / var(--paper-zoom, 1))';
+    field.style.top = `${at}mm`;
+    field.style.transform = insideLeft ? 'translateY(-50%)' : 'translate(-100%, -50%)';
+    // Kein Platz links vom Rand: ins Innere der Tabelle.
+    if (!insideLeft && object.x * 96 / 25.4 < 150 / tablePaperZoom()) {
+      field.style.left = 'calc(3px / var(--paper-zoom, 1))';
+      field.style.transform = 'translateY(-50%)';
+    }
+  }
+}
+
+// Kopfzeile (A, B, C …) und Zeilennummern (1, 2, 3 …) neu aufbauen, wenn sich Anzahl oder Maße geändert haben.
+function buildTableRulers(object, table) {
+  const widths = tableTracks(object, table, true), heights = tableTracks(object, table, false);
+  const key = widths.map(size => size.toFixed(4)).join() + '|' + heights.map(size => size.toFixed(4)).join();
+  if (key === tableRulerKey && get('tableColumnRuler').childElementCount) return;
+  tableRulerKey = key;
+  for (const [id, columns, tracks] of [['tableColumnRuler', true, widths], ['tableRowRuler', false, heights]]) {
+    const ruler = get(id);
+    const parts = [];
+    let position = 0;
+    tracks.forEach((size, index) => {
+      const cell = document.createElement('div');
+      cell.className = 'table-ruler-cell';
+      cell.dataset.index = index;
+      cell.textContent = columns ? tableColumnName(index) : String(index + 1);
+      cell.title = columns ? `Spalte ${tableColumnName(index)}: ${Number(size.toFixed(2))} mm` : `Zeile ${index + 1}: ${Number(size.toFixed(2))} mm`;
+      Object.assign(cell.style, columns ? { left: position + 'mm', width: size + 'mm' } : { top: position + 'mm', height: size + 'mm' });
+      position += size;
+      const line = document.createElement('div');
+      line.className = 'table-ruler-line';
+      line.dataset.index = index;
+      line.title = columns ? `Ziehen ändert die Breite von Spalte ${tableColumnName(index)}` : `Ziehen ändert die Höhe von Zeile ${index + 1}`;
+      line.style[columns ? 'left' : 'top'] = position + 'mm';
+      parts.push(cell, line);
+    });
+    ruler.replaceChildren(...parts);
+  }
+}
 
 function updateTableMeasures() {
   const table = activePageTable();
@@ -6602,62 +6756,159 @@ function updateTableMeasures() {
   const panel = get('tableMeasures');
   panel.hidden = !table?.rows.length;
   if (panel.hidden) {
+    if (tableTrack && document.activeElement !== get('tableTrackSize')) hideTableTrackField();
+    tableRulerKey = '';
+    if (tableSelection) tableSelection.all = false;
     updateVerticalAlignment();
     return;
   }
   if (tableSelection?.object !== object) tableSelection = { object, row: 0, column: 0 };
+  if (tableTrack && tableTrack.object !== object) hideTableTrackField();
   tableSelection.row = Math.min(tableSelection.row, table.rows.length - 1);
   tableSelection.column = Math.min(tableSelection.column, table.rows[0].cells.length - 1);
   updateVerticalAlignment();
   updateTextProperties();
-  panel.style.left = `clamp(0px, ${object.x}mm, 100% - ${panel.offsetWidth}px)`;
-  // Liegt die Tabelle zu weit oben, käme das Feld über die Tabelle und verdeckte Griffe und Verschiebegriff:
-  // dann steht es unter der Tabelle.
-  panel.style.top = (object.y - 2) * 96 / 25.4 >= Math.max(55, panel.offsetHeight) ? `${object.y - 2}mm` :
-    `calc(${object.y + object.height + 2}mm + ${panel.offsetHeight}px)`;
-  // Über den Größengriffen der Tabelle (sonst liegt auf dem iPhone der rosa Griff über dem Verschiebegriff).
+  Object.assign(panel.style, { left: object.x + 'mm', top: object.y + 'mm', width: object.width + 'mm', height: object.height + 'mm',
+    transform: object.rotation ? `rotate(${object.rotation}deg)` : '' });
+  // Liegt die Tabelle am oberen bzw. linken Blattrand, hätte der graue Rand keinen Platz: dann liegt er innen.
+  const band = (document.body.classList.contains('touch-ui') ? 28 : 18) / tablePaperZoom() * 25.4 / 96;
+  panel.classList.toggle('band-inside-top', !object.rotation && object.y < band - 0.01);
+  panel.classList.toggle('band-inside-left', !object.rotation && object.x < band - 0.01);
+  // Ragt die Tabelle links bzw. oben übers Blatt, bleibt der graue Rand am Blattrand sichtbar.
+  panel.style.setProperty('--shift-x', Math.max(0, -object.x) + 'mm');
+  panel.style.setProperty('--shift-y', Math.max(0, -object.y) + 'mm');
+  // Über den Größengriffen der Tabelle.
   panel.style.zIndex = Math.max(46, layers.length * 2 + 3);
   get('insertTableRow').disabled = table.rows.length >= tableRowLimit;
   get('deleteTableRow').disabled = table.rows.length <= 1;
   get('insertTableColumn').disabled = table.rows[0].cells.length >= tableColumnLimit;
-  for (const [id, columns] of [['cellWidth', true], ['cellHeight', false]]) {
-    const input = get(id);
-    if (document.activeElement === input) continue;
-    const index = columns ? tableSelection.column : tableSelection.row;
-    input.value = Number(tableTracks(object, table, columns)[index]?.toFixed(4) ?? 0);
-  }
+  buildTableRulers(object, table);
+  table.parentElement.classList.toggle('table-all-selected', Boolean(tableSelection.all));
+  placeTableTrackField();
 }
 
-for (const [id, columns] of [['cellWidth', true], ['cellHeight', false]]) {
-  const input = get(id);
-  input.onchange = () => {
+// Neue Breite einer Spalte bzw. Höhe einer Zeile setzen; die anderen bleiben, die Tabelle wird entsprechend größer oder kleiner.
+function setTableTrack(object, table, columns, index, value) {
+  const tracks = tableTracks(object, table, columns);
+  const dimension = columns ? 'width' : 'height';
+  if (!Number.isFinite(value) || value < 1) return 'Das Maß muss mindestens 1 mm betragen.';
+  tracks[index] = value;
+  tracks.forEach((size, track) => { tracks[track] = Number(size.toFixed(4)); });
+  const total = Number(tracks.reduce((sum, size) => sum + size, 0).toFixed(4));
+  if (!fitsPaper({ ...object, [dimension]: total })) return 'Die Tabelle muss ganz auf die Seite passen.';
+  object[columns ? 'columnWidths' : 'rowHeights'] = tracks;
+  object[dimension] = total;
+  return '';
+}
+
+get('tableTrackSize').onchange = () => {
+  const table = activePageTable();
+  const input = get('tableTrackSize');
+  if (!table || !tableTrack) return;
+  const { object, columns, index } = tableTrack;
+  const problem = setTableTrack(object, table, columns, index, input.valueAsNumber);
+  if (problem) {
+    input.value = Number(tableTracks(object, table, columns)[index].toFixed(2));
+    status.textContent = problem;
+    return;
+  }
+  renderDesignLayers();
+};
+get('tableTrackSize').onkeydown = event => {
+  if (event.isComposing || !['Enter', 'Escape'].includes(event.key)) return;
+  event.preventDefault();
+  event.stopPropagation();
+  const input = event.currentTarget;
+  if (event.key === 'Enter') input.dispatchEvent(new Event('change', { bubbles: true }));
+  input.blur();
+  hideTableTrackField();
+  const cell = activePageTable()?.rows[tableSelection?.row]?.cells[tableSelection?.column];
+  cell?.focus({ preventScroll: true });
+  if (cell) getSelection().collapse(cell, 0);
+};
+// Klick neben das Maßfeld (nicht in den grauen Rand) schließt es.
+document.addEventListener('pointerdown', event => {
+  if (tableTrack && !event.target.closest?.('#tableMeasures')) hideTableTrackField();
+}, true);
+
+for (const [id, columns] of [['tableColumnRuler', true], ['tableRowRuler', false]]) {
+  const ruler = get(id);
+  ruler.addEventListener('pointerdown', event => {
+    if (event.button !== 0) return;
     const table = activePageTable();
-    if (!table || !tableSelection) return;
-    const { object, row, column } = tableSelection;
-    const index = columns ? column : row;
-    const tracks = tableTracks(object, table, columns);
-    const value = input.valueAsNumber;
-    const dimension = columns ? 'width' : 'height';
-    const previous = tracks[index];
-    tracks[index] = value;
-    const total = tracks.reduce((sum, size) => sum + size, 0);
-    if (!Number.isFinite(value) || value < 1 || !fitsPaper({ ...object, [dimension]: total })) {
-      input.value = Number(previous.toFixed(4));
-      status.textContent = 'Das Maß muss mindestens 1 mm betragen und auf die Seite passen.';
+    const object = layers[activeLayer]?.objects[activeObject];
+    const target = event.target.closest('.table-ruler-line, .table-ruler-cell');
+    if (!table || !object || !target) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const index = Number(target.dataset.index);
+    if (columns) tableSelection.column = index;
+    else tableSelection.row = index;
+    // Klick auf A, B … bzw. 1, 2 …: nur das Maßfeld dieser Spalte bzw. Zeile zeigen.
+    if (target.classList.contains('table-ruler-cell')) {
+      showTableTrackField(object, columns, index, true);
       return;
     }
-    object[columns ? 'columnWidths' : 'rowHeights'] = tracks;
-    object[dimension] = total;
-    renderDesignLayers();
-  };
-  input.onkeydown = event => {
-    if (event.key !== 'Enter' || event.isComposing) return;
+    if (object.lockSize) {
+      status.textContent = 'Die Größe der Tabelle ist gesperrt.';
+      return;
+    }
+    if (document.activeElement === get('tableTrackSize')) get('tableTrackSize').blur();
+    recordDocumentHistory();
+    const tracks = tableTracks(object, table, columns);
+    const guide = document.createElement('div');
+    guide.className = 'table-ruler-guide';
+    guide.style[columns ? 'height' : 'width'] = (columns ? object.height : object.width) + 'mm';
+    ruler.append(guide);
+    target.classList.add('dragging');
+    tableTrackDrag = { pointer: event.pointerId, object, columns, index, before: tracks.slice(0, index).reduce((sum, size) => sum + size, 0),
+      start: tracks[index], clientX: event.clientX, clientY: event.clientY, guide, guard: { pointer: NaN } };
+    objectDrag = tableTrackDrag.guard;
+    guide.style[columns ? 'left' : 'top'] = tableTrackDrag.before + tracks[index] + 'mm';
+    showTableTrackField(object, columns, index, false);
+    try { ruler.setPointerCapture(event.pointerId); } catch {}
+  });
+  ruler.addEventListener('pointermove', event => {
+    const drag = tableTrackDrag;
+    if (drag?.pointer !== event.pointerId || drag.columns !== columns) return;
     event.preventDefault();
-    input.blur();
-    const cell = activePageTable()?.rows[tableSelection?.row]?.cells[tableSelection?.column];
-    cell?.focus({ preventScroll: true });
-    if (cell) getSelection().collapse(cell, 0);
-  };
+    const table = activePageTable();
+    if (!table) return;
+    const box = paper.getBoundingClientRect();
+    const dx = (event.clientX - drag.clientX) * page.width / box.width, dy = (event.clientY - drag.clientY) * page.height / box.height;
+    const angle = (drag.object.rotation ?? 0) * Math.PI / 180;
+    const along = columns ? dx * Math.cos(angle) + dy * Math.sin(angle) : -dx * Math.sin(angle) + dy * Math.cos(angle);
+    // Die Linie rastet aufs Rastermaß ein (gemessen vom Tabellenrand); mit Alt frei auf 0,1 mm.
+    let line = drag.before + drag.start + along;
+    line = snapEnabled && gridType !== 'iso' && !event.altKey ? Math.round(line / snapStep) * snapStep : Math.round(line * 10) / 10;
+    const size = Math.max(1, Number((line - drag.before).toFixed(4)));
+    if (Math.abs(size - tableTracks(drag.object, table, columns)[drag.index]) < 1e-6) return;
+    if (setTableTrack(drag.object, table, columns, drag.index, size)) return;
+    renderLayerObjects();
+    drag.guide = get(id).querySelector('.table-ruler-guide') ?? drag.guide;
+    if (!drag.guide.isConnected) get(id).append(drag.guide);
+    drag.guide.style[columns ? 'left' : 'top'] = drag.before + size + 'mm';
+    drag.guide.style[columns ? 'height' : 'width'] = (columns ? drag.object.height : drag.object.width) + 'mm';
+    get(id).querySelector(`.table-ruler-line[data-index="${drag.index}"]`)?.classList.add('dragging');
+  });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    ruler.addEventListener(type, event => {
+      const drag = tableTrackDrag;
+      if (drag?.pointer !== event.pointerId) return;
+      tableTrackDrag = null;
+      if (objectDrag === drag.guard) objectDrag = undefined;
+      drag.guide.remove();
+      for (const line of ruler.querySelectorAll('.table-ruler-line.dragging')) line.classList.remove('dragging');
+      renderDesignLayers();
+      recordDocumentHistory();
+      const name = columns ? 'Spalte ' + tableColumnName(drag.index) : 'Zeile ' + (drag.index + 1);
+      const table = activePageTable();
+      if (table) {
+        status.textContent = `${name}: ${Number(tableTracks(drag.object, table, columns)[drag.index].toFixed(2))} mm`;
+        showTableTrackField(drag.object, columns, drag.index, type === 'pointerup');
+      }
+    });
+  }
 }
 
 layerStage.addEventListener('focusin', event => {
@@ -6766,6 +7017,17 @@ tableContext.addEventListener('keydown', event => {
   activePageTable()?.rows[tableSelection?.row]?.cells[tableSelection?.column]?.focus({ preventScroll: true });
 });
 
+get('tableSelectAll').onclick = () => {
+  const table = activePageTable();
+  if (!table || !tableSelection) return;
+  tableSelection.all = true;
+  getSelection().removeAllRanges();
+  if (document.activeElement?.closest?.('td')) paper.focus({ preventScroll: true });
+  tableSelection.all = true;
+  updateTableMeasures();
+  updateTextControls();
+  status.textContent = 'Ganze Tabelle ausgewählt: Schriftart, Größe und Ausrichtung gelten jetzt für alle Zellen.';
+};
 get('insertTableRow').onclick = () => changeTableRows(true);
 get('insertTableRowAbove').onclick = () => changeTableRows(true, true);
 get('insertTableColumnLeft').onclick = () => insertTableColumn(true);
@@ -16434,8 +16696,10 @@ function moveLayoutGroup(snapshot, dx, dy) {
   const outline = resizeGroupBounds(snapshot.map(item => ({ ...item.object, x: item.x, y: item.y })));
   const bounds = { left: Math.max(box.left, outline.left), right: Math.min(box.right, outline.right),
     top: Math.max(box.top, outline.top), bottom: Math.min(box.bottom, outline.bottom) };
-  dx = Math.max(-bounds.left, Math.min(page.width - bounds.right, dx));
-  dy = Math.max(-bounds.top, Math.min(page.height - bounds.bottom, dy));
+  // Größer als das Blatt (z. B. eine breite Tabelle): verschieben bleibt möglich, bis ihr anderer Rand den Blattrand erreicht.
+  const limit = (value, low, high) => low <= high ? Math.max(low, Math.min(high, value)) : Math.max(high, Math.min(low, value));
+  dx = limit(dx, -bounds.left, page.width - bounds.right);
+  dy = limit(dy, -bounds.top, page.height - bounds.bottom);
   const items = layers[activeLayer].objects;
   for (const { object, x, y } of snapshot) {
     object.x = Number((x + dx).toFixed(8));
@@ -18650,6 +18914,38 @@ function textPropertyCell() {
   return table && tableSelection ? table.rows[tableSelection.row]?.cells[tableSelection.column] : null;
 }
 
+// „Ganze Tabelle auswählen“ (Rechtsklick): Schriftart, Größe und Ausrichtung gelten dann für alle Zellen.
+function tableAllSelected() {
+  return Boolean(tableSelection?.all && activePageTable() && tableSelection.object === layers[activeLayer]?.objects[activeObject]);
+}
+
+function applyToTableCells(property, cssValue) {
+  const table = activePageTable();
+  for (const cell of table.querySelectorAll('td')) {
+    cell.style[property] = cssValue;
+    // Schrift und Größe einzelner Wörter in den Zellen weichen dem neuen Wert für die ganze Tabelle.
+    if (property === 'fontSize' || property === 'fontFamily') {
+      for (const element of cell.querySelectorAll('[style]')) element.style[property] = '';
+      for (const font of cell.querySelectorAll('font[size], font[face]')) font.removeAttribute(property === 'fontSize' ? 'size' : 'face');
+    }
+    if (property === 'textAlign') for (const element of cell.querySelectorAll('[style]')) element.style.textAlign = '';
+  }
+  savePageTable(table, tableSelection.object);
+  renderDesignLayers();
+  // Größere Schrift: Zeilen, in die der Text nicht mehr passt, wachsen mit (sonst ragte die Tabelle über ihren Rahmen).
+  const shown = activePageTable(), object = tableSelection?.object;
+  if (!shown || !object) return;
+  const scale = page.height / paper.getBoundingClientRect().height;
+  const heights = tableTracks(object, shown, false);
+  const grown = heights.map((size, index) => Math.max(size, Math.ceil(shown.rows[index].getBoundingClientRect().height * scale * 10) / 10));
+  const total = Number(grown.reduce((sum, size) => sum + size, 0).toFixed(4));
+  if (total > object.height + 0.05 && fitsPaper({ ...object, height: total })) {
+    object.rowHeights = grown;
+    object.height = total;
+    renderDesignLayers();
+  }
+}
+
 function updateTextProperties() {
   const cell = textPropertyCell();
   if (cell) {
@@ -18672,7 +18968,11 @@ for (const [id, source, property] of [
   get(id).onchange = event => {
     const value = event.target.value;
     const cell = textPropertyCell();
-    if (cell) {
+    if (cell && tableAllSelected()) {
+      const alignments = { justifyLeft: 'left', justifyCenter: 'center', justifyRight: 'right', justifyFull: 'justify' };
+      applyToTableCells(property, property === 'fontFamily' ? JSON.stringify(value) :
+        property === 'fontSize' ? value + 'pt' : alignments[value]);
+    } else if (cell) {
       const alignments = { justifyLeft: 'left', justifyCenter: 'center', justifyRight: 'right', justifyFull: 'justify' };
       cell.style[property] = property === 'fontFamily' ? JSON.stringify(value) :
         property === 'fontSize' ? value + 'pt' : alignments[value];
@@ -19048,6 +19348,11 @@ function updateTextControls() {
   } else if (field === editor) {
     updateTabWidth();
   }
+  if (!field && tableAllSelected()) {
+    get('font').disabled = get('size').disabled = false;
+    get('font').value = get('propertyFont').value;
+    get('size').value = get('propertySize').value;
+  }
 }
 
 function normalizeSizes(field = editor) {
@@ -19409,7 +19714,14 @@ for (const button of formatButtons) {
   button.onmousedown = event => event.preventDefault();
   button.onclick = () => format(button.dataset.command);
 }
-get('font').onchange = event => format('fontName', event.target.value);
+get('font').onchange = event => {
+  if (tableAllSelected()) {
+    get('propertyFont').value = event.target.value;
+    get('propertyFont').dispatchEvent(new Event('change'));
+    return;
+  }
+  format('fontName', event.target.value);
+};
 // Schriftfarbe (wie in Word): „A“ färbt den markierten Text in der Farbe des Balkens, der Pfeil daneben wählt eine Farbe.
 {
   const colorInput = get('fontColor');
@@ -19503,6 +19815,11 @@ get('font').onchange = event => format('fontName', event.target.value);
   addEventListener('resize', () => open(false));
 }
 get('size').onchange = event => {
+  if (tableAllSelected()) {
+    get('propertySize').value = event.target.value;
+    get('propertySize').dispatchEvent(new Event('change'));
+    return;
+  }
   pendingSize = Number(event.target.value);
   if (currentTextField() === editor) typingSize = pendingSize;
   else objectTypingSize = pendingSize;
