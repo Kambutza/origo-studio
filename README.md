@@ -23,10 +23,15 @@
 
 ## Neu in Version 2.0
 
-- **Menüleiste wie in Word**: Datei, Einfügen, Bild, Zeichnen, Snap, Bemaßung, Layout, Ansicht, Hilfe – komplett mit der Tastatur bedienbar (Alt + unterstrichener Buchstabe, Pfeiltasten, Enter).
+- **Menüleiste wie in Word**: Datei, Einfügen, Bild, Zeichnen, Malen, Snap, Bemaßung, Layout, Ansicht, Hilfe – komplett mit der Tastatur bedienbar (Alt + unterstrichener Buchstabe, Pfeiltasten, Enter). Logo und Autospeichern stehen in derselben Zeile, die Symbolleisten haben die ganze Breite.
+- **Vorlagen mit Vorschau**: alle Vorlagen als Kacheln mit Vorschaubild, nach Kategorien (Technik, Büro, Schule, Eigene) filterbar und durchsuchbar. Mit ☆ wird jede Vorlage zum Standard für „Neu“.
+- **Sofort schreiben**: Standard ist das Schreibblatt A4 hoch mit einem Textfeld über das ganze Blatt – es ist beim Start schon ausgewählt, einfach lostippen.
+- **Schriftauswahl mit Vorschau**: jede Schrift steht in ihrem eigenen Aussehen in der Liste, die zuletzt verwendeten oben; gezeigt werden nur Schriften, die auf dem Gerät vorhanden sind.
+- **Menü Malen und Kindermodus**: Pinsel, Freihandstrich und Radiergummi im Menü. Der Kindermodus macht den ganzen Bildschirm zur Malfläche, mit großer Leiste für Pinsel, Stift, Marker, Gummi, vier Größen und vielen Farben; das Bild kommt auf Wunsch aufs Blatt.
 - **Datei → Importieren**: DXF, PDF, Illustrator, SVG, Bilder, Word, PowerPoint, RTF, Text, Markdown und CSV ins aktuelle Dokument holen.
 - **Menü Bild**: Zuschneiden, Begradigen, Drehen, Helligkeit/Kontrast/Farbe, Transparenz und Zauberstab.
-- **Layout → Leisten**: jede Seitenleiste und jede Gruppe der oberen Leiste einzeln ein- und ausblenden.
+- **Layout → Leisten**: jede Seitenleiste und jede Gruppe der oberen Leiste einzeln ein- und ausblenden (Datei, Rückgängig, Ansicht, Einfügen, Mauszeiger und Hand, Auswählen und Gruppieren, Drehen und Spiegeln, Reihenfolge, Bild, Schrift, Absatz). ORIGO merkt sich die Auswahl; ohne Symbole bleibt nur eine dünne Zeile.
+- **Einfügen → Formel und Sonderzeichen**, **Hilfe → Über ORIGO Studio** mit Version und Lizenzen.
 - **Tabellen rechnen**: Formeln wie `=A1+B1`, `SUMME`, `MITTELWERT`, `MIN`, `MAX`, `ANZAHL`, `RUNDEN`; bis 1000 Zeilen und Spalten.
 
 ## Warum ORIGO Studio?
@@ -68,13 +73,13 @@ Rechtecke, Dreiecke, Vielecke, Bögen, Kreisbögen, gebogene Bänder, Pfeile in 
 
 ## Nicht nur Zeichnungen: auch Briefe und Dokumente
 
-Textfelder mit Schriftart, Farbe, Ausrichtung und Zeichenabstand, dazu Tabellen, Formeln und Bilder. Mit der Vorlage **„Brief für Fensterumschlag“** sitzt die Anschrift genau im Fenster. Eigene Blätter speicherst du mit einem Klick als neue Vorlage.
+Textfelder mit Schriftart, Farbe, Ausrichtung und Zeichenabstand, dazu Tabellen, Formeln und Bilder. Mit der Vorlage **„Brief für Fensterumschlag“** sitzt die Anschrift genau im Fenster. Alle Vorlagen siehst du mit Vorschaubild nach Kategorien, eigene Blätter speicherst du mit einem Klick als neue Vorlage.
 
 <p align="center">
-  <img src="bilder/vorlagen.png" alt="Vorlagenmenü und Brief für Fensterumschlag mit Beispieladresse Max Mustermann" width="100%">
+  <img src="bilder/vorlagen.png" alt="Vorlagen und Brief für Fensterumschlag mit Beispieladresse Max Mustermann" width="100%">
 </p>
 
-Bilder fügst du von deinem Gerät ein oder suchst sie direkt in der Galerie im Internet. Zuschneiden, skalieren und anordnen geht gleich auf dem Blatt.
+Bilder fügst du von deinem Gerät ein, ziehst sie aufs Blatt oder holst sie über **Datei → Importieren**. Zuschneiden, begradigen, Farben anpassen und Hintergrund freistellen geht gleich auf dem Blatt.
 
 ## Speichern, wie du willst
 
@@ -99,7 +104,7 @@ Ein Dokument, fünf Formate. Arbeite im eigenen ORIGO-Format weiter oder gib das
 
 ## Hilfe, wenn du sie brauchst
 
-Jede Funktion ist in der App erklärt, mit Suchfeld und Beispielen. Ein Klick auf das **?** oben rechts genügt.
+Jede Funktion ist in der App erklärt, mit Suchfeld und Beispielen: Menü **Hilfe** oder <kbd>F1</kbd> (am iPhone das **?** oben).
 
 <p align="center">
   <img src="bilder/hilfe.jpg" alt="Hilfe mit allen Funktionen und Suchfeld" width="100%">
@@ -117,10 +122,6 @@ Jede Funktion ist in der App erklärt, mit Suchfeld und Beispielen. Ein Klick au
 ---
 
 **Hinweis:** Diese Online-Version enthält keine KI-Funktionen.
-
-## Bildnachweis
-
-Bilder aus der Galerie: SvgDraw, CC BY 4.0, bitte Quelle nennen.
 
 ## Urheberrecht
 
