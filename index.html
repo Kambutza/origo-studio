@@ -287,27 +287,6 @@ body.infinite-sheet #infiniteSheetInfo { display: block; }
 .formula math { font-family: "Cambria Math", "STIX Two Math", math; }
 .formula-dialog { width: min(420px, calc(100% - 24px)); border: 1px solid #aab8cb; border-radius: 10px; padding: 20px; color: inherit; }
 .formula-dialog::backdrop { background: #18253a70; }
-.web-image-dialog { width: min(480px, calc(100% - 24px)); }
-.web-image-dialog .web-image-note { margin: 0 0 10px; font-size: .85rem; color: var(--o-muted, #5b6b82); }
-.web-image-dialog .web-image-open { width: 100%; margin-bottom: 8px; }
-.web-image-dialog .web-image-steps { margin: 0 0 12px; padding-left: 1.2em; font-size: .85rem; }
-.web-image-dialog label { display: grid; gap: 4px; }
-.web-image-dialog input[type=url] { width: 100%; box-sizing: border-box; }
-.web-image-dialog .web-image-status { min-height: 1.2em; margin: 6px 0; font-size: .85rem; color: #a83c4d; }
-.web-image-dialog .actions { flex-wrap: wrap; }
-.web-image-dialog { width: min(640px, calc(100% - 24px)); max-height: calc(100dvh - 24px); }
-.web-image-dialog .web-search-form { display: flex; flex-direction: row; align-items: stretch; gap: 6px; margin-bottom: 8px; }
-.web-image-dialog .web-search-form button { flex: none; width: auto; padding: 0 16px; }
-.web-search-form input { flex: 1; min-width: 0; padding: 7px 10px; border: 1px solid #aab8cb; border-radius: 6px; font: inherit; }
-.web-search-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; max-height: min(46dvh, 360px); overflow-y: auto; padding: 2px; }
-.web-search-grid:empty { display: none; }
-.web-search-grid button { display: grid; grid-template-rows: 64px auto; gap: 3px; padding: 6px 4px; border: 1px solid #dce4ee; border-radius: 8px; background: #fff; cursor: pointer; font-size: .7rem; line-height: 1.2; color: #3b4a60; overflow: hidden; }
-.web-search-grid button:hover, .web-search-grid button:focus-visible { border-color: var(--o-accent, #1d5fd1); background: var(--o-accent-soft, #e3edfd); }
-.web-search-grid img { width: 100%; height: 64px; object-fit: contain; }
-.web-search-grid span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
-.web-image-more { margin-top: 6px; }
-.web-image-more summary { cursor: pointer; font-size: .85rem; margin-bottom: 6px; }
-.touch-ui .web-search-grid { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
 .formula-dialog h2 { font-size: 1.2rem; }
 .formula-dialog form { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; }
 .formula-dialog form > :not(.formula-symbols) { grid-column: 2; }
@@ -500,7 +479,6 @@ body.marquee-active .text { user-select: none; }
 #openImageWand { color: #7342a1; }
 #cropImageTool { color: #1d7a55; }
 #addImage { color: #167451; }
-#addWebImage { color: #1d6fb8; }
 #ocrOpen { color: #1d6fb8; }
 .ocr-dialog { width: min(430px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; }
 .ocr-dialog h2 { margin: 0 0 6px; font-size: 1.15rem; }
@@ -1177,7 +1155,7 @@ body:not(.phone) .file-tools > #autosaveToggle { position: absolute; top: 54px; 
   [aria-label="Formengruppen"] > #ungroupShapes { order: 3; } #ungroupShapes + .tb-sep { order: 4; }
   #rotateShapes { order: 5; } #mirrorShapesH { order: 5; } #mirrorShapesV { order: 6; } #mirrorShapesV + .tb-sep { order: 7; }
   #arrangeFront { order: 8; } #arrangeForward { order: 9; } #arrangeBackward { order: 10; } #arrangeBack { order: 11; }
-  .object-tools > #addTextBox { order: 1; } .object-tools > #addLink { order: 1; } .object-tools > #addTable { order: 2; } .object-tools > #addImage { order: 3; } .object-tools > #addWebImage { order: 3; } .object-tools > #ocrOpen { order: 3; }
+  .object-tools > #addTextBox { order: 1; } .object-tools > #addLink { order: 1; } .object-tools > #addTable { order: 2; } .object-tools > #addImage { order: 3; } .object-tools > #ocrOpen { order: 3; }
   .object-tools > #addShape { order: 4; } .object-tools > #formulaOpen { order: 5; } .object-tools > #symbolOpen { order: 5; } .object-tools > .freehand-toolbar { order: 6; }
 
   .tb-sep { flex: none; align-self: center; width: 1px; height: 22px; margin: 0 5px; background: var(--o-border-strong); opacity: .7; }
@@ -1851,7 +1829,6 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
     <button id="addLink" type="button" title="Link einfügen – Webseite, Seite im Dokument oder #Marke" aria-label="Link einfügen" aria-haspopup="dialog" aria-controls="linkDialog"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.2 13.8a4.2 4.2 0 0 0 6 0l3.3-3.3a4.2 4.2 0 0 0-6-6l-1.6 1.6"/><path d="M13.8 10.2a4.2 4.2 0 0 0-6 0l-3.3 3.3a4.2 4.2 0 0 0 6 6l1.6-1.6"/></svg></button>
     <button id="addTable" type="button" title="Tabelle einfügen" aria-label="Tabelle einfügen"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><rect class="af" x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9.5h18M3 14.8h18M9 9.5V20M15 9.5V20"/></svg></button>
     <button id="addImage" type="button" title="Bild einfügen" aria-label="Bild einfügen"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><rect class="af" x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9.5" r="1.7"/><path d="m3.5 17.5 5-5 4 4 2.5-2.5 5.5 5"/></svg></button>
-    <button id="addWebImage" type="button" title="Bild aus dem Internet einfügen (SvgDraw-Galerie)" aria-label="Bild aus dem Internet einfügen" aria-haspopup="dialog" aria-controls="webImageDialog"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><rect class="af" x="2.5" y="5" width="13" height="11" rx="1.6"/><path d="m3 14 3.4-3.4 2.8 2.8 1.6-1.6 3.2 3.2"/><circle cx="17.5" cy="15.5" r="4.5"/><path d="M13 15.5h9M17.5 11c-1.4 1.3-1.4 7.7 0 9M17.5 11c1.4 1.3 1.4 7.7 0 9"/></svg></button>
     <button id="ocrOpen" type="button" title="Text erkennen: Foto, Scan oder PDF als bearbeitbares ORIGO-Dokument (offline)" aria-label="Text aus Bild oder PDF erkennen" aria-haspopup="dialog" aria-controls="ocrDialog"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V4.5A1.5 1.5 0 0 1 4.5 3H8M16 3h3.5A1.5 1.5 0 0 1 21 4.5V8M21 16v3.5a1.5 1.5 0 0 1-1.5 1.5H16M8 21H4.5A1.5 1.5 0 0 1 3 19.5V16"/><path class="a" d="M7.5 7.5h9M12 7.5v9"/></svg></button>
     <button id="addShape" type="button" title="Form einfügen" aria-label="Form einfügen" aria-expanded="false" aria-controls="shapePalette"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><rect class="af" x="3" y="3" width="8" height="8" rx="1.5"/><circle class="af" cx="17" cy="7" r="4"/><path class="af" d="m12 13.5 5 7.5H7z"/></svg></button>
     <button id="planModeToggle" type="button" title="Bauplan-Modus: Wand, Baumaß, Tür und Fenster in der Zeichenleiste, Maßstab 1:50/1:100 (gilt für das aktuelle Blatt)" aria-label="Bauplan-Modus" aria-pressed="false"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3z"/><path class="a" d="M3 11h6M13 4v5M13 13v7M17 11h4"/></svg></button>
@@ -2528,30 +2505,6 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
   <div class="straighten-slider"><span id="adjustName" class="adjust-name">Belichtung</span><input id="adjustSlider" autofocus type="range" min="-100" max="100" step="1" value="0" aria-label="Belichtung" title="Doppelklick: zurück auf 0"><output id="adjustValue" for="adjustSlider">0</output></div>
   <p id="adjustStatus" role="status"></p>
   <div class="actions"><button id="adjustReset" type="button">Zurücksetzen</button><button id="adjustCompare" type="button" aria-pressed="false" title="Gedrückt halten: Bild ohne Anpassungen zeigen">Vorher</button><button id="adjustCancel" type="button">Abbrechen</button><button id="adjustApply" type="button" disabled>Fertig</button></div>
-</dialog>
-<dialog id="webImageDialog" class="formula-dialog web-image-dialog" aria-labelledby="webImageTitle">
-  <h2 id="webImageTitle">Bild aus dem Internet</h2>
-  <form id="webSearchForm" class="web-search-form" role="search">
-    <input id="webSearchText" type="search" placeholder="Suchbegriff, z. B. Fuchs, Haus, Zahnrad" aria-label="Bilder suchen" autocomplete="off">
-    <button type="submit">Suchen</button>
-  </form>
-  <div id="webSearchGrid" class="web-search-grid" role="listbox" aria-label="Suchergebnisse – antippen fügt ein"></div>
-  <p id="webSearchInfo" class="web-image-note"></p>
-  <details class="web-image-more"><summary>Weitere Wege: Galerie, Link oder Datei</summary>
-  <p class="web-image-note">Kostenlose Bilder aus der SvgDraw-Galerie. Lizenz: CC BY 4.0 (bei manchen Symbolen MIT, ISC oder Apache 2.0) – Quelle „SvgDraw“ nennen. ORIGO trägt die Quelle im Bildnamen ein.</p>
-  <button id="webImageGallery" type="button" class="web-image-open">Galerie öffnen (svgdraw.com)</button>
-  <ol class="web-image-steps">
-    <li>In der Galerie ein Bild suchen und öffnen.</li>
-    <li>Den Link des Bildes kopieren (oder den Link der Bildseite) und unten einfügen – <b>oder</b> „Download SVG“ wählen und die Datei mit „Heruntergeladene Datei …“ öffnen.</li>
-    <li>Am PC kann man das Bild auch direkt aus der Galerie auf das Blatt ziehen.</li>
-  </ol>
-  <form id="webImageForm">
-    <label>Bild-Link<input id="webImageUrl" type="url" inputmode="url" placeholder="https://svgdraw.com/…" autocomplete="off"></label>
-    <p id="webImageStatus" class="web-image-status" role="status"></p>
-    <div class="actions"><button id="webImageFile" type="button">Heruntergeladene Datei …</button><button type="submit">Link einfügen</button></div>
-  </form>
-  </details>
-  <div class="actions"><button id="webImageCancel" type="button">Schließen</button></div>
 </dialog>
 <dialog id="ocrDialog" class="page-dialog ocr-dialog" aria-labelledby="ocrTitle">
   <form id="ocrForm">
@@ -8225,223 +8178,11 @@ document.addEventListener('keydown', event => {
   shapeButton.focus();
 });
 get('addImage').onclick = () => { leavePageForDrawing(); get('imageFile').click(); };
-// Bild aus dem Internet (SvgDraw-Galerie): Galerie im eigenen Fenster öffnen, dann Link einfügen,
-// heruntergeladene Datei wählen oder das Bild aufs Blatt ziehen.
+// Am PC: Bild- oder SVG-Datei aus einem anderen Fenster direkt aufs Blatt ziehen.
 {
-  const dialog = get('webImageDialog');
-  const galleryUrl = 'https://svgdraw.com/gallery';
-  const message = text => { get('webImageStatus').textContent = text; };
-  // Eine Galerie-Seite (…/gallery/name) zeigt auf die Datei …/svg-files/name.svg.
-  const fileUrl = text => {
-    let url;
-    try { url = new URL(text.trim()); } catch { return null; }
-    if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
-    const page = url.hostname.endsWith('svgdraw.com') && url.pathname.match(/^\/gallery\/(?!tag\/)([a-z0-9-]+)\/?$/i);
-    if (page) return new URL('/svg-files/' + page[1] + '.svg', url.origin);
-    return url;
-  };
-  const imageName = url => {
-    const file = decodeURIComponent(url.pathname.split('/').pop() || 'Bild');
-    return (url.hostname.endsWith('svgdraw.com') ? 'SvgDraw – ' : url.hostname + ' – ') + file;
-  };
-  async function insertWebImage(text, layer = layers[activeLayer]) {
-    const url = fileUrl(text);
-    if (!url) {
-      message('Bitte einen vollständigen Link einfügen, der mit https:// beginnt.');
-      return false;
-    }
-    if (gridSelected || !layer?.visible) {
-      message('Wähle zuerst eine sichtbare Ebene.');
-      return false;
-    }
-    message('Bild wird geladen …');
-    try {
-      const response = await fetch(url.href, { mode: 'cors', credentials: 'omit' });
-      if (!response.ok) throw new Error('http');
-      const blob = await response.blob();
-      const name = imageName(url);
-      const type = blob.type || (/\.svg$/i.test(url.pathname) ? 'image/svg+xml' : '');
-      const file = new File([blob], name.replace(/^.* – /, ''), { type });
-      const done = await insertImageBlob(file, layer, name);
-      if (done !== true) throw new Error("format");
-      message('');
-      if (dialog.open) dialog.close();
-      status.textContent = 'Bild eingefügt: ' + name + (url.hostname.endsWith('svgdraw.com') ? ' (Quelle: SvgDraw, Lizenz siehe svgdraw.com).' : '.');
-      return true;
-    } catch {
-      message('Die Seite erlaubt das direkte Laden nicht (oder der Link ist kein Bild). ' +
-        'Bitte in der Galerie „Download SVG“ wählen und die Datei mit „Heruntergeladene Datei …“ öffnen.');
-      return false;
-    }
-  }
-  // Suche direkt in ORIGO: Iconify-Symbole.
-  const grid = get('webSearchGrid');
-  const info = get('webSearchInfo');
-  let searchRun = 0;
-  const resultButton = (label, preview, insert) => {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.setAttribute('role', 'option');
-    button.title = label + ' – antippen fügt ein';
-    const image = document.createElement('img');
-    image.alt = '';
-    image.loading = 'lazy';
-    image.src = preview;
-    const text = document.createElement('span');
-    text.textContent = label;
-    button.append(image, text);
-    button.onclick = async () => {
-      if (button.disabled) return;
-      button.disabled = true;
-      info.textContent = 'Wird eingefügt …';
-      const ok = await insert().catch(() => false);
-      button.disabled = false;
-      if (ok) {
-        if (dialog.open) dialog.close();
-      } else info.textContent = 'Das Bild konnte nicht geladen werden. Bitte ein anderes wählen.';
-    };
-    return button;
-  };
-  const insertFetched = async (url, name, fileName) => {
-    const layer = layers[activeLayer];
-    if (gridSelected || !layer?.visible) { info.textContent = 'Wähle zuerst eine sichtbare Ebene.'; return false; }
-    const response = await fetch(url, { credentials: 'omit' });
-    if (!response.ok) return false;
-    const file = new File([await response.blob()], fileName, { type: 'image/svg+xml' });
-    const done = await insertImageBlob(file, layer, name);
-    if (done === true) status.textContent = 'Bild eingefügt: ' + name + '.';
-    return done === true;
-  };
-  // Deutsche Suchbegriffe: zuerst das eingebaute Wörterbuch, sonst ein freier Übersetzungsdienst (MyMemory).
-  const germanWords = new Map('hund=dog|katze=cat|fuchs=fox|wolf=wolf|bär=bear|eisbär=polar bear|pferd=horse|kuh=cow|schwein=pig|schaf=sheep|ziege=goat|huhn=chicken|hahn=rooster|henne=hen|ente=duck|gans=goose|vogel=bird|adler=eagle|eule=owl|taube=pigeon|rabe=raven|papagei=parrot|pinguin=penguin|fisch=fish|hai=shark|wal=whale|delfin=dolphin|krake=octopus|krebs=crab|schildkröte=turtle|frosch=frog|schlange=snake|eidechse=lizard|krokodil=crocodile|dinosaurier=dinosaur|drache=dragon|einhorn=unicorn|maus=mouse|ratte=rat|hase=rabbit|kaninchen=rabbit|igel=hedgehog|eichhörnchen=squirrel|hirsch=deer|reh=deer|elch=moose|löwe=lion|tiger=tiger|elefant=elephant|giraffe=giraffe|zebra=zebra|affe=monkey|kamel=camel|nashorn=rhino|nilpferd=hippo|känguru=kangaroo|panda=panda|biene=bee|schmetterling=butterfly|käfer=beetle|marienkäfer=ladybug|spinne=spider|ameise=ant|fliege=fly|schnecke=snail|wurm=worm|tier=animal|baum=tree|blume=flower|blumen=flowers|rose=rose|tulpe=tulip|sonnenblume=sunflower|blatt=leaf|blätter=leaves|gras=grass|pilz=mushroom|kaktus=cactus|palme=palm tree|wald=forest|berg=mountain|see=lake|meer=sea|fluss=river|strand=beach|insel=island|sonne=sun|mond=moon|stern=star|sterne=stars|wolke=cloud|regen=rain|schnee=snow|schneeflocke=snowflake|blitz=lightning|wind=wind|feuer=fire|flamme=flame|wasser=water|tropfen=drop|erde=earth|welt=world|weltkugel=globe|himmel=sky|regenbogen=rainbow|haus=house|gebäude=building|kirche=church|schloss=castle|burg=castle|turm=tower|brücke=bridge|tür=door|fenster=window|dach=roof|zaun=fence|garten=garden|stadt=city|straße=road|fabrik=factory|werkstatt=workshop|büro=office|schule=school|krankenhaus=hospital|zelt=tent|auto=car|lkw=truck|lastwagen=truck|bus=bus|zug=train|fahrrad=bicycle|motorrad=motorcycle|flugzeug=airplane|hubschrauber=helicopter|schiff=ship|boot=boat|rakete=rocket|traktor=tractor|bagger=excavator|kran=crane|rad=wheel|reifen=tire|ampel=traffic light|werkzeug=tool|werkzeuge=tools|hammer=hammer|schraubenzieher=screwdriver|schraubendreher=screwdriver|schraubenschlüssel=wrench|gabelschlüssel=wrench|zange=pliers|säge=saw|bohrer=drill|bohrmaschine=drill|schraube=screw|mutter=nut|bolzen=bolt|nagel=nail|feile=file|meißel=chisel|axt=axe|schaufel=shovel|spaten=spade|leiter=ladder|pinsel=brush|lineal=ruler|zirkel=compass|messschieber=caliper|waage=scale|zahnrad=gear|zahnräder=gears|feder=spring|kugellager=bearing|lager=bearing|welle=shaft|kette=chain|seil=rope|magnet=magnet|motor=engine|maschine=machine|roboter=robot|schweißen=welding|schere=scissors|messer=knife|schlüssel=key|schloss tür=lock|vorhängeschloss=padlock|computer=computer|laptop=laptop|handy=phone|telefon=phone|bildschirm=monitor|tastatur=keyboard|drucker=printer|kamera=camera|mikrofon=microphone|lautsprecher=speaker|kopfhörer=headphones|batterie=battery|akku=battery|stecker=plug|kabel=cable|lampe=lamp|glühbirne=light bulb|licht=light|strom=electricity|uhr=clock|wecker=alarm clock|brief=mail|briefumschlag=envelope|buch=book|zeitung=newspaper|stift=pen|bleistift=pencil|papier=paper|ordner=folder|datei=file|dokument=document|kalender=calendar|karte=map|lupe=magnifier|suche=search|einstellungen=settings|herz=heart|mensch=person|person=person|mann=man|frau=woman|kind=child|baby=baby|junge=boy|mädchen=girl|familie=family|gesicht=face|auge=eye|hand=hand|fuß=foot|kopf=head|mund=mouth|nase=nose|ohr=ear|arzt=doctor|feuerwehr=firefighter|polizei=police|koch=chef|lehrer=teacher|arbeiter=worker|essen=food|apfel=apple|birne=pear|banane=banana|erdbeere=strawberry|kirsche=cherry|traube=grapes|zitrone=lemon|tomate=tomato|karotte=carrot|möhre=carrot|kartoffel=potato|brot=bread|käse=cheese|kuchen=cake|torte=cake|eis=ice cream|kaffee=coffee|tee=tea|bier=beer|wein=wine|glas=glass|tasse=cup|flasche=bottle|teller=plate|gabel=fork|löffel=spoon|topf=pot|pfeil=arrow|pfeile=arrows|rechts=right|links=left|oben=up|unten=down|kreis=circle|quadrat=square|rechteck=rectangle|dreieck=triangle|kreuz=cross|haken=check|häkchen=check|linie=line|punkt=dot|spirale=spiral|wellen=waves|rahmen=frame|muster=pattern|schild=sign|warnung=warning|achtung=warning|gefahr=danger|frage=question|ausrufezeichen=exclamation|weihnachten=christmas|weihnachtsbaum=christmas tree|tannenbaum=christmas tree|geschenk=gift|ostern=easter|osterei=easter egg|ei=egg|geburtstag=birthday|luftballon=balloon|ballon=balloon|kerze=candle|glocke=bell|engel=angel|schneemann=snowman|krone=crown|fahne=flag|flagge=flag|pokal=trophy|medaille=medal|fußball=soccer|ball=ball|musik=music|note=music note|gitarre=guitar|klavier=piano|trommel=drum|spiel=game|würfel=dice|puzzle=puzzle|geld=money|münze=coin|einkaufswagen=shopping cart|tasche=bag|koffer=suitcase|brille=glasses|hut=hat|schuh=shoe|hemd=shirt|kleid=dress|mütze=cap|regenschirm=umbrella|stuhl=chair|tisch=table|bett=bed|sofa=sofa|schrank=cabinet|rot=red|blau=blue|grün=green|gelb=yellow|schwarz=black|weiß=white|grau=gray|braun=brown|orange=orange|rosa=pink|lila=purple|klein=small|groß=big|süß=cute|niedlich=cute|alt=old|neu=new|einfach=simple|'.split('|').map(pair => pair.split('=')));
-  const translated = new Map();
-  const lookupGerman = word => {
-    const plain = word.toLowerCase().replace(/ss/g, 'ß');
-    for (const candidate of [word.toLowerCase(), plain, word.toLowerCase().replace(/ae/g, 'ä').replace(/oe/g, 'ö').replace(/ue/g, 'ü')]) {
-      if (germanWords.has(candidate)) return germanWords.get(candidate);
-      // Mehrzahl und Endungen: Hunde → Hund, Katzen → Katze, Autos → Auto
-      for (const ending of ['en', 'e', 'n', 's', 'er']) {
-        if (candidate.length > ending.length + 2 && candidate.endsWith(ending) && germanWords.has(candidate.slice(0, -ending.length))) {
-          return germanWords.get(candidate.slice(0, -ending.length));
-        }
-      }
-    }
-    return null;
-  };
-  async function englishQuery(query) {
-    const key = query.toLowerCase();
-    if (translated.has(key)) return translated.get(key);
-    const parts = key.split(/\s+/).filter(Boolean);
-    const fromDictionary = parts.map(lookupGerman);
-    let result;
-    if (fromDictionary.every(Boolean)) result = fromDictionary.join(' ');
-    else {
-      try {
-        const response = await fetch('https://api.mymemory.translated.net/get?langpair=de|en&q=' + encodeURIComponent(query.slice(0, 120)),
-          { credentials: 'omit', signal: AbortSignal.timeout?.(6000) });
-        const data = await response.json();
-        const text = String(data?.responseData?.translatedText ?? '').trim();
-        if (response.ok && text && text.length <= 120 && !/MYMEMORY WARNING|QUERY LENGTH/i.test(text)) {
-          result = text.toLowerCase().replace(/[^a-z0-9 -]+/g, ' ').replace(/\s+/g, ' ').trim();
-        }
-      } catch {}
-      // Ohne Übersetzungsdienst: nur die bekannten Wörter nehmen (z. B. „roter Fuchs“ → „fox“, wenn „roter“ fehlt).
-      if (!result && fromDictionary.some(Boolean)) result = fromDictionary.filter(Boolean).join(' ');
-    }
-    result ||= query;
-    translated.set(key, result);
-    return result;
-  }
-  async function runSearch() {
-    const original = get('webSearchText').value.trim();
-    if (!original) { info.textContent = 'Bitte einen Suchbegriff eingeben.'; return; }
-    const run = ++searchRun;
-    grid.replaceChildren();
-    info.textContent = 'Suche läuft …';
-    const query = await englishQuery(original);
-    if (run !== searchRun) return;
-    const note = query.toLowerCase() !== original.toLowerCase() ? 'Gesucht: „' + original + '“ → „' + query + '“. ' : '';
-    try {
-      {
-        const api = 'https://api.iconify.design';
-        // Mehrere Wörter (z. B. „cute kawaii star“): Iconify findet nur Symbole, die alle Wörter enthalten.
-        // Ohne Treffer wird darum kürzer weitergesucht – erst ohne die vorderen Wörter, dann Wort für Wort (das letzte zuerst).
-        const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-        const attempts = [...new Set([query, ...words.slice(1).map((_, index) => words.slice(index + 1).join(' ')),
-          ...[...words].reverse().filter(word => word.length > 2)])].slice(0, 8);
-        let data, icons = [], used = query;
-        for (const attempt of attempts) {
-          const response = await fetch(api + '/search?query=' + encodeURIComponent(attempt) + '&limit=64', { credentials: 'omit' });
-          const answer = await response.json();
-          if (run !== searchRun) return;
-          if (!response.ok || !Array.isArray(answer.icons)) throw new Error();
-          data = answer;
-          used = attempt;
-          icons = answer.icons.filter(icon => /^[a-z0-9-]+:[a-z0-9-]+$/.test(icon));
-          if (icons.length) break;
-        }
-        const shorter = icons.length && used !== query ? 'Für „' + query + '“ gibt es kein Symbol, gezeigt werden Treffer für „' + used + '“. ' : '';
-        grid.replaceChildren(...icons.map(icon => {
-          const [prefix, name] = icon.split(':');
-          const set = data.collections?.[prefix];
-          const license = set?.license?.title ?? set?.license?.spdx ?? '';
-          const svg = api + '/' + prefix + '/' + name + '.svg';
-          return resultButton(name.replace(/-/g, ' '), svg, () => insertFetched(svg + '?height=96&color=%23000000',
-            'Iconify – ' + (set?.name ?? prefix) + ': ' + name + (license ? ' (' + license + ')' : ''), name + '.svg'));
-        }));
-        info.textContent = note + shorter + (icons.length ? icons.length + ' Symbole von Iconify (freie Lizenzen, z. B. MIT, Apache 2.0, CC BY – steht im Bildnamen).' :
-          'Nichts gefunden. Bitte einen anderen Begriff versuchen.');
-        // SvgDraw-Bilder kann der Browser nicht direkt durchsuchen (die Seite erlaubt das nicht):
-        // ein Knopf öffnet die SvgDraw-Galerie gleich mit diesem Suchbegriff.
-        const galleryButton = document.createElement('button');
-        galleryButton.type = 'button';
-        galleryButton.className = 'web-image-open';
-        galleryButton.textContent = 'Auch in der SvgDraw-Galerie suchen („' + query + '“)';
-        galleryButton.title = 'Öffnet svgdraw.com mit diesem Suchbegriff. Dort den Link des Bildes kopieren und unten bei „Bild-Link“ einfügen oder „Download SVG“ wählen.';
-        galleryButton.onclick = () => {
-          const opened = window.open('https://svgdraw.com/gallery?q=' + encodeURIComponent(query), 'origo-svgdraw');
-          if (opened) opened.opener = null;
-          const more = dialog.querySelector('.web-image-more');
-          if (more) more.open = true;
-        };
-        const galleryNote = document.createElement('span');
-        galleryNote.textContent = ' Diese Suche findet nur Symbole von Iconify, keine SvgDraw-Bilder.';
-        info.append(galleryNote, document.createElement('br'), galleryButton);
-      }
-    } catch (error) {
-      if (run !== searchRun) return;
-      info.textContent = 'Die Symbolsuche ist nicht erreichbar (keine Internetverbindung?).';
-    }
-  }
-  get('webSearchForm').onsubmit = event => {
-    event.preventDefault();
-    runSearch();
-  };
-  get('addWebImage').onclick = () => {
-    message('');
-    get('webImageUrl').value = '';
-    if (!grid.children.length) info.textContent = '';
-    dialog.showModal();
-    get('webSearchText').focus();
-  };
-  get('webImageGallery').onclick = () => {
-    const opened = window.open(galleryUrl, 'origo-svgdraw');
-    if (opened) opened.opener = null;
-    else message('Falls sich kein Fenster geöffnet hat: ' + galleryUrl + ' im Browser öffnen.');
-  };
-  get('webImageCancel').onclick = () => dialog.close();
-  get('webImageFile').onclick = () => {
-    dialog.close();
-    get('imageFile').click();
-  };
-  get('webImageForm').onsubmit = event => {
-    event.preventDefault();
-    insertWebImage(get('webImageUrl').value);
-  };
-  // Am PC: Bild oder Datei aus einem anderen Fenster direkt aufs Blatt ziehen.
   paper.addEventListener('dragover', event => {
     const types = [...(event.dataTransfer?.types ?? [])];
-    if (!document.body.classList.contains('design') || !types.some(type => ['Files', 'text/uri-list'].includes(type))) return;
+    if (!document.body.classList.contains('design') || !types.includes('Files')) return;
     event.preventDefault();
     event.dataTransfer.dropEffect = 'copy';
   });
@@ -8449,12 +8190,10 @@ get('addImage').onclick = () => { leavePageForDrawing(); get('imageFile').click(
     if (!document.body.classList.contains('design') || event.defaultPrevented) return;
     const data = event.dataTransfer;
     const file = [...(data?.files ?? [])].find(item => isSvgFile(item) || isDxfFile(item) || isPdfFile(item) || textDocKind(item) || imageMimes.includes(item.type));
-    const link = data?.getData('text/uri-list')?.split(/\r?\n/).find(line => line && !line.startsWith('#'));
-    if (!file && !link) return;
+    if (!file) return;
     event.preventDefault();
     event.stopPropagation();
-    if (file) await insertImageBlob(file, layers[activeLayer], file.name);
-    else if (!(await insertWebImage(link))) status.textContent = get('webImageStatus').textContent;
+    await insertImageBlob(file, layers[activeLayer], file.name);
   }, true);
 }
 get('imageFile').onchange = async event => {
@@ -35049,7 +34788,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
     </div></details>
 
     <details data-keys="text erkennen texterkennung ocr scan scannen foto bild pdf umwandeln abtippen paddleocr offline vorlage original linien formen kreise rechtecke bögen bilder herauslösen ebenen vektorisieren nachzeichnen"><summary>🔎 Text erkennen: Bild oder PDF in ORIGO umwandeln (auch Linien, Formen und Bilder)</summary><div>
-      <p>Knopf <strong>Text erkennen</strong> (Rahmen mit T, neben „Bild aus dem Internet“; am iPhone im <strong>☰ Menü</strong>): Foto, Scan oder PDF wählen – ORIGO liest den Text und legt ein bearbeitbares Dokument an – auf Wunsch auch mit Linien, Formen und Bildern als einzelnen Objekten.</p>
+      <p>Knopf <strong>Text erkennen</strong> (Rahmen mit T, neben „Bild“; am iPhone im <strong>☰ Menü</strong>): Foto, Scan oder PDF wählen – ORIGO liest den Text und legt ein bearbeitbares Dokument an – auf Wunsch auch mit Linien, Formen und Bildern als einzelnen Objekten.</p>
       <dl>
         <dt>Ergebnis</dt><dd>Jede erkannte Zeile wird ein <strong>Textfeld</strong> an derselben Stelle, mit passender Schriftgröße (und Farbe, wenn sie farbig ist). Jede PDF-Seite wird eine eigene ORIGO-Seite (A4, bei A3/A5-PDFs in dieser Größe). Mit „Zeilen zu Absätzen zusammenfassen“ werden untereinanderstehende Zeilen ein gemeinsames Textfeld.</dd>
         <dt>Original</dt><dd>Das Bild bzw. die PDF-Seite liegt auf der Ebene <strong>Original</strong> unter dem Text – gesperrt, damit es beim Bearbeiten nicht verrutscht. „Blass“ wird nicht gedruckt; „Normal“ wird mitgedruckt (gut, wenn Fotos oder Zeichnungen auf der Seite sind). Die Ebene „Original“ liegt immer ganz hinten; zum Entfernen unter <strong>Eigenschaften → Ebenen</strong> als aktive Ebene „Original“ wählen und <strong>Ebene löschen</strong> (oder nur ausblenden). Alles andere bleibt dabei erhalten.</dd>
@@ -35289,7 +35028,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
       <p>Die Kopie muss ganz auf dem Blatt liegen. Passt sie auf einer Seite nicht (über den Blattrand oder nach innen zu groß), ist diese Seite in der Vorschau rot und ein Antippen dort zeigt nur einen Hinweis. Passt sie auf keiner Seite, sagt es schon das Fenster.</p>
     </div></details>
 
-    <details data-keys="einfügen textfeld link verlinkung hyperlink webseite marke hashtag tag sprung tabelle spalte zeile spaltenbreite zeilenhöhe grauer rand maßfeld formel rechnen summe mittelwert min max zelle bild foto grafik internet galerie zuschneiden begradigen schief gerade drehen perspektive entzerren ecken dokument foto anpassen belichtung brillanz glanzlichter schatten kontrast helligkeit schwarzpunkt sättigung lebendigkeit wärme farbton schärfe definition rauschreduzierung rauschen vignette zauberstab hintergrund entfernen formel bruch wurzel nullpunkt kreuz sonderzeichen symbol zeichen durchmesser grad plusminus unicode favoriten omega"><summary>🖼️ Einfügen: Text, Tabelle, Bild, Formel, Sonderzeichen</summary><div>
+    <details data-keys="einfügen textfeld link verlinkung hyperlink webseite marke hashtag tag sprung tabelle spalte zeile spaltenbreite zeilenhöhe grauer rand maßfeld formel rechnen summe mittelwert min max zelle bild foto grafik svg zuschneiden begradigen schief gerade drehen perspektive entzerren ecken dokument foto anpassen belichtung brillanz glanzlichter schatten kontrast helligkeit schwarzpunkt sättigung lebendigkeit wärme farbton schärfe definition rauschreduzierung rauschen vignette zauberstab hintergrund entfernen formel bruch wurzel nullpunkt kreuz sonderzeichen symbol zeichen durchmesser grad plusminus unicode favoriten omega"><summary>🖼️ Einfügen: Text, Tabelle, Bild, Formel, Sonderzeichen</summary><div>
       <dl>
         <dt>Textfeld</dt><dd>Neues Textfeld; Doppelklick auf ein Objekt fügt dort Text ein. An den Punkten am Rand die Größe ändern, am Griff verschieben. Es gibt nur diese eine Art Textfeld: das „Schreibblatt“ hat einfach ein großes Textfeld über die ganze Seite. Ältere Dokumente mit dem früheren festen Standardtextfeld werden beim Öffnen automatisch umgewandelt.</dd>
         <dt>Link</dt><dd>Knopf mit dem Kettenglied direkt neben „Textfeld“. Ein Link führt zu einer <strong>Webseite</strong> (z.&nbsp;B. www.beispiel.de, auch E-Mail-Adressen), zu einer <strong>Seite im Dokument</strong> oder zu einer <strong>#Marke</strong>. Eine Marke ist ein Wort mit # davor irgendwo im Text, z.&nbsp;B. <em>#Montage</em>; ORIGO hebt Marken gelb hervor (nur am Bildschirm). Schreibst du gerade in einem Textfeld, kommt der Link an die Schreibmarke (markierter Text wird zum Linktext), sonst als eigenes kleines Textfeld. <strong>Antippen</strong> eines Links öffnet ihn. Steht die Schreibmarke beim Schreiben in einem Link, erscheint ein kleines Menü mit <strong>Öffnen</strong>, <strong>Bearbeiten</strong> und <strong>Entfernen</strong> (Entfernen lässt den Text stehen). Im PDF-Export bleiben Links anklickbar.</dd>
@@ -35299,7 +35038,6 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <dt>Tabelle: Schrift</dt><dd>In eine Zelle klicken, dann wirkt die <strong>obere Schriftleiste</strong> dort: Schriftart, Größe, Fett, Kursiv, Unterstrichen, Farbe und Ausrichtung. Ist kein Text markiert, gilt es für die ganze Zelle. Für <strong>alle Zellen auf einmal</strong>: Rechtsklick in die Tabelle → <strong>Ganze Tabelle auswählen</strong> (die Zellen werden blau hinterlegt), dann Schriftleiste oder Eigenschaften rechts benutzen. Wird die Schrift größer, wachsen die Zeilen mit. Ein Klick in eine Zelle beendet „Ganze Tabelle“.</dd>
         <dt>Tabelle: rechnen</dt><dd>Beginnt eine Zelle mit <strong>=</strong>, ist sie eine <strong>Formel</strong>. Zellen heißen wie im grauen Rand: Spalte + Zeile, z.&nbsp;B. <code>A1</code>, <code>B3</code>. Rechenarten <code>+ - * /</code>, Hochzahl <code>^</code> und Klammern, z.&nbsp;B. <code>=A1+B1</code>, <code>=(A1-B2)*3/2</code>. Funktionen über einen Bereich: <code>=SUMME(A1:A12)</code> addiert A1 bis A12 (auch <code>=SUMME A1:A12</code> oder <code>SUM</code>), dazu <code>MITTELWERT</code>, <code>MIN</code> und <code>MAX</code>; mehrere Werte mit <code>;</code> trennen, z.&nbsp;B. <code>=SUMME(A1:A5;C1)</code>. Leere Zellen und Text zählen in Summen nicht mit. Kommazahlen wie <code>2,5</code> gehen. Nach <kbd>Enter</kbd> oder einem Klick daneben steht das <strong>Ergebnis</strong> in der Zelle; klickst du wieder hinein, erscheint die Formel zum Ändern. Ändert sich ein Wert, rechnen alle Formeln sofort neu. Bei einem Fehler steht ⚠ in der Zelle: <strong>⚠ ÷0</strong> (durch null geteilt), <strong>⚠ Bezug</strong> (Zelle gibt es nicht), <strong>⚠ Zirkel</strong> (Formel verweist auf sich selbst), <strong>⚠ Wert</strong> (Text statt Zahl), <strong>⚠ Fehler</strong> (Formel falsch geschrieben).</dd>
         <dt>Bild</dt><dd>Foto oder Grafik (PNG, JPG, SVG …) von deinem Gerät einfügen. Eine CAD-Zeichnung (<code>.dxf</code>) oder eine PDF aus einem CAD-Programm (<code>.pdf</code>, auch Illustrator <code>.ai</code>) kommt hier mit einzeln bearbeitbaren Teilen dazu, ebenso Word, PowerPoint, RTF, Text, Markdown und CSV.</dd>
-        <dt>Bild aus dem Internet</dt><dd>Grafiken aus der SvgDraw-Galerie suchen und einfügen.</dd>
         <dt>Bild zuschneiden</dt><dd>Bild wählen, dann die Ränder nach innen ziehen.</dd>
         <dt>Bild begradigen</dt><dd>Bild wählen, dann Knopf <strong>Begradigen</strong> (schräges Bild über einer Linie; auch im Kontextmenü, in den Eigenschaften und am iPhone unter dem Bild). Wie im Foto-Editor am iPhone: <strong>Begradigen</strong> dreht das Bild fein (±45°, Pfeiltasten in 0,1°-Schritten, Doppelklick auf den Regler = 0°), <strong>Vertikal</strong> und <strong>Horizontal</strong> korrigieren stürzende Linien (Perspektive). Das Gitter hilft beim Ausrichten. Die schrägen Ränder werden automatisch abgeschnitten (abschaltbar, dann bleiben sie durchsichtig). <strong>4 Ecken</strong>: für schräg fotografierte Blätter die vier rosa Punkte auf die Blattecken ziehen (beim Ziehen zeigt eine Lupe die Ecke vergrößert) – daraus wird ein gerades Rechteck. Das Original bleibt gespeichert: nochmal <strong>Begradigen</strong> öffnet die alten Werte, auf 0 stellen nimmt es zurück.</dd>
         <dt>Foto anpassen</dt><dd>Bild wählen, dann Knopf <strong>Foto anpassen</strong> (drei Schieberegler). Unten erscheint eine Leiste, das Bild auf dem Blatt ändert sich <strong>live</strong> beim Ziehen. Wie am iPhone unter „Anpassen“: <strong>Belichtung, Brillanz, Glanzlichter, Schatten, Kontrast, Helligkeit, Schwarzpunkt, Sättigung, Lebendigkeit, Wärme, Farbton, Schärfe, Definition, Rauschreduzierung</strong> und <strong>Vignette</strong>. Unten in der Reihe einen Regler antippen (der Ring zeigt, wie stark er eingestellt ist), dann am Schieber ziehen (−100 bis +100, Doppelklick = 0). <strong>Vorher</strong> gedrückt halten zeigt das Bild ohne Anpassungen. <strong>Fertig</strong> übernimmt, <strong>Abbrechen</strong> oder <kbd>Esc</kbd> verwirft. Das Original und alle Werte bleiben in der Datei gespeichert: später nochmal <strong>Foto anpassen</strong> öffnen und weiter ändern oder mit <strong>Zurücksetzen</strong> alles zurücknehmen. (Der <strong>Zauberstab</strong> rechnet Begradigen und Anpassen fest ein.) Rückgängig geht auch.</dd>
@@ -35669,7 +35407,6 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
       ['#addLink', 'Link', 'Link auf eine Webseite, eine Seite im Dokument oder eine #Marke. Antippen öffnet ihn.'],
       ['#addTable', 'Tabelle', 'Tabelle mit wählbaren Zeilen und Spalten.'],
       ['#addImage', 'Bild', 'Foto oder Grafik vom Gerät einfügen.'],
-      ['#addWebImage', 'Bild aus dem Internet', 'Grafiken aus der SvgDraw-Galerie suchen.'],
       ['#formulaOpen', 'Formel', 'Formel mit Brüchen, Wurzeln, Hoch- und Tiefzahlen.'],
       ['#symbolOpen', 'Sonderzeichen', 'Zeichen wie ⌀ ° ± ⌖ einfügen (Liste siehe „Sonderzeichen“).'],
       ['#ocrOpen', 'Text erkennen', 'Foto, Scan oder PDF in ein bearbeitbares Dokument umwandeln (offline), auf Wunsch mit Linien, Formen und Bildern auf eigenen Ebenen.'],
