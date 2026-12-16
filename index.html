@@ -1190,7 +1190,8 @@ body:not(.phone) .file-tools > #autosaveToggle { position: absolute; top: 54px; 
   #viewZoomLock .lock-closed, #viewZoomLock[aria-pressed=true] .lock-open { display: none; }
   #viewZoomLock[aria-pressed=true] .lock-closed { display: inline; }
   #format > .object-tools { order: 3; }
-  #format > [aria-label="Formengruppen"], #format > .pointer-tools { order: 4; }
+  #format > [aria-label="Formengruppen"], #format > .pointer-tools, #format > .turn-tools, #format > .order-tools { order: 4; }
+  #format > [aria-label="Formengruppen"] > .tb-sep { display: none; }
   #format > .drawing-tools { order: 5; position: relative; }
   #format > .text-tools { order: 6; gap: 6px; }
 
@@ -29994,7 +29995,7 @@ window.handToolActive = () => handToolOn || handSpace;
   window.addEventListener('click', event => {
     if (!handToolOn) return;
     const button = event.target.closest?.('button');
-    if (!button || !button.closest('.draw-rail, .phone-dock, #format > [aria-label="Formengruppen"], #shapePalette')) return;
+    if (!button || !button.closest('.draw-rail, .phone-dock, #format > [aria-label="Formengruppen"], #format > .turn-tools, #format > .order-tools, #shapePalette')) return;
     if (button.matches('[data-hand-tool], #pointerTool, #railPointerTool, .sidebar-toggle, .phone-dock-hand, .phone-dock-delete, ' +
       '#railDeleteSelected, [aria-label="Snap"], [aria-label="Maß"]')) return;
     setHand(false);
@@ -34997,7 +34998,7 @@ dialog.about-dialog::backdrop { background: #18253a70; }
         <dt>Bedienen nur mit der Tastatur</dt><dd><kbd>Alt</kbd> + unterstrichener Buchstabe öffnet ein Menü (z.&nbsp;B. <kbd>Alt+D</kbd> für Datei), dann der unterstrichene Buchstabe des Eintrags oder die Pfeiltasten und <kbd>Enter</kbd>.</dd>
         <dt>Datei → Importieren</dt><dd>Holt DXF, PDF, Illustrator, SVG, Bilder, Word, PowerPoint, RTF, Text, Markdown oder CSV ins <em>aktuelle</em> Dokument – „Öffnen“ macht daraus dagegen ein neues Dokument.</dd>
         <dt>Vorlagen mit Vorschau</dt><dd>Der Knopf <strong>Vorlagen</strong> (oder <strong>Datei → Vorlage öffnen …</strong>) zeigt alle Vorlagen als Kacheln mit Vorschaubild, wie „Neu“ in Word. Oben nach Kategorie filtern (Technik, Büro, Schule, Eigene) oder suchen. Mit ☆ wird eine Vorlage zum Standard für „Neu“. Ab Werk ist das <strong>Schreibblatt hochkant</strong>: A4 hoch mit einem Textfeld über das ganze Blatt.</dd>
-        <dt>Eigene Leisten</dt><dd>Mauszeiger und Hand stehen oben in einer eigenen Gruppe, getrennt von „Anordnen“; ebenso <strong>Schrift</strong> (Schriftart, Größe, Farbe, F/K/U, Zeichenabstand) und <strong>Absatz</strong> (Einzug, Abstände, Ausrichtung). In <strong>Layout → Leisten</strong> lässt sich jede Gruppe einzeln ein- und ausblenden.</dd>
+        <dt>Eigene Leisten</dt><dd>Mauszeiger und Hand stehen oben in einer eigenen Gruppe; „Anordnen“ ist aufgeteilt in <strong>Auswählen und Gruppieren</strong>, <strong>Drehen und Spiegeln</strong> und <strong>Reihenfolge</strong> (Vordergrund/Hintergrund); ebenso <strong>Schrift</strong> (Schriftart, Größe, Farbe, F/K/U, Zeichenabstand) und <strong>Absatz</strong> (Einzug, Abstände, Ausrichtung). In <strong>Layout → Leisten</strong> lässt sich jede Gruppe einzeln ein- und ausblenden.</dd>
         <dt>Über ORIGO Studio</dt><dd><strong>Hilfe → Über ORIGO Studio</strong> zeigt Logo, Version, Rechte und die Lizenzen der eingebauten Bausteine.</dd>
         <dt>Menü Bild</dt><dd>Zuschneiden, Begradigen, Drehen, Helligkeit/Kontrast/Farbe, Transparenz und Zauberstab an einer Stelle.</dd>
         <dt>Leisten ein- und ausblenden</dt><dd><strong>Layout → Leisten</strong>: jede Seitenleiste und jede Gruppe der oberen Leiste einzeln, oder alle auf einmal – für mehr Platz zum Zeichnen.</dd>
@@ -35026,7 +35027,7 @@ dialog.about-dialog::backdrop { background: #18253a70; }
         <dt>Bild</dt><dd>Erst ein Bild anklicken, dann: Zuschneiden, Begradigen und entzerren, Drehen (90° rechts/links, 180°, freier Winkel), Helligkeit/Kontrast/Farbe (Foto anpassen), Transparenz (Regler in den Eigenschaften) und Zauberstab (Farbe transparent machen oder ersetzen). Graue Einträge gehen erst mit ausgewähltem Bild. „Bild einfügen …“ steht ganz oben.</dd>
         <dt>Zeichnen</dt><dd>Linie, Bézierlinie, Dreieck, Rechteck, Vieleck, Kreis/Ellipse, Kreis vom Mittelpunkt, Gebogenes Band, Bogen und Kreisbogen.</dd>
         <dt>Snap und Bemaßung</dt><dd>Alle Knöpfe der Snap- und der Bemaßungsleiste mit Namen und Symbol – auch wenn die Leiste ausgeblendet ist.</dd>
-        <dt>Layout</dt><dd><strong>Seitenformat</strong>: A4, A3 und A5 jeweils hoch oder quer sowie das unendliche Blatt (vom unendlichen Blatt zurück wird das Zeichenblatt geladen, die Objekte bleiben). <strong>Rastermuster</strong>: Raster an/aus und alle Rasterarten. <strong>Leisten</strong>: ganz oben „Alle einblenden“ und „Alle ausblenden“; darunter die <em>Seitenleisten</em> (Seiten, Zeichnen, Snap, Bemaßung, Eigenschaften – dieselben Schalter wie rechts in der Werkzeugleiste) und die Gruppen der <em>oberen Leiste</em> (Datei, Rückgängig/Wiederholen, Ansicht, Einfügen, Mauszeiger und Hand, Anordnen, Bild, Schrift, Absatz, Leisten-Schalter), jeweils einzeln. Häkchen = sichtbar. Sind Gruppen aus, wird die Kopfzeile schmaler und das Logo kleiner; sind alle aus, bleibt nur eine dünne Zeile mit Menüleiste und Logo. ORIGO merkt sich, welche Seitenleisten und welche Gruppen der oberen Leiste aus sind – auch nach Neustart, „Neu“ oder einer anderen Vorlage. Die Menüleiste selbst bleibt immer sichtbar, so kommst du jederzeit an alles heran.</dd>
+        <dt>Layout</dt><dd><strong>Seitenformat</strong>: A4, A3 und A5 jeweils hoch oder quer sowie das unendliche Blatt (vom unendlichen Blatt zurück wird das Zeichenblatt geladen, die Objekte bleiben). <strong>Rastermuster</strong>: Raster an/aus und alle Rasterarten. <strong>Leisten</strong>: ganz oben „Alle einblenden“ und „Alle ausblenden“; darunter die <em>Seitenleisten</em> (Seiten, Zeichnen, Snap, Bemaßung, Eigenschaften – dieselben Schalter wie rechts in der Werkzeugleiste) und die Gruppen der <em>oberen Leiste</em> (Datei, Rückgängig/Wiederholen, Ansicht, Einfügen, Mauszeiger und Hand, Auswählen und Gruppieren, Drehen und Spiegeln, Reihenfolge, Bild, Schrift, Absatz, Leisten-Schalter), jeweils einzeln. Häkchen = sichtbar. Sind Gruppen aus, wird die Kopfzeile schmaler und das Logo kleiner; sind alle aus, bleibt nur eine dünne Zeile mit Menüleiste und Logo. ORIGO merkt sich, welche Seitenleisten und welche Gruppen der oberen Leiste aus sind – auch nach Neustart, „Neu“ oder einer anderen Vorlage. Die Menüleiste selbst bleibt immer sichtbar, so kommst du jederzeit an alles heran.</dd>
         <dt>Ansicht</dt><dd>Seitenbreite, Ganze Seite, <strong>Zoom in %</strong> (25, 50, 75, 100, 200, 300 % oder ein eigener Wert) und Ansicht gesperrt.</dd>
         <dt>Hilfe</dt><dd>Mit KI Dokumente erstellen, Alle Funktionen erklärt (<kbd>F1</kbd>), Symbole/Tastenkürzel/Sonderzeichen und Über ORIGO Studio. Am iPhone über das <strong>?</strong> oben.</dd>
         <dt>Mit der Tastatur</dt><dd><strong>Alt</strong> + unterstrichener Buchstabe öffnet ein Menü: <kbd>Alt+D</kbd> Datei, <kbd>Alt+E</kbd> Einfügen, <kbd>Alt+B</kbd> Bild, <kbd>Alt+Z</kbd> Zeichnen, <kbd>Alt+S</kbd> Snap, <kbd>Alt+M</kbd> Bemaßung, <kbd>Alt+L</kbd> Layout, <kbd>Alt+A</kbd> Ansicht, <kbd>Alt+H</kbd> Hilfe. Im offenen Menü hat jeder Eintrag einen unterstrichenen Buchstaben: drücken, und der Eintrag wird ausgeführt bzw. sein Untermenü geöffnet (z.&nbsp;B. <kbd>Alt+D</kbd> <kbd>S</kbd> = Speichern, <kbd>Alt+L</kbd> <kbd>S</kbd> <kbd>Q</kbd> = Seitenformat A4 Quer). Oder mit <kbd>↑</kbd> <kbd>↓</kbd> wählen, <kbd>→</kbd> öffnet ein Untermenü (sonst das nächste Menü), <kbd>←</kbd> geht zurück, <kbd>Enter</kbd> führt aus, <kbd>Esc</kbd> schließt. Am Mac mit der Option-Taste, solange du nicht gerade Text schreibst.</dd>
@@ -38329,13 +38330,36 @@ body.toolbar-groups-all-hidden:not(.phone) .menu-bar { margin: 0; }
       text.setAttribute('aria-label', 'Schrift');
     }
   }
+  // „Anordnen“ in drei Leisten: Auswählen/Gruppieren (bisherige Gruppe), Drehen/Spiegeln und Reihenfolge (Ebenen).
+  {
+    const shapes = $('#format > [aria-label="Formengruppen"]');
+    if (shapes && !$('#format > .turn-tools')) {
+      let after = shapes;
+      for (const [className, label, ids] of [
+        ['turn-tools', 'Drehen und Spiegeln', ['rotateShapes', 'mirrorShapesH', 'mirrorShapesV']],
+        ['order-tools', 'Reihenfolge', ['arrangeFront', 'arrangeForward', 'arrangeBackward', 'arrangeBack']]
+      ]) {
+        const buttons = ids.map(id => document.getElementById(id)).filter(Boolean);
+        if (!buttons.length) continue;
+        const group = document.createElement('div');
+        group.className = 'format-group ' + className;
+        group.setAttribute('role', 'group');
+        group.setAttribute('aria-label', label);
+        group.append(...buttons);
+        after.after(group);
+        after = group;
+      }
+    }
+  }
   const toolbarGroups = [
     ['Datei und Zwischenablage', '#format > .file-tools', '#save'],
     ['Rückgängig / Wiederholen', '#format > .format-group:has(#undo)', '#undo'],
     ['Ansicht', '#format > .view-tools', '#viewFitPage'],
     ['Einfügen', '#format > .object-tools', '#addTextBox'],
     ['Mauszeiger und Hand', '#format > .pointer-tools', '#pointerTool'],
-    ['Anordnen', '#format > .format-group:has(#selectAllShapes)', '#arrangeFront'],
+    ['Auswählen und Gruppieren', '#format > [aria-label="Formengruppen"]', '#groupShapes'],
+    ['Drehen und Spiegeln', '#format > .turn-tools', '#rotateShapes'],
+    ['Reihenfolge', '#format > .order-tools', '#arrangeFront'],
     ['Bild', '#format > .photo-tools', '#cropImageTool'],
     ['Schrift', '#format > .text-tools:has(#font)', '#fontColorApply'],
     ['Absatz', '#format > .absatz-tools', '[data-command="justifyLeft"]'],
@@ -38347,6 +38371,7 @@ body.toolbar-groups-all-hidden:not(.phone) .menu-bar { margin: 0; }
   // Früher eine Gruppe „Mauszeiger und Anordnen“: war sie aus, bleiben jetzt beide neuen Gruppen aus.
   if (hiddenGroups.delete('Mauszeiger und Anordnen')) hiddenGroups.add('Mauszeiger und Hand').add('Anordnen');
   if (hiddenGroups.delete('Schrift und Absatz')) hiddenGroups.add('Schrift').add('Absatz');
+  if (hiddenGroups.delete('Anordnen')) hiddenGroups.add('Auswählen und Gruppieren').add('Drehen und Spiegeln').add('Reihenfolge');
   const applyGroups = () => {
     for (const [label, selector] of toolbarGroups) $(selector)?.classList.toggle('menu-group-hidden', hiddenGroups.has(label));
     document.body.classList.toggle('toolbar-groups-all-hidden', toolbarGroups.every(([label]) => hiddenGroups.has(label)));
