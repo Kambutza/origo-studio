@@ -35029,7 +35029,7 @@ dialog.about-dialog::backdrop { background: #18253a70; }
         <dt>Bild</dt><dd>Erst ein Bild anklicken, dann: Zuschneiden, Begradigen und entzerren, Drehen (90° rechts/links, 180°, freier Winkel), Helligkeit/Kontrast/Farbe (Foto anpassen), Transparenz (Regler in den Eigenschaften) und Zauberstab (Farbe transparent machen oder ersetzen). Graue Einträge gehen erst mit ausgewähltem Bild. „Bild einfügen …“ steht ganz oben.</dd>
         <dt>Zeichnen</dt><dd>Linie, Bézierlinie, Dreieck, Rechteck, Vieleck, Kreis/Ellipse, Kreis vom Mittelpunkt, Gebogenes Band, Bogen und Kreisbogen.</dd>
         <dt>Malen</dt><dd>Pinsel (Malwerkzeug), Freihandstrich (Fineliner), Radiergummi, „Freihandschrift in Text umwandeln“ und der <strong>Kindermodus</strong>. Tastatur: <kbd>Alt+N</kbd>.</dd>
-        <dt>Kindermodus</dt><dd><strong>Malen → Kindermodus …</strong> (am iPhone „Kinder“ in der Leiste unten): Der ganze Bildschirm wird zur Malfläche. Links (am iPhone unten) eine große Leiste mit <strong>Pinsel</strong> (mit dem Apple Pencil je nach Druck dicker), <strong>Stift</strong>, <strong>Marker</strong> (durchscheinend) und <strong>Gummi</strong>, vier Größen, 16 Farben und „Eigene“ Farbe. <strong>🪣 Eimer</strong> füllt eine Fläche bis zu den Linien. <strong>🖼️ Ausmalbild</strong>: fertige Motive (Haus, Blume, Fisch, Schmetterling, Auto, Sonne und Wolke) oder ein eigenes SVG-/Bild laden – es liegt fest und verrutscht nicht, die Linien bleiben immer obenauf; auch beim Drehen des iPads wird nur skaliert. ↶ Zurück, ↷ Vor, 🗑️ Neu, 💾 als PNG speichern. <strong>Ins Dokument</strong> setzt das Bild aufs Blatt – unbemaltes Weiß ist dort durchsichtig, nur bewusst weiß Gemaltes bleibt weiß. <strong>Beenden</strong> (oder <kbd>Esc</kbd>) fragt, ob das Bild aufs Blatt soll. Solange der Kindermodus offen ist, wirken keine Tastenkürzel von ORIGO.</dd>
+        <dt>Kindermodus</dt><dd><strong>Malen → Kindermodus …</strong> (am iPhone „Kinder“ in der Leiste unten): Der ganze Bildschirm wird zur Malfläche. Links (am iPhone unten) eine große Leiste mit <strong>Pinsel</strong> (mit dem Apple Pencil je nach Druck dicker), <strong>Stift</strong>, <strong>Marker</strong> (durchscheinend) und <strong>Gummi</strong>, vier Größen, 16 Farben und „Eigene“ Farbe. <strong>🪣 Eimer</strong> füllt eine Fläche bis zu den Linien. <strong>🖼️ Ausmalbild</strong>: fertige Motive (Haus, Blume, Fisch, Schmetterling, Auto, Sonne und Wolke) die beiden Schreibhefte aus den Vorlagen „Schule“ (Klasse 1 mit Hilfslinien und liniert, Musterbuchstaben zum Nachspuren) oder ein eigenes SVG-/Bild laden – es liegt fest und verrutscht nicht, die Linien bleiben immer obenauf; auch beim Drehen des iPads wird nur skaliert. ↶ Zurück, ↷ Vor, 🗑️ Neu, 💾 als PNG speichern. <strong>Ins Dokument</strong> setzt das Bild aufs Blatt – unbemaltes Weiß ist dort durchsichtig, nur bewusst weiß Gemaltes bleibt weiß. <strong>Beenden</strong> (oder <kbd>Esc</kbd>) fragt, ob das Bild aufs Blatt soll. Solange der Kindermodus offen ist, wirken keine Tastenkürzel von ORIGO.</dd>
         <dt>Snap und Bemaßung</dt><dd>Alle Knöpfe der Snap- und der Bemaßungsleiste mit Namen und Symbol – auch wenn die Leiste ausgeblendet ist.</dd>
         <dt>Layout</dt><dd><strong>Seitenformat</strong>: A4, A3 und A5 jeweils hoch oder quer sowie das unendliche Blatt (vom unendlichen Blatt zurück wird das Zeichenblatt geladen, die Objekte bleiben). <strong>Rastermuster</strong>: Raster an/aus und alle Rasterarten. <strong>Leisten</strong>: ganz oben „Alle einblenden“ und „Alle ausblenden“; darunter die <em>Seitenleisten</em> (Seiten, Zeichnen, Snap, Bemaßung, Eigenschaften – dieselben Schalter wie rechts in der Werkzeugleiste) und die Gruppen der <em>oberen Leiste</em> (Datei, Rückgängig/Wiederholen, Ansicht, Einfügen, Mauszeiger und Hand, Auswählen und Gruppieren, Drehen und Spiegeln, Reihenfolge, Bild, Schrift, Absatz, Leisten-Schalter), jeweils einzeln. Häkchen = sichtbar. Logo und Schalter „Auto“ stehen oben in der Zeile der Menüleiste, so haben die Symbolleisten die ganze Breite. Sind Gruppen aus, wird die Kopfzeile schmaler; sind alle aus, bleibt nur die dünne Zeile mit Menüleiste, Logo und „Auto“.</dd>
         <dt>Ansicht</dt><dd>Seitenbreite, Ganze Seite, <strong>Zoom in %</strong> (25, 50, 75, 100, 200, 300 % oder ein eigener Wert) und Ansicht gesperrt.</dd>
@@ -39021,6 +39021,9 @@ body.toolbar-groups-all-hidden:not(.phone) .app-toolbar { padding-bottom: 4px; }
 .kids-motifs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 6px; }
 .kids-ask .kids-motifs button { display: grid; justify-items: center; gap: 4px; margin: 0; padding: 8px 4px; font-size: 13px; }
 .kids-motifs img { width: 64px; height: 64px; }
+.kids-school { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.kids-school img { width: 46px; height: 64px; border: 1px solid #c5cfdc; background: #fff; }
+.kids-ask p.kids-sub { margin: 4px 0 8px; font-size: 14px; color: #5b6b82; text-align: left; }
 .kids-picture { grid-column: 1 / -1; display: flex !important; justify-content: center; gap: 8px; font-size: 15px; }
 .kids-ask { position: absolute; inset: 0; display: grid; place-items: center; background: #18253a66; z-index: 2; }
 .kids-ask[hidden] { display: none; }
@@ -39342,12 +39345,53 @@ body.toolbar-groups-all-hidden:not(.phone) .app-toolbar { padding-bottom: 4px; }
   fileInput.accept = '.svg,image/svg+xml,image/png,image/jpeg,image/webp,image/gif';
   fileInput.hidden = true;
   root.append(fileInput);
+  // Schreibhefte wie die Vorlagen „Schule“: A4 hoch, Lineatur Klasse 1 (5-mm-Schritte, Zeile 20 mm) oder liniert 10 mm,
+  // Randstrich bei 25 mm, Musterbuchstaben in Andika hellgrau zum Nachspuren.
+  const exerciseSheet = async school => {
+    const px = 4, width = 210 * px, height = 297 * px;
+    try { await document.fonts?.load((school ? 28 : 22) * px * 0.3528 + 'px Andika'); } catch {}
+    const sheetCanvas = document.createElement('canvas');
+    sheetCanvas.width = width;
+    sheetCanvas.height = height;
+    const g = sheetCanvas.getContext('2d');
+    g.fillStyle = '#fff';
+    g.fillRect(0, 0, width, height);
+    const blue = '#5b8fd0';
+    const lineAt = (y, lineWidth, dash = []) => {
+      g.save(); g.strokeStyle = blue; g.globalAlpha = 0.8; g.lineWidth = lineWidth * px; g.setLineDash(dash.map(value => value * px));
+      g.beginPath(); g.moveTo(0, y * px); g.lineTo(width, y * px); g.stroke(); g.restore();
+    };
+    const sample = ['A a   B b   C c   D d   E e   F f', 'G g   H h   I i   J j   K k   L l', 'M m   N n   O o   P p   Q q   R r',
+      'S s   T t   U u   V v   W w   X x', 'Y y   Z z   Ä ä   Ö ö   Ü ü   ß'];
+    const baselines = [];
+    if (school) {
+      for (let top = 20; top + 20 <= 290; top += 20) {
+        g.fillStyle = blue; g.globalAlpha = 0.12; g.fillRect(0, (top + 15) * px, width, 5 * px); g.globalAlpha = 1;
+        lineAt(top + 5, 0.25); lineAt(top + 10, 0.25); lineAt(top + 15, 0.25, [1.2, 0.8]); lineAt(top + 20, 0.5);
+        baselines.push(top + 20);
+      }
+    } else {
+      for (let y = 30; y <= 290; y += 10) { lineAt(y, 0.3); baselines.push(y); }
+    }
+    g.save(); g.strokeStyle = '#d9534f'; g.globalAlpha = 0.8; g.lineWidth = 0.4 * px;
+    g.beginPath(); g.moveTo(25 * px, 0); g.lineTo(25 * px, height); g.stroke(); g.restore();
+    // Musterzeilen: jede zweite Zeile, dazwischen frei zum Nachschreiben.
+    g.fillStyle = '#8c96a3';
+    g.font = (school ? 28 : 22) * 0.3528 * px + 'px Andika, Arial, sans-serif';
+    sample.forEach((row, index) => {
+      const baseline = baselines[index * 2];
+      if (baseline) g.fillText(row, 30 * px, (baseline - (school ? 0 : 2)) * px);
+    });
+    return sheetCanvas;
+  };
   const loadOutline = async (src, name) => {
-    const image = new Image();
-    image.src = src;
-    try { await image.decode(); } catch { return false; }
-    let width = image.naturalWidth || 400, height = image.naturalHeight || 400;
-    if (!image.naturalWidth || !image.naturalHeight) { width = 400; height = 400; }
+    let image = src;
+    if (typeof src === 'string') {
+      image = new Image();
+      image.src = src;
+      try { await image.decode(); } catch { return false; }
+    }
+    let width = image.naturalWidth || image.width || 400, height = image.naturalHeight || image.height || 400;
     strokes = []; redo = [];
     sheet = null;
     outline = null;
@@ -39380,6 +39424,23 @@ body.toolbar-groups-all-hidden:not(.phone) .app-toolbar { padding-bottom: 4px; }
       grid.append(element);
     }
     box.append(grid);
+    const schoolGrid = document.createElement('div');
+    schoolGrid.className = 'kids-motifs kids-school';
+    for (const [name, school] of [['Schreibheft Klasse 1', true], ['Schreibheft liniert', false]]) {
+      const element = document.createElement('button');
+      element.type = 'button';
+      element.innerHTML = '<img alt=""><span></span>';
+      element.querySelector('span').textContent = name;
+      exerciseSheet(school).then(sheetCanvas => {
+        const small = document.createElement('canvas');
+        small.width = 105; small.height = 148;
+        small.getContext('2d').drawImage(sheetCanvas, 0, 0, 105, 148);
+        element.querySelector('img').src = small.toDataURL();
+      });
+      element.onclick = () => { ask.hidden = true; apply(async () => loadOutline(await exerciseSheet(school), name))(); };
+      schoolGrid.append(element);
+    }
+    box.append(Object.assign(document.createElement('p'), { className: 'kids-sub', textContent: 'Schule' }), schoolGrid);
     const ownButton = document.createElement('button');
     ownButton.type = 'button';
     ownButton.className = 'kids-yes';
