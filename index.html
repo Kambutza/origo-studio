@@ -35332,7 +35332,7 @@ dialog.about-dialog::backdrop { background: #18253a70; }
 
     <details data-keys="schrift font größe fett kursiv unterstrichen farbe absatz abstand oben unten tabulator ausrichtung zentriert blocksatz zeilenabstand rasterlinien andika calibri zeichenabstand"><summary>🔤 Schrift und Absatz</summary><div>
       <dl>
-        <dt>Schriftart, Größe</dt><dd>Für markierten Text. Standard ist Calibri 11. Die Schriftliste zeigt jede Schrift gleich in ihrem eigenen Aussehen (wie in Word), oben die zuletzt verwendeten; Buchstaben tippen springt zur Schrift, <kbd>Enter</kbd> übernimmt. Am iPad und iPhone erscheint beim Antippen die Liste des Geräts. Der Pfeil-Kreis lädt die auf dem Gerät installierten Schriften neu. <strong>Andika</strong> ist eingebaut (Leselernschrift, geht auf jedem Gerät). <strong>osifont</strong> ist ebenfalls eingebaut: die Normschrift für technische Zeichnungen nach ISO 3098 (DIN 6776), mit Ø, ±, °, Umlauten und griechischen Buchstaben; sie geht auf jedem Gerät und auch ohne Internet. Freie Schrift (GNU LGPL 3 mit Font-Ausnahme), Lizenz im Ordner <code>schriften/osifont</code>.</dd>
+        <dt>Schriftart, Größe</dt><dd>Für markierten Text. Standard ist Calibri 11. Die Schriftliste zeigt jede Schrift gleich in ihrem eigenen Aussehen (wie in Word), oben die zuletzt verwendeten, und nur Schriften, die auf dem Gerät auch vorhanden sind (am iPad fehlen z.&nbsp;B. Calibri und viele Windows-Schriften); Buchstaben tippen springt zur Schrift, <kbd>Enter</kbd> übernimmt. Am iPad und iPhone erscheint beim Antippen die Liste des Geräts. Der Pfeil-Kreis lädt die auf dem Gerät installierten Schriften neu. <strong>Andika</strong> ist eingebaut (Leselernschrift, geht auf jedem Gerät). <strong>osifont</strong> ist ebenfalls eingebaut: die Normschrift für technische Zeichnungen nach ISO 3098 (DIN 6776), mit Ø, ±, °, Umlauten und griechischen Buchstaben; sie geht auf jedem Gerät und auch ohne Internet. Freie Schrift (GNU LGPL 3 mit Font-Ausnahme), Lizenz im Ordner <code>schriften/osifont</code>.</dd>
         <dt>Schriftfarbe</dt><dd>„A“ färbt den markierten Text, der kleine Pfeil daneben öffnet die Farben.</dd>
         <dt>F, K, U</dt><dd>Fett, Kursiv, Unterstrichen.</dd>
         <dt>Zeichenabstand</dt><dd>Buchstaben enger oder weiter setzen.</dd>
@@ -38877,6 +38877,34 @@ body.toolbar-groups-all-hidden:not(.phone) .app-toolbar { padding-bottom: 4px; }
     if (current >= 0) items[current].scrollIntoView({ block: 'center' });
   };
   const fields = () => ['#font', '#propertyFont'].map($).filter(Boolean);
+  // Nur Schriften zeigen, die es auf diesem Gerät wirklich gibt (am iPad fehlen z. B. Calibri und die meisten
+  // Windows-Schriften; sie sähen sonst alle gleich aus). Prüfung: Textbreite gegenüber drei Grundschriften.
+  const measure = document.createElement('canvas').getContext('2d');
+  const sample = 'mmmmmmmmmmlli WQ@#1.ÄÖß';
+  const generic = ['monospace', 'serif', 'sans-serif'];
+  const baseWidth = {};
+  for (const family of generic) { measure.font = '72px ' + family; baseWidth[family] = measure.measureText(sample).width; }
+  const known = new Map();
+  const webFonts = () => new Set([...(document.fonts || [])].map(face => face.family.replace(/["']/g, '').toLowerCase()));
+  const installed = name => {
+    if (known.has(name)) return known.get(name);
+    let found = webFonts().has(name.toLowerCase());
+    if (!found) for (const family of generic) {
+      measure.font = '72px "' + name.replace(/["\\]/g, '') + '", ' + family;
+      if (Math.abs(measure.measureText(sample).width - baseWidth[family]) > 0.5) { found = true; break; }
+    }
+    known.set(name, found);
+    return found;
+  };
+  const prune = field => {
+    for (const option of [...field.options]) {
+      if (option.value && option.value !== field.value && !installed(option.value)) option.remove();
+    }
+  };
+  for (const field of fields()) {
+    prune(field);
+    new MutationObserver(() => prune(field)).observe(field, { childList: true });
+  }
   for (const field of fields()) {
     field.setAttribute('aria-haspopup', 'listbox');
     field.addEventListener('mousedown', event => {
