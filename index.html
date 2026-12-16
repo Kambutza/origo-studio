@@ -35007,6 +35007,19 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
       </dl>
     </div></details>
 
+    <details data-keys="menü menüleiste menu datei einfügen zeichnen snap bemaßung layout ansicht hilfe seitenformat rastermuster zoom prozent"><summary>☰ Menüleiste ganz oben</summary><div>
+      <p>Ganz oben steht eine Menüleiste wie in klassischen Programmen (Computer und iPad; am iPhone gibt es das <strong>☰ Menü</strong>). Klicken öffnet ein Menü, mit der Maus wechselst du durch Darüberfahren zum nächsten. Jeder Eintrag macht genau dasselbe wie der Knopf in der Leiste, ein Häkchen zeigt, was gerade an ist.</p>
+      <dl>
+        <dt>Datei</dt><dd>Neu, Vorlage öffnen, Speichern und Speichern unter.</dd>
+        <dt>Einfügen</dt><dd>Textfeld, Link, Tabelle, Bild, Text aus Bild/PDF und Form.</dd>
+        <dt>Zeichnen</dt><dd>Linie, Bézierlinie, Dreieck, Rechteck, Vieleck, Kreis/Ellipse, Kreis vom Mittelpunkt, Gebogenes Band, Bogen und Kreisbogen.</dd>
+        <dt>Snap und Bemaßung</dt><dd>Alle Knöpfe der Snap- und der Bemaßungsleiste mit Namen und Symbol – auch wenn die Leiste ausgeblendet ist.</dd>
+        <dt>Layout</dt><dd><strong>Seitenformat</strong>: A4, A3 und A5 jeweils hoch oder quer sowie das unendliche Blatt (vom unendlichen Blatt zurück wird das Zeichenblatt geladen, die Objekte bleiben). <strong>Rastermuster</strong>: Raster an/aus und alle Rasterarten.</dd>
+        <dt>Ansicht</dt><dd>Seitenbreite, Ganze Seite, <strong>Zoom in %</strong> (25 bis 300 % oder ein eigener Wert) und Ansicht gesperrt.</dd>
+        <dt>Hilfe</dt><dd>Dieselben Einträge wie beim Knopf „?“ oben rechts.</dd>
+      </dl>
+    </div></details>
+
     <details data-keys="zoom zoomen vergrößern verkleinern einpassen fixieren festhalten schloss lupe"><summary>🔍 Ansicht: Seitenbreite, Ganze Seite, Ansicht sperren</summary><div>
       <p>Die drei Knöpfe stehen in der Leiste gleich neben Rückgängig/Wiederholen (am iPhone im <strong>☰ Menü</strong>).</p>
       <dl>
@@ -38020,6 +38033,325 @@ body.dock-bottom-on:not(.phone) .surface { padding-bottom: calc(48px + var(--doc
   };
 
   refreshTags();
+})();
+</script>
+<style>
+/* ---- Menüleiste ganz oben (Computer und iPad; am iPhone gibt es das Menü ☰) ---- */
+.menu-bar { grid-column: 1 / -1; display: flex; align-items: center; gap: 2px; margin: -6px 0 -2px; padding: 0; font: 13px/1 system-ui, -apple-system, "Segoe UI", sans-serif; color: #1d2733; user-select: none; -webkit-user-select: none; }
+.menu-bar > button { appearance: none; border: 0; background: transparent; color: inherit; font: inherit; height: 26px; min-width: 0; padding: 0 10px; border-radius: 6px; cursor: default; box-shadow: none; }
+.menu-bar > button:hover, .menu-bar > button[aria-expanded="true"] { background: #e8eef7; }
+.menu-bar > button[aria-expanded="true"] { color: #1d5fd1; }
+body.phone .menu-bar { display: none !important; }
+.menu-drop { position: fixed; z-index: 10050; min-width: 230px; max-height: calc(100dvh - 16px); overflow: auto; padding: 5px; background: #fff; border: 1px solid #cfd8e5; border-radius: 9px; box-shadow: 0 12px 32px -10px #17223466, 0 2px 6px #17223418; font: 13px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; color: #1d2733; user-select: none; -webkit-user-select: none; }
+.menu-drop[hidden] { display: none; }
+.menu-drop .mi { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 9px; width: 100%; min-height: 30px; margin: 0; padding: 3px 10px 3px 7px; border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: default; box-shadow: none; }
+.menu-drop .mi:hover:not(:disabled), .menu-drop .mi.sub-open { background: #e8eef7; }
+.menu-drop .mi:disabled { opacity: .45; }
+.menu-drop .mi-icon { display: grid; place-items: center; width: 22px; height: 22px; color: #2a3646; }
+.menu-drop .mi-icon svg { width: 20px; height: 20px; overflow: visible; }
+.menu-drop .mi-icon svg:not([fill]) { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.menu-drop .mi-icon .hm-icon { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 5px; color: #fff; font-size: 10px; font-weight: 700; }
+.menu-drop .mi-icon .mi-text { display: grid; place-items: center; min-width: 22px; height: 18px; border: 1px solid #b9c5d6; border-radius: 4px; font-size: 10px; font-weight: 700; }
+.menu-drop .mi-right { color: #6a778a; font-size: 12px; }
+.menu-drop .mi[aria-checked="true"] .mi-right::before { content: '✓'; color: #1d5fd1; font-size: 14px; font-weight: 700; }
+.menu-drop .mi.has-sub .mi-right::after { content: '›'; font-size: 16px; margin-left: 6px; }
+.menu-drop hr { height: 1px; margin: 4px 6px; border: 0; background: #e3e9f2; }
+.menu-drop .mi-head { padding: 7px 10px 3px 38px; color: #6a778a; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+</style>
+<script>
+// ---- Menüleiste ganz oben: Datei, Einfügen, Zeichnen, Snap, Bemaßung, Layout, Ansicht, Hilfe -----------------------
+// Jeder Eintrag ruft die vorhandene Funktion auf (klickt den passenden Knopf der Werkzeugleiste oder Seitenleiste);
+// Symbole werden von dort übernommen, Häkchen zeigen den aktuellen Zustand.
+(() => {
+  const toolbar = document.querySelector('.app-toolbar');
+  if (!toolbar) return;
+  const $ = selector => document.querySelector(selector);
+  const icon = selector => {
+    const svg = $(selector)?.querySelector('svg');
+    if (!svg) return null;
+    const copy = svg.cloneNode(true);
+    copy.removeAttribute('id');
+    copy.removeAttribute('class');
+    copy.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));
+    return copy;
+  };
+  const press = selector => {
+    const button = $(selector);
+    if (!button) { status.textContent = 'Diese Funktion ist hier nicht verfügbar.'; return; }
+    if (button.disabled) { status.textContent = (button.getAttribute('aria-label') || 'Diese Funktion') + ' ist gerade nicht verfügbar.'; return; }
+    button.click();
+  };
+  const pressed = selector => $(selector)?.getAttribute('aria-pressed') === 'true';
+  // Einträge: { label, run, icon, check, disabled, sub } · '-' = Trennlinie · { head } = Zwischenüberschrift
+  const tool = (label, selector, extra = {}) => ({ label, icon: () => icon(selector), run: () => press(selector),
+    check: () => pressed(selector), disabled: () => !$(selector) || $(selector).disabled, ...extra });
+  const shape = (label, name) => tool(label, '.draw-rail [data-rail-shape="' + name + '"]');
+  // Alle Knöpfe einer Seitenleiste (Snap, Bemaßung) mit Text und Symbol.
+  const railItems = (selector, skip) => () => [...document.querySelectorAll(selector + ' button')]
+    .filter(button => button.id && !skip.test(button.id) && !button.classList.contains('rail-grip') && !button.classList.contains('sidebar-toggle'))
+    .map(button => {
+      const entry = tool(button.getAttribute('aria-label') || button.title || button.id, '#' + CSS.escape(button.id));
+      if (!button.querySelector('svg')) entry.icon = () => Object.assign(document.createElement('span'), { className: 'mi-text', textContent: (button.textContent.match(/\d+\s*:\s*\d+/) || [button.textContent.trim().slice(0, 4)])[0].replace(/\s/g, '') });
+      if (!button.hasAttribute('aria-pressed')) entry.check = () => false;
+      return entry;
+    });
+
+  // Seitenformat: das Auswahlfeld in „Seite & Raster“; vom unendlichen Blatt aus zuerst das Zeichenblatt laden.
+  const openTemplate = name => {
+    const button = $('#templates');
+    if (!button) return false;
+    button.click();
+    const entry = [...document.querySelectorAll('.templates-menu .templates-open')].find(item => item.textContent.trim() === name);
+    const menu = $('.templates-menu');
+    if (!entry) {
+      if (menu) menu.hidden = true;
+      status.textContent = 'Die Vorlage „' + name + '“ ist ausgeblendet (Vorlagen verwalten).';
+      return false;
+    }
+    entry.click();
+    if (menu) menu.hidden = true;
+    return true;
+  };
+  const formatValue = () => typeof infiniteSheet !== 'undefined' && infiniteSheet ? 'infinite' : $('#pageOrientation')?.value;
+  const setFormat = value => {
+    const select = $('#pageOrientation');
+    if (!select) return;
+    if (formatValue() === 'infinite') {
+      if (!openTemplate(/landscape/.test(value) ? 'Zeichenblatt quer (ohne Textfeld)' : 'Zeichenblatt hochkant (ohne Textfeld)')) return;
+      if (formatValue() === 'infinite') return;
+    }
+    if (select.value === value) return;
+    select.value = value;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+  const format = (label, value) => ({ label, run: () => setFormat(value), check: () => formatValue() === value,
+    icon: () => pageIcon(/landscape/.test(value), value.startsWith('a3') ? 'A3' : value.startsWith('a5') ? 'A5' : 'A4') });
+  const pageIcon = (landscape, text) => {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.innerHTML = (landscape ? '<rect x="3" y="6" width="18" height="12" rx="1.5"/>' : '<rect x="6" y="3" width="12" height="18" rx="1.5"/>') +
+      (text ? '<text x="12" y="14.6" text-anchor="middle" font-size="6.5" font-weight="700" fill="currentColor" stroke="none" font-family="system-ui, sans-serif">' + text + '</text>' : '');
+    return svg;
+  };
+
+  // Rastermuster: die Knöpfe „Anzeige“ in „Seite & Raster“.
+  const gridItems = () => [
+    tool('Raster anzeigen', '#gridVisible', { run: () => press('#gridVisible'), check: () => $('#gridVisible')?.checked,
+      icon: () => icon('[data-grid-type="lines"]') }),
+    '-',
+    ...[...document.querySelectorAll('#snapSettings [data-grid-type]')].map(button =>
+      tool(button.getAttribute('aria-label') || button.title, '#snapSettings [data-grid-type="' + button.dataset.gridType + '"]'))
+  ];
+
+  // Zoom in %: derselbe Blatt-Zoom wie Mausrad und „Seitenbreite“, zur Mitte des sichtbaren Bereichs hin.
+  const setZoomPercent = percent => {
+    if (zoomLocked) { zoomLockedNotice(); return; }
+    liveZoomEnd();
+    const zoom = Math.max(0.2, Math.min(3, percent / 100));
+    const area = paperViewArea();
+    const cx = (area.left + area.right) / 2, cy = (area.top + area.bottom) / 2;
+    const before = paper.getBoundingClientRect();
+    const fx = (cx - before.left) / before.width, fy = (cy - before.top) / before.height;
+    paperZoom = zoom;
+    paper.style.setProperty('--paper-zoom', zoom);
+    const after = paper.getBoundingClientRect();
+    scrollViewBy(after.left + fx * after.width - cx, after.top + fy * after.height - cy);
+    scheduleGlyphGaps();
+    status.textContent = 'Zoom ' + Math.round(zoom * 100) + ' %.';
+  };
+  const zoomItems = () => [
+    { head: 'Aktuell ' + Math.round(paperZoom * 100) + ' %' },
+    ...[25, 50, 75, 100, 125, 150, 200, 300].map(percent => ({ label: percent + ' %', run: () => setZoomPercent(percent),
+      check: () => Math.round(paperZoom * 100) === percent, disabled: () => zoomLocked })),
+    '-',
+    { label: 'Anderer Wert …', disabled: () => zoomLocked, run: () => {
+      const answer = window.prompt('Zoom in % (20 bis 300):', String(Math.round(paperZoom * 100)));
+      const value = parseFloat(String(answer ?? '').replace(',', '.'));
+      if (Number.isFinite(value)) setZoomPercent(Math.max(20, Math.min(300, value)));
+    } }
+  ];
+
+  // Hilfe: die Einträge des Hilfe-Menüs „?“.
+  const helpItems = () => [...document.querySelectorAll('#helpMenu > button')].map(button => {
+    const label = button.querySelector('span:not(.hm-icon)')?.firstChild?.textContent?.trim() || button.textContent.trim();
+    const badge = button.querySelector('.hm-icon');
+    return { label, run: () => button.click(), icon: () => badge ? badge.cloneNode(true) : null };
+  });
+
+  const menus = [
+    ['Datei', () => [
+      tool('Neu', '#new', { check: () => false }),
+      tool('Vorlage öffnen …', '#templates', { check: () => false, run: () => {
+        const button = $('#templates');
+        if (!button) return;
+        button.click();
+        // Das Vorlagen-Menü erscheint unter dem Knopf der Werkzeugleiste; dort ist es auch zu sehen, wenn die Leiste eingeklappt ist.
+      } }),
+      '-',
+      tool('Speichern', '#save', { check: () => false }),
+      tool('Speichern unter …', '#saveAs', { check: () => false })
+    ]],
+    ['Einfügen', () => [
+      tool('Textfeld', '#addTextBox', { check: () => false }),
+      tool('Link einfügen …', '#addLink', { check: () => false }),
+      tool('Tabelle einfügen', '#addTable', { check: () => false }),
+      tool('Bild einfügen …', '#addImage', { check: () => false }),
+      tool('Text aus Bild/PDF einfügen …', '#ocrOpen', { check: () => false }),
+      tool('Form einfügen …', '#addShape', { check: () => false })
+    ]],
+    ['Zeichnen', () => [
+      tool('Linie', '#lineTool'),
+      tool('Bézierlinie', '#bezierLineTool'),
+      '-',
+      shape('Dreieck', 'triangle'),
+      shape('Rechteck', 'rect'),
+      shape('Vieleck', 'polygon'),
+      '-',
+      shape('Kreis/Ellipse', 'ellipse'),
+      shape('Kreis vom Mittelpunkt', 'circleCenter'),
+      '-',
+      shape('Gebogenes Band', 'curvedBand'),
+      shape('Bogen', 'ellipseArc'),
+      shape('Kreisbogen', 'chordArc')
+    ]],
+    ['Snap', railItems('#snapRail', /PhoneToggle$/)],
+    ['Bemaßung', railItems('#normDimRail', /PhoneToggle$/)],
+    ['Layout', () => [
+      { label: 'Seitenformat', icon: () => pageIcon(false, ''), sub: () => [
+        format('A4 Hoch', 'portrait'),
+        format('A4 Quer', 'landscape'),
+        '-',
+        format('A3 Hoch', 'a3-portrait'),
+        format('A3 Quer', 'a3-landscape'),
+        '-',
+        format('A5 Hoch', 'a5-portrait'),
+        format('A5 Quer', 'a5-landscape'),
+        '-',
+        { label: 'Unendliches Blatt', icon: () => icon('[data-grid-type="lines"]'), check: () => formatValue() === 'infinite',
+          run: () => { if (formatValue() !== 'infinite') openTemplate('Unendliches Blatt'); } }
+      ] },
+      { label: 'Rastermuster', icon: () => icon('[data-grid-type="dots"]'), sub: gridItems }
+    ]],
+    ['Ansicht', () => [
+      tool('Seitenbreite', '#viewFitWidth', { check: () => false }),
+      tool('Ganze Seite', '#viewFitPage', { check: () => false }),
+      '-',
+      { label: 'Zoom in %', icon: () => icon('#pathZoomIn'), right: () => Math.round(paperZoom * 100) + ' %', sub: zoomItems },
+      '-',
+      tool('Ansicht gesperrt', '#viewZoomLock', { check: () => zoomLocked })
+    ]],
+    ['Hilfe', helpItems]
+  ];
+
+  // ---- Aufbau ----
+  const bar = document.createElement('nav');
+  bar.className = 'menu-bar';
+  bar.setAttribute('role', 'menubar');
+  bar.setAttribute('aria-label', 'Menü');
+  toolbar.prepend(bar);
+  const drop = document.createElement('div');
+  drop.className = 'menu-drop';
+  drop.setAttribute('role', 'menu');
+  drop.hidden = true;
+  const subDrop = drop.cloneNode();
+  document.body.append(drop, subDrop);
+  let openButton = null;
+
+  function fill(box, items) {
+    box.replaceChildren();
+    for (const item of items) {
+      if (item === '-') { box.append(document.createElement('hr')); continue; }
+      if (item.head) { box.append(Object.assign(document.createElement('div'), { className: 'mi-head', textContent: item.head })); continue; }
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'mi' + (item.sub ? ' has-sub' : '');
+      row.setAttribute('role', item.check ? 'menuitemcheckbox' : 'menuitem');
+      const iconBox = document.createElement('span');
+      iconBox.className = 'mi-icon';
+      const glyph = item.icon?.();
+      if (glyph) iconBox.append(glyph);
+      const text = document.createElement('span');
+      text.textContent = item.label;
+      const right = document.createElement('span');
+      right.className = 'mi-right';
+      right.textContent = item.right?.() ?? '';
+      row.append(iconBox, text, right);
+      if (item.check) row.setAttribute('aria-checked', String(Boolean(item.check())));
+      if (item.disabled?.()) row.disabled = true;
+      if (item.sub) {
+        row.setAttribute('aria-haspopup', 'menu');
+        const show = () => openSub(row, item.sub());
+        row.addEventListener('pointerenter', show);
+        row.addEventListener('click', show);
+      } else {
+        row.addEventListener('pointerenter', () => { if (box === drop) closeSub(); });
+        row.addEventListener('click', () => {
+          closeAll();
+          // Erst nach dem Schließen ausführen, damit Fenster und Werkzeuge den Fokus bekommen.
+          requestAnimationFrame(() => item.run?.());
+        });
+      }
+      box.append(row);
+    }
+  }
+  const place = (box, x, y, alignRightTo) => {
+    box.style.left = '0px';
+    box.style.top = '0px';
+    box.hidden = false;
+    const width = box.offsetWidth, height = box.offsetHeight;
+    let left = x;
+    if (left + width > innerWidth - 6) left = alignRightTo != null ? alignRightTo - width : innerWidth - 6 - width;
+    box.style.left = Math.max(6, left) + 'px';
+    box.style.top = Math.max(6, Math.min(y, innerHeight - 6 - height)) + 'px';
+  };
+  function openSub(row, items) {
+    drop.querySelectorAll('.sub-open').forEach(element => element.classList.remove('sub-open'));
+    row.classList.add('sub-open');
+    fill(subDrop, items);
+    const box = row.getBoundingClientRect();
+    place(subDrop, box.right + 2, box.top - 6, box.left - 2);
+  }
+  function closeSub() {
+    subDrop.hidden = true;
+    drop.querySelectorAll('.sub-open').forEach(element => element.classList.remove('sub-open'));
+  }
+  function closeAll() {
+    closeSub();
+    drop.hidden = true;
+    openButton?.setAttribute('aria-expanded', 'false');
+    openButton = null;
+  }
+  function openMenu(button, items) {
+    closeSub();
+    openButton?.setAttribute('aria-expanded', 'false');
+    openButton = button;
+    button.setAttribute('aria-expanded', 'true');
+    fill(drop, items());
+    const box = button.getBoundingClientRect();
+    place(drop, box.left, box.bottom + 3);
+  }
+  for (const [label, items] of menus) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = label;
+    button.setAttribute('role', 'menuitem');
+    button.setAttribute('aria-haspopup', 'menu');
+    button.setAttribute('aria-expanded', 'false');
+    button.addEventListener('click', () => openButton === button ? closeAll() : openMenu(button, items));
+    // Mit der Maus wechselt das offene Menü beim Darüberfahren; mit Finger oder Stift erst beim Antippen.
+    button.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse' && openButton && openButton !== button) openMenu(button, items); });
+    bar.append(button);
+  }
+  // Fokus (z. B. die Markierung im Text) bleibt, wo er war.
+  for (const element of [bar, drop, subDrop]) element.addEventListener('mousedown', event => event.preventDefault());
+  document.addEventListener('pointerdown', event => {
+    if (openButton && !bar.contains(event.target) && !drop.contains(event.target) && !subDrop.contains(event.target)) closeAll();
+  }, true);
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && openButton) { event.stopImmediatePropagation(); closeAll(); }
+  }, true);
+  window.addEventListener('resize', closeAll);
+  window.addEventListener('blur', closeAll);
 })();
 </script>
 </body>
