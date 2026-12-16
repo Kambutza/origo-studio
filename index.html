@@ -6916,14 +6916,235 @@ layerStage.addEventListener('focusin', event => {
   const table = activePageTable();
   if (!cell || !table?.contains(cell)) return;
   tableSelection = { object: layers[activeLayer].objects[activeObject], row: cell.parentElement.rowIndex, column: cell.cellIndex, editing: true };
+  // Formelzelle: zum Bearbeiten wieder die Formel zeigen.
+  if (validCellFormula(cell.dataset.calc) && cell.textContent !== cell.dataset.calc) {
+    setCellText(cell, cell.dataset.calc);
+    const end = document.createRange();
+    end.selectNodeContents(cell);
+    end.collapse(false);
+    getSelection().removeAllRanges();
+    getSelection().addRange(end);
+    status.textContent = 'Formel: ' + cell.dataset.calc + ' – Enter oder Klick daneben rechnet.';
+  }
   updateTableMeasures();
   // Die obere Schriftleiste (Schriftart, Größe, Fett …) wirkt jetzt in dieser Zelle.
   updateTextControls();
   updateToolbar();
 });
+// Rechnen in Tabellen wie in einer Tabellenkalkulation: Eine Zelle, die mit „=“ beginnt, ist eine Formel,
+// z. B. =A1+B1, =(A1-B2)*3/2 oder =SUMME(A1:A5). Spalten A, B, C …, Zeilen 1, 2, 3 … wie im grauen Rand.
+// Die Formel steht im Attribut data-calc, in der Zelle steht das Ergebnis; beim Hineinklicken erscheint wieder die Formel.
+function validCellFormula(value) {
+  return typeof value === 'string' && value.length >= 2 && value.length <= 500 && value.startsWith('=');
+}
+
+function cellNumber(text) {
+  let value = text.replace(/\s|\u00a0/g, '').replace(/€|%$/g, '');
+  if (!value) return 0;
+  // Deutsch: 1.234,5 → 1234.5; nur Komma: Dezimalkomma.
+  if (value.includes(',')) value = value.replace(/\./g, '').replace(',', '.');
+  return /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(value) ? Number(value) : NaN;
+}
+
+function formatCellResult(value) {
+  if (!Number.isFinite(value)) return '⚠ Fehler';
+  return Number(value.toPrecision(12)).toLocaleString('de-DE', { maximumFractionDigits: 10, useGrouping: false });
+}
+
+function cellReference(name) {
+  const match = /^([A-Z]+)(\d+)$/.exec(name);
+  if (!match) return null;
+  let column = 0;
+  for (const letter of match[1]) column = column * 26 + letter.charCodeAt(0) - 64;
+  return { row: Number(match[2]) - 1, column: column - 1 };
+}
+
+function evaluateCellFormula(table, formula, visiting = new Set()) {
+  const source = formula.slice(1).toUpperCase().replace(/\s+/g, '');
+  const tokens = source.match(/SUMME|SUM|MITTELWERT|AVERAGE|MIN|MAX|[A-Z]+\d+(:[A-Z]+\d+)?|\d+(?:[.,]\d+)?|[-+*\/();^]/g) ?? [];
+  if (tokens.join('') !== source) throw new Error('⚠ Fehler');
+  let position = 0;
+  const peek = () => tokens[position];
+  const take = expected => {
+    if (expected !== undefined && tokens[position] !== expected) throw new Error('⚠ Fehler');
+    return tokens[position++];
+  };
+  const cellValue = reference => {
+    const cell = table.rows[reference.row]?.cells[reference.column];
+    if (!cell) throw new Error('⚠ Bezug');
+    if (visiting.has(cell)) throw new Error('⚠ Zirkel');
+    const own = cellFormula(cell);
+    if (own) {
+      visiting.add(cell);
+      try { return evaluateCellFormula(table, own, visiting); } finally { visiting.delete(cell); }
+    }
+    const value = cellNumber(cell.textContent);
+    if (Number.isNaN(value)) throw new Error('⚠ Wert');
+    return value;
+  };
+  const rangeValues = token => {
+    const [first, last = first] = token.split(':').map(cellReference);
+    if (!first || !last) throw new Error('⚠ Bezug');
+    const values = [];
+    for (let row = Math.min(first.row, last.row); row <= Math.max(first.row, last.row); row++) {
+      for (let column = Math.min(first.column, last.column); column <= Math.max(first.column, last.column); column++) {
+        const cell = table.rows[row]?.cells[column];
+        if (!cell) throw new Error('⚠ Bezug');
+        // Leere Zellen und Text zählen in Summen nicht mit.
+        if (!cellFormula(cell) && (!cell.textContent.trim() || Number.isNaN(cellNumber(cell.textContent)))) continue;
+        values.push(cellValue({ row, column }));
+      }
+    }
+    return values;
+  };
+  const primary = () => {
+    const token = take();
+    if (token === undefined) throw new Error('⚠ Fehler');
+    if (token === '(') {
+      const value = expression();
+      take(')');
+      return value;
+    }
+    if (token === '-') return -primary();
+    if (token === '+') return primary();
+    if (/^(SUMME|SUM|MITTELWERT|AVERAGE|MIN|MAX)$/.test(token)) {
+      const values = [];
+      // Auch ohne Klammern: =SUMME A1:A12
+      const bare = peek() !== '(';
+      if (bare) values.push(...rangeValues(take() ?? ''));
+      else take('(');
+      for (;!bare;) {
+        if (/^[A-Z]+\d+(:[A-Z]+\d+)?$/.test(peek() ?? '') && [')', ';'].includes(tokens[position + 1])) values.push(...rangeValues(take()));
+        else values.push(expression());
+        if (peek() === ';') take(';');
+        else break;
+      }
+      if (!bare) take(')');
+      if (token === 'SUMME' || token === 'SUM') return values.reduce((sum, value) => sum + value, 0);
+      if (!values.length) return 0;
+      if (token === 'MIN') return Math.min(...values);
+      if (token === 'MAX') return Math.max(...values);
+      return values.reduce((sum, value) => sum + value, 0) / values.length;
+    }
+    if (/^[A-Z]+\d+$/.test(token)) return cellValue(cellReference(token));
+    if (/^\d/.test(token)) return Number(token.replace(',', '.'));
+    throw new Error('⚠ Fehler');
+  };
+  const power = () => {
+    const base = primary();
+    if (peek() !== '^') return base;
+    take();
+    return base ** power();
+  };
+  const term = () => {
+    let value = power();
+    while (peek() === '*' || peek() === '/') {
+      if (take() === '*') value *= power();
+      else {
+        const divisor = power();
+        if (divisor === 0) throw new Error('⚠ ÷0');
+        value /= divisor;
+      }
+    }
+    return value;
+  };
+  const expression = () => {
+    let value = term();
+    while (peek() === '+' || peek() === '-') value = take() === '+' ? value + term() : value - term();
+    return value;
+  };
+  const result = expression();
+  if (position !== tokens.length) throw new Error('⚠ Fehler');
+  return result;
+}
+
+// Formel einer Zelle: die gespeicherte, oder – während man in der Zelle tippt – der Text, wenn er mit „=“ beginnt.
+function cellFormula(cell) {
+  if (cell === document.activeElement) {
+    const text = cell.textContent.trim();
+    return validCellFormula(text) ? text : null;
+  }
+  return validCellFormula(cell.dataset.calc) ? cell.dataset.calc : null;
+}
+
+function cellFormulaResult(table, cell) {
+  try { return formatCellResult(evaluateCellFormula(table, cellFormula(cell), new Set([cell]))); } catch (error) {
+    return /^⚠/.test(error.message) ? error.message : '⚠ Fehler';
+  }
+}
+
+// Text einer Zelle ersetzen, ohne Schrift, Größe und Farbe zu verlieren.
+function setCellText(cell, text) {
+  const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  if (!nodes.length) {
+    cell.textContent = text;
+    return;
+  }
+  nodes[0].data = text;
+  for (const node of nodes.slice(1)) node.data = '';
+  for (const line of cell.querySelectorAll('br')) if (text) line.remove();
+}
+
+// Alle Formeln der Tabelle neu ausrechnen (die Zelle, in der gerade getippt wird, zeigt weiter ihre Formel).
+function recalculateTable(table) {
+  for (const cell of table.querySelectorAll('td[data-calc]')) {
+    if (cell === document.activeElement) continue;
+    if (!validCellFormula(cell.dataset.calc)) {
+      delete cell.dataset.calc;
+      continue;
+    }
+    const result = cellFormulaResult(table, cell);
+    if (cell.textContent !== result) setCellText(cell, result);
+  }
+}
+
+// Zelle verlassen: Formel merken und das Ergebnis zeigen.
+layerStage.addEventListener('focusout', event => {
+  const cell = event.target.closest?.('td[contenteditable=true]');
+  const table = cell?.closest('table');
+  if (!cell || !table) return;
+  const text = cell.textContent.trim();
+  const before = cell.dataset.calc;
+  if (validCellFormula(text)) cell.dataset.calc = text;
+  else if (text !== before) delete cell.dataset.calc;
+  if (!cell.dataset.calc && !before) {
+    if (table.querySelector('td[data-calc]')) {
+      // Andere Formeln hängen vielleicht von dieser Zelle ab.
+      setTimeout(() => { if (table.isConnected) { recalculateTable(table); saveTableOf(table); } }, 0);
+    }
+    return;
+  }
+  setTimeout(() => {
+    if (!table.isConnected) return;
+    recalculateTable(table);
+    saveTableOf(table);
+  }, 0);
+});
+
+function saveTableOf(table) {
+  const element = table.closest('.layout-object');
+  const object = element && layers[Number(element.dataset.layer)]?.objects[Number(element.dataset.object)];
+  if (object) savePageTable(table, object);
+}
+
 function savePageTable(table, object) {
   scheduleDocumentHistory();
-  object.markup = cleanMarkup(table.outerHTML).innerHTML;
+  recalculateTable(table);
+  // Gespeichert wird immer das Ergebnis; die Formel der gerade bearbeiteten Zelle kommt ins Attribut.
+  const active = table.contains(document.activeElement) && document.activeElement.localName === 'td' ? document.activeElement : null;
+  let source = table;
+  if (active) {
+    source = table.cloneNode(true);
+    const copy = source.rows[active.parentElement.rowIndex].cells[active.cellIndex];
+    const formula = cellFormula(active);
+    if (formula) {
+      copy.dataset.calc = formula;
+      setCellText(copy, cellFormulaResult(table, active));
+    } else delete copy.dataset.calc;
+  }
+  object.markup = cleanMarkup(source.outerHTML).innerHTML;
   object.text = table.innerText;
   if (shownTextObject === object) {
     objectTextBox.innerHTML = object.markup;
@@ -20483,6 +20704,7 @@ function cleanMarkup(markup) {
         const clean = document.createElement(tag === 'font' ? 'span' : tag);
         const verticalAlignment = tag === 'td' && savedVerticalAlignment(node.dataset.verticalAlign);
         if (verticalAlignment) clean.dataset.verticalAlign = verticalAlignment;
+        if (tag === 'td' && validCellFormula(node.dataset.calc)) clean.dataset.calc = node.dataset.calc;
         const letterSpacing = Number(node.getAttribute('data-letter-spacing'));
         if (tag === 'span' && node.hasAttribute('data-letter-spacing') && validLetterSpacing(letterSpacing)) {
           setLetterSpacing(clean, letterSpacing);
