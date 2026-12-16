@@ -21,6 +21,14 @@
   <img src="bilder/devices.jpg" alt="ORIGO Studio am Computer, auf dem iPad und auf dem iPhone" width="100%">
 </p>
 
+## Neu in Version 2.0
+
+- **Menüleiste wie in Word**: Datei, Einfügen, Bild, Zeichnen, Snap, Bemaßung, Layout, Ansicht, Hilfe – komplett mit der Tastatur bedienbar (Alt + unterstrichener Buchstabe, Pfeiltasten, Enter).
+- **Datei → Importieren**: DXF, PDF, Illustrator, SVG, Bilder, Word, PowerPoint, RTF, Text, Markdown und CSV ins aktuelle Dokument holen.
+- **Menü Bild**: Zuschneiden, Begradigen, Drehen, Helligkeit/Kontrast/Farbe, Transparenz und Zauberstab.
+- **Layout → Leisten**: jede Seitenleiste und jede Gruppe der oberen Leiste einzeln ein- und ausblenden.
+- **Tabellen rechnen**: Formeln wie `=A1+B1`, `SUMME`, `MITTELWERT`, `MIN`, `MAX`, `ANZAHL`, `RUNDEN`; bis 1000 Zeilen und Spalten.
+
 ## Warum ORIGO Studio?
 
 |   |   |
