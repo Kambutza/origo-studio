@@ -804,6 +804,51 @@ body.page-zoomed .paper .touch-handles .touch-handle { touch-action: none !impor
 .templates-menu { overflow: auto; overscroll-behavior: contain; }
 .templates-menu .templates-save + .templates-save { margin-top: 0; }
 .templates-empty { padding: 6px 8px; font-size: 13px; color: #5a6b80; }
+/* Vorlagen-Ansicht: alle Vorlagen als Kacheln mit Vorschaubild, Kategorien als Filter */
+dialog.template-gallery { width: min(1080px, calc(100vw - 24px)); height: min(820px, calc(100dvh - 24px)); max-width: none; max-height: none; padding: 0; display: none; flex-direction: column; overflow: hidden; border: 1px solid #c9d5e3; border-radius: 12px; background: #f6f8fb; box-shadow: 0 20px 60px #0f1a2c55; }
+dialog.template-gallery[open] { display: flex; }
+dialog.template-gallery::backdrop { background: #18253a70; }
+.template-gallery > header { display: flex; align-items: center; gap: 10px; padding: 12px 16px 8px; background: #fff; }
+.template-gallery h2 { margin: 0; font-size: 20px; flex: 0 0 auto; }
+.template-gallery #templateGallerySearch { flex: 1; min-width: 0; max-width: 360px; margin-left: auto; padding: 6px 10px; border: 1px solid #c3cfdd; border-radius: 8px; font: inherit; }
+.template-gallery .tg-close { width: 34px; height: 34px; padding: 0; font-size: 16px; }
+.tg-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 16px 10px; background: #fff; border-bottom: 1px solid #dde5ef; }
+.tg-chips button { padding: 4px 12px; border-radius: 999px; font-size: 13px; min-height: 0; }
+.tg-chips button[aria-selected=true] { background: #1f5fae; border-color: #1f5fae; color: #fff; }
+.tg-body { flex: 1; overflow: auto; overscroll-behavior: contain; padding: 4px 16px 16px; }
+.tg-body h3 { margin: 14px 0 8px; font-size: 14px; font-weight: 600; color: #34465c; }
+.tg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+.tg-tile { position: relative; }
+.tg-open { display: flex; flex-direction: column; align-items: stretch; gap: 6px; width: 100%; height: auto; padding: 8px; background: #fff; border: 1px solid #d3dce8; border-radius: 10px; text-align: center; }
+.tg-open:hover, .tg-open:focus-visible { border-color: #1f5fae; box-shadow: 0 0 0 2px #1f5fae33; }
+.tg-tile.is-default .tg-open { border-color: #e3b65c; box-shadow: 0 0 0 2px #e3b65c55; }
+.tg-thumb { display: flex; align-items: center; justify-content: center; height: 190px; }
+.tg-thumb .page-thumbnail { width: auto; height: 100%; max-width: none; container-type: inline-size; box-shadow: 0 1px 4px #17223433; }
+.tg-thumb .page-thumbnail.tg-wide { width: 100%; height: auto; }
+.tg-thumb .page-thumbnail > span { font-size: 3.4cqw; }
+.tg-name { font-size: 13px; line-height: 1.25; color: #1d2b3d; overflow-wrap: anywhere; }
+.tg-star, .tg-swap { position: absolute; top: 4px; width: 30px; height: 30px; min-height: 0; padding: 0; border-radius: 50%; background: #ffffffe6; font-size: 16px; line-height: 1; opacity: 0; transition: opacity .12s; }
+.tg-star { right: 4px; color: #b7791f; }
+.tg-swap { right: 38px; color: #1f5fae; }
+.tg-tile:hover :is(.tg-star, .tg-swap), .tg-tile:focus-within :is(.tg-star, .tg-swap), .tg-star[aria-pressed=true] { opacity: 1; }
+@media (hover: none) { .tg-star, .tg-swap { opacity: 1; } }
+.tg-star[aria-pressed=true] { background: #e3b65c; border-color: #e3b65c; color: #fff; }
+.tg-thumb .page-thumbnail > span:not(:has(svg, img)) { outline: 0.5px dashed #b4c4d6; }
+.tg-badge { position: absolute; left: 12px; top: 12px; padding: 1px 7px; border-radius: 999px; background: #e3b65c; color: #fff; font-size: 11px; font-weight: 600; pointer-events: none; }
+.tg-empty { margin: 30px 0; text-align: center; color: #5a6b80; }
+.template-gallery > footer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 16px; background: #fff; border-top: 1px solid #dde5ef; }
+.template-gallery .tg-hint { margin-left: auto; font-size: 12px; color: #5a6b80; }
+@media (max-width: 600px) {
+  dialog.template-gallery { width: 100vw; height: 100dvh; border-radius: 0; border: 0; }
+  .tg-grid { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
+  .tg-thumb { height: 140px; }
+  .template-gallery .tg-hint { display: none; }
+  .template-gallery > header { flex-wrap: wrap; }
+  .template-gallery h2 { flex: 1; }
+  .template-gallery > footer { padding: 8px 12px; }
+  .template-gallery > footer button { padding: 5px 9px; font-size: 13px; min-height: 0; }
+  .template-gallery #templateGallerySearch { order: 3; flex-basis: 100%; max-width: none; }
+}
 .templates-manage { width: min(580px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow: auto; }
 .templates-manage h2 { margin-top: 0; }
 .templates-hint { margin: 4px 0 8px; font-size: 13px; color: #5a6b80; }
@@ -1143,7 +1188,7 @@ body:not(.phone) .file-tools > #autosaveToggle { position: absolute; top: 54px; 
   #viewZoomLock .lock-closed, #viewZoomLock[aria-pressed=true] .lock-open { display: none; }
   #viewZoomLock[aria-pressed=true] .lock-closed { display: inline; }
   #format > .object-tools { order: 3; }
-  #format > [aria-label="Formengruppen"] { order: 4; }
+  #format > [aria-label="Formengruppen"], #format > .pointer-tools { order: 4; }
   #format > .drawing-tools { order: 5; position: relative; }
   #format > .text-tools { order: 6; gap: 6px; }
 
@@ -26237,8 +26282,9 @@ get('pageTextFrame').onchange = event => {
     renderAll();
     return ok;
   }
-  // Standardvorlage (Computer, iPad, iPhone): Zeichenblatt hochkant ohne Textfeld, solange keine andere gewählt ist.
-  const defaultId = () => store('getItem', defaultKey) || 'draw-portrait';
+  // Standardvorlage (Computer, iPad, iPhone): Schreibblatt hochkant – A4 hoch mit einem Textfeld über das ganze Blatt –,
+  // solange keine andere als Standard gewählt ist (★ in der Vorlagen-Ansicht oder im Vorlagen-Menü).
+  const defaultId = () => store('getItem', defaultKey) || 'write-portrait';
   // Beim nächsten Start: zuletzt gewählte Vorlage, mit dem zuletzt genutzten Raster, Fang und Nullpunkt.
   const lastKey = 'origo.lastTemplate';
   const lastSetupKey = 'origo.lastPageSetup';
@@ -26766,7 +26812,169 @@ get('pageTextFrame').onchange = event => {
     menu.replaceChildren(...rows);
   }
 
-  button.onclick = () => {
+  // ---- Vorlagen-Ansicht (wie „Neu“ in Word): alle Vorlagen als Kacheln mit Vorschaubild, nach Kategorie filterbar ----
+  const gallery = document.createElement('dialog');
+  gallery.id = 'templateGallery';
+  gallery.className = 'template-gallery';
+  gallery.setAttribute('aria-labelledby', 'templateGalleryTitle');
+  gallery.innerHTML = '<header><h2 id="templateGalleryTitle">Vorlagen</h2>' +
+    '<input id="templateGallerySearch" type="search" placeholder="Vorlage suchen …" aria-label="Vorlagen durchsuchen" autocomplete="off">' +
+    '<button type="button" class="tg-close" aria-label="Schließen" title="Schließen (Esc)">✕</button></header>' +
+    '<nav class="tg-chips" role="tablist" aria-label="Kategorien"></nav>' +
+    '<div class="tg-body"></div>' +
+    '<footer><button type="button" data-tg="save">Aktuelles Blatt als Vorlage speichern …</button>' +
+    '<button type="button" data-tg="import">Vorlage importieren …</button>' +
+    '<button type="button" data-tg="manage">Vorlagen verwalten …</button>' +
+    '<span class="tg-hint">Kachel anklicken: neues Dokument · ★: Standard für „Neu“ · ⇄: Vorlage wechseln, Objekte bleiben</span></footer>';
+  document.body.append(gallery);
+  const galleryBody = gallery.querySelector('.tg-body');
+  const galleryChips = gallery.querySelector('.tg-chips');
+  const gallerySearch = gallery.querySelector('#templateGallerySearch');
+  let galleryCategory = 'Alle';
+  const thumbCache = new Map();
+  // Vorschaubild wie die Seiten-Miniaturen: dieselbe Darstellung, dazu das Raster der Vorlage angedeutet.
+  function templateThumb(template) {
+    const key = template.id + '|' + (template.data === undefined ? '' : JSON.stringify(template.data).length);
+    if (thumbCache.has(key)) return thumbCache.get(key).cloneNode(true);
+    let thumb;
+    try {
+      const data = structuredClone(template.data);
+      template.fill?.(data);
+      thumb = pageThumbnail(preparePage(data));
+      if (data.pageOrientation === 'landscape' || data.infiniteSheet) thumb.classList.add('tg-wide');
+      const grid = data.grid;
+      if (grid?.visible !== false && grid?.type) {
+        const { width } = pageDimensions(data.pageOrientation === 'landscape' ? 'landscape' : 'portrait', data.pageSize);
+        let step = (data.snap?.step || 5) / width * 100;
+        // Feine Raster (Millimeterpapier) würden in der Miniatur zur Fläche: dann nur jede 10. Linie zeigen.
+        while (step < 2.5) step *= 10;
+        const color = (grid.color || '#7890ad') + '55';
+        const lines = 'linear-gradient(' + color + ' 0.5px, transparent 0.5px)';
+        const columns = 'linear-gradient(90deg, ' + color + ' 0.5px, transparent 0.5px)';
+        thumb.style.backgroundImage = ['ruled', 'school'].includes(grid.type) ? lines :
+          grid.type === 'dots' || grid.type === 'crosses' ? 'radial-gradient(' + color + ' 0.6px, transparent 0.7px)' :
+          grid.type === 'iso' ? 'linear-gradient(30deg, transparent 49%, ' + color + ' 50%, transparent 51%), linear-gradient(150deg, transparent 49%, ' + color + ' 50%, transparent 51%)' :
+          lines + ', ' + columns;
+        thumb.style.backgroundSize = step + '% ' + step / (pageDimensions(data.pageOrientation === 'landscape' ? 'landscape' : 'portrait', data.pageSize).height / width) + '%';
+      }
+    } catch {
+      thumb = document.createElement('span');
+      thumb.className = 'page-thumbnail';
+    }
+    thumbCache.set(key, thumb);
+    return thumb.cloneNode(true);
+  }
+  function renderGallery() {
+    const hidden = readHidden();
+    const current = defaultId();
+    const query = gallerySearch.value.trim().toLowerCase();
+    const visible = all().filter(template => !hidden.has(template.id));
+    const groups = grouped(visible);
+    const categories = ['Alle', ...groups.map(([category]) => category)];
+    if (!categories.includes(galleryCategory)) galleryCategory = 'Alle';
+    galleryChips.replaceChildren(...categories.map(category => {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.setAttribute('role', 'tab');
+      chip.setAttribute('aria-selected', String(category === galleryCategory));
+      const count = category === 'Alle' ? visible.length : groups.find(([name]) => name === category)[1].length;
+      chip.textContent = category + ' (' + count + ')';
+      chip.onclick = () => { galleryCategory = category; renderGallery(); };
+      return chip;
+    }));
+    const sections = [];
+    for (const [category, list] of groups) {
+      if (!query && galleryCategory !== 'Alle' && category !== galleryCategory) continue; // Suche geht über alle Kategorien
+      const shown = list.filter(template => !query || template.name.toLowerCase().includes(query) || category.toLowerCase().includes(query));
+      if (!shown.length) continue;
+      const section = document.createElement('section');
+      const heading = document.createElement('h3');
+      heading.textContent = category;
+      const grid = document.createElement('div');
+      grid.className = 'tg-grid';
+      for (const template of shown) {
+        const tile = document.createElement('div');
+        tile.className = 'tg-tile' + (template.id === current ? ' is-default' : '');
+        const open = document.createElement('button');
+        open.type = 'button';
+        open.className = 'tg-open';
+        open.title = 'Neues Dokument mit „' + template.name + '“';
+        const frame = document.createElement('span');
+        frame.className = 'tg-thumb';
+        frame.append(templateThumb(template));
+        const name = document.createElement('span');
+        name.className = 'tg-name';
+        name.textContent = template.name;
+        open.append(frame, name);
+        open.onclick = () => {
+          if (!mayReplaceDocument()) return;
+          gallery.close();
+          if (loadTemplate(template)) status.textContent = 'Neues Dokument aus der Vorlage „' + template.name + '“.';
+        };
+        const star = document.createElement('button');
+        star.type = 'button';
+        star.className = 'tg-star';
+        star.textContent = template.id === current ? '★' : '☆';
+        star.setAttribute('aria-pressed', String(template.id === current));
+        star.title = template.id === current ? 'Standard für „Neu“' : 'Als Standard für „Neu“ verwenden';
+        star.onclick = () => {
+          store('setItem', defaultKey, template.id);
+          status.textContent = '„Neu“ verwendet jetzt: ' + template.name + '.';
+          renderGallery();
+          if (!menu.hidden) renderMenu();
+        };
+        const swap = document.createElement('button');
+        swap.type = 'button';
+        swap.className = 'tg-swap';
+        swap.textContent = '⇄';
+        swap.title = 'Zu dieser Vorlage wechseln: die Objekte der aktuellen Seite werden übernommen';
+        swap.onclick = () => { gallery.close(); switchTemplate(template); };
+        tile.append(open, star, swap);
+        if (template.id === current) {
+          const badge = document.createElement('span');
+          badge.className = 'tg-badge';
+          badge.textContent = 'Standard';
+          tile.append(badge);
+        }
+        grid.append(tile);
+      }
+      section.append(heading, grid);
+      sections.push(section);
+    }
+    if (!sections.length) {
+      const empty = document.createElement('p');
+      empty.className = 'tg-empty';
+      empty.textContent = visible.length ? 'Keine Vorlage gefunden.' : 'Alle Vorlagen sind ausgeblendet. Unter „Vorlagen verwalten …“ holst du sie zurück.';
+      sections.push(empty);
+    }
+    galleryBody.replaceChildren(...sections);
+  }
+  gallerySearch.addEventListener('input', renderGallery);
+  gallery.querySelector('.tg-close').onclick = () => gallery.close();
+  gallery.addEventListener('click', event => { if (event.target === gallery) gallery.close(); });
+  gallery.querySelector('[data-tg="save"]').onclick = () => { gallery.close(); openSaveDialog(); };
+  gallery.querySelector('[data-tg="import"]').onclick = () => { gallery.close(); openImport(); };
+  gallery.querySelector('[data-tg="manage"]').onclick = () => { gallery.close(); openManage(); };
+  window.openTemplateGallery = () => {
+    menu.hidden = true;
+    gallerySearch.value = '';
+    renderGallery();
+    gallery.showModal();
+    gallery.querySelector('.tg-open')?.focus({ preventScroll: true });
+    ownReady.then(() => { if (gallery.open) renderGallery(); });
+  };
+  const originalRenderAll = renderAll;
+  renderAll = function () {
+    originalRenderAll();
+    if (gallery.open) renderGallery();
+  };
+
+  // Der Knopf „Vorlagen“ öffnet die Vorlagen-Ansicht; das bisherige Klappmenü bleibt für das iPhone-Menü erhalten.
+  button.onclick = () => window.openTemplateGallery();
+  // Für die Menüleiste (Layout → Seitenformat): Einträge des Klappmenüs bauen, ohne es zu zeigen.
+  window.renderTemplateMenu = () => { renderMenu(); return menu; };
+  button.title = 'Vorlagen: alle Vorlagen mit Vorschau, nach Kategorien';
+  const openTemplateMenu = () => {
     if (!menu.hidden) {
       menu.hidden = true;
       return;
@@ -26797,9 +27005,9 @@ get('pageTextFrame').onchange = event => {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') rememberPageSetup(); });
   window.addEventListener('pagehide', rememberPageSetup);
 
-  // Start: leeres Blatt durch die Standardvorlage ersetzen – Zeichenblatt hochkant ohne Textfeld.
+  // Start: leeres Blatt durch die Standardvorlage ersetzen (★, ohne Wahl: Schreibblatt hochkant mit Textfeld über das ganze Blatt).
   try {
-    const template = all().find(entry => entry.id === 'draw-portrait');
+    const template = all().find(entry => entry.id === defaultId()) ?? all().find(entry => entry.id === 'write-portrait');
     const empty = !documentHasContent(JSON.parse(serializeDocument()));
     if (template && empty && pages.length === 1) {
       let setup = null;
@@ -34751,6 +34959,8 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <dt>Menüleiste ganz oben</dt><dd>Datei, Einfügen, Bild, Zeichnen, Snap, Bemaßung, Layout, Ansicht und Hilfe – wie in Word. Alle Funktionen sind dort mit Namen und Symbol zu finden, auch wenn die passende Leiste ausgeblendet ist. Siehe „Menüleiste ganz oben“.</dd>
         <dt>Bedienen nur mit der Tastatur</dt><dd><kbd>Alt</kbd> + unterstrichener Buchstabe öffnet ein Menü (z.&nbsp;B. <kbd>Alt+D</kbd> für Datei), dann der unterstrichene Buchstabe des Eintrags oder die Pfeiltasten und <kbd>Enter</kbd>.</dd>
         <dt>Datei → Importieren</dt><dd>Holt DXF, PDF, Illustrator, SVG, Bilder, Word, PowerPoint, RTF, Text, Markdown oder CSV ins <em>aktuelle</em> Dokument – „Öffnen“ macht daraus dagegen ein neues Dokument.</dd>
+        <dt>Vorlagen mit Vorschau</dt><dd>Der Knopf <strong>Vorlagen</strong> (oder <strong>Datei → Vorlage öffnen …</strong>) zeigt alle Vorlagen als Kacheln mit Vorschaubild, wie „Neu“ in Word. Oben nach Kategorie filtern (Technik, Büro, Schule, Eigene) oder suchen. Mit ☆ wird eine Vorlage zum Standard für „Neu“. Ab Werk ist das <strong>Schreibblatt hochkant</strong>: A4 hoch mit einem Textfeld über das ganze Blatt.</dd>
+        <dt>Mauszeiger und Hand</dt><dd>Stehen oben jetzt in einer eigenen Gruppe, getrennt von „Anordnen“. In <strong>Layout → Leisten</strong> lassen sich beide Gruppen einzeln ein- und ausblenden.</dd>
         <dt>Menü Bild</dt><dd>Zuschneiden, Begradigen, Drehen, Helligkeit/Kontrast/Farbe, Transparenz und Zauberstab an einer Stelle.</dd>
         <dt>Leisten ein- und ausblenden</dt><dd><strong>Layout → Leisten</strong>: jede Seitenleiste und jede Gruppe der oberen Leiste einzeln, oder alle auf einmal – für mehr Platz zum Zeichnen.</dd>
         <dt>Seitenformat, Raster und Zoom im Menü</dt><dd><strong>Layout → Seitenformat</strong> (A3, A4, A5 hoch/quer, unendliches Blatt), <strong>Layout → Rastermuster</strong> und <strong>Ansicht → Zoom in %</strong>.</dd>
@@ -34778,7 +34988,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <dt>Bild</dt><dd>Erst ein Bild anklicken, dann: Zuschneiden, Begradigen und entzerren, Drehen (90° rechts/links, 180°, freier Winkel), Helligkeit/Kontrast/Farbe (Foto anpassen), Transparenz (Regler in den Eigenschaften) und Zauberstab (Farbe transparent machen oder ersetzen). Graue Einträge gehen erst mit ausgewähltem Bild. „Bild einfügen …“ steht ganz oben.</dd>
         <dt>Zeichnen</dt><dd>Linie, Bézierlinie, Dreieck, Rechteck, Vieleck, Kreis/Ellipse, Kreis vom Mittelpunkt, Gebogenes Band, Bogen und Kreisbogen.</dd>
         <dt>Snap und Bemaßung</dt><dd>Alle Knöpfe der Snap- und der Bemaßungsleiste mit Namen und Symbol – auch wenn die Leiste ausgeblendet ist.</dd>
-        <dt>Layout</dt><dd><strong>Seitenformat</strong>: A4, A3 und A5 jeweils hoch oder quer sowie das unendliche Blatt (vom unendlichen Blatt zurück wird das Zeichenblatt geladen, die Objekte bleiben). <strong>Rastermuster</strong>: Raster an/aus und alle Rasterarten. <strong>Leisten</strong>: ganz oben „Alle einblenden“ und „Alle ausblenden“; darunter die <em>Seitenleisten</em> (Seiten, Zeichnen, Snap, Bemaßung, Eigenschaften – dieselben Schalter wie rechts in der Werkzeugleiste) und die Gruppen der <em>oberen Leiste</em> (Datei, Rückgängig/Wiederholen, Ansicht, Einfügen, Mauszeiger und Anordnen, Bild, Schrift und Absatz, Leisten-Schalter), jeweils einzeln. Häkchen = sichtbar. ORIGO merkt sich, welche Gruppen der oberen Leiste aus sind. Die Menüleiste selbst bleibt immer sichtbar, so kommst du jederzeit an alles heran.</dd>
+        <dt>Layout</dt><dd><strong>Seitenformat</strong>: A4, A3 und A5 jeweils hoch oder quer sowie das unendliche Blatt (vom unendlichen Blatt zurück wird das Zeichenblatt geladen, die Objekte bleiben). <strong>Rastermuster</strong>: Raster an/aus und alle Rasterarten. <strong>Leisten</strong>: ganz oben „Alle einblenden“ und „Alle ausblenden“; darunter die <em>Seitenleisten</em> (Seiten, Zeichnen, Snap, Bemaßung, Eigenschaften – dieselben Schalter wie rechts in der Werkzeugleiste) und die Gruppen der <em>oberen Leiste</em> (Datei, Rückgängig/Wiederholen, Ansicht, Einfügen, Mauszeiger und Hand, Anordnen, Bild, Schrift und Absatz, Leisten-Schalter), jeweils einzeln. Häkchen = sichtbar. ORIGO merkt sich, welche Seitenleisten und welche Gruppen der oberen Leiste aus sind – auch nach Neustart, „Neu“ oder einer anderen Vorlage. Die Menüleiste selbst bleibt immer sichtbar, so kommst du jederzeit an alles heran.</dd>
         <dt>Ansicht</dt><dd>Seitenbreite, Ganze Seite, <strong>Zoom in %</strong> (25, 50, 75, 100, 200, 300 % oder ein eigener Wert) und Ansicht gesperrt.</dd>
         <dt>Hilfe</dt><dd>Dieselben Einträge wie beim Knopf „?“ oben rechts.</dd>
         <dt>Mit der Tastatur</dt><dd><strong>Alt</strong> + unterstrichener Buchstabe öffnet ein Menü: <kbd>Alt+D</kbd> Datei, <kbd>Alt+E</kbd> Einfügen, <kbd>Alt+B</kbd> Bild, <kbd>Alt+Z</kbd> Zeichnen, <kbd>Alt+S</kbd> Snap, <kbd>Alt+M</kbd> Bemaßung, <kbd>Alt+L</kbd> Layout, <kbd>Alt+A</kbd> Ansicht, <kbd>Alt+H</kbd> Hilfe. Im offenen Menü hat jeder Eintrag einen unterstrichenen Buchstaben: drücken, und der Eintrag wird ausgeführt bzw. sein Untermenü geöffnet (z.&nbsp;B. <kbd>Alt+D</kbd> <kbd>S</kbd> = Speichern, <kbd>Alt+L</kbd> <kbd>S</kbd> <kbd>Q</kbd> = Seitenformat A4 Quer). Oder mit <kbd>↑</kbd> <kbd>↓</kbd> wählen, <kbd>→</kbd> öffnet ein Untermenü (sonst das nächste Menü), <kbd>←</kbd> geht zurück, <kbd>Enter</kbd> führt aus, <kbd>Esc</kbd> schließt. Am Mac mit der Option-Taste, solange du nicht gerade Text schreibst.</dd>
@@ -34797,7 +35007,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
 
     <details data-keys="datei dokument laden sichern export import importieren pdf word docx png svg ori json dxf dwg autocad cad drucken fehler öffnen geht nicht"><summary>📄 Datei: Neu, Öffnen, Speichern, Importieren, Drucken</summary><div>
       <dl>
-        <dt>Neu</dt><dd>Neues Dokument beginnen – mit der Vorlage, die mit ☆ als Standard markiert ist.</dd>
+        <dt>Neu</dt><dd>Neues Dokument beginnen – mit der Vorlage, die in der Vorlagen-Ansicht mit ★ als Standard markiert ist. Ab Werk: Schreibblatt hochkant (A4 hoch, ein Textfeld über das ganze Blatt).</dd>
         <dt>Öffnen</dt><dd>Eine ORIGO-Datei (<code>.ori</code>, ältere auch <code>.json</code>) öffnen – auch Dateien, die eine KI erstellt hat. Auch CAD-Zeichnungen (<code>.dxf</code>) und PDFs aus CAD-Programmen (<code>.pdf</code>) und Illustrator-Dateien (<code>.ai</code>) gehen auf, siehe unten „DXF“ und „PDF aus CAD-Programmen“. Ebenso Word (<code>.docx</code>), PowerPoint (<code>.pptx</code>), RTF, Text (<code>.txt</code>), Markdown (<code>.md</code>) und CSV-Tabellen, siehe unten „Word, PowerPoint, RTF, Text, Markdown und CSV“. Im Öffnen-Fenster ist „Alle Dateien“ vorgewählt; ORIGO erkennt das Format selbst. Geht eine Datei nicht auf, steht unten in der Statuszeile der genaue Grund (Seite, Ebene, Objektnummer).</dd>
         <dt>Speichern</dt><dd>Speichert das Dokument als <code>.ori</code> (bleibt bearbeitbar).</dd>
         <dt>Speichern unter</dt><dd>Neuer Name oder anderes Format: Word (<code>.docx</code>), PDF, PNG, SVG oder DXF (für CAD).</dd>
@@ -34832,9 +35042,10 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
 
     <details data-keys="vorlage template muster standard stern firma paket importieren exportieren ausblenden einblenden kategorie brief datum schreibheft liniert lineatur millimeterpapier isometrisch zeichenblatt schreibblatt"><summary>🗂️ Vorlagen: fertige Blätter, eigene Vorlagen, Paket</summary><div>
       <dl>
+        <dt>Vorlagen-Ansicht</dt><dd>Knopf <strong>Vorlagen</strong> oben oder <strong>Datei → Vorlage öffnen …</strong>: alle Vorlagen als Kacheln mit Vorschaubild. Oben die Kategorien (Alle, Technik, Büro, Schule, Eigene) mit Anzahl, daneben die Suche. <strong>Kachel anklicken</strong> = neues Dokument mit dieser Vorlage. <strong>⇄</strong> (oben auf der Kachel) = zu dieser Vorlage wechseln, die Objekte der aktuellen Seite bleiben. <strong>☆</strong> = als Standard setzen. Unten: als Vorlage speichern, importieren und verwalten. Schließen mit ✕ oder <kbd>Esc</kbd>.</dd>
         <dt>Vorlagen</dt><dd>Fertige Blätter öffnen oder zwischen Vorlagen wechseln – die Objekte werden übernommen. Sie stehen nach Kategorien: <strong>Technik</strong> (Zeichenblatt hoch/quer, Technische Zeichnung A4 hoch/quer nach Norm, Isometrisches Zeichenblatt, Millimeterpapier, Unendliches Blatt), <strong>Büro</strong> (Schreibblatt hoch/quer, Brief für Fensterumschlag), <strong>Schule</strong> (Schreibheft mit Hilfslinien Klasse 1, Schreibheft liniert 10&nbsp;mm) und <strong>Eigene</strong>.</dd>
         <dt>Technische Zeichnung nach Norm</dt><dd>Vorlage <strong>Technik → Technische Zeichnung A4 hochkant</strong> oder <strong>quer</strong>: Blatt nach DIN EN ISO 5457 (Heftrand links 20&nbsp;mm, sonst 10&nbsp;mm, Rahmen 0,7&nbsp;mm, Mittenmarken, Feldeinteilung 50&nbsp;mm mit Ziffern oben und Buchstaben rechts) und Schriftfeld nach DIN EN ISO 7200 (180&nbsp;mm breit, unten rechts) mit Eigentümer, Benennung, Zeichnungsnummer, Ausgabedatum (automatisch heute), Blatt, Erstellt und Genehmigt durch, Dokumentart, dazu Maßstab, Symbol Projektionsmethode&nbsp;1, Werkstoff, Allgemeintoleranz und Oberfläche. Die Einträge sind Textfelder auf Ebene&nbsp;1: anklicken und überschreiben. Rahmen, Linien und Feldnamen liegen gesperrt auf „Ebene 2 – Normrahmen“ und lassen sich beim Zeichnen nicht versehentlich verschieben. Hinweis: Die Norm sieht A4 eigentlich nur hochkant vor; die Quer-Vorlage folgt sonst denselben Regeln.</dd>
-        <dt>Standard (☆)</dt><dd>Der Stern macht eine Vorlage zum Standard für „Neu“.</dd>
+        <dt>Standard (☆ / ★)</dt><dd>Der Stern macht eine Vorlage zum Standard für „Neu“ und für den Start mit leerem Blatt; die Kachel bekommt dann das Schild „Standard“. Ab Werk ist es das <strong>Schreibblatt hochkant</strong> (A4 hoch, Textfeld über das ganze Blatt). Du kannst jederzeit die Vorlage zum Standard machen, die du gerade brauchst, z.&nbsp;B. Millimeterpapier oder eine eigene.</dd>
         <dt>Brief</dt><dd>„Brief für Fensterumschlag“ hat eigene Felder für Absender, Empfänger, Datum und Brieftext, dazu Falz- und Lochmarken. Im Feld <strong>Datum</strong> steht beim Öffnen automatisch das heutige Datum.</dd>
         <dt>Schreibhefte</dt><dd>Zum Druckschrift-Üben mit der Schrift <strong>Andika</strong> (einstöckiges a und g). Jede Zeile steht genau auf einer Heftlinie; Linien und Randstrich werden mitgedruckt (das cremefarbene Papier nicht).</dd>
         <dt>Eigene Vorlagen</dt><dd>„Aktuelles Blatt als Vorlage speichern …“ oder „Vorlage importieren …“ (eine <code>.ori</code>-Datei, Seite 1 wird zur Vorlage). Eigene Vorlagen bleiben in diesem Browser gespeichert, auch offline.</dd>
@@ -35147,7 +35358,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <dt>Objekt lässt sich nicht verschieben</dt><dd>„Position sperren“ ist an (Eigenschaften → Weitere). Oder das Objekt liegt auf einer anderen Ebene als der aktiven.</dd>
         <dt>Keine Anfasspunkte zum Vergrößern</dt><dd>„Größe sperren“ ist an (Eigenschaften → Weitere).</dd>
         <dt>Knopf ist grau</dt><dd>Mit der Maus darüberfahren: der Hinweis sagt, was zuerst nötig ist.</dd>
-        <dt>Leiste oder Seitenleiste ist weg</dt><dd>Sie ist ausgeblendet: <strong>Layout → Leisten → Alle einblenden</strong> (oder nur die eine Leiste mit Häkchen wieder einschalten). Die Menüleiste ganz oben bleibt immer sichtbar.</dd>
+        <dt>Leiste oder Seitenleiste ist weg</dt><dd>Sie ist ausgeblendet: <strong>Layout → Leisten → Alle einblenden</strong> (oder nur die eine Leiste mit Häkchen wieder einschalten). Die Menüleiste ganz oben bleibt immer sichtbar. Was du ausblendest, bleibt aus – auch nach Neustart, „Neu“ oder einer anderen Vorlage.</dd>
         <dt>Alt + Buchstabe öffnet kein Menü</dt><dd>Im Browser belegen Chrome und Edge manche Alt-Kürzel selbst. Dann das Menü mit der Maus öffnen und mit Buchstaben oder Pfeiltasten weiter; in der ORIGO-EXE geht es immer. Am Mac klappt <kbd>Option</kbd> + Buchstabe nur, wenn du gerade nicht Text schreibst.</dd>
         <dt>Raster fehlt im Ausdruck</dt><dd>In „Seite &amp; Raster“ den Haken „Raster mitdrucken“ setzen.</dd>
         <dt>Werkzeug zeichnet immer weiter</dt><dd>Zeichenwerkzeuge bleiben aktiv: <kbd>Esc</kbd> oder den Mauszeiger wählen (ganz oben in der Zeichenleiste).</dd>
@@ -37895,9 +38106,8 @@ body:not(.phone).toolbar-groups-all-hidden #format { min-height: 0; }
 
   // Seitenformat: das Auswahlfeld in „Seite & Raster“; vom unendlichen Blatt aus zuerst das Zeichenblatt laden.
   const openTemplate = name => {
-    const button = $('#templates');
-    if (!button) return false;
-    button.click();
+    if (!window.renderTemplateMenu) return false;
+    window.renderTemplateMenu();
     const entry = [...document.querySelectorAll('.templates-menu .templates-open')].find(item => item.textContent.trim() === name);
     const menu = $('.templates-menu');
     if (!entry) {
@@ -38017,12 +38227,26 @@ body:not(.phone).toolbar-groups-all-hidden #format { min-height: 0; }
   // Leisten: Seitenleisten (Schalter der Werkzeugleiste) und die Gruppen der oberen Leiste einzeln oder alle auf einmal.
   const panelButtons = () => [...document.querySelectorAll('.panel-tools [data-panel]')]
     .filter(button => getComputedStyle(button).display !== 'none');
+  // Mauszeiger und Hand bilden oben eine eigene Gruppe vor „Anordnen“ (Auswählen, Gruppieren, Drehen, Spiegeln, Ebenen).
+  {
+    const shapes = $('#format > [aria-label="Formengruppen"]');
+    const tools = ['#pointerTool', '#handTool'].map(selector => $(selector)).filter(Boolean);
+    if (shapes && tools.length && !$('#format > .pointer-tools')) {
+      const group = document.createElement('div');
+      group.className = 'format-group pointer-tools';
+      group.setAttribute('role', 'group');
+      group.setAttribute('aria-label', 'Mauszeiger und Hand');
+      group.append(...tools);
+      shapes.before(group);
+    }
+  }
   const toolbarGroups = [
     ['Datei und Zwischenablage', '#format > .file-tools', '#save'],
     ['Rückgängig / Wiederholen', '#format > .format-group:has(#undo)', '#undo'],
     ['Ansicht', '#format > .view-tools', '#viewFitPage'],
     ['Einfügen', '#format > .object-tools', '#addTextBox'],
-    ['Mauszeiger und Anordnen', '#format > .format-group:has(#selectAllShapes)', '#selectAllShapes'],
+    ['Mauszeiger und Hand', '#format > .pointer-tools', '#pointerTool'],
+    ['Anordnen', '#format > .format-group:has(#selectAllShapes)', '#arrangeFront'],
     ['Bild', '#format > .photo-tools', '#cropImageTool'],
     ['Schrift und Absatz', '#format > .text-tools', '#textWidthOpen'],
     ['Leisten-Schalter', '#format > .panel-tools', '.panel-tools [data-panel="properties"]']
@@ -38030,6 +38254,8 @@ body:not(.phone).toolbar-groups-all-hidden #format { min-height: 0; }
   const hiddenGroupsKey = 'origo-menu-hidden-toolbar-groups';
   let hiddenGroups = new Set();
   try { hiddenGroups = new Set(JSON.parse(localStorage.getItem(hiddenGroupsKey) || '[]')); } catch {}
+  // Früher eine Gruppe „Mauszeiger und Anordnen“: war sie aus, bleiben jetzt beide neuen Gruppen aus.
+  if (hiddenGroups.delete('Mauszeiger und Anordnen')) hiddenGroups.add('Mauszeiger und Hand').add('Anordnen');
   const applyGroups = () => {
     for (const [label, selector] of toolbarGroups) $(selector)?.classList.toggle('menu-group-hidden', hiddenGroups.has(label));
     document.body.classList.toggle('toolbar-groups-all-hidden', toolbarGroups.every(([label]) => hiddenGroups.has(label)));
