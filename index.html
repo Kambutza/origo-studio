@@ -34865,6 +34865,16 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
 @keyframes hdExtC2 { 0%,33% { opacity: 0; } 36%,52% { opacity: 1; } 55%,100% { opacity: 0; } }
 @keyframes hdExtC3 { 0%,53% { opacity: 0; } 57%,94% { opacity: 1; } 97%,100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { #helpDialog .help-demo * { animation-duration: 14s !important; } }
+dialog.about-dialog { width: min(440px, calc(100vw - 24px)); padding: 26px 26px 18px; border: 1px solid #c9d5e3; border-radius: 14px; text-align: center; color: #1d2b3d; box-shadow: 0 20px 60px #0f1a2c55; }
+dialog.about-dialog::backdrop { background: #18253a70; }
+.about-dialog .about-logo { display: block; width: min(260px, 80%); height: auto; margin: 0 auto 10px; }
+.about-dialog h2 { margin: 0; font-size: 20px; }
+.about-dialog .about-version { margin: 2px 0 12px; font-weight: 600; color: #1f5fae; }
+.about-dialog p { margin: 8px 0; font-size: 14px; line-height: 1.45; }
+.about-dialog .about-copy { font-weight: 600; }
+.about-dialog .about-small { font-size: 12px; color: #5a6b80; text-align: left; }
+.about-dialog details summary { cursor: pointer; text-align: center; margin-top: 6px; }
+.about-dialog form { margin-top: 14px; }
 .help-menu .hm-legal { margin: 4px 0 0; padding: 8px 12px 4px; border-top: 1px solid #e3e9f2; color: #6b778c; font: 12px/1.45 system-ui, -apple-system, sans-serif; }
 #helpDialog .help-legal { flex: none; padding: 7px 16px; border-top: 1px solid #dce4ee; color: #6b778c; font-size: 12.5px; text-align: center; }
 @media print { #helpOpen, .help-menu, #helpDialog { display: none !important; } }
@@ -34961,6 +34971,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <dt>Datei → Importieren</dt><dd>Holt DXF, PDF, Illustrator, SVG, Bilder, Word, PowerPoint, RTF, Text, Markdown oder CSV ins <em>aktuelle</em> Dokument – „Öffnen“ macht daraus dagegen ein neues Dokument.</dd>
         <dt>Vorlagen mit Vorschau</dt><dd>Der Knopf <strong>Vorlagen</strong> (oder <strong>Datei → Vorlage öffnen …</strong>) zeigt alle Vorlagen als Kacheln mit Vorschaubild, wie „Neu“ in Word. Oben nach Kategorie filtern (Technik, Büro, Schule, Eigene) oder suchen. Mit ☆ wird eine Vorlage zum Standard für „Neu“. Ab Werk ist das <strong>Schreibblatt hochkant</strong>: A4 hoch mit einem Textfeld über das ganze Blatt.</dd>
         <dt>Mauszeiger und Hand</dt><dd>Stehen oben jetzt in einer eigenen Gruppe, getrennt von „Anordnen“. In <strong>Layout → Leisten</strong> lassen sich beide Gruppen einzeln ein- und ausblenden.</dd>
+        <dt>Über ORIGO Studio</dt><dd><strong>Hilfe → Über ORIGO Studio</strong> zeigt Logo, Version, Rechte und die Lizenzen der eingebauten Bausteine.</dd>
         <dt>Menü Bild</dt><dd>Zuschneiden, Begradigen, Drehen, Helligkeit/Kontrast/Farbe, Transparenz und Zauberstab an einer Stelle.</dd>
         <dt>Leisten ein- und ausblenden</dt><dd><strong>Layout → Leisten</strong>: jede Seitenleiste und jede Gruppe der oberen Leiste einzeln, oder alle auf einmal – für mehr Platz zum Zeichnen.</dd>
         <dt>Seitenformat, Raster und Zoom im Menü</dt><dd><strong>Layout → Seitenformat</strong> (A3, A4, A5 hoch/quer, unendliches Blatt), <strong>Layout → Rastermuster</strong> und <strong>Ansicht → Zoom in %</strong>.</dd>
@@ -36018,6 +36029,32 @@ code { font: 8pt ui-monospace, Menlo, Consolas, monospace; }
     else dialog.querySelector('.help-close').focus({ preventScroll: true });
   };
   for (const item of menu.querySelectorAll('[data-help-tab]')) item.onclick = () => openHelp(item.dataset.helpTab);
+  // Über ORIGO Studio: Logo, Version, Rechte und Lizenzen der eingebauten Bausteine.
+  {
+    const about = document.createElement('dialog');
+    about.id = 'aboutDialog';
+    about.className = 'about-dialog';
+    about.setAttribute('aria-labelledby', 'aboutTitle');
+    const logo = document.querySelector('.brand img')?.getAttribute('src') || '';
+    about.innerHTML = '<img class="about-logo" alt="ORIGO Studio" src="' + logo + '">' +
+      '<h2 id="aboutTitle">ORIGO Studio</h2>' +
+      '<p class="about-version">Version 2.0</p>' +
+      '<p>Zeichnen, Schreiben und Bemaßen auf einem Blatt – am Computer, iPad und iPhone, auch offline.</p>' +
+      '<p class="about-copy">© 2026 SERRES Léon. Alle Rechte vorbehalten.</p>' +
+      '<p class="about-small">ORIGO Studio ist keine Open-Source-Software. Code, Design, Name und Logo dürfen ohne schriftliche Erlaubnis nicht kopiert, verändert oder weitergegeben werden. Die App zu benutzen ist erlaubt.</p>' +
+      '<details class="about-small"><summary>Verwendete Bausteine und Lizenzen</summary>' +
+      '<p>Texterkennung: PaddleOCR / PP-OCRv6 (© PaddlePaddle Authors, Apache License 2.0), ONNX Runtime Web (© Microsoft, MIT-Lizenz), PDF-Leser pdf.js (© Mozilla, Apache License 2.0). Schulschrift: Andika (© SIL International, SIL Open Font License 1.1). Normschrift: osifont (© hikikomori82 und Mitwirkende, GNU LGPL 3 mit Font-Ausnahme).</p></details>' +
+      '<form method="dialog"><button type="submit" class="primary" autofocus>Schließen</button></form>';
+    document.body.append(about);
+    about.addEventListener('click', event => { if (event.target === about) about.close(); });
+    const entry = document.createElement('button');
+    entry.type = 'button';
+    entry.id = 'helpAbout';
+    entry.setAttribute('role', 'menuitem');
+    entry.innerHTML = '<span class="hm-icon" style="background:#c0561b">i</span><span>Über ORIGO Studio<small>Logo, Version, Rechte und Lizenzen</small></span>';
+    entry.onclick = () => { closeMenu(); if (!about.open) about.showModal(); };
+    menu.querySelector('.hm-legal')?.before(entry);
+  }
   dialog.querySelector('.help-close').onclick = () => dialog.close();
   dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
   // Tasten im Hilfefenster nicht an das Blatt weitergeben (z. B. Entf, Strg+A beim Suchen).
