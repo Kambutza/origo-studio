@@ -33330,6 +33330,10 @@ window.addEventListener('error', event => {
     tools.push({ name, title: source.title, icon: source.querySelector('svg')?.cloneNode(true), source, tool: true,
       run: () => source.click(), pressed: () => source.getAttribute('aria-pressed') === 'true', disabled: () => source.disabled });
   }
+  // Kindermodus (wie Menü Malen am Computer): ganzer Bildschirm zum Malen.
+  tools.push({ name: 'Kinder', title: 'Kindermodus: auf dem ganzen Bildschirm malen', kind: 'phone-dock-tool',
+    icon: svgNode('<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.3 0 1.9-.9 1.6-1.9-.3-1.1.4-2.1 1.6-2.1h1.8a3.5 3.5 0 0 0 3.5-3.5c0-5.2-3.8-9.5-8.5-9.5z"/><circle cx="7.6" cy="11" r="1.2"/><circle cx="10" cy="7.3" r="1.2"/><circle cx="14.6" cy="7.6" r="1.2"/>'),
+    run: () => window.openKidsMode?.(), pressed: () => false });
   // „Formen“: öffnet das Formen-Menü von oben („Form einfügen“ mit allen Gruppen, z. B. Bauteile) über der Leiste.
   const addShape = get('addShape');
   if (addShape) tools.push({ name: 'Formen', title: 'Form einfügen', kind: 'phone-dock-tool phone-dock-shapes',
@@ -35024,7 +35028,8 @@ dialog.about-dialog::backdrop { background: #18253a70; }
         <dt>Einfügen</dt><dd>Textfeld, Link, Tabelle, Bild, Text aus Bild/PDF und Form, dazu Formel und Sonderzeichen/Symbol (⌀ ° ± …) – an der Cursorstelle im Text; steht der Cursor in keinem Text, legt ORIGO dafür ein neues Textfeld an.</dd>
         <dt>Bild</dt><dd>Erst ein Bild anklicken, dann: Zuschneiden, Begradigen und entzerren, Drehen (90° rechts/links, 180°, freier Winkel), Helligkeit/Kontrast/Farbe (Foto anpassen), Transparenz (Regler in den Eigenschaften) und Zauberstab (Farbe transparent machen oder ersetzen). Graue Einträge gehen erst mit ausgewähltem Bild. „Bild einfügen …“ steht ganz oben.</dd>
         <dt>Zeichnen</dt><dd>Linie, Bézierlinie, Dreieck, Rechteck, Vieleck, Kreis/Ellipse, Kreis vom Mittelpunkt, Gebogenes Band, Bogen und Kreisbogen.</dd>
-        <dt>Malen</dt><dd>Pinsel (Malwerkzeug), Freihandstrich (Fineliner), Radiergummi und „Freihandschrift in Text umwandeln“. Tastatur: <kbd>Alt+N</kbd>.</dd>
+        <dt>Malen</dt><dd>Pinsel (Malwerkzeug), Freihandstrich (Fineliner), Radiergummi, „Freihandschrift in Text umwandeln“ und der <strong>Kindermodus</strong>. Tastatur: <kbd>Alt+N</kbd>.</dd>
+        <dt>Kindermodus</dt><dd><strong>Malen → Kindermodus …</strong> (am iPhone „Kinder“ in der Leiste unten): Der ganze Bildschirm wird zur Malfläche. Links (am iPhone unten) eine große Leiste mit <strong>Pinsel</strong> (mit dem Apple Pencil je nach Druck dicker), <strong>Stift</strong>, <strong>Marker</strong> (durchscheinend) und <strong>Gummi</strong>, vier Größen, 16 Farben und „Eigene“ Farbe. ↶ Zurück, ↷ Vor, 🗑️ Neu, 💾 als PNG speichern. <strong>Ins Dokument</strong> setzt das Bild aufs Blatt. <strong>Beenden</strong> (oder <kbd>Esc</kbd>) fragt, ob das Bild aufs Blatt soll. Solange der Kindermodus offen ist, wirken keine Tastenkürzel von ORIGO.</dd>
         <dt>Snap und Bemaßung</dt><dd>Alle Knöpfe der Snap- und der Bemaßungsleiste mit Namen und Symbol – auch wenn die Leiste ausgeblendet ist.</dd>
         <dt>Layout</dt><dd><strong>Seitenformat</strong>: A4, A3 und A5 jeweils hoch oder quer sowie das unendliche Blatt (vom unendlichen Blatt zurück wird das Zeichenblatt geladen, die Objekte bleiben). <strong>Rastermuster</strong>: Raster an/aus und alle Rasterarten. <strong>Leisten</strong>: ganz oben „Alle einblenden“ und „Alle ausblenden“; darunter die <em>Seitenleisten</em> (Seiten, Zeichnen, Snap, Bemaßung, Eigenschaften – dieselben Schalter wie rechts in der Werkzeugleiste) und die Gruppen der <em>oberen Leiste</em> (Datei, Rückgängig/Wiederholen, Ansicht, Einfügen, Mauszeiger und Hand, Auswählen und Gruppieren, Drehen und Spiegeln, Reihenfolge, Bild, Schrift, Absatz, Leisten-Schalter), jeweils einzeln. Häkchen = sichtbar. Logo und Schalter „Auto“ stehen oben in der Zeile der Menüleiste, so haben die Symbolleisten die ganze Breite. Sind Gruppen aus, wird die Kopfzeile schmaler; sind alle aus, bleibt nur die dünne Zeile mit Menüleiste, Logo und „Auto“.</dd>
         <dt>Ansicht</dt><dd>Seitenbreite, Ganze Seite, <strong>Zoom in %</strong> (25, 50, 75, 100, 200, 300 % oder ein eigener Wert) und Ansicht gesperrt.</dd>
@@ -38500,7 +38505,10 @@ body.toolbar-groups-all-hidden:not(.phone) .app-toolbar { padding-bottom: 4px; }
       tool('Freihandstrich (Fineliner)', '#freehandQuick'),
       tool('Radiergummi', '#eraserTool'),
       '-',
-      tool('Freihandschrift in Text umwandeln …', '#freehandToText', { check: () => false })
+      tool('Freihandschrift in Text umwandeln …', '#freehandToText', { check: () => false }),
+      '-',
+      { label: 'Kindermodus …', key: 'K', icon: () => Object.assign(document.createElement('span'), { className: 'mi-text', textContent: '🎨' }),
+        run: () => window.openKidsMode?.() }
     ]],
     ['Snap', railItems('#snapRail', /PhoneToggle$/)],
     ['Bemaßung', railItems('#normDimRail', /PhoneToggle$/)],
@@ -38917,6 +38925,381 @@ body.toolbar-groups-all-hidden:not(.phone) .app-toolbar { padding-bottom: 4px; }
   window.addEventListener('resize', close);
   window.addEventListener('blur', close);
   document.addEventListener('scroll', event => { if (!picker.contains(event.target)) close(); }, true);
+})();
+
+// Kindermodus (Menü Malen): der ganze Bildschirm ist eine Malfläche, links eine große Leiste mit Pinsel, Stift, Marker,
+// Radiergummi, vier Größen und großen Farbfeldern. Rückgängig, neues Bild, ins Dokument übernehmen oder beenden.
+// Gemalt wird in einer eigenen Fläche; „Ins Dokument“ fügt das Bild als Bild-Objekt aufs aktuelle Blatt ein.
+(() => {
+  const settingsKey = 'origo-kids-mode';
+  let settings = { tool: 'brush', size: 2, color: '#e53935' };
+  try { settings = { ...settings, ...JSON.parse(localStorage.getItem(settingsKey) || '{}') }; } catch {}
+  const saveSettings = () => { try { localStorage.setItem(settingsKey, JSON.stringify(settings)); } catch {} };
+  const tools = [
+    ['brush', 'Pinsel', '🖌️'],
+    ['pen', 'Stift', '✏️'],
+    ['marker', 'Marker', '🖍️'],
+    ['eraser', 'Gummi', '🧽']
+  ];
+  const sizes = [[1, 'Klein', 8], [2, 'Mittel', 16], [3, 'Groß', 28], [4, 'Riesig', 44]];
+  const colors = ['#1b1b1b', '#ffffff', '#8d6e63', '#9e9e9e', '#e53935', '#fb8c00', '#fdd835', '#7cb342', '#2e7d32',
+    '#00acc1', '#1e88e5', '#3949ab', '#8e24aa', '#ec407a', '#f8bbd0', '#ffe0b2'];
+  const width = (tool, size) => {
+    const base = sizes.find(([value]) => value === size)?.[2] ?? 16;
+    return tool === 'pen' ? Math.max(3, base / 3) : tool === 'eraser' ? base * 1.6 : tool === 'marker' ? base * 1.3 : base;
+  };
+  const style = document.createElement('style');
+  style.textContent = `
+.kids-mode { position: fixed; inset: 0; z-index: 10070; display: flex; background: #fff; touch-action: none; user-select: none; -webkit-user-select: none; font: 600 15px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; color: #24324a; }
+.kids-mode[hidden] { display: none; }
+.kids-side { flex: 0 0 180px; display: flex; flex-direction: column; gap: 8px; padding: 10px; overflow-x: hidden; overflow-y: auto; background: linear-gradient(180deg, #fff7e0, #e9f4ff); border-right: 3px solid #ffd54f; }
+.kids-side h3 { margin: 4px 2px 0; font-size: 13px; color: #5b6b82; text-transform: uppercase; letter-spacing: .05em; }
+.kids-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.kids-side button { display: grid; place-items: center; min-width: 0; min-height: 0; height: auto; margin: 0; overflow: hidden; padding: 6px 2px; border: 3px solid transparent; border-radius: 16px; background: #fff; box-shadow: 0 2px 6px #1722341f; color: inherit; font: inherit; cursor: pointer; touch-action: manipulation; }
+.kids-side button[aria-pressed="true"] { border-color: #1e88e5; background: #e3f2fd; }
+.kids-tool { height: 64px !important; font-size: 28px !important; line-height: 1; gap: 2px; }
+.kids-tool small { font-size: 10.5px; font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.kids-size { height: 46px !important; }
+.kids-size span { display: block; border-radius: 50%; background: currentColor; }
+.kids-colors { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+.kids-colors button { aspect-ratio: 1; padding: 0; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1px #c5cfdc, 0 2px 4px #1722341f; }
+.kids-colors button[aria-pressed="true"] { border-color: #fff; box-shadow: 0 0 0 4px #1e88e5; transform: scale(1.06); }
+.kids-own { position: relative; display: flex !important; align-items: center; justify-content: center; gap: 6px; padding: 8px !important; }
+.kids-own input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.kids-own i { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #c5cfdc; }
+.kids-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: auto; }
+.kids-actions button { font-size: 20px; padding: 5px 2px; gap: 1px; }
+.kids-actions small { font-size: 11px; font-weight: 600; }
+.kids-actions .kids-done { grid-column: 1 / -1; flex-direction: row; display: flex; justify-content: center; gap: 8px; background: #43a047; color: #fff; font-size: 16px; }
+.kids-actions .kids-exit { grid-column: 1 / -1; display: flex; justify-content: center; gap: 8px; font-size: 15px; }
+.kids-canvas-wrap { position: relative; flex: 1; min-width: 0; overflow: hidden; background: #fff; }
+.kids-canvas-wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+.kids-ask { position: absolute; inset: 0; display: grid; place-items: center; background: #18253a66; z-index: 2; }
+.kids-ask[hidden] { display: none; }
+.kids-ask > div { width: min(380px, calc(100% - 32px)); padding: 22px; border-radius: 22px; background: #fff; text-align: center; box-shadow: 0 20px 60px #0f1a2c55; }
+.kids-ask p { margin: 0 0 16px; font-size: 18px; }
+.kids-ask button { display: block; width: 100%; margin: 8px 0 0; padding: 12px; border-radius: 14px; font: 600 16px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.kids-ask .kids-yes { background: #43a047; border-color: #43a047; color: #fff; }
+@media (max-width: 640px), (max-height: 520px) and (orientation: landscape) {
+  .kids-side { flex-basis: 140px; padding: 8px 6px; gap: 8px; }
+  .kids-tool { font-size: 24px !important; }
+  .kids-colors { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 640px) and (orientation: portrait) {
+  .kids-mode { flex-direction: column-reverse; }
+  .kids-side { flex: 0 0 auto; flex-direction: row; overflow-x: auto; overflow-y: hidden; border-right: 0; border-top: 3px solid #ffd54f; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+  .kids-side h3 { display: none; }
+  .kids-grid, .kids-actions { display: flex; gap: 6px; margin: 0; }
+  .kids-grid button, .kids-actions button { width: 54px; flex: none; }
+  .kids-colors { display: grid; grid-template-rows: 1fr 1fr; grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 30px; }
+  .kids-actions .kids-done, .kids-actions .kids-exit { width: auto; padding: 6px 10px; }
+}`;
+  document.head.append(style);
+
+  const root = document.createElement('div');
+  root.className = 'kids-mode';
+  root.id = 'kidsMode';
+  root.hidden = true;
+  root.setAttribute('role', 'dialog');
+  root.setAttribute('aria-label', 'Kindermodus: Malen');
+  const side = document.createElement('div');
+  side.className = 'kids-side';
+  const wrap = document.createElement('div');
+  wrap.className = 'kids-canvas-wrap';
+  const canvas = document.createElement('canvas');
+  canvas.setAttribute('aria-label', 'Malfläche');
+  wrap.append(canvas);
+  const ask = document.createElement('div');
+  ask.className = 'kids-ask';
+  ask.hidden = true;
+  wrap.append(ask);
+  root.append(side, wrap);
+  document.body.append(root);
+  const context = canvas.getContext('2d');
+
+  const button = (className, html, title, onclick) => {
+    const element = document.createElement('button');
+    element.type = 'button';
+    element.className = className;
+    element.innerHTML = html;
+    element.title = title;
+    element.setAttribute('aria-label', title);
+    element.addEventListener('click', onclick);
+    return element;
+  };
+  const heading = text => Object.assign(document.createElement('h3'), { textContent: text });
+  const toolGrid = document.createElement('div');
+  toolGrid.className = 'kids-grid';
+  const sizeGrid = document.createElement('div');
+  sizeGrid.className = 'kids-grid';
+  const colorGrid = document.createElement('div');
+  colorGrid.className = 'kids-colors';
+  const ownInput = document.createElement('input');
+  ownInput.type = 'color';
+  const ownSwatch = document.createElement('i');
+  const own = document.createElement('label');
+  own.className = 'kids-own';
+  own.title = 'Eigene Farbe';
+  own.append(ownSwatch, Object.assign(document.createElement('span'), { textContent: 'Eigene' }), ownInput);
+  own.style.cssText = 'border-radius:16px;background:#fff;box-shadow:0 2px 6px #1722341f;font-size:13px;cursor:pointer';
+  const refresh = () => {
+    for (const element of toolGrid.children) element.setAttribute('aria-pressed', String(element.dataset.tool === settings.tool));
+    for (const element of sizeGrid.children) {
+      element.setAttribute('aria-pressed', String(Number(element.dataset.size) === settings.size));
+      element.style.color = settings.tool === 'eraser' ? '#9aa6b7' : settings.color;
+    }
+    for (const element of colorGrid.children) element.setAttribute('aria-pressed', String(element.dataset.color === settings.color));
+    ownSwatch.style.background = settings.color;
+    ownInput.value = /^#[0-9a-f]{6}$/i.test(settings.color) ? settings.color : '#000000';
+    canvas.style.cursor = settings.tool === 'eraser' ? 'cell' : 'crosshair';
+  };
+  for (const [tool, label, emoji] of tools) {
+    const element = button('kids-tool', emoji + '<small>' + label + '</small>', label, () => { settings.tool = tool; saveSettings(); refresh(); });
+    element.dataset.tool = tool;
+    toolGrid.append(element);
+  }
+  for (const [size, label, pixels] of sizes) {
+    const dot = Math.min(34, Math.max(8, pixels * 0.75));
+    const element = button('kids-size', '<span style="width:' + dot + 'px;height:' + dot + 'px"></span>', 'Größe: ' + label,
+      () => { settings.size = size; saveSettings(); refresh(); });
+    element.dataset.size = size;
+    sizeGrid.append(element);
+  }
+  for (const color of colors) {
+    const element = button('', '', 'Farbe', () => {
+      settings.color = color;
+      if (settings.tool === 'eraser') settings.tool = 'brush';
+      saveSettings();
+      refresh();
+    });
+    element.dataset.color = color;
+    element.style.background = color;
+    colorGrid.append(element);
+  }
+  ownInput.addEventListener('input', () => {
+    settings.color = ownInput.value;
+    if (settings.tool === 'eraser') settings.tool = 'brush';
+    saveSettings();
+    refresh();
+  });
+
+  // Striche merken (statt Pixel): so gehen Rückgängig und Größenänderungen des Fensters ohne Verlust.
+  let strokes = [], redo = [], current = null;
+  const actions = document.createElement('div');
+  actions.className = 'kids-actions';
+  const undoButton = button('', '↶<small>Zurück</small>', 'Rückgängig (Strg+Z)', () => undo());
+  const redoButton = button('', '↷<small>Vor</small>', 'Wiederholen', () => { if (redo.length) { strokes.push(redo.pop()); paintAll(); } });
+  const clearButton = button('', '🗑️<small>Neu</small>', 'Neues Bild (alles weg)', () => {
+    if (!strokes.length) return;
+    question('Alles wegmachen und neu anfangen?', [['Ja, neues Bild', 'yes', () => { strokes = []; redo = []; paintAll(); }], ['Nein', '', () => {}]]);
+  });
+  const saveButton = button('', '💾<small>Speichern</small>', 'Als Bild (PNG) speichern', () => savePng());
+  const doneButton = button('kids-done', '✔️ <span>Ins Dokument</span>', 'Bild aufs Blatt übernehmen und Kindermodus beenden', () => finish(true));
+  const exitButton = button('kids-exit', '✕ <span>Beenden</span>', 'Kindermodus beenden (Esc)', () => leave());
+  actions.append(undoButton, redoButton, clearButton, saveButton, doneButton, exitButton);
+  side.append(heading('Malen'), toolGrid, heading('Größe'), sizeGrid, heading('Farbe'), colorGrid, own, actions);
+
+  let ratio = 1;
+  const resize = () => {
+    const box = wrap.getBoundingClientRect();
+    ratio = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.max(1, Math.round(box.width * ratio));
+    canvas.height = Math.max(1, Math.round(box.height * ratio));
+    paintAll();
+  };
+  const drawStroke = (target, stroke, scale) => {
+    const points = stroke.points;
+    if (!points.length) return;
+    target.save();
+    target.lineCap = target.lineJoin = 'round';
+    target.globalCompositeOperation = stroke.tool === 'eraser' ? 'destination-out' : 'source-over';
+    target.globalAlpha = stroke.tool === 'marker' ? 0.45 : 1;
+    target.strokeStyle = target.fillStyle = stroke.color;
+    const base = stroke.width * scale;
+    if (stroke.tool === 'marker') {
+      // Marker: ein Pfad mit gleichmäßiger Deckkraft (keine dunklen Überlappungen).
+      target.lineWidth = base;
+      target.beginPath();
+      target.moveTo(points[0][0] * scale, points[0][1] * scale);
+      for (const [x, y] of points.slice(1)) target.lineTo(x * scale, y * scale);
+      if (points.length === 1) target.lineTo(points[0][0] * scale + 0.01, points[0][1] * scale);
+      target.stroke();
+    } else {
+      for (let index = 0; index < points.length; index++) {
+        const [x, y, pressure] = points[index];
+        const previous = points[index - 1] ?? points[index];
+        target.lineWidth = base * (stroke.tool === 'brush' ? 0.55 + 0.9 * pressure : 1);
+        target.beginPath();
+        target.moveTo(previous[0] * scale, previous[1] * scale);
+        target.lineTo(x * scale + (index ? 0 : 0.01), y * scale);
+        target.stroke();
+      }
+    }
+    target.restore();
+  };
+  const paintAll = () => {
+    context.setTransform(1, 0, 0, 1, 0, 0);
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    for (const stroke of strokes) drawStroke(context, stroke, ratio);
+    undoButton.disabled = !strokes.length;
+    redoButton.disabled = !redo.length;
+    clearButton.disabled = saveButton.disabled = doneButton.disabled = !strokes.length;
+  };
+  const undo = () => { if (strokes.length) { redo.push(strokes.pop()); paintAll(); } };
+  const point = event => {
+    const box = canvas.getBoundingClientRect();
+    const pressure = event.pointerType === 'pen' && event.pressure > 0 ? event.pressure : 0.5;
+    return [event.clientX - box.left, event.clientY - box.top, pressure];
+  };
+  canvas.addEventListener('pointerdown', event => {
+    if (event.button > 0 || !ask.hidden) return;
+    event.preventDefault();
+    canvas.setPointerCapture?.(event.pointerId);
+    current = { id: event.pointerId, tool: settings.tool, color: settings.color, width: width(settings.tool, settings.size), points: [point(event)] };
+    strokes.push(current);
+    redo = [];
+    drawStroke(context, { ...current, points: current.points }, ratio);
+  });
+  canvas.addEventListener('pointermove', event => {
+    if (!current || event.pointerId !== current.id) return;
+    event.preventDefault();
+    const events = event.getCoalescedEvents?.() ?? [event];
+    for (const item of events) {
+      const next = point(item);
+      const last = current.points[current.points.length - 1];
+      current.points.push(next);
+      if (current.tool !== 'marker') drawStroke(context, { ...current, points: [last, next] }, ratio);
+    }
+    if (current.tool === 'marker') paintAll();
+  });
+  const end = event => {
+    if (!current || event.pointerId !== current.id) return;
+    current = null;
+    paintAll();
+  };
+  canvas.addEventListener('pointerup', end);
+  canvas.addEventListener('pointercancel', end);
+  canvas.addEventListener('contextmenu', event => event.preventDefault());
+
+  // Bild mit weißem Hintergrund, auf das Gemalte zugeschnitten (mit etwas Rand).
+  const picture = () => {
+    const box = wrap.getBoundingClientRect();
+    let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
+    for (const stroke of strokes) if (stroke.tool !== 'eraser') for (const [x, y] of stroke.points) {
+      const half = stroke.width;
+      left = Math.min(left, x - half); top = Math.min(top, y - half);
+      right = Math.max(right, x + half); bottom = Math.max(bottom, y + half);
+    }
+    if (!Number.isFinite(left)) return null;
+    left = Math.max(0, left - 10); top = Math.max(0, top - 10);
+    right = Math.min(box.width, right + 10); bottom = Math.min(box.height, bottom + 10);
+    const scale = 2;
+    const out = document.createElement('canvas');
+    out.width = Math.max(1, Math.round((right - left) * scale));
+    out.height = Math.max(1, Math.round((bottom - top) * scale));
+    const target = out.getContext('2d');
+    const layer = document.createElement('canvas');
+    layer.width = out.width;
+    layer.height = out.height;
+    const layerContext = layer.getContext('2d');
+    layerContext.translate(-left * scale, -top * scale);
+    for (const stroke of strokes) drawStroke(layerContext, stroke, scale);
+    target.fillStyle = '#fff';
+    target.fillRect(0, 0, out.width, out.height);
+    target.drawImage(layer, 0, 0);
+    return out;
+  };
+  const blob = () => new Promise(resolve => { const out = picture(); if (!out) resolve(null); else out.toBlob(resolve, 'image/png'); });
+  const savePng = async () => {
+    const data = await blob();
+    if (!data) return;
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(data);
+    link.download = 'Kinderbild.png';
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 4000);
+  };
+  const question = (text, answers) => {
+    const box = document.createElement('div');
+    box.append(Object.assign(document.createElement('p'), { textContent: text }));
+    for (const [label, kind, run] of answers) {
+      const element = document.createElement('button');
+      element.type = 'button';
+      element.textContent = label;
+      if (kind) element.className = 'kids-' + kind;
+      element.onclick = () => { ask.hidden = true; run(); };
+      box.append(element);
+    }
+    ask.replaceChildren(box);
+    ask.hidden = false;
+    box.querySelector('button')?.focus();
+  };
+  const close = () => {
+    root.hidden = true;
+    ask.hidden = true;
+    document.documentElement.style.overflow = '';
+  };
+  const finish = async insert => {
+    if (insert && strokes.length) {
+      const data = await blob();
+      close();
+      if (data && typeof insertImageBlob === 'function') {
+        try { if (typeof leavePageForDrawing === 'function') leavePageForDrawing(); } catch {}
+        const file = new File([data], 'Kinderbild.png', { type: 'image/png' });
+        const layer = layers[activeLayer];
+        const done = await insertImageBlob(file, layer, 'Kinderbild');
+        if (done) {
+          // Größer als ein gewöhnlich eingefügtes Bild: bis 160 × 220 mm (Seitenverhältnis bleibt), sofern es aufs Blatt passt.
+          const object = layer.objects[layer.objects.length - 1];
+          if (object?.type === 'image') {
+            const scale = Math.min(160 / object.width, 220 / object.height);
+            const bigger = { ...object, width: object.width * scale, height: object.height * scale };
+            if (scale > 1 && (typeof fitsPaper !== 'function' || fitsPaper(bigger))) {
+              object.width = bigger.width;
+              object.height = bigger.height;
+              renderDesignLayers();
+            }
+          }
+          status.textContent = 'Das Bild aus dem Kindermodus ist auf dem Blatt.';
+        }
+      }
+      strokes = []; redo = [];
+      return;
+    }
+    close();
+  };
+  const leave = () => {
+    if (!strokes.length) return finish(false);
+    question('Was soll mit dem Bild passieren?', [
+      ['Aufs Blatt übernehmen', 'yes', () => finish(true)],
+      ['Weitermalen', '', () => {}],
+      ['Wegwerfen und beenden', '', () => { strokes = []; redo = []; finish(false); }]
+    ]);
+  };
+  window.openKidsMode = () => {
+    document.querySelectorAll('dialog[open]').forEach(dialog => dialog.close());
+    root.hidden = false;
+    document.documentElement.style.overflow = 'hidden';
+    refresh();
+    resize();
+    if (typeof status !== 'undefined') status.textContent = 'Kindermodus: malen auf dem ganzen Bildschirm. Beenden unten links.';
+  };
+  new ResizeObserver(() => { if (!root.hidden) resize(); }).observe(wrap);
+  // Solange der Kindermodus offen ist, gehen Tasten nicht an ORIGO (keine Menüs, keine Kürzel).
+  window.addEventListener('keydown', event => {
+    if (root.hidden) return;
+    if (event.target === ownInput) return;
+    if (event.key === 'Escape') { if (!ask.hidden) ask.hidden = true; else leave(); }
+    else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') event.shiftKey ? redoButton.click() : undo();
+    else if (event.key === 'Enter' || event.key === ' ' || event.key === 'Tab') return; // Knöpfe bedienen
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, true);
+  for (const type of ['keyup', 'keypress']) window.addEventListener(type, event => {
+    if (!root.hidden && event.target !== ownInput && !['Enter', ' ', 'Tab'].includes(event.key)) event.stopImmediatePropagation();
+  }, true);
 })();
 </script>
 </body>
