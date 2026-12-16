@@ -34768,6 +34768,7 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
         <dt>Layout</dt><dd><strong>Seitenformat</strong>: A4, A3 und A5 jeweils hoch oder quer sowie das unendliche Blatt (vom unendlichen Blatt zurück wird das Zeichenblatt geladen, die Objekte bleiben). <strong>Rastermuster</strong>: Raster an/aus und alle Rasterarten.</dd>
         <dt>Ansicht</dt><dd>Seitenbreite, Ganze Seite, <strong>Zoom in %</strong> (25 bis 300 % oder ein eigener Wert) und Ansicht gesperrt.</dd>
         <dt>Hilfe</dt><dd>Dieselben Einträge wie beim Knopf „?“ oben rechts.</dd>
+        <dt>Mit der Tastatur</dt><dd><strong>Alt</strong> + unterstrichener Buchstabe öffnet ein Menü: <kbd>Alt+D</kbd> Datei, <kbd>Alt+E</kbd> Einfügen, <kbd>Alt+B</kbd> Bild, <kbd>Alt+Z</kbd> Zeichnen, <kbd>Alt+S</kbd> Snap, <kbd>Alt+M</kbd> Bemaßung, <kbd>Alt+L</kbd> Layout, <kbd>Alt+A</kbd> Ansicht, <kbd>Alt+H</kbd> Hilfe. Dann mit <kbd>↑</kbd> <kbd>↓</kbd> wählen, <kbd>→</kbd> öffnet ein Untermenü (sonst das nächste Menü), <kbd>←</kbd> geht zurück, <kbd>Enter</kbd> führt aus, <kbd>Esc</kbd> schließt. Am Mac mit der Option-Taste, solange du nicht gerade Text schreibst.</dd>
       </dl>
     </div></details>
 
@@ -35159,6 +35160,8 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
       <section class="hl-group"><h4>Allgemein</h4>
         <table class="hl-table hl-keys"><colgroup><col class="c-key"><col></colgroup><thead><tr><th scope="col">Taste</th><th scope="col">Was passiert</th></tr></thead><tbody>
           <tr><th scope="row"><kbd>F1</kbd></th><td>Hilfe öffnen („Alle Funktionen“, gleich mit Suchfeld)</td></tr>
+          <tr><th scope="row"><kbd>Alt</kbd> + <kbd>D</kbd> / <kbd>E</kbd> / <kbd>B</kbd> / <kbd>Z</kbd> / <kbd>S</kbd> / <kbd>M</kbd> / <kbd>L</kbd> / <kbd>A</kbd> / <kbd>H</kbd></th><td>Menüleiste öffnen: Datei, Einfügen, Bild, Zeichnen, Snap, Bemaßung, Layout, Ansicht, Hilfe (der unterstrichene Buchstabe)</td></tr>
+          <tr><th scope="row"><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd>, <kbd>Enter</kbd>, <kbd>Esc</kbd></th><td>Im offenen Menü: Eintrag wählen, Untermenü bzw. nächstes Menü, ausführen, schließen</td></tr>
           <tr><th scope="row"><kbd>Strg</kbd> + <kbd>Z</kbd></th><td>Rückgängig</td></tr>
           <tr><th scope="row"><kbd>Strg</kbd> + <kbd>Y</kbd> oder <kbd>Strg</kbd> + <kbd>⇧</kbd> + <kbd>Z</kbd></th><td>Wiederholen</td></tr>
           <tr><th scope="row"><kbd>Strg</kbd> + <kbd>C</kbd></th><td>Ausgewählte Objekte kopieren (im Text: Text kopieren)</td></tr>
@@ -37797,7 +37800,9 @@ body.phone .menu-bar { display: none !important; }
 .menu-drop { position: fixed; z-index: 10050; min-width: 230px; max-height: calc(100dvh - 16px); overflow: auto; padding: 5px; background: #fff; border: 1px solid #cfd8e5; border-radius: 9px; box-shadow: 0 12px 32px -10px #17223466, 0 2px 6px #17223418; font: 13px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; color: #1d2733; user-select: none; -webkit-user-select: none; }
 .menu-drop[hidden] { display: none; }
 .menu-drop .mi { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 9px; width: 100%; min-height: 30px; margin: 0; padding: 3px 10px 3px 7px; border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: default; box-shadow: none; }
-.menu-drop .mi:hover:not(:disabled), .menu-drop .mi.sub-open { background: #e8eef7; }
+.menu-drop .mi:hover:not(:disabled), .menu-drop .mi.sub-open, .menu-drop .mi:focus { background: #e8eef7; outline: none; }
+.menu-drop .mi:focus-visible { box-shadow: inset 0 0 0 2px #1d5fd1; }
+.menu-bar > button u { text-decoration-thickness: 1px; text-underline-offset: 2px; }
 .menu-drop .mi:disabled { opacity: .45; }
 .menu-drop .mi-icon { display: grid; place-items: center; width: 22px; height: 22px; color: #2a3646; }
 .menu-drop .mi-icon svg { width: 20px; height: 20px; overflow: visible; }
@@ -38150,10 +38155,15 @@ body.phone .menu-bar { display: none !important; }
     drop.querySelectorAll('.sub-open').forEach(element => element.classList.remove('sub-open'));
   }
   function closeAll() {
+    const hadFocus = drop.contains(document.activeElement) || subDrop.contains(document.activeElement);
     closeSub();
     drop.hidden = true;
     openButton?.setAttribute('aria-expanded', 'false');
     openButton = null;
+    // Mit der Tastatur geöffnet: den Fokus dorthin zurück, wo er vorher war (z. B. in den Text).
+    if (hadFocus && returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
+    else if (hadFocus) document.activeElement?.blur?.();
+    returnFocus = null;
   }
   function openMenu(button, items) {
     closeSub();
@@ -38164,16 +38174,30 @@ body.phone .menu-bar { display: none !important; }
     const box = button.getBoundingClientRect();
     place(drop, box.left, box.bottom + 3);
   }
+  // Tastatur wie in Windows-Programmen: Alt + unterstrichener Buchstabe öffnet das Menü, Pfeiltasten wählen,
+  // Enter führt aus, Esc schließt. Buchstaben: Datei D, Einfügen E, Bild B, Zeichnen Z, Snap S, Bemaßung M,
+  // Layout L, Ansicht A, Hilfe H.
+  const accessKeys = { Datei: 'D', Einfügen: 'E', Bild: 'B', Zeichnen: 'Z', Snap: 'S', Bemaßung: 'M', Layout: 'L', Ansicht: 'A', Hilfe: 'H' };
+  const topButtons = [];
   for (const [label, items] of menus) {
     const button = document.createElement('button');
     button.type = 'button';
-    button.textContent = label;
+    const key = accessKeys[label];
+    const at = key ? label.toUpperCase().indexOf(key) : -1;
+    if (at >= 0) {
+      button.append(label.slice(0, at), Object.assign(document.createElement('u'), { textContent: label[at] }), label.slice(at + 1));
+      button.dataset.accessKey = key;
+      button.title = 'Alt+' + key;
+    } else button.textContent = label;
+    button.setAttribute('aria-label', label);
     button.setAttribute('role', 'menuitem');
     button.setAttribute('aria-haspopup', 'menu');
     button.setAttribute('aria-expanded', 'false');
     button.addEventListener('click', () => openButton === button ? closeAll() : openMenu(button, items));
     // Mit der Maus wechselt das offene Menü beim Darüberfahren; mit Finger oder Stift erst beim Antippen.
     button.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse' && openButton && openButton !== button) openMenu(button, items); });
+    button.openItems = items;
+    topButtons.push(button);
     bar.append(button);
   }
   // Fokus (z. B. die Markierung im Text) bleibt, wo er war.
@@ -38181,8 +38205,74 @@ body.phone .menu-bar { display: none !important; }
   document.addEventListener('pointerdown', event => {
     if (openButton && !bar.contains(event.target) && !drop.contains(event.target) && !subDrop.contains(event.target)) closeAll();
   }, true);
+
+  let returnFocus = null;
+  const rowsOf = box => [...box.querySelectorAll('.mi')].filter(row => !row.disabled);
+  const focusRow = (box, which) => {
+    const rows = rowsOf(box);
+    if (!rows.length) return;
+    const index = rows.indexOf(document.activeElement);
+    const next = which === 'first' ? 0 : which === 'last' ? rows.length - 1 :
+      index < 0 ? (which > 0 ? 0 : rows.length - 1) : (index + which + rows.length) % rows.length;
+    rows[next].focus({ preventScroll: false });
+  };
+  const openByKeyboard = button => {
+    if (!openButton) returnFocus = document.activeElement;
+    openMenu(button, button.openItems);
+    focusRow(drop, 'first');
+  };
+  const stepTop = direction => {
+    const index = topButtons.indexOf(openButton);
+    openByKeyboard(topButtons[(index + direction + topButtons.length) % topButtons.length]);
+  };
+  const isMac = /Mac|iPhone|iPad/.test(navigator.platform || '');
+  const typing = target => target?.closest?.('input, textarea, select, [contenteditable="true"], [contenteditable=""]');
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && openButton) { event.stopImmediatePropagation(); closeAll(); }
+    // Alt + Buchstabe (am Mac Option + Buchstabe, aber nicht beim Schreiben – dort tippt Option Sonderzeichen).
+    if (event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && /^Key[A-Z]$/.test(event.code) &&
+        !document.querySelector('dialog[open]') && !document.body.classList.contains('phone') && !(isMac && typing(event.target))) {
+      const button = topButtons.find(item => item.dataset.accessKey === event.code.slice(3));
+      if (button) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        openByKeyboard(button);
+        return;
+      }
+    }
+    if (!openButton) return;
+    const inSub = !subDrop.hidden && subDrop.contains(document.activeElement);
+    const box = inSub ? subDrop : drop;
+    const row = document.activeElement?.closest?.('.mi');
+    let handled = true;
+    switch (event.key) {
+      case 'Escape':
+        if (inSub) { const parent = drop.querySelector('.mi.sub-open'); closeSub(); parent?.focus(); }
+        else closeAll();
+        break;
+      case 'ArrowDown': focusRow(box, 1); break;
+      case 'ArrowUp': focusRow(box, -1); break;
+      case 'Home': focusRow(box, 'first'); break;
+      case 'End': focusRow(box, 'last'); break;
+      case 'ArrowRight':
+        if (!inSub && row?.classList.contains('has-sub')) { row.click(); focusRow(subDrop, 'first'); }
+        else stepTop(1);
+        break;
+      case 'ArrowLeft':
+        if (inSub) { const parent = drop.querySelector('.mi.sub-open'); closeSub(); parent?.focus(); }
+        else stepTop(-1);
+        break;
+      case 'Enter': case ' ':
+        if (row && !row.disabled) {
+          row.click();
+          if (row.classList.contains('has-sub')) focusRow(subDrop, 'first');
+        }
+        break;
+      case 'Tab': closeAll(); break;
+      default:
+        handled = event.altKey && !event.ctrlKey && !event.metaKey;
+        if (handled) closeAll();
+    }
+    if (handled) { event.preventDefault(); event.stopImmediatePropagation(); }
   }, true);
   window.addEventListener('resize', closeAll);
   window.addEventListener('blur', closeAll);
