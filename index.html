@@ -26298,6 +26298,23 @@ get('pageTextFrame').onchange = event => {
     } catch {}
   }
 
+  // Hat das neue Blatt genau ein Textfeld (z. B. Schreibblatt hochkant), ist es gleich ausgewählt und der Cursor
+  // steht darin: sofort lostippen. Am iPhone nicht (dort würde sonst ungefragt die Tastatur aufgehen).
+  function focusSoleText() {
+    if (document.body.classList.contains('phone') || document.querySelector('dialog[open]')) return;
+    const found = [];
+    layers.forEach((layer, layerIndex) => layer.objects.forEach((object, index) => found.push({ object, layerIndex, index })));
+    if (found.length !== 1 || found[0].object.type !== 'text') return;
+    const { layerIndex, index } = found[0];
+    if (activeLayer !== layerIndex) { activeLayer = layerIndex; renderLayerSettings(); }
+    selectOnlyObject(index);
+    renderDesignLayers();
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (objectTextBox.isConnected && !document.querySelector('dialog[open]')) focusTextFieldAt(objectTextBox);
+    }));
+  }
+  const focusSoleTextSoon = () => setTimeout(focusSoleText, 0);
+
   function loadTemplate(template) {
     let prepared;
     try {
@@ -26324,6 +26341,7 @@ get('pageTextFrame').onchange = event => {
     lastTemplateId = template.id;
     store('setItem', lastKey, template.id);
     rememberPageSetup();
+    focusSoleTextSoon();
     return true;
   }
 
@@ -26441,6 +26459,7 @@ get('pageTextFrame').onchange = event => {
         lastTemplateId = 'write-portrait';
         store('setItem', lastKey, lastTemplateId);
         rememberPageSetup();
+        focusSoleTextSoon();
       }
       return result;
     }
@@ -35018,7 +35037,7 @@ dialog.about-dialog::backdrop { background: #18253a70; }
 
     <details data-keys="datei dokument laden sichern export import importieren pdf word docx png svg ori json dxf dwg autocad cad drucken fehler öffnen geht nicht"><summary>📄 Datei: Neu, Öffnen, Speichern, Importieren, Drucken</summary><div>
       <dl>
-        <dt>Neu</dt><dd>Neues Dokument beginnen – mit der Vorlage, die in der Vorlagen-Ansicht mit ★ als Standard markiert ist. Ab Werk: Schreibblatt hochkant (A4 hoch, ein Textfeld über das ganze Blatt).</dd>
+        <dt>Neu</dt><dd>Neues Dokument beginnen – mit der Vorlage, die in der Vorlagen-Ansicht mit ★ als Standard markiert ist. Ab Werk: Schreibblatt hochkant (A4 hoch, ein Textfeld über das ganze Blatt). Das Textfeld ist gleich ausgewählt und der Cursor steht darin – einfach lostippen (auch beim Start und bei jeder Vorlage mit nur einem Textfeld).</dd>
         <dt>Öffnen</dt><dd>Eine ORIGO-Datei (<code>.ori</code>, ältere auch <code>.json</code>) öffnen – auch Dateien, die eine KI erstellt hat. Auch CAD-Zeichnungen (<code>.dxf</code>) und PDFs aus CAD-Programmen (<code>.pdf</code>) und Illustrator-Dateien (<code>.ai</code>) gehen auf, siehe unten „DXF“ und „PDF aus CAD-Programmen“. Ebenso Word (<code>.docx</code>), PowerPoint (<code>.pptx</code>), RTF, Text (<code>.txt</code>), Markdown (<code>.md</code>) und CSV-Tabellen, siehe unten „Word, PowerPoint, RTF, Text, Markdown und CSV“. Im Öffnen-Fenster ist „Alle Dateien“ vorgewählt; ORIGO erkennt das Format selbst. Geht eine Datei nicht auf, steht unten in der Statuszeile der genaue Grund (Seite, Ebene, Objektnummer).</dd>
         <dt>Speichern</dt><dd>Speichert das Dokument als <code>.ori</code> (bleibt bearbeitbar).</dd>
         <dt>Speichern unter</dt><dd>Neuer Name oder anderes Format: Word (<code>.docx</code>), PDF, PNG, SVG oder DXF (für CAD).</dd>
