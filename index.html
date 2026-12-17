@@ -436,6 +436,9 @@ body.image-cropping .touch-handles { display: none !important; }
 :is(.object-text-editor, .layout-object-text) :is([data-abstand-oben], [data-abstand-unten] + :is(div, p)) { text-box-trim: trim-start; }
 :is(.object-text-editor, .layout-object-text) :is([data-abstand-unten], :is(div, p):has(+ [data-abstand-oben])) { text-box-trim: trim-end; }
 :is(.object-text-editor, .layout-object-text) :is([data-abstand-oben], [data-abstand-unten] + :is(div, p)):is([data-abstand-unten], :is(div, p):has(+ [data-abstand-oben])) { text-box-trim: trim-both; }
+/* Größere Schrift in der ersten Zeile: die erste Zeile bekommt deren Größe, sonst schneidet der Abstand oben nach der
+   Absatzschrift (11 pt) ab und die Buchstaben ragen oben aus dem Feld (fitTrimmedFirstLines). */
+:is(.object-text-editor, .layout-object-text, .text) :is(div, p)[style*="--first-line-size"]::first-line { font-size: var(--first-line-size); }
 .text :is(div, p) { text-box-edge: cap alphabetic; }
 .text :is([data-abstand-oben], [data-abstand-unten] + :is(div, p)) { text-box-trim: trim-start; }
 .text :is([data-abstand-unten], :is(div, p):has(+ [data-abstand-oben])) { text-box-trim: trim-end; }
@@ -5114,6 +5117,44 @@ function setObjectBox(element, object) {
   applyLineGrid(element, object);
 }
 
+// Abstand oben mit text-box-trim: Der Browser schneidet nach der Schrift des Absatzes (meist 11 pt) ab. Ist die erste
+// Zeile größer geschrieben, ragten die Buchstaben oben aus dem Textfeld. Deshalb bekommt die erste Zeile (::first-line)
+// die Größe ihrer größten Schrift – der Abstand zum oberen Rand wächst mit der Schrift mit. Steht in derselben Zeile auch
+// Text in der Absatzschrift (würde sonst mitwachsen), bleibt der Abstand oben ungeschnitten, damit nichts abgeschnitten wird.
+const trimStartBlocks = ':is(div, p):is([data-abstand-oben], [data-abstand-unten] + :is(div, p))';
+const trimEndBlocks = ':is(div, p):is([data-abstand-unten], :is(div, p):has(+ [data-abstand-oben]))';
+function fitTrimmedFirstLines(root) {
+  if (!root?.isConnected) return;
+  const blocks = [...root.querySelectorAll(':is(div, p)')];
+  for (const block of blocks) {
+    block.style.removeProperty('--first-line-size');
+    if (block.style.textBoxTrim) block.style.removeProperty('text-box-trim');
+  }
+  const range = document.createRange();
+  for (const block of blocks) {
+    if (!block.matches(trimStartBlocks) || block.closest('[data-line-grid]')) continue;
+    const own = parseFloat(getComputedStyle(block).fontSize) || 0;
+    const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+    let line, largest = own, plain = false;
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      // Nur Text, der direkt zu diesem Absatz gehört (nicht zu einem inneren Absatz).
+      if (!node.data || node.parentElement.closest('div, p') !== block) continue;
+      range.selectNodeContents(node);
+      const box = [...range.getClientRects()].find(rect => rect.height > 0);
+      if (!box) continue;
+      line ??= box;
+      if (box.top >= line.bottom - 0.5) break;
+      const size = parseFloat(getComputedStyle(node.parentElement).fontSize) || own;
+      largest = Math.max(largest, size);
+      if (Math.abs(size - own) < 0.01 && node.data.trim()) plain = true;
+    }
+    if (largest <= own + 0.01) continue;
+    if (plain) block.style.textBoxTrim = block.matches(trimEndBlocks) ? 'trim-end' : 'none';
+    else block.style.setProperty('--first-line-size', largest + 'px');
+  }
+}
+
 // Zeilen am Raster (Schreibblatt): Zeilenhöhe = lineGrid (mm). Die Grundlinie einer Zeile liegt bei Calibri 11
 // nicht am unteren Zeilenrand; deshalb wird oben so viel Abstand eingefügt, dass jede Grundlinie genau auf einer
 // Rasterlinie des Blatts (Vielfache von lineGrid ab der Blattkante) liegt – wo das Textfeld auch steht.
@@ -6516,6 +6557,7 @@ function renderLayerObjects() {
   layerStage.replaceChildren(objects);
   refreshTextWidths(layerStage);
   highlightObject();
+  fitTrimmedFirstLines(layerStage);
 }
 
 function highlightObject() {
@@ -6561,8 +6603,10 @@ function highlightObject() {
       else previousBox.textContent = previous?.text ?? '';
       for (const formula of previousBox.querySelectorAll('.formula')) formula.tabIndex = -1;
       refreshTextWidths(previousBox);
+      fitTrimmedFirstLines(previousBox);
     }
     editingBox?.replaceChildren(objectTextBox);
+    fitTrimmedFirstLines(objectTextBox);
   }
   for (const element of layerStage.querySelectorAll('.layout-object-text')) {
     const existing = element.querySelector(':scope > .text-move-handle');
@@ -16377,6 +16421,7 @@ function storeObjectText() {
   const stripPreview = value => sizePreview ? value.replaceAll(sizeSentinel, '') : value;
   shownTextObject.text = stripPreview(objectTextBox.innerText);
   shownTextObject.markup = cleanMarkup(stripPreview(objectTextBox.innerHTML)).innerHTML;
+  fitTrimmedFirstLines(objectTextBox);
   const shownOption = objectList.selectedOptions[0];
   if (shownOption?.value === String(activeObject)) shownOption.textContent =
     (shownOption.textContent.startsWith('\u00a0') ? '\u00a0\u00a0\u00a0\u00a0' : '') + objectName(shownTextObject, activeObject);
@@ -19136,6 +19181,7 @@ function glyphBounds(block, scale) {
 
 function refreshGlyphGaps() {
   refreshTextWidths(editor);
+  fitTrimmedFirstLines(editor);
   for (const block of editor.querySelectorAll('[data-glyph-gap]')) {
     block.removeAttribute('data-glyph-gap');
     block.style.removeProperty('--glyph-gap-margin');
