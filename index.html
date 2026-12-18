@@ -342,6 +342,19 @@ body.phone .symbol-info #symbolFavorite { grid-column: 1 / -1; }
 .wand-preview canvas { display: block; max-width: 100%; max-height: 48vh; object-fit: contain; cursor: crosshair; background: repeating-conic-gradient(#fff 0% 25%, #dbe2eb 0% 50%) 0 0 / 16px 16px; }
 .wand-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
 .wand-controls input[type=color] { height: 34px; padding: 3px; }
+.vectorize-note { margin: 0 0 8px; font-size: .85rem; color: #5b6b82; }
+.vectorize-preview img { display: block; max-width: 100%; max-height: 44vh; object-fit: contain; background: repeating-conic-gradient(#fff 0% 25%, #dbe2eb 0% 50%) 0 0 / 16px 16px; }
+.vectorize-dialog label.vectorize-check { display: flex; align-items: center; gap: 8px; font-size: .875rem; }
+.vectorize-dialog label.vectorize-check input { flex: none; width: auto; margin: 0; }
+.vectorize-dialog [role=status] { min-height: 1.2em; margin: 6px 0; font-size: .875rem; }
+.vectorize-dialog .actions #vectorizeCompare { margin-right: auto; }
+.vectorize-dialog #vectorizeCompare[aria-pressed=true] { background: #dbe7fb; border-color: #2864bc; }
+#vectorizeApply { background: #244c87; border-color: #244c87; color: white; }
+#vectorizeApply:disabled { opacity: .55; }
+#vectorizeImageTool { color: #6d3fb5; }
+body.phone .vectorize-dialog .wand-controls { grid-template-columns: 1fr; }
+body.phone .vectorize-preview img { max-height: 34vh; }
+@media print { .vectorize-dialog { display: none !important; } }
 .straighten-dialog { width: min(660px, calc(100% - 24px)); }
 .straighten-modes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px; }
 .straighten-modes button { display: grid; justify-items: center; gap: 1px; min-width: 0; padding: 6px 4px; font-size: .8rem; line-height: 1.2; }
@@ -1871,6 +1884,7 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
     <button id="cropImageTool" type="button" aria-label="Bild zuschneiden" title="Bild zuschneiden – Ränder am Bild nach innen ziehen" aria-pressed="false" disabled><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2v16h16"/><path d="M2 6h16v16"/><path class="a" d="M10 10h4v4h-4z"/></svg></button>
     <button id="straightenImageTool" type="button" aria-label="Bild begradigen" title="Bild begradigen – drehen, Perspektive korrigieren oder vier Ecken entzerren" disabled><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 19.5h19"/><path class="a" d="m5.6 7.4 11.6-3.1 2.3 8.7-11.6 3.1z"/><path d="M3.5 12.5a8.5 8.5 0 0 1 1.2-4.4"/><path d="M3.2 8.6 4.7 8l.6 1.5"/></svg></button>
     <button id="adjustImageTool" type="button" aria-label="Foto anpassen" title="Foto anpassen – Belichtung, Kontrast, Farbe, Schärfe …" disabled><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/><circle class="af" cx="9" cy="6.5" r="2.2"/><circle class="af" cx="15.5" cy="12" r="2.2"/><circle class="af" cx="7" cy="17.5" r="2.2"/></svg></button>
+    <button id="vectorizeImageTool" type="button" aria-label="In Vektorgrafik umwandeln" title="In Vektorgrafik umwandeln – Foto als bearbeitbare Flächen (SVG)" disabled><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18.5 9.5 6l9.5 4.5-3 8z"/><rect class="af" x="3" y="16.5" width="4" height="4" rx=".6"/><rect class="af" x="7.5" y="4" width="4" height="4" rx=".6"/><rect class="af" x="17" y="8.5" width="4" height="4" rx=".6"/><rect class="af" x="14" y="16.5" width="4" height="4" rx=".6"/></svg></button>
     <button id="openImageWand" type="button" aria-label="Zauberstab für Bilder" title="Zauberstab für Bilder" disabled><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 20.5 11-11"/><path class="af" d="m13 8 2.5-2.5 3 3L16 11z"/><path class="k" d="M8 2.4l0.78 1.82 1.82 0.78-1.82 0.78-0.78 1.82-0.78-1.82-1.82-0.78 1.82-0.78z"/><path class="k" d="M19.5 12.4l0.78 1.82 1.82 0.78-1.82 0.78-0.78 1.82-0.78-1.82-1.82-0.78 1.82-0.78z"/></svg></button>
   </div>
   <div class="format-group object-tools" role="group" aria-label="Einfügen">
@@ -2328,7 +2342,7 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
             <label class="layer-visibility wide" title="Gesperrte Objekte lassen sich nicht in der Größe ändern, aber weiter verschieben und bearbeiten"><input id="objectLockSize" type="checkbox">Größe sperren</label>
             <label class="layer-visibility wide"><input id="objectNoPrint" type="checkbox">Im Druck ausblenden</label>
             <label id="objectLineGridRow" class="layer-visibility wide" hidden title="Zeilenabstand = Rastermaß (z. B. 5 mm, bei der Schreiblern-Lineatur eine ganze Schreibzeile); jede Textzeile sitzt auf einer Rasterlinie bzw. Grundlinie des Blatts, auch nach dem Verschieben."><input id="objectLineGrid" type="checkbox">Zeilen auf Rasterlinien</label>
-            <div id="imageCropRow" class="wide" hidden><button id="objectCropImage" type="button">Bild zuschneiden</button> <button id="objectStraightenImage" type="button">Begradigen …</button> <button id="objectAdjustImage" type="button">Foto anpassen …</button></div>
+            <div id="imageCropRow" class="wide" hidden><button id="objectCropImage" type="button">Bild zuschneiden</button> <button id="objectStraightenImage" type="button">Begradigen …</button> <button id="objectAdjustImage" type="button">Foto anpassen …</button> <button id="objectVectorizeImage" type="button">In Vektorgrafik …</button></div>
             <label id="imageTransparencyRow" class="wide" hidden><span>Transparenz <output id="imageTransparencyValue" for="imageTransparency">0 %</output></span><input id="imageTransparency" type="range" min="0" max="100" value="0"></label>
           </div>
         </details>
@@ -2451,6 +2465,7 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
   <button id="contextCropImage" type="button" role="menuitem" hidden>Zuschneiden</button>
   <button id="contextStraightenImage" type="button" role="menuitem" hidden>Begradigen …</button>
   <button id="contextAdjustImage" type="button" role="menuitem" hidden>Foto anpassen …</button>
+  <button id="contextVectorizeImage" type="button" role="menuitem" hidden>In Vektorgrafik umwandeln …</button>
   <button id="saveImageAs" type="button" role="menuitem" hidden>Grafik speichern unter …</button>
   <hr class="context-sep">
   <button id="contextGroup" type="button" role="menuitem">Gruppieren</button>
@@ -2556,6 +2571,20 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
   <div class="straighten-slider"><span id="adjustName" class="adjust-name">Belichtung</span><input id="adjustSlider" autofocus type="range" min="-100" max="100" step="1" value="0" aria-label="Belichtung" title="Doppelklick: zurück auf 0"><output id="adjustValue" for="adjustSlider">0</output></div>
   <p id="adjustStatus" role="status"></p>
   <div class="actions"><button id="adjustReset" type="button">Zurücksetzen</button><button id="adjustCompare" type="button" aria-pressed="false" title="Gedrückt halten: Bild ohne Anpassungen zeigen">Vorher</button><button id="adjustCancel" type="button">Abbrechen</button><button id="adjustApply" type="button" disabled>Fertig</button></div>
+</dialog>
+<dialog id="vectorizeDialog" class="formula-dialog wand-dialog vectorize-dialog" aria-labelledby="vectorizeTitle">
+  <h2 id="vectorizeTitle">Foto in Vektorgrafik umwandeln</h2>
+  <p class="vectorize-note">Macht aus einem Foto, Scan oder Bild bearbeitbare Flächen (wie eine SVG-Datei). Läuft ganz auf dem Gerät, ohne Internet. Für Skizzen und Scans „Schwarz-Weiß“ wählen.</p>
+  <div class="wand-preview vectorize-preview"><img id="vectorizePreview" alt="Vorschau der Vektorgrafik"></div>
+  <div class="wand-controls">
+    <label>Farben<select id="vectorizeColors"><option value="2">Schwarz-Weiß (Skizze, Scan)</option><option value="4">4 Farben</option><option value="8">8 Farben</option><option value="16">16 Farben</option><option value="24">24 Farben</option><option value="32">32 Farben</option></select></label>
+    <label class="vectorize-check"><input id="vectorizeBackground" type="checkbox"> Hintergrund weglassen (größte Fläche)</label>
+    <label><span>Details <output id="vectorizeDetailValue" for="vectorizeDetail">50 %</output></span><input id="vectorizeDetail" type="range" min="0" max="100" value="50"></label>
+    <label><span>Glätten <output id="vectorizeSmoothValue" for="vectorizeSmooth">50 %</output></span><input id="vectorizeSmooth" type="range" min="0" max="100" value="50"></label>
+    <label id="vectorizeReplaceRow" class="vectorize-check" hidden><input id="vectorizeReplace" type="checkbox" checked> Foto durch die Vektorgrafik ersetzen</label>
+  </div>
+  <p id="vectorizeStatus" role="status"></p>
+  <div class="actions"><button id="vectorizeCompare" type="button" aria-pressed="false" title="Gedrückt halten: Original zeigen">Vorher</button><button id="vectorizeCancel" type="button">Abbrechen</button><button id="vectorizeApply" type="button" disabled>Einfügen</button></div>
 </dialog>
 <dialog id="ocrDialog" class="page-dialog ocr-dialog" aria-labelledby="ocrTitle">
   <form id="ocrForm">
@@ -4056,6 +4085,7 @@ paper.addEventListener('contextmenu', event => {
   get('contextCropImage').hidden = !single || get('cropImageTool').disabled;
   get('contextStraightenImage').hidden = !single || get('straightenImageTool').disabled;
   get('contextAdjustImage').hidden = !single || get('adjustImageTool').disabled;
+  get('contextVectorizeImage').hidden = !single || get('vectorizeImageTool').disabled;
   get('contextGroup').disabled = get('groupShapes').disabled;
   get('contextUngroup').disabled = get('ungroupShapes').disabled;
   arrangeContext.hidden = false;
@@ -4310,6 +4340,7 @@ get('contextStraightenImage').onclick = () => get('straightenImageTool').click()
 get('objectStraightenImage').onclick = () => get('straightenImageTool').click();
 get('contextAdjustImage').onclick = () => get('adjustImageTool').click();
 get('objectAdjustImage').onclick = () => get('adjustImageTool').click();
+get('objectVectorizeImage').onclick = () => get('vectorizeImageTool').click();
 for (const button of arrangeContext.querySelectorAll('[data-text-align]')) {
   button.onclick = () => alignObjectText(button.dataset.textAlign);
 }
@@ -7644,6 +7675,7 @@ function renderLayerSettings() {
   get('cropImageTool').disabled = get('openImageWand').disabled;
   get('straightenImageTool').disabled = get('openImageWand').disabled;
   get('adjustImageTool').disabled = get('openImageWand').disabled;
+  get('vectorizeImageTool').disabled = get('openImageWand').disabled;
   updateContextTools();
   get('objectSettings').hidden = !object;
   updatePlanObjectSettings(object);
@@ -14793,6 +14825,535 @@ document.addEventListener('paste', event => {
   }
 }, true);
 
+// Foto → Vektorgrafik (SVG): Farben zusammenfassen, Flächen umfahren, Ränder glätten. Läuft ganz im Browser.
+// pixels: Uint8ClampedArray (RGBA) der Größe width × height. Gibt { svg, paths, colors } zurück.
+function photoTraceSvg(pixels, width, height, options = {}) {
+  const colorCount = Math.max(2, Math.min(32, options.colors ?? 8));
+  const detail = Math.max(0, Math.min(100, options.detail ?? 50)) / 100;
+  const smooth = Math.max(0, Math.min(100, options.smooth ?? 50)) / 100;
+  const pathLimit = options.pathLimit ?? 3500;
+  const nodeLimit = options.nodeLimit ?? 5000;
+  const count = width * height;
+  // Leicht weichzeichnen (3 × 3), damit Bildrauschen keine Krümel erzeugt; durchsichtige Pixel bleiben leer.
+  const rgb = new Float32Array(count * 3);
+  const blur = Math.max(0, 0.6 - detail) * 0.5;
+  const solid = new Uint8Array(count);
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    const i = y * width + x;
+    if (pixels[i * 4 + 3] < 128) continue;
+    solid[i] = 1;
+    let r = 0, g = 0, b = 0, n = 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const xx = x + dx, yy = y + dy;
+      if (xx < 0 || yy < 0 || xx >= width || yy >= height) continue;
+      const j = (yy * width + xx) * 4;
+      if (pixels[j + 3] < 128) continue;
+      const weight = dx || dy ? blur : 1;
+      r += pixels[j] * weight; g += pixels[j + 1] * weight; b += pixels[j + 2] * weight; n += weight;
+    }
+    rgb[i * 3] = r / n; rgb[i * 3 + 1] = g / n; rgb[i * 3 + 2] = b / n;
+  }
+  // Farben finden: k-means++ auf einer Stichprobe, dann alle Pixel der nächsten Farbe zuordnen.
+  let seed = 12345;
+  const random = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
+  const sample = [];
+  const step = Math.max(1, Math.floor(count / 30000));
+  for (let i = 0; i < count; i += step) if (solid[i]) sample.push(i);
+  if (!sample.length) return { svg: '', paths: 0, colors: [] };
+  const centers = [];
+  const pick = i => centers.push([rgb[i * 3], rgb[i * 3 + 1], rgb[i * 3 + 2]]);
+  pick(sample[Math.floor(random() * sample.length)]);
+  const distance = new Float32Array(sample.length).fill(Infinity);
+  const near = (i, c) => { const dr = rgb[i * 3] - c[0], dg = rgb[i * 3 + 1] - c[1], db = rgb[i * 3 + 2] - c[2]; return dr * dr * 0.3 + dg * dg * 0.59 + db * db * 0.11; };
+  while (centers.length < colorCount) {
+    let total = 0;
+    const last = centers.at(-1);
+    for (let s = 0; s < sample.length; s++) { distance[s] = Math.min(distance[s], near(sample[s], last)); total += distance[s]; }
+    if (total <= 0) break;
+    // Abwechselnd die entfernteste Farbe (so bekommen auch dünne schwarze Linien eine eigene Farbe) und eine gewichtete Zufallswahl.
+    let chosen = 0;
+    if (centers.length % 2) { for (let s = 1; s < sample.length; s++) if (distance[s] > distance[chosen]) chosen = s; }
+    else {
+      let target = random() * total;
+      chosen = sample.length - 1;
+      for (let s = 0; s < sample.length; s++) { target -= distance[s]; if (target <= 0) { chosen = s; break; } }
+    }
+    pick(sample[chosen]);
+  }
+  const nearest = i => {
+    let best = 0, bestDistance = Infinity;
+    for (let c = 0; c < centers.length; c++) { const d = near(i, centers[c]); if (d < bestDistance) { bestDistance = d; best = c; } }
+    return best;
+  };
+  for (let round = 0; round < 10; round++) {
+    const sums = centers.map(() => [0, 0, 0, 0]);
+    for (const i of sample) { const c = nearest(i), sum = sums[c]; sum[0] += rgb[i * 3]; sum[1] += rgb[i * 3 + 1]; sum[2] += rgb[i * 3 + 2]; sum[3]++; }
+    let moved = 0;
+    sums.forEach((sum, c) => {
+      if (!sum[3]) return;
+      const next = [sum[0] / sum[3], sum[1] / sum[3], sum[2] / sum[3]];
+      moved += Math.abs(next[0] - centers[c][0]) + Math.abs(next[1] - centers[c][1]) + Math.abs(next[2] - centers[c][2]);
+      centers[c] = next;
+    });
+    if (moved < 1) break;
+  }
+  const labels = new Int16Array(count).fill(-1);
+  if (colorCount === 2) {
+    // Schwarz-Weiß: Schwelle je Umgebung (gleicht Schatten und ungleichmäßiges Licht auf Fotos aus).
+    const gray = new Float32Array(count);
+    for (let i = 0; i < count; i++) gray[i] = solid[i] ? rgb[i * 3] * 0.3 + rgb[i * 3 + 1] * 0.59 + rgb[i * 3 + 2] * 0.11 : 255;
+    const sum = new Float64Array((width + 1) * (height + 1));
+    for (let y = 0; y < height; y++) {
+      let row = 0;
+      for (let x = 0; x < width; x++) { row += gray[y * width + x]; sum[(y + 1) * (width + 1) + x + 1] = sum[y * (width + 1) + x + 1] + row; }
+    }
+    const radius = Math.max(6, Math.round(Math.max(width, height) / 40));
+    let globalMin = 255, globalMax = 0;
+    for (let i = 0; i < count; i++) if (solid[i]) { globalMin = Math.min(globalMin, gray[i]); globalMax = Math.max(globalMax, gray[i]); }
+    const offset = 8 + (globalMax - globalMin) * 0.06;
+    const dark = [0, 0, 0, 0], light = [0, 0, 0, 0];
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+      const i = y * width + x;
+      if (!solid[i]) continue;
+      const x0 = Math.max(0, x - radius), x1 = Math.min(width, x + radius + 1), y0 = Math.max(0, y - radius), y1 = Math.min(height, y + radius + 1);
+      const mean = (sum[y1 * (width + 1) + x1] - sum[y0 * (width + 1) + x1] - sum[y1 * (width + 1) + x0] + sum[y0 * (width + 1) + x0]) / ((x1 - x0) * (y1 - y0));
+      const isDark = gray[i] < mean - offset || gray[i] < globalMin + (globalMax - globalMin) * 0.2;
+      labels[i] = isDark ? 1 : 0;
+      const bucket = isDark ? dark : light;
+      bucket[0] += rgb[i * 3]; bucket[1] += rgb[i * 3 + 1]; bucket[2] += rgb[i * 3 + 2]; bucket[3]++;
+    }
+    centers.length = 0;
+    centers.push(light[3] ? light.slice(0, 3).map(v => v / light[3]) : [255, 255, 255], dark[3] ? dark.slice(0, 3).map(v => v / dark[3] * 0.6) : [0, 0, 0]);
+  } else for (let i = 0; i < count; i++) if (solid[i]) labels[i] = nearest(i);
+  // Krümel entfernen: kleine zusammenhängende Flächen bekommen die häufigste Nachbarfarbe.
+  const minArea = Math.max(2, Math.round((1 - detail) ** 2 * 60 * count / 250000) + 2);
+  const component = new Int32Array(count);
+  const stack = new Int32Array(count);
+  for (let pass = 0; pass < 3; pass++) {
+    component.fill(-1);
+    let changed = 0, id = 0;
+    for (let start = 0; start < count; start++) {
+      if (component[start] >= 0 || labels[start] < 0) continue;
+      const label = labels[start];
+      let top = 0, size = 0;
+      const members = [];
+      stack[top++] = start; component[start] = id;
+      while (top) {
+        const i = stack[--top];
+        size++;
+        if (members.length < minArea) members.push(i);
+        const x = i % width;
+        for (const j of [x > 0 ? i - 1 : -1, x < width - 1 ? i + 1 : -1, i - width, i + width]) {
+          if (j < 0 || j >= count || component[j] >= 0 || labels[j] !== label) continue;
+          component[j] = id; stack[top++] = j;
+        }
+      }
+      id++;
+      if (size >= minArea) continue;
+      const votes = new Map();
+      for (const i of members) {
+        const x = i % width;
+        for (const j of [x > 0 ? i - 1 : -1, x < width - 1 ? i + 1 : -1, i - width, i + width]) {
+          if (j < 0 || j >= count || labels[j] === label || labels[j] < 0) continue;
+          votes.set(labels[j], (votes.get(labels[j]) ?? 0) + 1);
+        }
+      }
+      let best = -1, bestVotes = 0;
+      for (const [other, votesFor] of votes) if (votesFor > bestVotes) { best = other; bestVotes = votesFor; }
+      if (best < 0) continue;
+      for (const i of members) labels[i] = best;
+      changed++;
+    }
+    if (!changed) break;
+  }
+  // Ebenen stapeln: größte Farbe zuunterst. Ebene k umfasst ihre Farbe und alle darüberliegenden, so bleiben keine Spalten.
+  const areas = centers.map(() => 0);
+  for (let i = 0; i < count; i++) if (labels[i] >= 0) areas[labels[i]]++;
+  const order = centers.map((_, c) => c).filter(c => areas[c] > 0).sort((a, b) => areas[b] - areas[a]);
+  const rank = new Int16Array(centers.length).fill(-1);
+  order.forEach((c, r) => { rank[c] = r; });
+  const hex = c => '#' + c.map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
+  const colors = order.map(c => hex(centers[c]));
+  const tolerance = 0.35 + smooth * 1.4;
+  const smoothPasses = Math.round(smooth * 3);
+  const minLoopArea = Math.max(1.5, minArea * 0.6);
+  const parts = [];
+  const first = options.dropBackground ? 1 : 0;
+  const fullCover = !options.dropBackground && labels.every(label => label >= 0);
+  for (let r = first; r < order.length; r++) {
+    if (r === 0 && fullCover) { parts.push({ rank: 0, area: count, d: `M0 0H${width}V${height}H0Z` }); continue; }
+    const inside = i => labels[i] >= 0 && rank[labels[i]] >= r;
+    for (const shape of traceMask(inside, width, height)) {
+      const loops = shape.map(loop => smoothLoop(loop, smoothPasses, tolerance)).filter(loop => loop.length >= 3);
+      if (!loops.length || Math.abs(loopArea(loops[0])) < minLoopArea) continue;
+      parts.push({ rank: r, area: Math.abs(loopArea(loops[0])), loops });
+    }
+  }
+  // Höchstens pathLimit Formen: die kleinsten fallen weg (über ihnen liegt ohnehin eine größere Fläche).
+  let kept = parts;
+  if (parts.length > pathLimit) {
+    const sorted = [...parts].sort((a, b) => b.area - a.area);
+    const keep = new Set(sorted.slice(0, pathLimit));
+    kept = parts.filter(part => keep.has(part));
+  }
+  const round = value => Math.round(value * 100) / 100;
+  const body = kept.map(part => {
+    let d = part.d;
+    if (!d) {
+      let loops = part.loops, nodes = loops.reduce((sum, loop) => sum + loop.length, 0);
+      for (let t = tolerance * 2; nodes > nodeLimit && t < 40; t *= 2) {
+        loops = loops.map(loop => simplifyLoop(loop, t)).filter(loop => loop.length >= 3);
+        nodes = loops.reduce((sum, loop) => sum + loop.length, 0);
+      }
+      d = loops.map(loop => curvePath(loop, round)).join('');
+    }
+    return `<path fill="${colors[part.rank]}" d="${d}"/>`;
+  }).join('\n');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" fill-rule="evenodd">\n${body}\n</svg>`;
+  return { svg, paths: kept.length, dropped: parts.length - kept.length, colors };
+}
+
+// Umrisse einer Maske: Kanten zwischen Innen- und Außenpixeln, Innenseite rechts (im Uhrzeigersinn).
+// Gibt Formen zurück: [Außenring, ...Löcher], jeder Ring als Liste von Eckpunkten [x, y].
+function traceMask(inside, width, height) {
+  const W = width + 1;
+  const next = new Int32Array((width + 1) * (height + 1) * 2).fill(-1);
+  const at = (x, y) => x >= 0 && y >= 0 && x < width && y < height && inside(y * width + x);
+  const starts = [];
+  const add = (fromX, fromY, toX, toY) => {
+    const from = fromY * W + fromX, to = toY * W + toX;
+    if (next[from * 2] < 0) next[from * 2] = to; else next[from * 2 + 1] = to;
+    starts.push(from);
+  };
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    if (!at(x, y)) continue;
+    if (!at(x, y - 1)) add(x, y, x + 1, y);
+    if (!at(x + 1, y)) add(x + 1, y, x + 1, y + 1);
+    if (!at(x, y + 1)) add(x + 1, y + 1, x, y + 1);
+    if (!at(x - 1, y)) add(x, y + 1, x, y);
+  }
+  const loops = [];
+  for (const start of starts) {
+    if (next[start * 2] < 0 && next[start * 2 + 1] < 0) continue;
+    const loop = [];
+    let current = start, previous = -1;
+    for (let guard = 0; guard < 4 * starts.length + 8; guard++) {
+      let slot = 0;
+      if (next[current * 2] < 0) slot = 1;
+      else if (next[current * 2 + 1] >= 0 && previous >= 0) {
+        // Sattelpunkt: rechts abbiegen, damit sich diagonal berührende Pixel getrennt bleiben.
+        const inX = current % W - previous % W, inY = Math.floor(current / W) - Math.floor(previous / W);
+        const a = next[current * 2], outX = a % W - current % W, outY = Math.floor(a / W) - Math.floor(current / W);
+        const cross = inX * outY - inY * outX;
+        slot = cross > 0 ? 0 : 1;
+      }
+      const target = next[current * 2 + slot];
+      if (target < 0) break;
+      next[current * 2 + slot] = -1;
+      loop.push([current % W, Math.floor(current / W)]);
+      previous = current;
+      current = target;
+      if (current === start && next[start * 2] < 0 && next[start * 2 + 1] < 0) break;
+      if (current === start) break;
+    }
+    if (loop.length >= 4) loops.push(loop);
+  }
+  // Außenringe (positive Fläche) und Löcher (negative Fläche) einander zuordnen.
+  const outers = [], holes = [];
+  for (const loop of loops) (loopArea(loop) > 0 ? outers : holes).push(loop);
+  const shapes = outers.map(loop => ({ loop, box: loopBox(loop), area: loopArea(loop), holes: [] }));
+  shapes.sort((a, b) => a.area - b.area);
+  for (const hole of holes) {
+    // Mitte des gefüllten Pixels rechts neben der ersten Lochkante: liegt sicher im zugehörigen Außenring.
+    const [a, b] = [hole[0], hole[1]];
+    const px = (a[0] + b[0]) / 2 - (b[1] - a[1]) / 2, py = (a[1] + b[1]) / 2 + (b[0] - a[0]) / 2;
+    const owner = shapes.find(shape => shape.box[0] <= px && shape.box[2] >= px && shape.box[1] <= py &&
+      shape.box[3] >= py && pointInLoop(px, py, shape.loop));
+    (owner ?? shapes.at(-1))?.holes.push(hole);
+  }
+  return shapes.sort((a, b) => b.area - a.area).map(shape => [shape.loop, ...shape.holes]);
+}
+
+function loopArea(loop) {
+  let area = 0;
+  for (let i = 0, n = loop.length; i < n; i++) { const a = loop[i], b = loop[(i + 1) % n]; area += a[0] * b[1] - b[0] * a[1]; }
+  return area / 2;
+}
+function loopBox(loop) {
+  let box = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const [x, y] of loop) box = [Math.min(box[0], x), Math.min(box[1], y), Math.max(box[2], x), Math.max(box[3], y)];
+  return box;
+}
+function pointInLoop(x, y, loop) {
+  let inside = false;
+  for (let i = 0, j = loop.length - 1; i < loop.length; j = i++) {
+    const [xi, yi] = loop[i], [xj, yj] = loop[j];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+// Treppenstufen der Pixelkanten glätten: Kantenmitten nehmen, sanft mitteln (Ecken bleiben), dann ausdünnen.
+function smoothLoop(loop, passes, tolerance) {
+  const n = loop.length;
+  let points = loop.map((p, i) => { const q = loop[(i + 1) % n]; return [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; });
+  for (let pass = 0; pass < passes; pass++) {
+    const m = points.length;
+    points = points.map((p, i) => {
+      const a = points[(i - 1 + m) % m], b = points[(i + 1) % m];
+      const ax = p[0] - a[0], ay = p[1] - a[1], bx = b[0] - p[0], by = b[1] - p[1];
+      const cos = (ax * bx + ay * by) / ((Math.hypot(ax, ay) * Math.hypot(bx, by)) || 1);
+      if (cos < -0.2) return p;
+      return [p[0] * 0.5 + (a[0] + b[0]) * 0.25, p[1] * 0.5 + (a[1] + b[1]) * 0.25];
+    });
+  }
+  return simplifyLoop(points, tolerance);
+}
+
+// Douglas-Peucker für geschlossene Ringe: zuerst am weitest entfernten Punktepaar teilen.
+function simplifyLoop(points, tolerance) {
+  const n = points.length;
+  if (n <= 4) return points;
+  let far = 0, farDistance = -1;
+  for (let i = 1; i < n; i++) { const d = (points[i][0] - points[0][0]) ** 2 + (points[i][1] - points[0][1]) ** 2; if (d > farDistance) { farDistance = d; far = i; } }
+  const keep = new Uint8Array(n);
+  keep[0] = keep[far] = 1;
+  const reduce = (from, to) => {
+    const stackList = [[from, to]];
+    while (stackList.length) {
+      const [s, e] = stackList.pop();
+      const a = points[s % n], b = points[e % n];
+      const dx = b[0] - a[0], dy = b[1] - a[1], length = Math.hypot(dx, dy) || 1;
+      let worst = -1, worstDistance = tolerance;
+      for (let i = s + 1; i < e; i++) {
+        const p = points[i % n];
+        const d = Math.abs(dy * (p[0] - a[0]) - dx * (p[1] - a[1])) / length;
+        if (d > worstDistance) { worstDistance = d; worst = i; }
+      }
+      if (worst >= 0) { keep[worst % n] = 1; stackList.push([s, worst], [worst, e]); }
+    }
+  };
+  reduce(0, far);
+  reduce(far, n);
+  return points.filter((_, i) => keep[i]);
+}
+
+// Ring als weiche Kurve (Catmull-Rom → kubische Bézier); spitze Ecken bleiben Ecken.
+function curvePath(points, round) {
+  const n = points.length;
+  const sharp = points.map((p, i) => {
+    const a = points[(i - 1 + n) % n], b = points[(i + 1) % n];
+    const ax = p[0] - a[0], ay = p[1] - a[1], bx = b[0] - p[0], by = b[1] - p[1];
+    return (ax * bx + ay * by) / ((Math.hypot(ax, ay) * Math.hypot(bx, by)) || 1) < 0.25;
+  });
+  let d = `M${round(points[0][0])} ${round(points[0][1])}`;
+  for (let i = 0; i < n; i++) {
+    const p0 = points[(i - 1 + n) % n], p1 = points[i], p2 = points[(i + 1) % n], p3 = points[(i + 2) % n];
+    if (sharp[i] && sharp[(i + 1) % n]) { d += `L${round(p2[0])} ${round(p2[1])}`; continue; }
+    // Griffe höchstens 0,4 × Abschnittslänge: kein Überschwingen über die Fläche hinaus.
+    const span = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
+    const handle = (from, a, b) => {
+      let dx = (b[0] - a[0]) / 6, dy = (b[1] - a[1]) / 6;
+      const length = Math.hypot(dx, dy), limit = span * 0.4;
+      if (length > limit) { dx *= limit / length; dy *= limit / length; }
+      return [dx, dy];
+    };
+    const h1 = handle(p1, p0, p2), h2 = handle(p2, p1, p3);
+    const c1 = sharp[i] ? p1 : [p1[0] + h1[0], p1[1] + h1[1]];
+    const c2 = sharp[(i + 1) % n] ? p2 : [p2[0] - h2[0], p2[1] - h2[1]];
+    d += `C${round(c1[0])} ${round(c1[1])} ${round(c2[0])} ${round(c2[1])} ${round(p2[0])} ${round(p2[1])}`;
+  }
+  return d + 'Z';
+}
+// ---- Foto in Vektorgrafik (SVG) umwandeln -------------------------------------------------------
+// Aus „Importieren → Foto in Vektorgrafik umwandeln …“ oder für ein markiertes Bild („Foto bearbeiten“).
+// Das Ergebnis wird wie eine SVG-Datei nachgebaut: gefüllte, bearbeitbare Formen, nach Farbe gestapelt.
+const vectorizeDialog = get('vectorizeDialog');
+let vectorizeSession;
+let vectorizeTimer;
+const vectorizeSettingsKey = 'origo-vectorize';
+function vectorizeSettings() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(vectorizeSettingsKey) ?? '{}');
+    return { colors: [2, 4, 8, 16, 24, 32].includes(saved.colors) ? saved.colors : 8,
+      detail: Number.isFinite(saved.detail) ? Math.max(0, Math.min(100, saved.detail)) : 50,
+      smooth: Number.isFinite(saved.smooth) ? Math.max(0, Math.min(100, saved.smooth)) : 50,
+      dropBackground: saved.dropBackground === true };
+  } catch { return { colors: 8, detail: 50, smooth: 50, dropBackground: false }; }
+}
+function vectorizeReadControls() {
+  const settings = { colors: Number(get('vectorizeColors').value), detail: Number(get('vectorizeDetail').value),
+    smooth: Number(get('vectorizeSmooth').value), dropBackground: get('vectorizeBackground').checked };
+  try { localStorage.setItem(vectorizeSettingsKey, JSON.stringify(settings)); } catch {}
+  get('vectorizeDetailValue').textContent = settings.detail + ' %';
+  get('vectorizeSmoothValue').textContent = settings.smooth + ' %';
+  return settings;
+}
+function vectorizeSchedule() {
+  clearTimeout(vectorizeTimer);
+  const session = vectorizeSession;
+  if (!session?.image) return;
+  get('vectorizeStatus').textContent = 'Wird umgewandelt …';
+  get('vectorizeApply').disabled = true;
+  vectorizeTimer = setTimeout(() => vectorizeRun(session), 140);
+}
+function vectorizeRun(session) {
+  if (vectorizeSession !== session || !vectorizeDialog.open) return;
+  const settings = vectorizeReadControls();
+  const { image } = session;
+  // Arbeitsgröße: mehr Details = mehr Pixel (lange Seite 500 bis 1500 px); kleine Bilder werden vergrößert, das glättet die Ränder.
+  const long = 500 + settings.detail * 10;
+  const scale = long / Math.max(image.naturalWidth, image.naturalHeight);
+  const width = Math.max(1, Math.round(image.naturalWidth * scale)), height = Math.max(1, Math.round(image.naturalHeight * scale));
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  context.imageSmoothingQuality = 'high';
+  context.drawImage(image, 0, 0, width, height);
+  let result;
+  try {
+    result = photoTraceSvg(context.getImageData(0, 0, width, height).data, width, height, settings);
+  } catch (error) {
+    get('vectorizeStatus').textContent = 'Das Bild konnte nicht umgewandelt werden' + (error?.message ? ': ' + error.message : '.');
+    return;
+  } finally {
+    canvas.width = canvas.height = 1;
+  }
+  session.svg = result.svg;
+  if (session.url) URL.revokeObjectURL(session.url);
+  session.url = result.svg ? URL.createObjectURL(new Blob([result.svg], { type: 'image/svg+xml' })) : '';
+  if (!get('vectorizeCompare').matches('[aria-pressed=true]')) get('vectorizePreview').src = session.url || session.source;
+  const tooBig = result.svg.length > svgImportLimit;
+  get('vectorizeApply').disabled = !result.paths || tooBig;
+  get('vectorizeStatus').textContent = !result.paths ? 'Keine Flächen gefunden. Weniger „Hintergrund weglassen“ oder mehr Farben versuchen.' :
+    tooBig ? 'Zu viele Einzelheiten für ORIGO. Bitte „Details“ verringern oder „Glätten“ erhöhen.' :
+    result.paths + ' Formen in ' + result.colors.length + (result.colors.length === 1 ? ' Farbe' : ' Farben') +
+    (result.dropped ? ', ' + result.dropped + ' winzige Flächen ausgelassen' : '') + '.';
+}
+async function openPhotoVectorize(source, layer, name, target) {
+  if (!layers.includes(layer)) return;
+  if (vectorizeDialog.open) closePhotoVectorize();
+  const session = { layer, name: name || 'Foto', target, source };
+  vectorizeSession = session;
+  const settings = vectorizeSettings();
+  get('vectorizeColors').value = String(settings.colors);
+  get('vectorizeDetail').value = String(settings.detail);
+  get('vectorizeSmooth').value = String(settings.smooth);
+  get('vectorizeBackground').checked = settings.dropBackground;
+  get('vectorizeReplaceRow').hidden = !target;
+  get('vectorizeReplace').checked = true;
+  get('vectorizeCompare').setAttribute('aria-pressed', 'false');
+  get('vectorizePreview').removeAttribute('src');
+  get('vectorizeApply').disabled = true;
+  vectorizeReadControls();
+  get('vectorizeStatus').textContent = 'Bild wird geladen …';
+  vectorizeDialog.showModal();
+  try {
+    const image = new Image();
+    image.src = source;
+    await image.decode();
+    if (vectorizeSession !== session) return;
+    session.image = image;
+    vectorizeSchedule();
+  } catch {
+    if (vectorizeSession === session) get('vectorizeStatus').textContent = 'Das Bild konnte nicht geöffnet werden.';
+  }
+}
+function closePhotoVectorize() {
+  clearTimeout(vectorizeTimer);
+  if (vectorizeSession?.url) URL.revokeObjectURL(vectorizeSession.url);
+  vectorizeSession = undefined;
+  get('vectorizePreview').removeAttribute('src');
+  if (vectorizeDialog.open) vectorizeDialog.close();
+}
+// Nachgebaute Formen einfügen: neu mittig aufs Blatt oder genau an die Stelle des markierten Bildes.
+function insertPhotoVectorize() {
+  const session = vectorizeSession;
+  const { layer, name, target, svg } = session ?? {};
+  if (!svg || !layers.includes(layer)) return;
+  let built;
+  try { built = svgImportObjects(svg); } catch (error) {
+    status.textContent = 'Die Vektorgrafik konnte nicht nachgebaut werden' + (error?.message ? ': ' + error.message : '.');
+    return;
+  }
+  const checked = readDesignLayers([{ name: standardLayerName, visible: true, objects: built.objects }])[0].objects;
+  if (!checked.length) return;
+  const index = target ? layer.objects.indexOf(target) : -1;
+  if (index >= 0) {
+    // Ansicht der SVG (Bildpixel) auf den Rahmen des Fotos abbilden, Seitenverhältnis bleibt.
+    const [scale, , , , offsetX, offsetY] = built.pageMatrix;
+    const { view } = built;
+    const fit = Math.min(target.width / view.width, target.height / view.height);
+    const left = target.x + (target.width - view.width * fit) / 2, top = target.y + (target.height - view.height * fit) / 2;
+    const factor = fit / scale;
+    for (const object of checked) {
+      object.x = left + (object.x - offsetX - view.x * scale) * factor;
+      object.y = top + (object.y - offsetY - view.y * scale) * factor;
+      object.width *= factor;
+      object.height *= factor;
+    }
+  }
+  recordDocumentHistory();
+  assignShapeGroup(checked, 'vec-');
+  const replace = index >= 0 && get('vectorizeReplace').checked;
+  const at = index >= 0 ? index + (replace ? 0 : 1) : layer.objects.length;
+  layer.objects.splice(at, replace ? 1 : 0, ...checked);
+  closePhotoVectorize();
+  if (layer === layers[activeLayer]) selectOnlyObject(at);
+  renderDesignLayers();
+  recordDocumentHistory();
+  status.textContent = `„${name}“ als Vektorgrafik eingefügt: ${checked.length} Formen` +
+    (checked.length > 1 ? ', gruppiert – zum Bearbeiten einzelner Flächen die Gruppe auflösen.' : '.') +
+    (index >= 0 && !replace ? ' Das Foto liegt darunter.' : '') + (target?.rotation ? ' Die Drehung des Fotos wurde nicht übernommen.' : '');
+}
+// Bilddatei wählen (Importieren-Menü), dann das Fenster öffnen.
+function pickPhotoForVectorize() {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = imageMimes.join(',') + ',.png,.jpg,.jpeg,.webp,.gif,.bmp';
+  input.onchange = () => {
+    const file = input.files?.[0];
+    if (!file) return;
+    if (!imageMimes.includes(file.type) || file.size > imageLimit) {
+      status.textContent = 'Wähle ein PNG-, JPEG-, WebP-, GIF- oder BMP-Bild bis 15 MB.';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => openPhotoVectorize(reader.result, layers[activeLayer], file.name.replace(/\.[^.]+$/, ''));
+    reader.onerror = () => { status.textContent = 'Das Bild konnte nicht geöffnet werden.'; };
+    reader.readAsDataURL(file);
+  };
+  if (typeof leavePageForDrawing === 'function') leavePageForDrawing();
+  input.click();
+}
+['vectorizeColors', 'vectorizeDetail', 'vectorizeSmooth', 'vectorizeBackground'].forEach(id => {
+  get(id).addEventListener(get(id).type === 'range' ? 'input' : 'change', vectorizeSchedule);
+});
+get('vectorizeCancel').onclick = closePhotoVectorize;
+get('vectorizeApply').onclick = insertPhotoVectorize;
+vectorizeDialog.addEventListener('cancel', event => { event.preventDefault(); closePhotoVectorize(); });
+{
+  // „Vorher“ gedrückt halten (oder antippen): Original statt Ergebnis zeigen.
+  const compare = get('vectorizeCompare');
+  const show = original => {
+    compare.setAttribute('aria-pressed', String(original));
+    const session = vectorizeSession;
+    if (session) get('vectorizePreview').src = original ? session.source : (session.url || session.source);
+  };
+  compare.addEventListener('pointerdown', () => show(true));
+  for (const type of ['pointerup', 'pointerleave', 'pointercancel']) compare.addEventListener(type, () => { if (compare.getAttribute('aria-pressed') === 'true') show(false); });
+  compare.addEventListener('keydown', event => { if (event.key === ' ' || event.key === 'Enter') { event.preventDefault(); show(true); } });
+  compare.addEventListener('keyup', () => show(false));
+}
+get('vectorizeImageTool').onclick = () => {
+  const layer = layers[activeLayer];
+  const object = layer?.objects[activeObject];
+  if (object?.type !== 'image') return;
+  openPhotoVectorize(object.src, layer, object.customName || object.name || 'Foto', object);
+};
+get('contextVectorizeImage').onclick = () => get('vectorizeImageTool').click();
+
 const imageWandDialog = get('imageWandDialog');
 const wandPreview = get('wandPreview');
 const wandPreviewContext = wandPreview.getContext('2d', { willReadFrequently: true });
@@ -17676,7 +18237,7 @@ function setCornerTool(enabled) {
 
 // Kontextwerkzeuge: nur zeigen, was zur aktuellen Auswahl passt (die Funktionen selbst bleiben unverändert).
 const contextToolIds = ['groupShapes', 'ungroupShapes', 'rotateShapes', 'mirrorShapesH', 'mirrorShapesV', 'arrangeFront',
-  'arrangeForward', 'arrangeBackward', 'arrangeBack', 'explodeTool', 'openImageWand', 'cropImageTool', 'straightenImageTool', 'adjustImageTool'];
+  'arrangeForward', 'arrangeBackward', 'arrangeBack', 'explodeTool', 'openImageWand', 'cropImageTool', 'straightenImageTool', 'adjustImageTool', 'vectorizeImageTool'];
 function updateContextTools() {
   try {
     for (const id of contextToolIds) {
@@ -36056,6 +36617,7 @@ dialog.about-dialog::backdrop { background: #18253a70; }
       ['#cropImageTool', 'Zuschneiden', 'Ränder am Bild nach innen ziehen.'],
       ['#straightenImageTool', 'Begradigen', 'Drehen, Perspektive korrigieren oder vier Ecken entzerren.'],
       ['#adjustImageTool', 'Foto anpassen', 'Belichtung, Kontrast, Farbe, Schärfe … live einstellen.'],
+      ['#vectorizeImageTool', 'In Vektorgrafik umwandeln', 'Foto als bearbeitbare Flächen nachbauen (wie SVG), offline.'],
       ['#openImageWand', 'Zauberstab', 'Hintergrund oder Farbbereiche entfernen.'],
       ['[data-straighten="rotate"]', 'Begradigen (drehen)', 'Bild fein drehen, ±45°.'],
       ['[data-straighten="vertical"]', 'Vertikal', 'Stürzende senkrechte Linien korrigieren.'],
@@ -38630,7 +39192,8 @@ body.toolbar-groups-all-hidden:not(.phone) .app-toolbar { padding-bottom: 4px; }
   const importItems = () => [
     { label: 'Alle unterstützten Dateien …', icon: importIcon, run: () => importFile('') },
     '-',
-    ...importFormats.map(entry => entry === '-' ? '-' : { label: entry[1] + ' …', icon: badge(entry[0]), run: () => importFile(entry[2]) })
+    ...importFormats.flatMap(entry => entry === '-' ? ['-'] : [{ label: entry[1] + ' …', icon: badge(entry[0]), run: () => importFile(entry[2]) },
+      ...(entry[0] === 'IMG' ? [{ label: 'Foto in Vektorgrafik umwandeln (SVG) …', icon: badge('VEK'), run: () => pickPhotoForVectorize() }] : [])])
   ];
 
   const transparencyIcon = () => {
