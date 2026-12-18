@@ -631,10 +631,10 @@ body.marquee-active .text { user-select: none; }
 .shape-palette-heading { grid-column: 1 / -1; padding: 2px 5px; border-radius: 3px; background: #edf2f8; font-size: .75rem; font-weight: 600; }
 .shape-palette button { display: grid; place-items: center; height: 25px; min-width: 0; padding: 2px; border-radius: 4px; }
 .shape-palette svg { width: 19px; height: 19px; }
-.shape-palette button, #bezierLineTool { position: relative; }
-#bezierLineTool .node-badge { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 11px; height: 11px; border-radius: 3px; background: #fff; box-shadow: 0 0 0 1px #9fb4d3; }
-#bezierLineTool .node-badge svg { width: 9px !important; height: 9px !important; fill: none; stroke: #1f5fbf; stroke-width: 1; overflow: visible; }
-#bezierLineTool .node-badge rect { fill: #fff; } #bezierLineTool .node-badge circle { fill: #1f5fbf; stroke: none; }
+.shape-palette button, #bezierLineTool, #bezierPointsTool { position: relative; }
+#bezierLineTool .node-badge, #bezierPointsTool .node-badge { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 11px; height: 11px; border-radius: 3px; background: #fff; box-shadow: 0 0 0 1px #9fb4d3; }
+#bezierLineTool .node-badge svg, #bezierPointsTool .node-badge svg { width: 9px !important; height: 9px !important; fill: none; stroke: #1f5fbf; stroke-width: 1; overflow: visible; }
+#bezierLineTool .node-badge rect, #bezierPointsTool .node-badge rect { fill: #fff; } #bezierLineTool .node-badge circle, #bezierPointsTool .node-badge circle { fill: #1f5fbf; stroke: none; }
 .shape-palette .node-badge { position: absolute; top: 1px; right: 1px; display: grid; place-items: center; width: 13px; height: 13px; border-radius: 4px; background: #fff; box-shadow: 0 0 0 1px #9fb4d3; pointer-events: auto; }
 .shape-palette .node-badge svg, .shape-palette button .node-badge svg { width: 11px !important; height: 11px !important; fill: none; stroke: #1f5fbf; stroke-width: 1; overflow: visible; }
 .shape-palette .node-badge rect { fill: #fff; stroke-width: 1.1; }
@@ -3111,6 +3111,7 @@ const shapeGroups = [
   ['Linien und Bögen', [
     ['line', 'Gerade Linie', [['path', { d: 'M3 50H97' }, true]]],
     ['bezierLine', 'Bézier-Linie', []],
+    ['bezierPoints', 'Bézier-Kurve (Anfang, Ende)', []],
     ['verticalLine', 'Vertikale Linie', [['path', { d: 'M50 3V97' }, true]]],
     ['doubleLine', 'Doppellinie', [['path', { d: 'M35 8V92 M65 8V92' }, true]]],
     ['circleSegment', 'Kreisabschnitt', []],
@@ -3500,7 +3501,7 @@ const sectorAngleValue = value => Number.isFinite(value) && value >= 1 && value 
 const balloonNumberValue = value => Number.isInteger(value) && value >= 1 && value <= 9999 ? value : 1;
 const balloonAngleValue = value => Number.isFinite(value) && value >= 0 && value <= 360 ? value : 35;
 const shapePalette = get('shapePalette');
-const pointEditableShapes = new Set(['freeform', 'bezierLine']);
+const pointEditableShapes = new Set(['freeform', 'bezierLine', 'bezierPoints']);
 const shapeButton = get('addShape');
 function showShapePalette(show) {
   shapePalette.hidden = !show;
@@ -3568,6 +3569,8 @@ const shapePaletteIconMarkup = {
     '<path class="n" d="M14.6 7.1 15.9 6v5.2"/>',
   doubleLine: '<path d="M3.5 15.5 15.5 3.5M8.5 20.5l12-12"/>',
   bezierLine: '<path d="M6.6 17.3C8.2 15 8.9 11.3 10.4 11.5 11.7 11.7 11.5 14.3 13.5 13.8 15.5 13.3 16.3 9.8 17.4 8.3"/><circle class="s" cx="5" cy="19" r="2"/><circle class="s" cx="19" cy="6.6" r="2"/>',
+  bezierPoints: '<path class="d" d="M4 19 8 6.5M20 19 16 6.5"/><path d="M4 19C5.3 9.8 18.7 9.8 20 19"/><rect class="p" x="6.8" y="5.3" width="2.4" height="2.4"/>' +
+    '<rect class="p" x="14.8" y="5.3" width="2.4" height="2.4"/><circle class="s" cx="4" cy="19" r="2"/><circle class="s" cx="20" cy="19" r="2"/>',
   line: '<path d="M5 19 19 5"/><circle class="s" cx="5" cy="19" r="2"/><circle class="s" cx="19" cy="5" r="2"/>',
   verticalLine: '<path d="M12 5v14"/><circle class="p" cx="12" cy="4" r="1.8"/><circle class="p" cx="12" cy="20" r="1.8"/>',
   ellipseArc: '<path d="M3.5 15.5A8.5 7 0 0 1 20.5 15.5"/><path class="d" d="M3.5 15.5A8.5 7 0 0 0 20.5 15.5"/>' +
@@ -3606,7 +3609,7 @@ for (const [label, entries] of shapeGroups) {
     // Gewinde: nicht mehr in der Auswahl, bestehende Gewinde in alten Dateien bleiben sichtbar.
     option.hidden = key === 'octagon' || /^arc(?:Top|Bottom)/.test(key) || key === 'verticalLine' || key === 'metricThread';
     if (key === 'freehand') option.disabled = true;
-    if (key !== 'verticalLine' && key !== 'chordArc' && key !== 'bezierLine') group.append(option);
+    if (key !== 'verticalLine' && key !== 'chordArc' && key !== 'bezierLine' && key !== 'bezierPoints') group.append(option);
     if (key === 'verticalLine') continue;
     if (option.hidden) continue;
     const button = document.createElement('button');
@@ -3641,6 +3644,12 @@ for (const [label, entries] of shapeGroups) {
       if (key === 'bezierLine' && typeof window.startBezierDraw === 'function') {
         showShapePalette(false);
         window.startBezierDraw();
+        return;
+      }
+      // Bézier-Kurve: Anfangspunkt, Endpunkt, dann die Krümmung ziehen.
+      if (key === 'bezierPoints' && typeof window.startBezierPointsDraw === 'function') {
+        showShapePalette(false);
+        window.startBezierPointsDraw();
         return;
       }
       // Kreisbogen: drei Klicks auf dem Blatt (Startpunkt, Endpunkt, Wölbung).
@@ -27904,6 +27913,287 @@ get('pageTextFrame').onchange = event => {
     .observe(rail, { attributes: true, attributeFilter: ['class'] });
 })();
 
+// Bézier-Kurve mit Anfang und Ende: 1. Klick/Tippen = Anfangspunkt, 2. Klick/Tippen = Endpunkt (oder vom Anfang zum
+// Ende ziehen), danach Maus bewegen bzw. mit dem Finger ziehen: die Kurve läuft durch den Zeiger und wölbt sich mit.
+// Klicken bzw. Loslassen übernimmt. Anfang und Ende rasten über den Objektfang (Snap-Leiste), Ortho, Winkel-Fang und
+// Raster ein; am Ende einer Linie oder eines Bogens läuft die Kurve tangential weiter (Strg hält die Richtung frei).
+// Ergebnis ist eine offene Bézier-Freiform mit zwei Knoten (Punkte bearbeitbar, wie die Bézier-Linie).
+(() => {
+  const anchor = get('bezierLineTool') ?? get('lineTool');
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.id = 'bezierPointsTool';
+  button.className = 'rail-quick';
+  button.style.setProperty('--quick-order', '1');
+  button.title = 'Bézier-Kurve: Anfangspunkt, Endpunkt, dann die Krümmung ziehen (Punkte bearbeitbar). Enden rasten per Snap an.';
+  button.setAttribute('aria-label', 'Bézier-Kurve mit Anfangs- und Endpunkt, Punkte bearbeitbar');
+  button.setAttribute('aria-pressed', 'false');
+  button.innerHTML = '<svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><path class="d" d="M4 19 8 6.5M20 19 16 6.5"/>' +
+    '<path d="M4 19C5.3 9.8 18.7 9.8 20 19"/><rect x="6.6" y="5.1" width="2.8" height="2.8" rx=".5" fill="currentColor" stroke="none"/>' +
+    '<rect x="14.6" y="5.1" width="2.8" height="2.8" rx=".5" fill="currentColor" stroke="none"/>' +
+    '<circle cx="4" cy="19" r="2" fill="currentColor" stroke="none"/><circle cx="20" cy="19" r="2" fill="currentColor" stroke="none"/></svg>' +
+    '<span class="node-badge" title="Punkte bearbeitbar"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 9.5 10.5 2.5"/><rect x="3.6" y="4" width="4" height="4" rx=".6"/><circle cx="1.5" cy="9.5" r="1.1"/><circle cx="10.5" cy="2.5" r="1.1"/></svg></span>';
+  anchor?.after(button);
+  const rail = document.querySelector('.draw-rail');
+  const ns = 'http://www.w3.org/2000/svg';
+  let armed = false;
+  let draw = null;
+  const touchUi = () => document.body.classList.contains('touch-ui');
+  const format = value => formatMillimeters.format(Math.round(value * 100) / 100);
+  const pagePoint = event => {
+    const box = paper.getBoundingClientRect();
+    return { x: (event.clientX - box.left) * page.width / box.width, y: (event.clientY - box.top) * page.height / box.height };
+  };
+  const startPoint = event => {
+    const raw = pagePoint(event);
+    const hit = window.origoObjectSnapHit?.(raw, null);
+    return hit ? { x: hit.x, y: hit.y } : gridSnapPoint(raw);
+  };
+  const endPoint = (event, start) => {
+    const raw = pagePoint(event);
+    const orthoPoint = window.origoOrthoSnap?.(raw, start);
+    if (orthoPoint) return orthoPoint;
+    const objectPoint = window.origoObjectSnap?.(raw, start);
+    if (objectPoint) return objectPoint;
+    return angleSnapPoint(raw, start, event);
+  };
+  // Am Ende einer Linie oder eines Bogens: Richtung, in der die Kurve tangential weiterläuft (vom Ende weg), sonst null.
+  const outwardAt = point => window.origoSnapDirection?.(point)?.outward ?? null;
+  const dot = (a, b) => a.x * b.x + a.y * b.y;
+
+  function clear() {
+    if (!draw) return;
+    draw.ghost.remove();
+    try { if (draw.pointer !== undefined && paper.hasPointerCapture(draw.pointer)) paper.releasePointerCapture(draw.pointer); } catch {}
+    draw = null;
+    window.origoSnapMarker?.(null);
+    window.origoAngleGuide?.(null);
+  }
+  function disarm() {
+    clear();
+    if (!armed) return;
+    armed = false;
+    paper.classList.remove('line-tool-active');
+    button.setAttribute('aria-pressed', 'false');
+  }
+  function arm() {
+    window.stopLineDraw?.();
+    window.stopChordArcDraw?.();
+    window.stopBezierDraw?.();
+    leavePageForDrawing();
+    const layer = layers[activeLayer];
+    if (gridSelected || !layer?.visible) { status.textContent = 'Bézier-Kurve: zuerst eine sichtbare Ebene wählen.'; return; }
+    if (freehandArmed) stopFreehandTool();
+    if (cornerToolEnabled) setCornerTool(false);
+    showShapePalette(false);
+    clear();
+    armed = true;
+    paper.classList.add('line-tool-active');
+    button.setAttribute('aria-pressed', 'true');
+    status.textContent = 'Bézier-Kurve: Anfangspunkt ' + (touchUi() ? 'antippen.' : 'anklicken. Esc beendet.');
+  }
+  window.startBezierPointsDraw = arm;
+  window.stopBezierPointsDraw = disarm;
+  window.bezierPointsArmed = () => armed;
+  button.addEventListener('click', () => armed ? (disarm(), status.textContent = 'Bézier-Kurve beendet.') : arm());
+  // Andere Werkzeuge beenden die Bézier-Kurve.
+  rail?.addEventListener('click', event => {
+    const other = event.target.closest('button');
+    if (other && other !== button && !other.closest('.sidebar-toggle')) disarm();
+  }, true);
+  get('addShape')?.addEventListener('click', () => disarm());
+  get('pointerTool')?.addEventListener('click', () => disarm(), true);
+  const stopLine = window.stopLineDraw;
+  window.stopLineDraw = (...args) => { disarm(); return stopLine?.(...args); };
+  for (const name of ['startLineDraw', 'startFreehandTool', 'startChordArcDraw', 'startBezierDraw']) {
+    const original = window[name];
+    if (typeof original !== 'function') continue;
+    window[name] = function (...args) { disarm(); return original.apply(this, args); };
+  }
+
+  // Kontrollpunkte so, dass die Kurve in der Mitte (t = ½) durch den Zeiger M läuft.
+  // Ohne Anschluss: Kurve wie eine quadratische Bézier mit Scheitel-Griff Q; mit tangentialem Anschluss liegen die
+  // Griffe auf der Richtung des Linien- bzw. Bogenendes.
+  function controls(a, b, m, startDir, endDir) {
+    const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    const fromQuad = q => [{ x: a.x + (q.x - a.x) * 2 / 3, y: a.y + (q.y - a.y) * 2 / 3 }, { x: b.x + (q.x - b.x) * 2 / 3, y: b.y + (q.y - b.y) * 2 / 3 }];
+    const q = { x: 2 * m.x - mid.x, y: 2 * m.y - mid.y };
+    if (!startDir && !endDir) return fromQuad(q);
+    if (!endDir || !startDir) {
+      const [p, d] = startDir ? [a, startDir] : [b, endDir];
+      const s = Math.max(0, dot({ x: q.x - p.x, y: q.y - p.y }, d));
+      return fromQuad({ x: p.x + d.x * s, y: p.y + d.y * s });
+    }
+    // Beide Enden tangential: s·d0 + t·d1 = 8/3·(M − Mitte), kleinste Quadrate.
+    const v = { x: (m.x - mid.x) * 8 / 3, y: (m.y - mid.y) * 8 / 3 };
+    const d0 = startDir, d1 = endDir;
+    const det = d0.x * d1.y - d0.y * d1.x;
+    let s, t;
+    if (Math.abs(det) > 0.05) {
+      s = (v.x * d1.y - v.y * d1.x) / det;
+      t = (d0.x * v.y - d0.y * v.x) / det;
+    } else s = t = Math.max(Math.abs(dot(v, d0)), Math.hypot(v.x, v.y)) / 2;
+    s = Math.max(0, s);
+    t = Math.max(0, t);
+    return [{ x: a.x + d0.x * s, y: a.y + d0.y * s }, { x: b.x + d1.x * t, y: b.y + d1.y * t }];
+  }
+  function update(event) {
+    const { a, b } = draw;
+    draw.m = pagePoint(event);
+    const free = event.ctrlKey;
+    draw.c = controls(a, b, draw.m, free ? null : draw.startDir, free ? null : draw.endDir);
+  }
+
+  function makeGhost() {
+    const ghost = document.createElementNS(ns, 'svg');
+    ghost.classList.add('line-ghost', 'chord-arc-ghost');
+    ghost.setAttribute('viewBox', `0 0 ${page.width} ${page.height}`);
+    ghost.setAttribute('preserveAspectRatio', 'none');
+    const preset = withDrawStyle(shapePreset('line'));
+    const handles = document.createElementNS(ns, 'path');
+    handles.classList.add('chord');
+    const curve = document.createElementNS(ns, 'path');
+    curve.setAttribute('fill', 'none');
+    curve.setAttribute('stroke', preset.color);
+    curve.setAttribute('stroke-width', String(preset.stroke));
+    curve.setAttribute('stroke-linecap', 'round');
+    const dots = [0, 1, 2, 3].map(() => {
+      const dot = document.createElementNS(ns, 'circle');
+      dot.classList.add('dot');
+      dot.setAttribute('r', '0.9');
+      return dot;
+    });
+    const label = document.createElementNS(ns, 'text');
+    label.classList.add('line-len');
+    ghost.append(handles, curve, ...dots, label);
+    paper.append(ghost);
+    return { ghost, handles, curve, dots, label };
+  }
+  function paint() {
+    const { a, b, c, phase, handles, curve, dots, label } = draw;
+    const length = Math.hypot(b.x - a.x, b.y - a.y);
+    const bending = phase === 3 && c;
+    curve.setAttribute('d', length > 0 ? (bending ? `M${a.x} ${a.y}C${c[0].x} ${c[0].y} ${c[1].x} ${c[1].y} ${b.x} ${b.y}` : `M${a.x} ${a.y}L${b.x} ${b.y}`) : '');
+    handles.setAttribute('d', bending ? `M${a.x} ${a.y}L${c[0].x} ${c[0].y}M${b.x} ${b.y}L${c[1].x} ${c[1].y}` : '');
+    [[a, true], [b, length > 0], [c?.[0], bending], [c?.[1], bending]].forEach(([point, visible], index) => {
+      dots[index].style.display = visible ? '' : 'none';
+      if (!visible) return;
+      dots[index].setAttribute('cx', point.x);
+      dots[index].setAttribute('cy', point.y);
+    });
+    label.setAttribute('x', b.x + 3);
+    label.setAttribute('y', b.y - 3);
+    label.textContent = !bending && length > 0.05 ? format(length) + ' mm' : '';
+  }
+
+  document.addEventListener('pointerdown', event => {
+    if (!armed || event.button !== 0 || !paper.contains(event.target) || event.target.closest('input, select, textarea')) return;
+    const layer = layers[activeLayer];
+    if (gridSelected || !layer?.visible) { disarm(); return; }
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (!draw) {
+      const a = startPoint(event);
+      draw = { ...makeGhost(), layer, phase: 2, a, b: a, pressed: true, down: pagePoint(event) };
+      status.textContent = 'Bézier-Kurve: Endpunkt ' + (touchUi() ? 'antippen' : 'anklicken') + ' (oder vom Anfang zum Ende ziehen).';
+    } else if (draw.phase === 2) {
+      draw.b = endPoint(event, draw.a);
+      draw.pressed = true;
+    } else {
+      update(event);
+      draw.pressed = true;
+    }
+    draw.pointer = event.pointerId;
+    try { paper.setPointerCapture(event.pointerId); } catch {}
+    paint();
+  }, true);
+
+  document.addEventListener('pointermove', event => {
+    if (!armed) return;
+    if (!draw) {
+      // Fangsymbol schon vor dem ersten Klick zeigen (nur Maus/Stift ohne gedrückte Taste).
+      if (event.pointerType !== 'touch' && !event.buttons && paper.contains(event.target)) window.origoObjectSnapHit?.(pagePoint(event), null);
+      return;
+    }
+    // Touch: nur der Finger, der gerade drückt, verändert die Vorschau.
+    if (event.pointerType === 'touch' && !draw.pressed) return;
+    if (draw.phase === 2) draw.b = endPoint(event, draw.a);
+    else update(event);
+    paint();
+  }, true);
+
+  function commit() {
+    const { a, b, c, layer } = draw;
+    clear();
+    if (layer !== layers[activeLayer]) { disarm(); return; }
+    const nodes = [[a.x, a.y, a.x, a.y, c[0].x, c[0].y], [b.x, b.y, c[1].x, c[1].y, b.x, b.y]];
+    const xs = nodes.flatMap(n => [n[0], n[2], n[4]]), ys = nodes.flatMap(n => [n[1], n[3], n[5]]);
+    let left = Math.min(...xs), top = Math.min(...ys), width = Math.max(...xs) - left, height = Math.max(...ys) - top;
+    if (width < 0.5) { left -= (0.5 - width) / 2; width = 0.5; }
+    if (height < 0.5) { top -= (0.5 - height) / 2; height = 0.5; }
+    const pct = (value, origin, size) => Math.round(Math.max(0, Math.min(100, (value - origin) / size * 100)) * 1000) / 1000;
+    const pathNodes = nodes.map(n => n.map((value, i) => i % 2 ? pct(value, top, height) : pct(value, left, width)));
+    const round = value => Math.round(value * 1000) / 1000;
+    const object = { ...withDrawStyle(shapePreset('freeform')), outline: true, pathClosed: false, pathNodes,
+      x: round(left), y: round(top), width: round(width), height: round(height), rotation: 0 };
+    recordDocumentHistory();
+    insertLayoutObject(layer, object);
+    recordDocumentHistory();
+    renderLayerSettings();
+    status.textContent = 'Bézier-Kurve eingefügt. Nächste: Anfangspunkt ' + (touchUi() ? 'antippen – „Auswahl“ beendet, dann doppelt tippen zum Bearbeiten der Punkte.' :
+      'anklicken – Esc beendet, dann Doppelklick zum Bearbeiten der Punkte.');
+  }
+
+  const release = event => {
+    if (!draw?.pressed || draw.pointer !== event.pointerId) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    draw.pressed = false;
+    try { if (paper.hasPointerCapture(event.pointerId)) paper.releasePointerCapture(event.pointerId); } catch {}
+    if (event.type === 'pointercancel') { clear(); status.textContent = 'Bézier-Kurve abgebrochen – Anfangspunkt neu setzen.'; return; }
+    if (draw.phase === 2) {
+      // Erster Klick ohne Ziehen: Anfang steht, jetzt auf den Endpunkt warten.
+      const moved = draw.down && Math.hypot(pagePoint(event).x - draw.down.x, pagePoint(event).y - draw.down.y) * paper.getBoundingClientRect().width / page.width > 6;
+      draw.down = null;
+      if (!draw.clickedB && !moved) { draw.clickedB = true; draw.b = draw.a; paint(); return; }
+      draw.b = endPoint(event, draw.a);
+      if (Math.hypot(draw.b.x - draw.a.x, draw.b.y - draw.a.y) < 0.5) {
+        status.textContent = 'Bézier-Kurve: Anfang und Ende dürfen nicht auf demselben Punkt liegen – Endpunkt woanders ' + (touchUi() ? 'antippen.' : 'anklicken.');
+        draw.clickedB = true;
+        draw.b = draw.a;
+        paint();
+        return;
+      }
+      window.origoSnapMarker?.(null);
+      window.origoAngleGuide?.(null);
+      draw.phase = 3;
+      draw.startDir = outwardAt(draw.a);
+      draw.endDir = outwardAt(draw.b);
+      draw.m = { x: (draw.a.x + draw.b.x) / 2, y: (draw.a.y + draw.b.y) / 2 };
+      draw.c = controls(draw.a, draw.b, draw.m, draw.startDir, draw.endDir);
+      const tangent = draw.startDir || draw.endDir;
+      status.textContent = 'Bézier-Kurve: ' + (touchUi() ? 'mit dem Finger ziehen formt die Kurve, Loslassen übernimmt.' :
+        'Maus bewegen formt die Kurve, Klicken übernimmt.' + (tangent ? ' Strg: ohne tangentialen Anschluss.' : '') + ' Esc bricht ab.');
+      paint();
+      return;
+    }
+    commit();
+  };
+  document.addEventListener('pointerup', release, true);
+  document.addEventListener('pointercancel', release, true);
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !armed) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    // Esc während einer Kurve: nur diese verwerfen; sonst Werkzeug beenden.
+    if (draw) { clear(); status.textContent = 'Bézier-Kurve verworfen. Anfangspunkt ' + (touchUi() ? 'antippen.' : 'anklicken – Esc beendet.'); return; }
+    disarm();
+    status.textContent = 'Bézier-Kurve beendet.';
+  }, true);
+  if (rail) new MutationObserver(() => { if (rail.classList.contains('sidebar-collapsed')) button.inert = false; })
+    .observe(rail, { attributes: true, attributeFilter: ['class'] });
+})();
+
 // ---- Snap-Leiste (Objektfang), senkrecht rechts neben „Zeichnen“ ---------------------------------
 // Wie in CAD-Programmen: Beim Zeichnen (Linie, Pfeile, Formen, Kreisbogen) springt der Punkt auf Endpunkte,
 // Mittelpunkte, Zentren, Quadrantenpunkte (0°/90°/180°/270° am Kreis) und Schnittpunkte vorhandener Formen; Lot und Tangente gelten für den zweiten Punkt
@@ -35073,7 +35363,7 @@ dialog.about-dialog::backdrop { background: #18253a70; }
         <dt>Datei</dt><dd>Neu, Öffnen, Vorlage öffnen, Speichern und Speichern unter. <strong>Importieren</strong> holt eine Datei ins aktuelle Dokument (wie „Bild einfügen“): DXF, PDF, Illustrator (.ai), SVG, Bilder, Word (.docx), PowerPoint (.pptx), RTF, Text, Markdown und CSV/TSV. Die Dateiauswahl zeigt dann nur das gewählte Format.</dd>
         <dt>Einfügen</dt><dd>Textfeld, Link, Tabelle, Bild, Text aus Bild/PDF und Form, dazu Formel und Sonderzeichen/Symbol (⌀ ° ± …) – an der Cursorstelle im Text; steht der Cursor in keinem Text, legt ORIGO dafür ein neues Textfeld an.</dd>
         <dt>Bild</dt><dd>Erst ein Bild anklicken, dann: Zuschneiden, Begradigen und entzerren, Drehen (90° rechts/links, 180°, freier Winkel), Helligkeit/Kontrast/Farbe (Foto anpassen), Transparenz (Regler in den Eigenschaften) und Zauberstab (Farbe transparent machen oder ersetzen). Graue Einträge gehen erst mit ausgewähltem Bild. „Bild einfügen …“ steht ganz oben.</dd>
-        <dt>Zeichnen</dt><dd>Linie, Bézierlinie, Dreieck, Rechteck, Vieleck, Kreis/Ellipse, Kreis vom Mittelpunkt, Gebogenes Band, Bogen und Kreisbogen.</dd>
+        <dt>Zeichnen</dt><dd>Linie, Bézierlinie, Bézierkurve (Anfang, Ende), Dreieck, Rechteck, Vieleck, Kreis/Ellipse, Kreis vom Mittelpunkt, Gebogenes Band, Bogen und Kreisbogen.</dd>
         <dt>Malen</dt><dd>Pinsel (Malwerkzeug), Freihandstrich (Fineliner), Radiergummi, „Freihandschrift in Text umwandeln“ und der <strong>Kindermodus</strong>. Tastatur: <kbd>Alt+N</kbd>.</dd>
         <dt>Kindermodus</dt><dd><strong>Malen → Kindermodus …</strong> (am iPhone „Kinder“ in der Leiste unten): Der ganze Bildschirm wird zur Malfläche. Links (am iPhone unten) eine große Leiste mit <strong>Pinsel</strong> (mit dem Apple Pencil je nach Druck dicker), <strong>Stift</strong>, <strong>Marker</strong> (durchscheinend) und <strong>Gummi</strong>, vier Größen, 16 Farben und „Eigene“ Farbe. <strong>🪣 Eimer</strong> füllt eine Fläche bis zu den Linien. <strong>🖼️ Ausmalbild</strong>: fertige Motive (Haus, Blume, Fisch, Schmetterling, Auto, Sonne und Wolke) die beiden Schreibhefte aus den Vorlagen „Schule“ (Klasse 1 mit Hilfslinien und liniert, Musterbuchstaben zum Nachspuren) oder ein eigenes SVG-/Bild laden – es liegt fest und verrutscht nicht, die Linien bleiben immer obenauf; auch beim Drehen des iPads wird nur skaliert. ↶ Zurück, ↷ Vor, 🗑️ Neu, 💾 als PNG speichern. <strong>Ins Dokument</strong> setzt das Bild aufs Blatt – unbemaltes Weiß ist dort durchsichtig, nur bewusst weiß Gemaltes bleibt weiß. <strong>Beenden</strong> (oder <kbd>Esc</kbd>) fragt, ob das Bild aufs Blatt soll. Solange der Kindermodus offen ist, wirken keine Tastenkürzel von ORIGO.</dd>
         <dt>Snap und Bemaßung</dt><dd>Alle Knöpfe der Snap- und der Bemaßungsleiste mit Namen und Symbol – auch wenn die Leiste ausgeblendet ist.</dd>
@@ -35175,6 +35465,7 @@ dialog.about-dialog::backdrop { background: #18253a70; }
         <dt>Freihandschrift in Text umwandeln</dt><dd>Der Knopf direkt unter „Freihand“ (Strich mit Pfeil zum T, am iPhone „In Text“ in der Leiste unten). Er nimmt die markierten Freihandstriche – ohne Markierung die zuletzt geschriebenen – und liest sie mit der eingebauten Texterkennung (offline, beim ersten Mal werden ca. 40&nbsp;MB Erkennungsdaten geladen). Den erkannten Text kannst du im Fenster <strong>korrigieren</strong> und die <strong>Schriftgröße</strong> ändern; dann kommt er als Textfeld an dieselbe Stelle, in der Farbe der Striche. Wähle, ob die Striche <strong>gelöscht</strong> oder <strong>behalten</strong> werden. Ordentliche Druckschrift wird am besten erkannt. Rückgängig mit <kbd>Strg</kbd>+<kbd>Z</kbd>.</dd>
         <dt>Linie</dt><dd>Am Startpunkt drücken, bis zum Endpunkt ziehen, loslassen. Mit <kbd>⇧</kbd> in 45°-Schritten, mit dem Snap-Schalter <strong>Winkel</strong> im dort eingestellten Winkel. Änderst du später den Winkel (Feld <strong>C (°)</strong> oder Drehgriff), dreht die Linie um ihren <strong>Nullpunkt</strong> (rosa Punkt, normalerweise der Startpunkt): der bleibt fest, die Länge bleibt gleich. Soll sie um die Mitte oder das Ende drehen, den Nullpunkt in den Eigenschaften umstellen.</dd>
         <dt>Bézier-Linie</dt><dd>Das Symbol direkt neben „Linie“ (Welle mit zwei Endpunkten, mit Knoten-Zeichen; auch unter Form einfügen → Linien und Bögen). Mit Finger, Stift oder Maus frei zeichnen und loslassen: daraus wird eine glatte, offene Kurve mit wenigen Knoten, in Farbe und Stärke wie die Linie. Anfang und Ende rasten über den <strong>Snap</strong> an (Endpunkt, Kante, Kreis, Bogen …); an einem Linien- oder Bogenende läuft die Kurve <strong>tangential</strong> weiter, auf einer Linie oder einem Radius schmiegt sie sich an. Danach Doppelklick (iPad/iPhone: doppelt tippen) zum Bearbeiten der Punkte. Das Werkzeug bleibt aktiv, bis <kbd>Esc</kbd>, der Mauszeiger oder ein anderes Werkzeug es beendet.</dd>
+        <dt>Bézier-Kurve (Anfang, Ende)</dt><dd>Das Symbol neben der Bézier-Linie (Bogen mit zwei Griffen; auch unter Form einfügen → Linien und Bögen). Zuerst den <strong>Anfangspunkt</strong> anklicken, dann den <strong>Endpunkt</strong> (oder vom Anfang zum Ende ziehen). Danach die Maus bewegen bzw. mit dem Finger ziehen: die Kurve läuft durch den Zeiger und wölbt sich mit; Klicken bzw. Loslassen übernimmt. Anfang und Ende rasten über den <strong>Snap</strong> an (auch Ortho und Winkel-Fang); an einem Linien- oder Bogenende läuft die Kurve <strong>tangential</strong> weiter (<kbd>Strg</kbd> hält die Richtung frei). Danach Doppelklick (iPad/iPhone: doppelt tippen) zum Bearbeiten der Punkte und Griffe. <kbd>Esc</kbd> verwirft die angefangene Kurve, ein zweites <kbd>Esc</kbd> beendet das Werkzeug.</dd>
         <dt>Farbe und Linienstärke</dt><dd>Bei Linie, Rechteck, Dreieck, Ellipse, Vieleck, Bogen und Kreisbogen klappen beim Anwählen Strichfarbe und Linienstärke daneben auf. Standard ist Schwarz mit 0,5&nbsp;mm. Die Wahl gilt für alle neu gezeichneten Linien und Formen und bleibt gespeichert, bis du sie änderst. Bereits gezeichnete Objekte änderst du in den Eigenschaften.</dd>
         <dt>Pfeil / Doppelpfeil</dt><dd>Stehen in der Leiste <strong>Maß</strong> (zusammen mit Kleinmaß, Pfeil mit Knick und Positionsnummer). An der (ersten) Spitze drücken und ziehen. Der Strich ist bei jedem Zoom so dick wie eine Linie mit derselben Stärke.</dd>
         <dt>Rechteck, Dreieck, Ellipse, Vieleck</dt><dd>Mit gedrückter Maus bzw. Finger aufziehen. Beim Vieleck lässt sich die Eckenzahl am Griff einstellen.</dd>
@@ -35655,6 +35946,8 @@ dialog.about-dialog::backdrop { background: #18253a70; }
     ]],
     ['Zeichnen', 'Zeichenleiste links (iPhone: Leiste unten)', [
       ['#lineTool', 'Linie', 'Startpunkt drücken, zum Endpunkt ziehen, loslassen.'],
+      ['#bezierLineTool', 'Bézier-Linie', 'Frei zeichnen und loslassen, daraus wird eine glatte Kurve (Punkte bearbeitbar).'],
+      ['#bezierPointsTool', 'Bézier-Kurve', 'Anfangspunkt, Endpunkt, dann die Krümmung ziehen (Punkte bearbeitbar).'],
       ['#freehandQuick', 'Freihandstrich', 'Mit Maus, Finger oder Stift frei zeichnen und schreiben.'],
       ['#freehandToText', 'In Text umwandeln', 'Freihandschrift wird zu einem Textfeld mit getippter Schrift.'],
       ['#eraserTool', 'Radierer', 'Über Freihandstriche und Linien wischen, um sie dort wegzunehmen.'],
@@ -38534,6 +38827,7 @@ body.toolbar-groups-all-hidden:not(.phone) .app-toolbar { padding-bottom: 4px; }
     ['Zeichnen', () => [
       tool('Linie', '#lineTool'),
       tool('Bézierlinie', '#bezierLineTool'),
+      tool('Bézierkurve (Anfang, Ende, Krümmung)', '#bezierPointsTool'),
       '-',
       shape('Dreieck', 'triangle'),
       shape('Rechteck', 'rect'),
