@@ -5404,6 +5404,88 @@ function drawPositionBalloon(svg, object) {
   }
 }
 
+// ===== Bauplan: Größen in echten Maßen =====
+// Auf einem Bauplan-Blatt (planScale > 0) zeigen und nehmen die Längenfelder unter „Position & Größe“ echte cm im
+// Maßstab des Blatts (40 cm bei 1:50 = 8 mm auf dem Blatt). Intern bleibt alles in Blatt-mm: Die Felder rechnen beim
+// Anzeigen und beim Lesen selbst um (value/valueAsNumber), der übrige Code merkt davon nichts.
+const planRealFieldIds = ['objectX', 'objectY', 'objectWidth', 'objectHeight', 'chordArcChord', 'chordArcHeight',
+  'chordArcRadius', 'groupWidth', 'groupHeight'];
+const planNativeValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+function planRealFactor() {
+  return planScale > 0 ? planScale / 10 : 1;
+}
+function planFieldUnitNode(input) {
+  const label = input.closest('label');
+  if (!label) return null;
+  const span = label.querySelector('span[id$="Label"]');
+  if (span) return span;
+  return [...label.childNodes].find(node => node.nodeType === 3 && /\((mm|cm)\)/.test(node.textContent)) ?? null;
+}
+function planFieldIsLength(input) {
+  const node = planFieldUnitNode(input);
+  return planScale > 0 && !!node && /\((mm|cm)\)/.test(node.textContent);
+}
+function planFieldShow(input) {
+  const node = planFieldUnitNode(input);
+  if (node) {
+    const text = node.textContent.replace(/\((mm|cm)\)/, planScale > 0 ? '(cm)' : '(mm)');
+    if (text !== node.textContent) node.textContent = text;
+  }
+  if (input.planRaw === undefined) input.planRaw = planNativeValue.get.call(input);
+  const raw = input.planRaw;
+  const number = Number(raw.replace(',', '.'));
+  let shown = raw;
+  if (planFieldIsLength(input) && raw !== '' && Number.isFinite(number)) {
+    shown = String(Math.round(number * planRealFactor() * 1000) / 1000);
+    if (input.type === 'text') shown = shown.replace('.', ',');
+  }
+  planNativeValue.set.call(input, shown);
+  input.planShown = shown;
+}
+// Was im Feld steht (am iPhone in das Maß-Feld unten übernommen) und wie eingetippt setzen.
+function planFieldShown(input) {
+  return planNativeValue.get.call(input);
+}
+function planFieldType(input, text) {
+  planNativeValue.set.call(input, text);
+}
+for (const id of planRealFieldIds) {
+  const input = document.getElementById(id);
+  if (!input) continue;
+  Object.defineProperty(input, 'value', { configurable: true,
+    get() {
+      const native = planNativeValue.get.call(this);
+      if (this.planRaw === undefined || native === this.planShown) return this.planRaw ?? native;
+      if (!planFieldIsLength(this)) return native;
+      const number = Number(native.replace(',', '.'));
+      return native === '' || !Number.isFinite(number) ? native : String(number / planRealFactor());
+    },
+    set(value) {
+      this.planRaw = String(value ?? '');
+      planFieldShow(this);
+    } });
+  Object.defineProperty(input, 'valueAsNumber', { configurable: true,
+    get() {
+      const value = this.value;
+      return value === '' ? NaN : Number(String(value).replace(',', '.'));
+    },
+    set(number) { this.value = String(number); } });
+  const node = planFieldUnitNode(input);
+  if (node?.nodeType === 1) {
+    new MutationObserver(() => planFieldShow(input)).observe(node, { childList: true, characterData: true, subtree: true });
+  }
+}
+document.addEventListener('origo-plan-mode', () => {
+  for (const id of planRealFieldIds) {
+    const input = document.getElementById(id);
+    if (input) planFieldShow(input);
+  }
+});
+// Länge für Anzeigen beim Zeichnen: auf einem Bauplan-Blatt in echten m/cm, sonst in Blatt-mm.
+function sheetLengthText(mm, format) {
+  return planScale > 0 ? planLengthLabel(planCm(mm)) : format(mm) + ' mm';
+}
+
 // ===== Bauplan-Modus =====
 // Ein Blatt mit planScale > 0 ist ein Bauplan im Maßstab 1:planScale. Dann zeigt die Zeichenleiste die Bau-Werkzeuge
 // (Wand, Baumaß). Wände und Baumaße sind Linien (shape 'line') mit Zusatzangaben:
@@ -28198,7 +28280,7 @@ get('pageTextFrame').onchange = event => {
     const length = Math.hypot(end.x - stroke.start.x, end.y - stroke.start.y);
     stroke.label.setAttribute('x', end.x + 3);
     stroke.label.setAttribute('y', end.y - 3);
-    stroke.label.textContent = length > 0.05 ? format(length) + ' mm · ' + angleOf(stroke.start, end) + '°' : '';
+    stroke.label.textContent = length > 0.05 ? sheetLengthText(length, format) + ' · ' + angleOf(stroke.start, end) + '°' : '';
   }, true);
 
   const finish = event => {
@@ -28241,12 +28323,12 @@ get('pageTextFrame').onchange = event => {
     if (false) {
       disarm();
       renderLayerSettings();
-      status.textContent = toolName() + ' ' + format(length) + ' mm eingefügt. Für ' + (arrowMode() ? 'einen neuen ' : 'eine neue ') +
+      status.textContent = toolName() + ' ' + sheetLengthText(length, format) + ' eingefügt. Für ' + (arrowMode() ? 'einen neuen ' : 'eine neue ') +
         toolName() + ' das Symbol wieder antippen.';
       return;
     }
     renderLayerSettings();
-    status.textContent = toolName() + ' ' + format(length) + ' mm eingefügt. ' + nextName() +
+    status.textContent = toolName() + ' ' + sheetLengthText(length, format) + ' eingefügt. ' + nextName() +
       ' ziehen – der Mauszeiger beendet das Werkzeug' + (touchUi() ? '.' : ' (oder Esc).');
   };
   paper.addEventListener('pointerup', finish, true);
@@ -28671,7 +28753,7 @@ get('pageTextFrame').onchange = event => {
     });
     label.setAttribute('x', b.x + 3);
     label.setAttribute('y', b.y - 3);
-    label.textContent = !bending && length > 0.05 ? format(length) + ' mm' : '';
+    label.textContent = !bending && length > 0.05 ? sheetLengthText(length, format) : '';
   }
 
   document.addEventListener('pointerdown', event => {
@@ -31179,7 +31261,7 @@ window.handToolActive = () => handToolOn || handSpace;
     drag.guide.setAttribute('d', `M${c.x - k} ${c.y}h${2 * k}M${c.x} ${c.y - k}v${2 * k}` + (r > 0 ? `M${c.x} ${c.y}L${ex} ${ey}` : ''));
     drag.label.setAttribute('x', ex + 2);
     drag.label.setAttribute('y', ey + 4);
-    drag.label.textContent = r > 0.05 ? 'R ' + format(r) + ' · Ø ' + format(2 * r) + ' mm' + (limited ? ' (Blattrand)' : '') : '';
+    drag.label.textContent = r > 0.05 ? (planScale > 0 ? 'R ' + sheetLengthText(r, format) + ' · Ø ' + sheetLengthText(2 * r, format) : 'R ' + format(r) + ' · Ø ' + format(2 * r) + ' mm') + (limited ? ' (Blattrand)' : '') : '';
   }
   function paint(event) {
     if (fromCenter(drag.shape)) { paintCircle(event); return; }
@@ -31199,7 +31281,7 @@ window.handToolActive = () => handToolOn || handSpace;
     drag.path.setAttribute('d', box.width > 0 && box.height > 0 ? outline(drag.shape, box) : '');
     drag.label.setAttribute('x', box.x + box.width + 2);
     drag.label.setAttribute('y', box.y + box.height + 4);
-    drag.label.textContent = box.width > 0.05 || box.height > 0.05 ? format(box.width) + ' × ' + format(box.height) + ' mm' : '';
+    drag.label.textContent = box.width > 0.05 || box.height > 0.05 ? (planScale > 0 ? sheetLengthText(box.width, format) + ' × ' + sheetLengthText(box.height, format) : format(box.width) + ' × ' + format(box.height) + ' mm') : '';
   }
 
   document.addEventListener('pointerdown', event => {
@@ -31271,9 +31353,9 @@ window.handToolActive = () => handToolOn || handSpace;
     insertLayoutObject(layer, object);
     recordDocumentHistory();
     renderLayerSettings();
-    const text = fromCenter(shape) ? 'Kreis R ' + format(object.width / 2) + ' mm (Ø ' + format(object.width) + ' mm) eingefügt' +
+    const text = fromCenter(shape) ? 'Kreis R ' + sheetLengthText(object.width / 2, format) + ' (Ø ' + sheetLengthText(object.width, format) + ') eingefügt' +
       (limited ? ', am Blattrand begrenzt.' : '.') :
-      nameOf(shape) + ' ' + format(object.width) + ' × ' + format(object.height) + ' mm eingefügt.';
+      nameOf(shape) + ' ' + (planScale > 0 ? sheetLengthText(object.width, format) + ' × ' + sheetLengthText(object.height, format) : format(object.width) + ' × ' + format(object.height) + ' mm') + ' eingefügt.';
     status.textContent = text + ' Nächste Form aufziehen – der Mauszeiger beendet das Werkzeug' + (touchUi() ? '.' : ' (oder Esc).');
   };
   paper.addEventListener('pointerup', finish, true);
@@ -34441,7 +34523,7 @@ window.addEventListener('error', event => {
     if (!usable) { shownKey = ''; return; }
     propsTitle.textContent = object.shape === 'chordArc' ? 'Kreisbogen' : (objectList.selectedOptions[0]?.textContent.replace(/^[▾▸\s]+/, '') || 'Objekt');
     const fields = fieldsFor(object);
-    const key = activeLayer + ':' + activeObject + ':' + object.type + ':' + fields.map(f => f[1]).join();
+    const key = activeLayer + ':' + activeObject + ':' + object.type + ':' + fields.map(f => f[1]).join() + ':' + (planScale > 0);
     if (key !== shownKey) {
       shownKey = key;
       rows.replaceChildren(...fields.map(([name, id]) => {
@@ -34455,17 +34537,17 @@ window.addEventListener('error', event => {
         input.dataset.source = id;
         input.inputMode = 'decimal';
         if (!source.readOnly) {
-          const push = type => { source.value = input.value; source.dispatchEvent(new Event(type, { bubbles: true })); };
+          const push = type => { planFieldType(source, input.value); source.dispatchEvent(new Event(type, { bubbles: true })); };
           input.addEventListener('input', () => push('input'));
           input.addEventListener('change', () => push('change'));
         }
-        row.append(name + ' (mm)', input);
+        row.append(name + (planScale > 0 ? ' (cm)' : ' (mm)'), input);
         return row;
       }), moreRow);
       moreRow.replaceChildren(...(object.type === 'image' ? [cropMore, straightenMore, adjustMore] : []), more);
     }
     for (const input of rows.querySelectorAll('input')) {
-      if (document.activeElement !== input) input.value = get(input.dataset.source).value;
+      if (document.activeElement !== input) input.value = planFieldShown(get(input.dataset.source));
     }
   }
   for (const name of ['renderLayerSettings', 'highlightObject', 'renderLayerObjects', 'showChordArcMeasures']) {
@@ -36143,6 +36225,7 @@ dialog.about-dialog::backdrop { background: #18253a70; }
         <dt>Wanddicke und Darstellung</dt><dd>In Seite &amp; Raster unter Bauplan für neue Wände (z.&nbsp;B. 24, 17,5 oder 11,5&nbsp;cm), für eine vorhandene Wand in ihren Eigenschaften. Darstellung: <strong>schraffiert</strong> (Mauerwerk), <strong>gefüllt</strong> (Beton) oder <strong>leer</strong>.</dd>
         <dt>Tür und Fenster</dt><dd>Werkzeug <strong>Tür</strong> oder <strong>Fenster</strong> und auf eine Wand klicken oder tippen. Die Öffnung wird ausgespart, die Laibungen gezeichnet; die Tür bekommt Türblatt und Schwenkbogen und schlägt zu der Wandseite auf, auf die du getippt hast. Breite für neue Türen und Fenster in Seite &amp; Raster unter Bauplan (z.&nbsp;B. 88,5 oder 101&nbsp;cm). Bei einer gewählten Tür in den Eigenschaften: Breite, <strong>Anschlag wechseln</strong> (Türangel links/rechts) und <strong>Aufschlag wechseln</strong> (zur anderen Wandseite).</dd>
         <dt>Öffnung und Träger</dt><dd>Werkzeug <strong>Öffnung</strong>: auf eine Wand tippen, die Wand wird ausgespart, ohne Tür (Durchgang, Wanddurchbruch); nur die Laibungen bleiben. Werkzeug <strong>Träger</strong>: genauso, dazu zeigen zwei gestrichelte Linien den Träger (Sturz, Unterzug) über der Öffnung. Breite für beide in Seite &amp; Raster unter Bauplan (<strong>Öffnungsbreite</strong>).</dd>
+        <dt>Größen in echten Maßen</dt><dd>Auf einem Bauplan-Blatt stehen X, Y, Breite, Höhe und Länge unter <strong>Position &amp; Größe</strong> in echten Zentimetern im Maßstab des Blatts. Ein Schrank 40 × 66 cm wird also einfach mit Breite 40 und Höhe 66 eingegeben, ORIGO rechnet ihn selbst auf das Blatt um (bei 1:50 sind das 8 × 13,2 mm). Auch die Längen beim Zeichnen werden in m/cm angezeigt. Die Linienstärke bleibt in mm.</dd>
         <dt>Länge ändern und Bezugspunkt</dt><dd>Bei einer gewählten Wand (auch Tür, Fenster, Öffnung, Baumaß) bestimmt der Bezugspunkt unter <strong>Position &amp; Größe</strong>, welcher Punkt stehen bleibt, wenn du die Länge änderst: <strong>Links</strong> = Wandanfang bleibt fest, <strong>Rechts</strong> = Wandende bleibt fest, <strong>Mittig</strong> = die Wand wird nach beiden Seiten gleich viel länger oder kürzer. Links ist der Punkt, an dem du die Wand zu zeichnen begonnen hast. Türen, Fenster und Öffnungen in der Wand bleiben dabei an ihrer Stelle.</dd>
         <dt>Tür oder Fenster verschieben</dt><dd>Einfach anfassen und ziehen: Die Wand schließt sich an der alten Stelle wieder und wird an der neuen ausgespart. Auf eine andere Wand gezogen, setzt sich die Öffnung dort ein und übernimmt Richtung und Wanddicke. Wird eine Wand verschoben, wandern ihre Türen und Fenster mit. Eine gelöschte Tür hinterlässt eine geschlossene Wand.</dd>
         <dt>Baumaß</dt><dd>Werkzeug <strong>Baumaß</strong>: vom ersten zum zweiten Punkt ziehen, Wandecken und Wandenden rasten ein. Die Maßzahl schreibt ORIGO selbst, bauüblich unter 1&nbsp;m in cm (24, 11⁵) und sonst in m (4,50; 3,82⁵), und passt sie an, wenn du das Maß verlängerst oder den Maßstab änderst.</dd>
