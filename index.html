@@ -6196,6 +6196,43 @@ function updatePlanObjectSettings(object) {
     ' · Maßstab 1:' + planScaleValue();
 }
 const planLinks = new WeakMap();
+// Ecken neu verbinden: ORIGO merkt sich die Endpunkte jeder Wand. Wandert ein Wandende (Länge geändert, Griff gezogen,
+// Wand verschoben), ziehen die Wände, die an diesem Ende angeschlossen waren (Ende im selben Punkt), ihr Ende mit –
+// die Ecke bleibt geschlossen. Wände, die selbst mitgeändert wurden oder gesperrt sind, bleiben wie sie sind.
+const planCorners = new WeakMap();
+function planSyncCorners(objects) {
+  const walls = objects.filter(isPlanWall);
+  const ends = wall => { const { start, end } = lineGeometry(wall); return { start, end }; };
+  const changed = walls.filter(wall => planCorners.has(wall) && planCorners.get(wall).key !== planBoxKey(wall));
+  const moved = [];
+  for (const wall of changed) {
+    const before = planCorners.get(wall), now = ends(wall);
+    for (const name of ['start', 'end']) {
+      const from = before[name], to = now[name];
+      if (Math.hypot(to.x - from.x, to.y - from.y) < 1e-6) continue;
+      for (const other of walls) {
+        if (other === wall || changed.includes(other) || other.lockSize === true || other.lockPosition === true) continue;
+        const entry = planCorners.get(other);
+        if (!entry || entry.key !== planBoxKey(other)) continue;
+        const own = ends(other);
+        const which = ['start', 'end'].find(point => Math.hypot(own[point].x - from.x, own[point].y - from.y) < 0.02);
+        if (!which) continue;
+        const start = which === 'start' ? to : own.start, end = which === 'end' ? to : own.end;
+        const length = Math.hypot(end.x - start.x, end.y - start.y);
+        if (length < 0.3) continue;
+        const oldStart = own.start;
+        Object.assign(other, { width: Number(length.toFixed(6)),
+          x: Number(((start.x + end.x) / 2 - length / 2).toFixed(6)), y: Number(((start.y + end.y) / 2 - other.height / 2).toFixed(6)),
+          rotation: Number(normalizeRotation(Math.atan2(end.y - start.y, end.x - start.x) * 180 / Math.PI).toFixed(6)) });
+        planKeepOpenings(other, oldStart);
+        planCorners.set(other, { key: planBoxKey(other), ...ends(other) });
+        if (!moved.includes(other)) moved.push(other);
+      }
+    }
+  }
+  for (const wall of walls) planCorners.set(wall, { key: planBoxKey(wall), ...ends(wall) });
+  return moved;
+}
 // Wand kürzer/länger gemacht und ihr Anfang ist gewandert (Bezugspunkt Mitte oder Rechts): Türen, Fenster und
 // Öffnungen darin bleiben an ihrer Stelle auf dem Blatt (soweit sie noch in die Wand passen).
 function planKeepOpenings(wall, oldStart) {
@@ -16894,6 +16931,7 @@ for (const [id, key] of Object.entries(objectFields)) {
     const wallStart = isPlanWall(object) && key === 'width' ? lineGeometry(object).start : null;
     Object.assign(object, object.type === 'shape' ? fitShapeBox(next) : next);
     if (wallStart) planKeepOpenings(object, wallStart);
+    if (isPlanWall(object)) planSyncCorners(layers[activeLayer].objects);
     if ((arc || leader || segment) && !coordinate) {
       renderDesignLayers();
       return;
@@ -35275,6 +35313,7 @@ resetDocumentHistory();
     if (!isPlanObject(object)) return;
     recordDocumentHistory();
     if (change(object) === false) return;
+    if (isPlanWall(object)) planSyncCorners(layers[activeLayer].objects);
     recordDocumentHistory();
     renderDesignLayers();
     if (message) status.textContent = message(object);
@@ -35818,7 +35857,9 @@ resetDocumentHistory();
     pending = false;
     layers.forEach((layer, index) => {
       if (!layer.visible || !layer.objects.some(isPlanObject)) return;
-      const moved = planSyncOpenings(layer.objects);
+      const corners = planSyncCorners(layer.objects);
+      const moved = [...corners, ...planSyncOpenings(layer.objects).filter(object => !corners.includes(object))];
+      if (corners.length) scheduleDocumentHistory();
       const signature = layer.objects.filter(isPlanObject).map(key).join(';') + '|' + planScaleValue();
       if (drawn.get(layer) === signature && !moved.length) return;
       drawn.set(layer, signature);
@@ -36304,6 +36345,7 @@ dialog.about-dialog::backdrop { background: #18253a70; }
         <dt>Öffnung und Träger</dt><dd>Werkzeug <strong>Öffnung</strong>: auf eine Wand tippen, die Wand wird ausgespart, ohne Tür (Durchgang, Wanddurchbruch); nur die Laibungen bleiben. Werkzeug <strong>Träger</strong>: genauso, dazu zeigen zwei gestrichelte Linien den Träger (Sturz, Unterzug) über der Öffnung. Breite für beide in Seite &amp; Raster unter Bauplan (<strong>Öffnungsbreite</strong>).</dd>
         <dt>Größen in echten Maßen</dt><dd>Auf einem Bauplan-Blatt stehen X, Y, Breite, Höhe und Länge unter <strong>Position &amp; Größe</strong> in echten Zentimetern im Maßstab des Blatts. Ein Schrank 40 × 66 cm wird also einfach mit Breite 40 und Höhe 66 eingegeben, ORIGO rechnet ihn selbst auf das Blatt um (bei 1:50 sind das 8 × 13,2 mm). Auch die Längen beim Zeichnen werden in m/cm angezeigt. Die Linienstärke bleibt in mm.</dd>
         <dt>Länge ändern und Bezugspunkt</dt><dd>Bei einer gewählten Wand (auch Tür, Fenster, Öffnung, Baumaß) bestimmt der Bezugspunkt unter <strong>Position &amp; Größe</strong>, welcher Punkt stehen bleibt, wenn du die Länge änderst: <strong>Links</strong> = Wandanfang bleibt fest, <strong>Rechts</strong> = Wandende bleibt fest, <strong>Mittig</strong> = die Wand wird nach beiden Seiten gleich viel länger oder kürzer. Links ist der Punkt, an dem du die Wand zu zeichnen begonnen hast. Türen, Fenster und Öffnungen in der Wand bleiben dabei an ihrer Stelle.</dd>
+        <dt>Ecken bleiben verbunden</dt><dd>Änderst du die Länge einer Wand, ziehst du an ihrem Ende oder verschiebst du sie, gehen die Wände mit, die an diesem Ende in einer Ecke angeschlossen sind: ihr Ende wandert mit, die Ecke bleibt geschlossen (die Nachbarwand wird dabei länger, kürzer oder schräg). Gesperrte Wände (Position oder Größe gesperrt) bleiben stehen.</dd>
         <dt>Tür oder Fenster verschieben</dt><dd>Einfach anfassen und ziehen: Die Wand schließt sich an der alten Stelle wieder und wird an der neuen ausgespart. Auf eine andere Wand gezogen, setzt sich die Öffnung dort ein und übernimmt Richtung und Wanddicke. Wird eine Wand verschoben, wandern ihre Türen und Fenster mit. Eine gelöschte Tür hinterlässt eine geschlossene Wand.</dd>
         <dt>Baumaß</dt><dd>Werkzeug <strong>Baumaß</strong>: vom ersten zum zweiten Punkt ziehen, Wandecken und Wandenden rasten ein. Die Maßzahl schreibt ORIGO selbst, bauüblich unter 1&nbsp;m in cm (24, 11⁵) und sonst in m (4,50; 3,82⁵), und passt sie an, wenn du das Maß verlängerst oder den Maßstab änderst.</dd>
       </dl>
