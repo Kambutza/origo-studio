@@ -36281,7 +36281,7 @@ dialog.about-dialog::backdrop { background: #18253a70; }
     <details data-keys="menü menüleiste menu datei einfügen zeichnen snap bemaßung layout ansicht hilfe seitenformat rastermuster zoom prozent"><summary>☰ Menüleiste ganz oben</summary><div>
       <p>Ganz oben steht eine Menüleiste wie in klassischen Programmen (Computer und iPad; am iPhone gibt es das <strong>☰ Menü</strong>). Klicken öffnet ein Menü, mit der Maus wechselst du durch Darüberfahren zum nächsten. Jeder Eintrag macht genau dasselbe wie der Knopf in der Leiste, ein Häkchen zeigt, was gerade an ist.</p>
       <dl>
-        <dt>Datei</dt><dd>Neu, Öffnen, Vorlage öffnen, Speichern und Speichern unter. <strong>Importieren</strong> holt eine Datei ins aktuelle Dokument (wie „Bild einfügen“): DXF, PDF, Illustrator (.ai), SVG, Bilder, Word (.docx), PowerPoint (.pptx), RTF, Text, Markdown und CSV/TSV. Die Dateiauswahl zeigt dann nur das gewählte Format.</dd>
+        <dt>Datei</dt><dd>Neu, Öffnen, Vorlage öffnen, Speichern, Speichern unter und Drucken. <strong>Importieren</strong> holt eine Datei ins aktuelle Dokument (wie „Bild einfügen“): DXF, PDF, Illustrator (.ai), SVG, Bilder, Word (.docx), PowerPoint (.pptx), RTF, Text, Markdown und CSV/TSV. Die Dateiauswahl zeigt dann nur das gewählte Format.</dd>
         <dt>Einfügen</dt><dd>Textfeld, Link, Tabelle, Bild, Text aus Bild/PDF und Form, dazu Formel und Sonderzeichen/Symbol (⌀ ° ± …) – an der Cursorstelle im Text; steht der Cursor in keinem Text, legt ORIGO dafür ein neues Textfeld an.</dd>
         <dt>Bild</dt><dd>Erst ein Bild anklicken, dann: Zuschneiden, Begradigen und entzerren, Drehen (90° rechts/links, 180°, freier Winkel), Helligkeit/Kontrast/Farbe (Foto anpassen), Transparenz (Regler in den Eigenschaften) und Zauberstab (Farbe transparent machen oder ersetzen). Graue Einträge gehen erst mit ausgewähltem Bild. „Bild einfügen …“ steht ganz oben.</dd>
         <dt>Zeichnen</dt><dd>Linie, Bézierlinie, Bézierkurve (Anfang, Ende), Dreieck, Rechteck, Vieleck, Kreis/Ellipse, Kreis vom Mittelpunkt, Gebogenes Band, Bogen und Kreisbogen.</dd>
@@ -39709,6 +39709,7 @@ body.toolbar-groups-all-hidden:not(.phone) .app-toolbar { padding-bottom: 4px; }
       '-',
       tool('Speichern', '#save', { check: () => false }),
       tool('Speichern unter …', '#saveAs', { check: () => false }),
+      tool('Drucken …', '#print', { check: () => false }),
       '-',
       { label: 'Importieren', icon: importIcon, sub: importItems }
     ]],
