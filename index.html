@@ -35249,8 +35249,13 @@ resetDocumentHistory();
   const beamButton = makeButton('planBeamTool', 'Träger', 'Öffnung mit Träger (Sturz, Unterzug): auf eine Wand tippen oder klicken – ' +
     'die Wand wird ausgespart, der Träger darüber als gestrichelte Linien gezeichnet. Ohne Tür.',
     '<path d="M2 8h6v8H2M22 8h-6v8h6"/><path class="a" d="M8 8h8M8 16h8" stroke-dasharray="2 1.6"/>', 9006);
-  const toolButtons = { wall: wallButton, dim: dimButton, door: doorButton, window: windowButton, opening: openingButton, beam: beamButton };
-  const toolNames = { wall: 'Wand', dim: 'Baumaß', door: 'Tür', window: 'Fenster', opening: 'Öffnung', beam: 'Öffnung mit Träger' };
+  const joinButton = makeButton('planJoinTool', 'Verbinden', 'Wände verbinden: erste Wand antippen, dann die zweite – ORIGO verlängert ' +
+    'oder kürzt beide bis zu einer sauberen Ecke. Stößt die erste Wand mitten auf die zweite, entsteht ein T-Anschluss.',
+    '<path d="M3.5 20.5V10h3v7.5h7.5v3z"/><path class="a" d="M10 3.5h10.5v3H10z"/><path d="M5 7.5V4.5h3" stroke-width="1.2" stroke-dasharray="1.4 1.2"/>', 9007);
+  const toolButtons = { wall: wallButton, dim: dimButton, door: doorButton, window: windowButton, opening: openingButton, beam: beamButton,
+    join: joinButton };
+  const toolNames = { wall: 'Wand', dim: 'Baumaß', door: 'Tür', window: 'Fenster', opening: 'Öffnung', beam: 'Öffnung mit Träger',
+    join: 'Wände verbinden' };
   rail.append(separator, group);
   const showTools = on => {
     for (const element of [group, separator, ...Object.values(toolButtons)]) {
@@ -35381,6 +35386,7 @@ resetDocumentHistory();
   let ghost = null;
   const toolName = () => toolNames[mode] ?? 'Wand';
   const openingMode = () => planOpeningKinds.includes(mode);
+  let joinFirst = null; // Wände verbinden: { wall, tap } der zuerst angetippten Wand
   function clearGhost() {
     ghost?.remove();
     ghost = null;
@@ -35392,6 +35398,7 @@ resetDocumentHistory();
     }
     mode = null;
     chain = null;
+    joinFirst = null;
     hover = null;
     typed = '';
     pointer = null;
@@ -35416,7 +35423,8 @@ resetDocumentHistory();
     mode = kind;
     paper.classList.add('line-tool-active');
     for (const [name, button] of Object.entries(toolButtons)) button.setAttribute('aria-pressed', String(kind === name));
-    status.textContent = planOpeningKinds.includes(kind) ? toolNames[kind] + ' ' + planLengthLabel(planOpeningDefaults[kind]) +
+    status.textContent = kind === 'join' ? 'Wände verbinden: erste Wand ' + (touchUi() ? 'antippen' : 'anklicken') +
+      ' (das Stück, das bleiben soll), dann die zweite.' : planOpeningKinds.includes(kind) ? toolNames[kind] + ' ' + planLengthLabel(planOpeningDefaults[kind]) +
       ': auf eine Wand ' + (touchUi() ? 'tippen' : 'klicken') + (kind === 'door' ? ' – auf der Seite, zu der die Tür aufgehen soll.' : '.') +
       ' Die Breite stellst du in Seite & Raster unter Bauplan ein.' : kind === 'wall' ?
       'Wand ' + planLengthLabel(planWallDefaults.thickness) + ': ersten Punkt ' + (touchUi() ? 'antippen' : 'anklicken') +
@@ -35434,8 +35442,9 @@ resetDocumentHistory();
   windowButton.addEventListener('click', () => mode === 'window' ? disarm('Fenster beendet.') : arm('window'));
   openingButton.addEventListener('click', () => mode === 'opening' ? disarm('Öffnung beendet.') : arm('opening'));
   beamButton.addEventListener('click', () => mode === 'beam' ? disarm('Öffnung mit Träger beendet.') : arm('beam'));
+  joinButton.addEventListener('click', () => mode === 'join' ? disarm('Wände verbinden beendet.') : arm('join'));
   rail.addEventListener('click', event => {
-    if (event.target.closest('button') && !event.target.closest('#planWallTool, #planDimTool, #planDoorTool, #planWindowTool, #planOpeningTool, #planBeamTool, .sidebar-toggle')) disarm();
+    if (event.target.closest('button') && !event.target.closest('#planWallTool, #planDimTool, #planDoorTool, #planWindowTool, #planOpeningTool, #planBeamTool, #planJoinTool, .sidebar-toggle')) disarm();
   }, true);
   get('addShape')?.addEventListener('click', () => disarm());
   document.addEventListener('origo-plan-mode', event => {
@@ -35587,6 +35596,82 @@ resetDocumentHistory();
       'Wand: ersten Punkt setzen.');
   }
 
+  // Wände verbinden: Wand unter dem Zeiger (auch knapp über ihr Ende hinaus).
+  function wallAt(raw, event) {
+    const radius = reach(event);
+    let best = null;
+    for (const wall of layers[activeLayer]?.objects ?? []) {
+      if (!isPlanWall(wall)) continue;
+      const { start, axis } = lineGeometry(wall);
+      const along = (raw.x - start.x) * axis.x + (raw.y - start.y) * axis.y;
+      const across = Math.abs((raw.x - start.x) * -axis.y + (raw.y - start.y) * axis.x);
+      if (along < -radius / 2 || along > wall.width + radius / 2 || across > wall.wallThickness / 2 + radius / 2) continue;
+      if (!best || across < best.across) best = { wall, across };
+    }
+    return best?.wall ?? null;
+  }
+  function drawPickGhost(wall) {
+    if (!ghost) {
+      ghost = document.createElementNS(ns, 'svg');
+      ghost.classList.add('line-ghost', 'plan-ghost');
+      ghost.setAttribute('viewBox', `0 0 ${page.width} ${page.height}`);
+      ghost.setAttribute('preserveAspectRatio', 'none');
+      paper.append(ghost);
+    }
+    const r = value => Number(value.toFixed(3));
+    const { start, end, axis } = lineGeometry(wall);
+    const h = wall.wallThickness / 2 + 0.4, n = { x: -axis.y * h, y: axis.x * h };
+    const box = [[start, 1], [end, 1], [end, -1], [start, -1]].map(([p, sign]) => r(p.x + n.x * sign) + ' ' + r(p.y + n.y * sign));
+    ghost.innerHTML = `<path class="plan-ghost-opening" d="M${box.join('L')}Z"/>`;
+  }
+  // Beide Wände bis zum Schnittpunkt ihrer Achsen verlängern oder kürzen. Liegt der Schnittpunkt in einer Wand, bleibt
+  // das angetippte Stück. Die zweite Wand wird dort nur gekürzt, wenn nur ein kleiner Überstand (bis 3 × Wanddicke,
+  // mindestens 50 cm) wegfällt; sonst bleibt sie ganz und die erste stößt als T-Anschluss auf ihre Mitte.
+  function joinWalls(first, tapA, second, tapB) {
+    const ga = lineGeometry(first), gb = lineGeometry(second);
+    const den = ga.axis.x * gb.axis.y - ga.axis.y * gb.axis.x;
+    if (Math.abs(den) < 0.02) return 'Die beiden Wände laufen parallel – sie lassen sich nicht zu einer Ecke verbinden.';
+    const dx = gb.start.x - ga.start.x, dy = gb.start.y - ga.start.y;
+    const ta = (dx * gb.axis.y - dy * gb.axis.x) / den;
+    const point = { x: ga.start.x + ga.axis.x * ta, y: ga.start.y + ga.axis.y * ta };
+    if (point.x < -1e-6 || point.y < -1e-6 || point.x > page.width + 1e-6 || point.y > page.height + 1e-6) {
+      return 'Die Ecke läge außerhalb des Blatts.';
+    }
+    const along = (g, p) => (p.x - g.start.x) * g.axis.x + (p.y - g.start.y) * g.axis.y;
+    const span = (wall, g, t, tap, isSecond) => {
+      const eps = 0.01;
+      if (t <= eps) return [t, wall.width];
+      if (t >= wall.width - eps) return [0, t];
+      const keepStart = along(g, tap) < t;
+      if (isSecond) {
+        const stub = keepStart ? wall.width - t : t;
+        if (stub > Math.max(3 * wall.wallThickness, planMm(50))) return null;
+      }
+      return keepStart ? [0, t] : [t, wall.width];
+    };
+    const plans = [[first, ga, span(first, ga, ta, tapA, false)], [second, gb, span(second, gb, along(gb, point), tapB, true)]];
+    if (plans.some(([wall, , range]) => range && range[1] - range[0] < 0.3)) return 'Danach wäre eine der Wände zu kurz.';
+    const changes = plans.filter(([wall, , range]) => range && (Math.abs(range[0]) > 1e-6 || Math.abs(range[1] - wall.width) > 1e-6));
+    const tee = !plans[1][2];
+    if (!changes.length) return tee ? 'Die Wände sind schon als T-Anschluss verbunden.' : 'Die Wände sind schon verbunden.';
+    recordDocumentHistory();
+    for (const [wall, g, [from, to]] of changes) {
+      const start = offsetPoint(g.start, g.axis, from), end = offsetPoint(g.start, g.axis, to);
+      const length = to - from;
+      Object.assign(wall, { width: Number(length.toFixed(6)), x: Number(((start.x + end.x) / 2 - length / 2).toFixed(6)),
+        y: Number(((start.y + end.y) / 2 - wall.height / 2).toFixed(6)) });
+      planKeepOpenings(wall, g.start);
+    }
+    // Nur diese beiden Wände ändern: angeschlossene Nachbarn nicht nachziehen.
+    for (const wall of [first, second]) {
+      const { start, end } = lineGeometry(wall);
+      planCorners.set(wall, { key: planBoxKey(wall), start, end });
+    }
+    renderDesignLayers();
+    recordDocumentHistory();
+    return tee ? 'Wände verbunden (T-Anschluss).' : 'Wände zu einer Ecke verbunden.';
+  }
+
   // Tür/Fenster: Wand unter dem Zeiger, Mitte der Öffnung auf der Wandachse (im Rastermaß), Aufschlagseite = Zeigerseite.
   function openingTarget(raw, event) {
     const objects = layers[activeLayer]?.objects ?? [];
@@ -35687,6 +35772,10 @@ resetDocumentHistory();
     pointer = event.pointerId;
     try { paper.setPointerCapture(event.pointerId); } catch {}
     const raw = pagePoint(event);
+    if (mode === 'join') {
+      chain = { layer, join: true };
+      return;
+    }
     if (openingMode()) {
       chain = { layer, opening: true };
       drawOpeningGhost(openingTarget(raw, event));
@@ -35707,6 +35796,7 @@ resetDocumentHistory();
     drawGhost();
   }, true);
   window.addEventListener('pointermove', event => {
+    if (mode === 'join') return;
     if (openingMode()) {
       if (pointer !== null ? event.pointerId !== pointer : event.pointerType === 'touch' || !onPaper(event)) return;
       drawOpeningGhost(openingTarget(pagePoint(event), event));
@@ -35726,6 +35816,29 @@ resetDocumentHistory();
     try { if (paper.hasPointerCapture(event.pointerId)) paper.releasePointerCapture(event.pointerId); } catch {}
     if (event.type === 'pointercancel' || !chain) { if (mode !== 'wall') { chain = null; clearGhost(); } return; }
     const raw = pagePoint(event);
+    if (mode === 'join') {
+      chain = null;
+      const wall = wallAt(raw, event);
+      const verb = touchUi() ? 'tippen' : 'klicken';
+      if (!wall) {
+        status.textContent = 'Wände verbinden: bitte direkt auf eine Wand ' + verb + '.';
+      } else if (!joinFirst || !layers[activeLayer].objects.includes(joinFirst.wall)) {
+        joinFirst = { wall, tap: raw };
+        drawPickGhost(wall);
+        status.textContent = 'Erste Wand gewählt. Jetzt auf die zweite Wand ' + verb + '.';
+      } else if (joinFirst.wall === wall) {
+        joinFirst = null;
+        clearGhost();
+        status.textContent = 'Auswahl aufgehoben. Erste Wand ' + (touchUi() ? 'antippen.' : 'anklicken.');
+      } else {
+        const message = joinWalls(joinFirst.wall, joinFirst.tap, wall, raw);
+        joinFirst = null;
+        clearGhost();
+        status.textContent = message + ' Nächste Wand ' + (touchUi() ? 'antippen' : 'anklicken') + ' – ' +
+          (touchUi() ? '„Auswahl“ beendet das Werkzeug.' : 'Esc oder der Mauszeiger beendet das Werkzeug.');
+      }
+      return;
+    }
     if (openingMode()) {
       const target = openingTarget(raw, event);
       if (!target) {
@@ -35890,7 +36003,7 @@ resetDocumentHistory();
   const toggle = get('planModeToggle');
   if (!track || !toggle) return;
   const tools = [['planWallTool', 'Wand'], ['planDimTool', 'Baumaß'], ['planDoorTool', 'Tür'], ['planWindowTool', 'Fenster'],
-    ['planOpeningTool', 'Öffnung'], ['planBeamTool', 'Träger']]
+    ['planOpeningTool', 'Öffnung'], ['planBeamTool', 'Träger'], ['planJoinTool', 'Verbinden']]
     .map(([id, name]) => ({ source: get(id), name })).filter(entry => entry.source);
   const copies = [];
   const make = (entry, round, kind) => {
@@ -36346,6 +36459,7 @@ dialog.about-dialog::backdrop { background: #18253a70; }
         <dt>Größen in echten Maßen</dt><dd>Auf einem Bauplan-Blatt stehen X, Y, Breite, Höhe und Länge unter <strong>Position &amp; Größe</strong> in echten Zentimetern im Maßstab des Blatts. Ein Schrank 40 × 66 cm wird also einfach mit Breite 40 und Höhe 66 eingegeben, ORIGO rechnet ihn selbst auf das Blatt um (bei 1:50 sind das 8 × 13,2 mm). Auch die Längen beim Zeichnen werden in m/cm angezeigt. Die Linienstärke bleibt in mm.</dd>
         <dt>Länge ändern und Bezugspunkt</dt><dd>Bei einer gewählten Wand (auch Tür, Fenster, Öffnung, Baumaß) bestimmt der Bezugspunkt unter <strong>Position &amp; Größe</strong>, welcher Punkt stehen bleibt, wenn du die Länge änderst: <strong>Links</strong> = Wandanfang bleibt fest, <strong>Rechts</strong> = Wandende bleibt fest, <strong>Mittig</strong> = die Wand wird nach beiden Seiten gleich viel länger oder kürzer. Links ist der Punkt, an dem du die Wand zu zeichnen begonnen hast. Türen, Fenster und Öffnungen in der Wand bleiben dabei an ihrer Stelle.</dd>
         <dt>Ecken bleiben verbunden</dt><dd>Änderst du die Länge einer Wand, ziehst du an ihrem Ende oder verschiebst du sie, gehen die Wände mit, die an diesem Ende in einer Ecke angeschlossen sind: ihr Ende wandert mit, die Ecke bleibt geschlossen (die Nachbarwand wird dabei länger, kürzer oder schräg). Gesperrte Wände (Position oder Größe gesperrt) bleiben stehen.</dd>
+        <dt>Wände verbinden</dt><dd>Werkzeug <strong>Verbinden</strong>: erste Wand antippen, dann die zweite. ORIGO verlängert oder kürzt beide bis zum Schnittpunkt ihrer Mittellinien, die Ecke schließt sich sauber. Kreuzen sich die Wände, bleibt jeweils das Stück, das du angetippt hast. Trifft die erste Wand mitten auf die zweite, bleibt die zweite ganz und es entsteht ein <strong>T-Anschluss</strong> (nur ein kleiner Überstand der zweiten Wand wird abgeschnitten). Dieselbe Wand noch einmal antippen hebt die Wahl auf. Parallele Wände lassen sich nicht verbinden.</dd>
         <dt>Tür oder Fenster verschieben</dt><dd>Einfach anfassen und ziehen: Die Wand schließt sich an der alten Stelle wieder und wird an der neuen ausgespart. Auf eine andere Wand gezogen, setzt sich die Öffnung dort ein und übernimmt Richtung und Wanddicke. Wird eine Wand verschoben, wandern ihre Türen und Fenster mit. Eine gelöschte Tür hinterlässt eine geschlossene Wand.</dd>
         <dt>Baumaß</dt><dd>Werkzeug <strong>Baumaß</strong>: vom ersten zum zweiten Punkt ziehen, Wandecken und Wandenden rasten ein. Die Maßzahl schreibt ORIGO selbst, bauüblich unter 1&nbsp;m in cm (24, 11⁵) und sonst in m (4,50; 3,82⁵), und passt sie an, wenn du das Maß verlängerst oder den Maßstab änderst.</dd>
       </dl>
@@ -36785,7 +36899,8 @@ dialog.about-dialog::backdrop { background: #18253a70; }
       ['#planDoorTool', 'Tür', 'Auf eine Wand tippen: Öffnung wird ausgespart, Tür schlägt zur Seite auf.'],
       ['#planWindowTool', 'Fenster', 'Auf eine Wand tippen: Öffnung wird ausgespart.'],
       ['#planOpeningTool', 'Öffnung', 'Auf eine Wand tippen: Öffnung ohne Tür (Durchgang), nur Laibungen.'],
-      ['#planBeamTool', 'Öffnung mit Träger', 'Auf eine Wand tippen: Öffnung ohne Tür, Träger/Sturz gestrichelt.']
+      ['#planBeamTool', 'Öffnung mit Träger', 'Auf eine Wand tippen: Öffnung ohne Tür, Träger/Sturz gestrichelt.'],
+      ['#planJoinTool', 'Wände verbinden', 'Zwei Wände nacheinander antippen: sie werden zu einer Ecke oder einem T-Anschluss verlängert oder gekürzt.']
     ]],
     ['Formen', 'Knopf „Form einfügen“', [
       ['#addShape', 'Form einfügen', 'Öffnet die Auswahl aller Formen unten.'],
