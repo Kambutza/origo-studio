@@ -35382,7 +35382,7 @@ resetDocumentHistory();
       ' Die Breite stellst du in Seite & Raster unter Bauplan ein.' : kind === 'wall' ?
       'Wand ' + planLengthLabel(planWallDefaults.thickness) + ': ersten Punkt ' + (touchUi() ? 'antippen' : 'anklicken') +
       ', dann Punkt für Punkt weiter. Fertig: letzten Punkt noch einmal ' + (touchUi() ? 'antippen.' : 'anklicken, Doppelklick oder Enter.') :
-      'Baumaß: am ersten Punkt drücken, zum zweiten ziehen und loslassen. Wandecken rasten ein.';
+      'Baumaß: am ersten Punkt drücken, zum zweiten ziehen und loslassen. Wandecken, Laibungen und Wandkanten rasten ein.';
   }
   const stopLine = window.stopLineDraw;
   window.stopLineDraw = (...args) => { disarm(); return stopLine?.(...args); };
@@ -35427,17 +35427,54 @@ resetDocumentHistory();
       const gap = distance(point, raw);
       if (gap <= radius && (!best || gap < best.gap - 1e-9)) best = { point, kind, gap, ...extra };
     };
-    for (const wall of walls) {
+    // Beim Baumaß zählen die Wandkanten (Außen- und Innenseite), nicht die Mittellinie der Wand.
+    if (mode !== 'dim') for (const wall of walls) {
       const { start, end } = lineGeometry(wall);
       offer(start, 'end');
       offer(end, 'end');
     }
     for (const point of chain?.points ?? []) offer(point, 'end');
     if (mode === 'dim') {
-      const polygons = planWallPolygons(objects);
-      for (const polygon of polygons.values()) for (const point of polygon) offer(point, 'corner');
+      const polygons = [...planWallPolygons(objects).values()];
+      for (const polygon of polygons) for (const point of polygon) offer(point, 'corner');
+      // Laibungen von Tür, Fenster und Öffnung: die Ecken an beiden Wandseiten.
+      for (const opening of objects.filter(isPlanOpening)) {
+        const { start, end, axis } = lineGeometry(opening);
+        const half = opening.height / 2;
+        for (const point of [start, end]) for (const side of [-1, 1]) {
+          offer({ x: point.x - axis.y * side * half, y: point.y + axis.x * side * half }, 'corner');
+        }
+      }
+      // Keine Ecke in der Nähe: genau auf die Wandkante. Nach dem ersten Punkt dort, wo das Maß waagrecht oder
+      // senkrecht bleibt (Abstand zweier Wandseiten), sonst der nächste Punkt der Kante.
+      if (!best) for (const polygon of polygons) polygon.forEach((a, index) => {
+        const b = polygon[(index + 1) % polygon.length];
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const length2 = dx * dx + dy * dy;
+        if (length2 < 1e-9) return;
+        const t = Math.max(0, Math.min(1, ((raw.x - a.x) * dx + (raw.y - a.y) * dy) / length2));
+        const foot = { x: a.x + dx * t, y: a.y + dy * t };
+        const gap = distance(foot, raw);
+        if (gap > radius || (best && gap >= best.gap)) return;
+        let point = foot;
+        if (from) {
+          const square = [];
+          if (Math.abs(dy) > 1e-9) {
+            const s = (from.y - a.y) / dy;
+            if (s >= -1e-9 && s <= 1 + 1e-9) square.push({ x: a.x + dx * s, y: from.y });
+          }
+          if (Math.abs(dx) > 1e-9) {
+            const s = (from.x - a.x) / dx;
+            if (s >= -1e-9 && s <= 1 + 1e-9) square.push({ x: from.x, y: a.y + dy * s });
+          }
+          const near = square.filter(candidate => distance(candidate, from) > 0.05)
+            .sort((p, q) => distance(p, raw) - distance(q, raw))[0];
+          if (near && distance(near, raw) <= radius * 3) point = near;
+        }
+        best = { point, kind: 'edge', gap };
+      });
     }
-    if (!best) {
+    if (!best && mode !== 'dim') {
       for (const wall of walls) {
         const { start, axis } = lineGeometry(wall);
         const along = (raw.x - start.x) * axis.x + (raw.y - start.y) * axis.y;
