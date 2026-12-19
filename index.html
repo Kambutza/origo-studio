@@ -33285,10 +33285,18 @@ window.handToolActive = () => handToolOn || handSpace;
   const storeKey = 'origo.offset';
   const saved = (() => { try { return JSON.parse(localStorage.getItem(storeKey) || '{}') || {}; } catch { return {}; } })();
   const validDistance = value => Number.isFinite(value) && value > 0 && value <= 1000;
-  const state = { distance: validDistance(saved.distance) ? saved.distance : 5, mode: saved.mode === 'edge' ? 'edge' : 'contour' };
+  const state = { distance: validDistance(saved.distance) ? saved.distance : 5, mode: saved.mode === 'edge' ? 'edge' : 'contour',
+    wallCm: Number.isFinite(saved.wallCm) && saved.wallCm >= 0 && saved.wallCm <= 100000 ? saved.wallCm : 0 };
   const remember = () => { try { localStorage.setItem(storeKey, JSON.stringify(state)); } catch {} };
   const format = value => formatMillimeters.format(Math.round(value * 100) / 100);
   const touchUi = () => document.body.classList.contains('touch-ui');
+  // Wände (Bauplan): Der Abstand zählt ab der Außenkante auf der gewählten Seite, nicht ab der Wandachse.
+  // Auf Bauplan-Blättern wird er in echten cm eingegeben; 0 = Linie genau auf der Außenkante.
+  const wallHalf = object => isPlanWall(object) ? object.wallThickness / 2 : 0;
+  const wallTarget = () => Boolean(target && (isPlanWall(target.object) || target.chain?.segments.some(segment => isPlanWall(segment.object))));
+  const realCm = () => wallTarget() && planScale > 0;
+  const dist = () => target?.distance ?? state.distance;
+  const distLabel = () => realCm() ? planLengthLabel(planCm(dist())) : format(dist()) + ' mm';
 
   const style = document.createElement('style');
   style.textContent = `
@@ -33305,6 +33313,7 @@ body.phone .offset-pill .offset-pill-cancel { height: 38px; }
 .offset-dialog fieldset label { display: flex !important; align-items: center; gap: 8px; min-height: 30px; }
 .offset-dialog fieldset svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; flex: none; }
 .offset-dialog fieldset svg .dot { fill: currentColor; stroke: none; }
+.offset-dialog .offset-wall-note { margin: 8px 0 0; font-size: 13px; color: #44526a; }
 .offset-dialog .offset-error { min-height: 1em; margin: 10px 0 0; color: #b42318; font-size: 13px; }
 .offset-dialog .offset-error:empty { display: none; }
 .offset-dialog footer button { min-width: 92px; height: 36px; }
@@ -33385,7 +33394,8 @@ body.phone .offset-pill .offset-pill-cancel { height: 38px; }
   dialog.className = 'page-dialog offset-dialog';
   dialog.id = 'offsetDialog';
   dialog.innerHTML = '<form method="dialog"><h2>Offset</h2>' +
-    '<label class="offset-distance">Abstand (mm)<input name="distance" type="number" min="0" max="1000" step="any" inputmode="decimal" required></label>' +
+    '<label class="offset-distance"><span class="offset-distance-label">Abstand (mm)</span><input name="distance" type="number" min="0" max="1000" step="any" inputmode="decimal" required></label>' +
+    '<p class="offset-wall-note" hidden>Wand: Der Abstand zählt ab der <strong>Außenkante</strong> der Seite, die du danach antippst. 0 = Linie genau auf der Außenkante.</p>' +
     '<fieldset class="offset-kind"><legend>Was versetzen?</legend>' +
     '<label><input type="radio" name="mode" value="contour"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="7" width="15" height="10"/><circle class="dot" cx="4.5" cy="7" r="1.9"/><circle class="dot" cx="19.5" cy="7" r="1.9"/><circle class="dot" cx="4.5" cy="17" r="1.9"/><circle class="dot" cx="19.5" cy="17" r="1.9"/></svg><span class="offset-contour-label">Ganze Kontur</span></label>' +
     '<label><input type="radio" name="mode" value="edge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><circle class="dot" cx="4.5" cy="12" r="1.9"/><circle class="dot" cx="19.5" cy="12" r="1.9"/></svg><span class="offset-edge-label">Nur diese Kante</span></label>' +
@@ -33396,6 +33406,8 @@ body.phone .offset-pill .offset-pill-cancel { height: 38px; }
   const distanceInput = form.elements.distance;
   const kindSet = dialog.querySelector('.offset-kind');
   const dialogError = dialog.querySelector('.offset-error');
+  const distanceLabel = dialog.querySelector('.offset-distance-label');
+  const wallNote = dialog.querySelector('.offset-wall-note');
 
   // ---- Geometrie (alles in mm auf dem Blatt) ----
   const unit = vector => {
@@ -33494,7 +33506,7 @@ body.phone .offset-pill .offset-pill-cancel { height: 38px; }
     let hit = null;
     for (const { object, info } of list) {
       info.edges.forEach((edge, index) => {
-        const distance = segmentDistance(point, edge.start, edge.end);
+        const distance = Math.max(0, segmentDistance(point, edge.start, edge.end) - wallHalf(object));
         if (distance <= tolerance && (!hit || distance < hit.distance - 1e-9)) hit = { object, info, edge: index, distance };
       });
     }
@@ -33524,7 +33536,7 @@ body.phone .offset-pill .offset-pill-cancel { height: 38px; }
   function contourResult(object, info, side) {
     const { world, area } = info;
     const count = world.length;
-    const shift = side * state.distance;
+    const shift = side * dist();
     const normals = world.map((start, index) => outwardNormal(info, { start, end: world[(index + 1) % count] }));
     const points = [];
     for (let index = 0; index < count; index++) {
@@ -33621,19 +33633,32 @@ body.phone .offset-pill .offset-pill-cancel { height: 38px; }
     return { x: factor * axis.y, y: -factor * axis.x };
   };
   function chainResult(info, side) {
-    const shift = side * state.distance;
     const count = info.edges.length;
     const normals = info.edges.map((edge, index) => chainNormal(info, index));
+    const shifts = info.segments.map(segment => side * (dist() + wallHalf(segment.object)));
     const points = [];
     const vertices = info.closed ? count : count + 1;
     for (let index = 0; index < vertices; index++) {
       const base = info.points[index];
-      const before = index > 0 ? normals[index - 1] : info.closed ? normals[count - 1] : null;
+      const beforeIndex = index > 0 ? index - 1 : info.closed ? count - 1 : -1;
+      const before = beforeIndex >= 0 ? normals[beforeIndex] : null;
       const after = index < count ? normals[index] : null;
-      if (!before || !after) { const n = before ?? after; points.push({ x: base.x + shift * n.x, y: base.y + shift * n.y }); continue; }
+      if (!before || !after) {
+        const n = before ?? after, shift = before ? shifts[beforeIndex] : shifts[index];
+        points.push({ x: base.x + shift * n.x, y: base.y + shift * n.y });
+        continue;
+      }
+      const sa = shifts[beforeIndex], sb = shifts[index];
       const denominator = 1 + dot2d(before, after);
       if (denominator < 1e-9) return { points: [], error: true };
-      points.push({ x: base.x + shift * (before.x + after.x) / denominator, y: base.y + shift * (before.y + after.y) / denominator });
+      if (Math.abs(sa - sb) < 1e-9) {
+        points.push({ x: base.x + sa * (before.x + after.x) / denominator, y: base.y + sa * (before.y + after.y) / denominator });
+        continue;
+      }
+      // Verschiedene Abstände (z. B. Wände unterschiedlicher Dicke): Schnittpunkt der beiden versetzten Geraden.
+      const det = before.x * after.y - before.y * after.x;
+      if (Math.abs(det) < 1e-9) { const s = (sa + sb) / 2; points.push({ x: base.x + s * before.x, y: base.y + s * before.y }); continue; }
+      points.push({ x: base.x + (sa * after.y - sb * before.y) / det, y: base.y + (before.x * sb - after.x * sa) / det });
     }
     const copies = [];
     let valid = true;
@@ -33649,18 +33674,21 @@ body.phone .offset-pill .offset-pill-cancel { height: 38px; }
   function compute(side) {
     if (!target) return null;
     const { object, info } = target;
-    if (!validDistance(state.distance)) return { error: 'Gib einen Abstand größer als 0 mm ein.' };
+    if (!(wallTarget() ? dist() >= 0 : validDistance(dist()))) return { error: 'Gib einen Abstand größer als 0 mm ein.' };
     let points, copies, closed = false;
     if (info.kind === 'chain') {
       const result = chainResult(info, side);
       if (result.error) return { points: result.points, closed: result.closed, error: 'Auf dieser Seite ergibt der Abstand keine gültige Kontur.' };
       ({ points, copies, closed } = result);
     } else if (info.kind === 'line') {
-      const shift = { x: info.normal.x * side * state.distance, y: info.normal.y * side * state.distance };
+      const amount = side * (dist() + wallHalf(object));
+      const shift = { x: info.normal.x * amount, y: info.normal.y * amount };
       points = [offsetPoint(info.start, shift, 1), offsetPoint(info.end, shift, 1)];
-      copies = [{ ...structuredClone(object), ...clean, x: object.x + shift.x, y: object.y + shift.y }];
+      // Wand: eine einfache Linie parallel zur Außenkante, keine zweite Wand.
+      copies = [isPlanWall(object) ? lineObject(points[0], points[1], object)
+        : { ...structuredClone(object), ...clean, x: object.x + shift.x, y: object.y + shift.y }];
     } else if (info.kind === 'round') {
-      const shift = side * state.distance;
+      const shift = side * dist();
       const stroke = object.stroke ?? 0.25;
       const rx = info.rx + shift, ry = info.ry + shift;
       closed = true;
@@ -33673,7 +33701,7 @@ body.phone .offset-pill .offset-pill-cancel { height: 38px; }
     } else if (target.mode === 'edge') {
       const edge = info.edges[target.edge] ?? info.edges[0];
       const normal = outwardNormal(info, edge);
-      const shift = side * state.distance;
+      const shift = side * dist();
       points = [offsetPoint(edge.start, normal, shift), offsetPoint(edge.end, normal, shift)];
       copies = [lineObject(points[0], points[1], object)];
     } else {
@@ -33768,7 +33796,7 @@ body.phone .offset-pill .offset-pill-cancel { height: 38px; }
   const sideText = () => {
     const what = target.info.kind === 'shape' && target.mode !== 'edge' || target.info.kind === 'round' || target.info.kind === 'chain' && target.info.closed
       ? 'in die Form tippen = innen, daneben = außen' : 'auf die gewünschte Seite tippen';
-    return format(state.distance) + ' mm – ' + what + '.';
+    return distLabel() + (wallTarget() ? ' ab Außenkante' : '') + ' – ' + what + '.';
   };
 
   // ---- Ablauf ----
@@ -33817,7 +33845,11 @@ body.phone .offset-pill .offset-pill-cancel { height: 38px; }
     dialog.querySelector('.offset-edge-label').textContent = target.chain ? 'Nur diese Linie' : 'Nur diese Kante';
     const mode = info.kind === 'shape' && hasCuts(target.object) ? 'edge' : state.mode;
     for (const radio of form.elements.mode) radio.checked = radio.value === mode;
-    distanceInput.value = String(validDistance(state.distance) ? state.distance : 5);
+    const wall = wallTarget();
+    distanceLabel.textContent = realCm() ? 'Abstand (cm, echt)' : 'Abstand (mm)';
+    distanceInput.max = realCm() ? '100000' : '1000';
+    wallNote.hidden = !wall;
+    distanceInput.value = String(realCm() ? state.wallCm : validDistance(state.distance) ? state.distance : 5);
     dialogError.textContent = '';
     selectOnlyObject(-1);
     if (!dialog.open) dialog.showModal();
@@ -33828,8 +33860,16 @@ body.phone .offset-pill .offset-pill-cancel { height: 38px; }
     event.preventDefault();
     if (phase !== 'dialog' || !target) return;
     const value = distanceInput.valueAsNumber;
-    if (!validDistance(value)) { dialogError.textContent = 'Gib einen Abstand größer als 0 mm (höchstens 1000 mm) ein.'; distanceInput.focus(); return; }
-    state.distance = value;
+    const wall = wallTarget(), cm = realCm();
+    if (wall ? !(Number.isFinite(value) && value >= 0 && value <= (cm ? 100000 : 1000)) : !validDistance(value)) {
+      dialogError.textContent = wall ? 'Gib einen Abstand ab 0 ' + (cm ? 'cm' : 'mm (höchstens 1000 mm)') + ' ein.' :
+        'Gib einen Abstand größer als 0 mm (höchstens 1000 mm) ein.';
+      distanceInput.focus();
+      return;
+    }
+    if (cm) { state.wallCm = value; target.distance = planMm(value); }
+    else if (wall) { target.distance = value; if (validDistance(value)) state.distance = value; }
+    else { state.distance = value; target.distance = value; }
     if (!kindSet.hidden) state.mode = form.elements.mode.value === 'edge' ? 'edge' : 'contour';
     remember();
     target.mode = state.mode;
@@ -33861,7 +33901,7 @@ body.phone .offset-pill .offset-pill-cancel { height: 38px; }
     layer.objects.splice(index + 1, 0, ...result.copies);
     renderDesignLayers();
     recordDocumentHistory();
-    finish('Offset ' + format(state.distance) + ' mm erstellt.');
+    finish('Offset ' + distLabel() + (wallTarget() ? ' ab Außenkante' : '') + ' erstellt.');
   }
 
   function tap(clientX, clientY) {
@@ -36320,7 +36360,7 @@ dialog.about-dialog::backdrop { background: #18253a70; }
       </dl>
     </div></details>
 
-    <details data-keys="offset parallel versetzen abstand kontur innen außen kopie verbundene linien zerlegt"><summary>⇉ Offset (parallel kopieren)</summary><div>
+    <details data-keys="offset parallel versetzen abstand kontur innen außen kopie verbundene linien zerlegt wand mauer außenkante bauplan"><summary>⇉ Offset (parallel kopieren)</summary><div>
       <p>Kopiert eine <strong>Linie</strong>, die <strong>ganze Kontur</strong> eines Rechtecks, Vielecks oder <strong>Kreises</strong>, eine <strong>einzelne Kante</strong> oder mehrere <strong>verbundene Linien</strong> parallel im gewünschten Abstand. Das Original bleibt erhalten.</p>
       <ol>
         <li>Die <strong>Linie oder Form auswählen</strong> und <strong>Offset</strong> tippen (Symbol mit schwarzer Ecke, gestrichelter paralleler Ecke und rotem Pfeil, in der Zeichenleiste direkt unter „Verlängern“). Ist nichts ausgewählt, fragt ORIGO zuerst: <em>Linie oder Form antippen</em>.</li>
@@ -36333,6 +36373,7 @@ dialog.about-dialog::backdrop { background: #18253a70; }
         <dt>Verbundene Linien</dt><dd>Hängt die Linie an ihren Enden mit weiteren Linien zusammen (z.&nbsp;B. eine mit <strong>Zerlegen</strong> aufgeteilte Form), bietet das Fenster <strong>Ganze Kontur (alle verbundenen Linien)</strong> oder <strong>Nur diese Linie</strong>. Bei der ganzen Kontur werden alle Linien versetzt und an den Ecken sauber verbunden; ist der Linienzug geschlossen, heißt in die Form tippen = innen.</dd>
         <dt>Nur diese Kante</dt><dd>Nur eine Kante einer Form wird als eigene Linie mit derselben Länge kopiert. Es gilt die angetippte Kante; in der Seitenwahl kann man noch eine andere Kante direkt antippen.</dd>
         <dt>Ganze Kontur</dt><dd>Alle Kanten werden versetzt und zu einer geschlossenen Form verbunden. Beispiel: 5&nbsp;mm außen macht ein Rechteck 10&nbsp;mm breiter und 10&nbsp;mm höher.</dd>
+        <dt>Wand (Bauplan)</dt><dd>Bei einer Wand zählt der Abstand ab der <strong>Außenkante</strong> der Seite, die du antippst: rechts getippt = ab der rechten Kante, links getippt = ab der linken Kante. Es entsteht eine einfache Linie, keine zweite Wand. Auf Bauplan-Blättern gibst du den Abstand in <strong>echten cm</strong> ein; <strong>0</strong> legt die Linie genau auf die Außenkante. Bei verbundenen Wänden (Ganze Kontur) läuft die Linie um alle Wände herum und trifft sich an den Ecken.</dd>
         <dt>Kreis</dt><dd>Ein Kreis mit gleichem Mittelpunkt, der Radius wird um den Abstand größer (außen) oder kleiner (innen). Bei einer Ellipse ändern sich beide Halbachsen um den Abstand.</dd>
         <dt>Beenden</dt><dd><strong>Abbrechen</strong> (im Fenster oder in der Hinweis-Leiste), <kbd>Esc</kbd>, der <strong>Mauszeiger</strong> oder jeder andere Knopf beenden Offset in jedem Schritt ohne Kopie. Dabei schließt sich alles.</dd>
       </dl>
