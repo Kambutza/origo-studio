@@ -36282,6 +36282,7 @@ dialog.about-dialog::backdrop { background: #18253a70; }
         <dt>Eigene Leisten</dt><dd>Mauszeiger und Hand stehen oben in einer eigenen Gruppe; „Anordnen“ ist aufgeteilt in <strong>Auswählen und Gruppieren</strong>, <strong>Drehen und Spiegeln</strong> und <strong>Reihenfolge</strong> (Vordergrund/Hintergrund); ebenso <strong>Schrift</strong> (Schriftart, Größe, Farbe, F/K/U, Zeichenabstand) und <strong>Absatz</strong> (Einzug, Abstände, Ausrichtung). In <strong>Layout → Leisten</strong> lässt sich jede Gruppe einzeln ein- und ausblenden.</dd>
         <dt>Über ORIGO Studio</dt><dd><strong>Hilfe → Über ORIGO Studio</strong> zeigt Logo, Version, Rechte und die Lizenzen der eingebauten Bausteine.</dd>
         <dt>Menü Bild</dt><dd>Zuschneiden, Begradigen, Drehen, Helligkeit/Kontrast/Farbe, Transparenz und Zauberstab an einer Stelle.</dd>
+        <dt>Leisten anpassen</dt><dd><strong>Layout → Leisten → Leisten anpassen …</strong> oder <strong>Rechtsklick auf ein Symbol</strong>: jedes Symbol jeder Leiste (oben, Zeichnen, Snap, Bemaßung) einzeln aus- und einblenden. <strong>+ Neue Leiste</strong> baut eine eigene Leiste mit beliebigen Symbolen aus allen Leisten, in freier Reihenfolge (▲ ▼) und an einem frei gewählten Platz in der oberen Leiste. <strong>Als eigene Leiste kopieren</strong> übernimmt eine vorhandene Leiste, deren Reihenfolge du dann frei ändern kannst. <strong>Alles zurücksetzen</strong> stellt den Auslieferungszustand wieder her.</dd>
         <dt>Leisten ein- und ausblenden</dt><dd><strong>Layout → Leisten</strong>: jede Seitenleiste und jede Gruppe der oberen Leiste einzeln, oder alle auf einmal – für mehr Platz zum Zeichnen.</dd>
         <dt>Seitenformat, Raster und Zoom im Menü</dt><dd><strong>Layout → Seitenformat</strong> (A3, A4, A5 hoch/quer, unendliches Blatt), <strong>Layout → Rastermuster</strong> und <strong>Ansicht → Zoom in %</strong>.</dd>
         <dt>Tabellen rechnen</dt><dd>Formeln in Zellen wie in Excel: <code>=A1+B1</code>, <code>+ − * / ^</code>, Klammern, <code>SUMME</code>, <code>MITTELWERT</code>, <code>MIN</code>, <code>MAX</code>, <code>ANZAHL</code>, <code>RUNDEN</code>. Grauer Bearbeitungsrand mit Spalten A, B, C … und Zeilen 1, 2, 3 …; bis 1000 Zeilen und 1000 Spalten; Standard-Linienstärke 0,35&nbsp;mm. Siehe „Einfügen: Textfeld, Link, Tabelle …“.</dd>
@@ -39904,9 +39905,11 @@ body.toolbar-groups-all-hidden:not(.phone) .app-toolbar { padding-bottom: 4px; }
     ...toolbarGroups.filter(([, selector]) => $(selector)).map(([label, , iconSelector]) => ({ label, icon: () => icon(iconSelector),
       check: () => !hiddenGroups.has(label), run: () => setGroup(label, hiddenGroups.has(label)) })),
     '-',
+    { label: 'Leisten anpassen …', icon: () => icon('.panel-tools [data-panel="draw"]'), run: () => window.origoToolbarCustomize?.() },
     tool('Bauplan-Modus', '#planModeToggle')
   ];
   applyGroups();
+  window.origoToolbarGroups = { list: () => toolbarGroups.map(([label, selector]) => [label, selector]), isHidden: label => hiddenGroups.has(label), set: setGroup };
   // Formel und Sonderzeichen gehen in einen Text: steht der Cursor in keinem Textfeld, zuerst ein neues Textfeld anlegen.
   const intoText = selector => {
     if (!$(selector)?.disabled) { press(selector); return; }
@@ -41157,6 +41160,476 @@ body.toolbar-groups-all-hidden:not(.phone) .app-toolbar { padding-bottom: 4px; }
   window.addEventListener('blur', stop);
   document.addEventListener('mouseout', event => { if (field && event.target === field) stop(); }, true);
   document.addEventListener('focusout', event => { if (field && event.target === field) stop(); }, true);
+})();
+</script>
+<style id="origoToolbarCustom">
+/* ---- Leisten anpassen: jedes Symbol einzeln ein/aus, eigene Leisten mit frei gewählten Symbolen ---- */
+.tbc-off { display: none !important; }
+#format > .tbc-bar.tbc-bar-hidden, #format > .tbc-bar:empty { display: none !important; }
+.tbc-proxy .tbc-text { font-size: 10px; font-weight: 700; line-height: 1; }
+.tbc-proxy svg:not(.tb-icon) { width: 20px; height: 20px; overflow: visible; }
+.tbc-proxy svg:not(.tb-icon):not([fill]) { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.tbc-dialog { width: min(600px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 1px solid #bccde0; border-radius: 12px; color: #1e2a3a; }
+.tbc-dialog::backdrop { background: #18253a70; }
+.tbc-dialog form { display: flex; flex-direction: column; max-height: calc(100dvh - 26px); }
+.tbc-dialog h2 { margin: 0; padding: 16px 18px 4px; font-size: 1.15rem; }
+.tbc-hint { margin: 0; padding: 0 18px 8px; color: #5b6b80; font-size: .82rem; }
+.tbc-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 4px 18px 10px; border-bottom: 1px solid #e3e9f2; }
+.tbc-top select { flex: 1 1 220px; min-width: 0; height: 36px; font-size: .92rem; }
+.tbc-body { flex: 1 1 auto; min-height: 120px; overflow: auto; padding: 10px 18px; }
+.tbc-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 10px; }
+.tbc-row label { display: flex; gap: 6px; align-items: center; }
+.tbc-row input[type=text] { flex: 1 1 180px; min-width: 0; height: 32px; padding: 0 8px; }
+.tbc-row select { height: 32px; max-width: 100%; }
+.tbc-dialog button { min-height: 32px; padding: 0 12px; border: 1px solid #c4d0df; border-radius: 7px; background: #fff; color: inherit; font: inherit; font-size: .88rem; cursor: pointer; }
+.tbc-dialog button:hover:not(:disabled) { background: #eef3fa; }
+.tbc-dialog button:disabled { opacity: .4; cursor: default; }
+.tbc-dialog button.tbc-primary { background: #1d5fd1; border-color: #1d5fd1; color: #fff; }
+.tbc-dialog button.tbc-danger { color: #b3261e; }
+.tbc-list { margin: 0; padding: 0; list-style: none; border: 1px solid #e3e9f2; border-radius: 8px; }
+.tbc-list li { display: flex; gap: 8px; align-items: center; min-height: 40px; padding: 3px 8px; border-top: 1px solid #eef2f7; }
+.tbc-list li:first-child { border-top: 0; }
+.tbc-list li.tbc-empty { color: #6a778a; font-size: .86rem; padding: 10px; }
+.tbc-list li label { flex: 1; display: flex; gap: 10px; align-items: center; min-width: 0; cursor: pointer; }
+.tbc-list li .tbc-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9rem; }
+.tbc-list li .tbc-from { color: #7a8799; font-size: .75rem; white-space: nowrap; }
+.tbc-list li button { min-width: 34px; min-height: 30px; padding: 0 6px; }
+.tbc-list input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex: none; }
+.tbc-ico { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border: 1px solid #e3e9f2; border-radius: 6px; background: #fff; color: #2a3646; }
+.tbc-ico svg { width: 20px; height: 20px; overflow: visible; }
+.tbc-ico svg:not([fill]) { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.tbc-ico .tbc-text { font-size: 10px; font-weight: 700; }
+.tbc-sub { margin: 14px 0 6px; color: #6a778a; font-size: .74rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.tbc-add-list { max-height: 260px; overflow: auto; }
+.tbc-add-list li.tbc-group { min-height: 0; padding: 8px 8px 3px; background: #f6f8fb; color: #6a778a; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.tbc-dialog footer { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; padding: 10px 18px 14px; border-top: 1px solid #e3e9f2; }
+.tbc-menu { position: fixed; z-index: 100000; min-width: 220px; padding: 4px; border: 1px solid #c9d4e3; border-radius: 9px; background: #fff; box-shadow: 0 10px 28px #1a2a4433; font-size: 13px; }
+.tbc-menu button { display: block; width: 100%; padding: 8px 12px; border: 0; border-radius: 6px; background: none; color: #1e2a3a; text-align: left; font: inherit; cursor: pointer; }
+.tbc-menu button:hover { background: #eef3fa; }
+body.phone .tbc-dialog button, body.touch-ui .tbc-dialog button { min-height: 40px; }
+body.phone .tbc-list li, body.touch-ui .tbc-list li { min-height: 46px; }
+body.phone .tbc-list li button, body.touch-ui .tbc-list li button { min-width: 42px; min-height: 38px; }
+@media print { #format > .tbc-bar, .tbc-menu { display: none !important; } }
+</style>
+<script>
+// ---- Leisten anpassen (Layout → Leisten → Leisten anpassen …, oder Rechtsklick auf ein Symbol) ----
+// 1. Jedes Symbol jeder Leiste (obere Leiste, Zeichnen, Snap, Bemaßung) lässt sich einzeln aus- und einblenden.
+// 2. Eigene Leisten: Name, Platz in der oberen Leiste und beliebige Symbole aus allen Leisten in freier Reihenfolge.
+//    Ein Symbol einer eigenen Leiste klickt den Originalknopf (der auch ausgeblendet sein darf) und zeigt dessen Zustand.
+(() => {
+  const format = document.getElementById('format');
+  if (!format) return;
+  const status = document.getElementById('status') || { textContent: '' };
+  const $ = selector => { try { return document.querySelector(selector); } catch { return null; } };
+  const KEY = 'origo-toolbar-custom';
+  let state = { hidden: [], bars: [] };
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (saved && typeof saved === 'object') state = { hidden: Array.isArray(saved.hidden) ? saved.hidden : [], bars: Array.isArray(saved.bars) ? saved.bars : [] };
+  } catch {}
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
+
+  // Die festen Leisten: Gruppen der oberen Leiste (wie im Menü Layout → Leisten) und die drei Seitenleisten.
+  const topBars = () => (window.origoToolbarGroups?.list() || [...format.children]
+    .filter(group => !group.classList.contains('tbc-bar') && group.getAttribute('aria-label'))
+    .map(group => [group.getAttribute('aria-label'), null, group]))
+    .map(([label, selector, element]) => ({ id: 'top:' + label, label, top: true, element: () => element || $(selector) }));
+  const sideBars = () => [
+    { id: 'side:draw', label: 'Zeichnen', panel: 'draw', element: () => $('nav.draw-rail') },
+    { id: 'side:snap', label: 'Snap', panel: 'snap', element: () => $('#snapRail') },
+    { id: 'side:normdim', label: 'Bemaßung', panel: 'normdim', element: () => $('#normDimRail') }
+  ];
+  const builtinBars = () => [...topBars(), ...sideBars()].filter(bar => bar.element());
+
+  // Ein Symbol bekommt einen festen Schlüssel (CSS-Selektor), damit die Einstellung das nächste Starten übersteht.
+  const keyOf = (element, bar) => {
+    let key = null;
+    if (element.id) key = '#' + CSS.escape(element.id);
+    else if (element.dataset.command) key = '[data-command="' + element.dataset.command + '"]';
+    else if (element.dataset.railShape) key = '.draw-rail [data-rail-shape="' + element.dataset.railShape + '"]';
+    else if (element.dataset.panel) key = '.panel-tools [data-panel="' + element.dataset.panel + '"]';
+    else if (element.matches('label') && element.querySelector('input[id]')) key = 'label:has(> #' + CSS.escape(element.querySelector('input[id]').id) + ')';
+    if (!key) return null;
+    let matches;
+    try { matches = document.querySelectorAll(key); } catch { return null; }
+    if (matches.length === 1) return key;
+    const scoped = bar?.id && bar.element()?.id ? '#' + CSS.escape(bar.element().id) + ' ' + key : null;
+    return scoped && document.querySelectorAll(scoped).length === 1 ? scoped : null;
+  };
+  const skip = element => element.matches('.sidebar-toggle, .rail-grip, .rail-grip-draw, .tbc-proxy, .snap-phone-toggle, input, label input, label select')
+    || !!element.closest('[hidden], .freehand-weight-options, .vertical-align-options, .menu-drop, [role="menu"], [role="listbox"], dialog');
+  const shown = element => element.getClientRects().length > 0;
+  const labelOf = element => {
+    const text = element.getAttribute('aria-label') || element.title || element.querySelector('input')?.getAttribute('aria-label')
+      || element.querySelector('input')?.title || element.textContent.trim();
+    return (text || 'Symbol').replace(/\s+/g, ' ').trim();
+  };
+  const iconOf = element => {
+    const svg = element.querySelector('svg');
+    if (svg) {
+      const copy = svg.cloneNode(true);
+      copy.removeAttribute('id');
+      copy.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
+      return copy;
+    }
+    const text = element.matches('select') ? 'Aa' : ((element.textContent.match(/\d+\s*:\s*\d+/) || [element.textContent.trim().slice(0, 3)])[0] || '•').replace(/\s/g, '');
+    return Object.assign(document.createElement('span'), { className: 'tbc-text', textContent: text });
+  };
+  // Symbole einer festen Leiste: was die App dort gerade zeigt, plus was hier ausgeschaltet wurde.
+  const itemsOf = bar => {
+    const root = bar.element();
+    if (!root) return [];
+    const seen = new Set();
+    return [...root.querySelectorAll('button, select, label.text-measure-control')].filter(element => !skip(element)).map(element => {
+      const key = keyOf(element, bar);
+      if (!key || seen.has(key)) return null;
+      const off = state.hidden.includes(key);
+      if (!off && !shown(element) && !(barHidden(bar) && (getComputedStyle(element).display !== 'none'))) return null;
+      seen.add(key);
+      return { key, element, label: labelOf(element), off };
+    }).filter(Boolean);
+  };
+  // Alle Knöpfe aller Leisten (auch die nur über die Pfeile der Zeichenleiste erreichbaren Formen): Auswahl für eigene Leisten.
+  const catalog = () => builtinBars().map(bar => {
+    const root = bar.element();
+    const seen = new Set();
+    const items = [...root.querySelectorAll('button')].filter(element => !skip(element) || element.closest('.vertical-align-options')).map(element => {
+      const key = keyOf(element, bar);
+      if (!key || seen.has(key)) return null;
+      seen.add(key);
+      return { key, element, label: labelOf(element) };
+    }).filter(Boolean);
+    return { bar, items };
+  }).filter(group => group.items.length);
+
+  // Ein- und Ausblenden ganzer Leisten.
+  const panelButton = bar => bar.panel ? $('.panel-tools [data-panel="' + bar.panel + '"]') : null;
+  const barHidden = bar => bar.top ? !!window.origoToolbarGroups?.isHidden(bar.label) : panelButton(bar)?.getAttribute('aria-pressed') === 'false';
+  const setBarShown = (bar, show) => {
+    if (bar.top) window.origoToolbarGroups?.set(bar.label, show);
+    else { const button = panelButton(bar); if (button && (button.getAttribute('aria-pressed') !== 'false') !== show) button.click(); }
+  };
+
+  const applyHidden = () => {
+    document.querySelectorAll('.tbc-off').forEach(element => element.classList.remove('tbc-off'));
+    for (const key of state.hidden) $(key)?.classList.add('tbc-off');
+  };
+
+  // Eigene Leisten.
+  let observers = [];
+  const realRect = Element.prototype.getBoundingClientRect;
+  const pressOriginal = (element, proxy) => {
+    if (element.disabled) { status.textContent = labelOf(element) + ' ist gerade nicht verfügbar.'; return; }
+    element._tbcProxy = proxy;
+    // Menüs des Originals (Form einfügen, Vorlagen, Farbe …) sollen an der Kopie aufgehen: kurz nach dem Klick meldet das
+    // Original die Lage der Kopie; ist es ausgeblendet, auch danach (sonst ginge das Menü in der Ecke auf).
+    element._tbcUntil = performance.now() + 400;
+    if (!element._tbcRect) {
+      element._tbcRect = true;
+      element.getBoundingClientRect = function () {
+        const box = realRect.call(this);
+        const copy = this._tbcProxy;
+        if (!copy || !copy.isConnected || !copy.getClientRects().length) return box;
+        if (performance.now() < this._tbcUntil || (!box.width && !box.height)) return realRect.call(copy);
+        return box;
+      };
+    }
+    const group = element.closest('#format > .menu-group-hidden');
+    if (group) {
+      const target = realRect.call(proxy);
+      group.classList.add('menu-group-ghost');
+      group.style.left = group.style.top = '0px';
+      const box = realRect.call(element);
+      group.style.left = (target.left - box.left) + 'px';
+      group.style.top = (target.top - box.top) + 'px';
+    }
+    element.click();
+    if (group) requestAnimationFrame(() => requestAnimationFrame(() => {
+      group.classList.remove('menu-group-ghost');
+      group.style.left = group.style.top = '';
+    }));
+  };
+  const renderBars = () => {
+    observers.forEach(observer => observer.disconnect());
+    observers = [];
+    format.querySelectorAll(':scope > .tbc-bar').forEach(bar => bar.remove());
+    for (const bar of state.bars) {
+      const group = document.createElement('div');
+      group.className = 'format-group tbc-bar' + (bar.hidden ? ' tbc-bar-hidden' : '');
+      group.setAttribute('role', 'group');
+      group.setAttribute('aria-label', bar.name);
+      group.dataset.tbcBar = bar.id;
+      for (const key of bar.items) {
+        const original = $(key);
+        if (!original || original.matches('select, label')) continue;
+        const proxy = document.createElement('button');
+        proxy.type = 'button';
+        proxy.className = 'tbc-proxy';
+        proxy.dataset.tbcKey = key;
+        const label = labelOf(original);
+        proxy.setAttribute('aria-label', label);
+        proxy.title = original.title || label;
+        proxy.append(iconOf(original));
+        const sync = () => {
+          proxy.disabled = original.disabled;
+          for (const name of ['aria-pressed', 'aria-expanded']) {
+            if (original.hasAttribute(name)) proxy.setAttribute(name, original.getAttribute(name)); else proxy.removeAttribute(name);
+          }
+        };
+        sync();
+        const observer = new MutationObserver(sync);
+        observer.observe(original, { attributes: true, attributeFilter: ['disabled', 'aria-pressed', 'aria-expanded'] });
+        observers.push(observer);
+        proxy.addEventListener('click', event => { event.stopPropagation(); pressOriginal(original, proxy); });
+        group.append(proxy);
+      }
+      group._tbcBefore = bar.before || '';
+      format.append(group);
+    }
+    placeBars();
+  };
+  // Die Gruppen der oberen Leiste haben eine CSS-Reihenfolge (order): eigene Leisten übernehmen die der Nachbar-Leiste.
+  const placeBars = () => {
+    const groups = [...format.children].filter(group => !group.classList.contains('tbc-bar'));
+    const orderOf = group => Number(getComputedStyle(group).order) || 0;
+    let last = null;
+    for (const group of groups) if (getComputedStyle(group).display !== 'none' && (!last || orderOf(group) >= orderOf(last))) last = group;
+    for (const own of format.querySelectorAll(':scope > .tbc-bar')) {
+      const before = own._tbcBefore && topBars().find(entry => entry.label === own._tbcBefore)?.element();
+      if (before && before.parentElement === format) {
+        before.before(own);
+        own.style.order = getComputedStyle(before).order;
+      } else {
+        format.append(own);
+        own.style.order = last ? getComputedStyle(last).order : '';
+      }
+    }
+  };
+  let placeTimer = 0;
+  window.addEventListener('resize', () => { clearTimeout(placeTimer); placeTimer = setTimeout(placeBars, 120); });
+  new MutationObserver(() => { clearTimeout(placeTimer); placeTimer = setTimeout(placeBars, 60); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  const apply = () => { applyHidden(); renderBars(); };
+  const newId = () => 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+  // ---- Fenster „Leisten anpassen“ ----
+  const dialog = document.createElement('dialog');
+  dialog.className = 'tbc-dialog';
+  dialog.setAttribute('aria-labelledby', 'tbcTitle');
+  dialog.innerHTML = '<form method="dialog"><h2 id="tbcTitle">Leisten anpassen</h2>' +
+    '<p class="tbc-hint">Jedes Symbol einzeln ein- oder ausschalten – oder eigene Leisten mit genau den Symbolen bauen, die du brauchst.</p>' +
+    '<div class="tbc-top"><select class="tbc-pick" aria-label="Leiste wählen"></select>' +
+    '<button type="button" data-action="new">+ Neue Leiste</button></div>' +
+    '<div class="tbc-body"></div>' +
+    '<footer><button type="button" class="tbc-danger" data-action="reset">Alles zurücksetzen</button>' +
+    '<button value="close" class="tbc-primary">Fertig</button></footer></form>';
+  document.body.append(dialog);
+  const pick = dialog.querySelector('.tbc-pick');
+  const body = dialog.querySelector('.tbc-body');
+  let current = null;
+  let filter = '';
+  const el = (tag, props = {}, ...children) => {
+    const node = document.createElement(tag);
+    for (const [name, value] of Object.entries(props)) {
+      if (name.includes('-')) node.setAttribute(name, value); else node[name] = value;
+    }
+    node.append(...children.filter(child => child != null));
+    return node;
+  };
+  const ico = element => el('span', { className: 'tbc-ico' }, iconOf(element));
+  const fillPick = () => {
+    pick.replaceChildren();
+    const add = (label, bars) => {
+      if (!bars.length) return;
+      const group = el('optgroup', { label });
+      for (const bar of bars) group.append(el('option', { value: bar.id, textContent: bar.label ?? bar.name }));
+      pick.append(group);
+    };
+    add('Eigene Leisten', state.bars.map(bar => ({ id: 'own:' + bar.id, label: bar.name })));
+    add('Obere Leiste', topBars().filter(bar => bar.element()));
+    add('Seitenleisten', sideBars().filter(bar => bar.element()));
+    if (!current || ![...pick.options].some(option => option.value === current)) current = pick.options[0]?.value || null;
+    pick.value = current;
+  };
+  const changed = () => { save(); apply(); };
+  const button = (text, action, extra = {}) => el('button', { type: 'button', textContent: text, ...extra, onclick: action });
+
+  const renderBuiltin = bar => {
+    const items = itemsOf(bar);
+    const show = el('input', { type: 'checkbox', checked: !barHidden(bar), onchange: () => { setBarShown(bar, show.checked); setTimeout(render, 30); } });
+    body.append(el('div', { className: 'tbc-row' }, el('label', {}, show, 'Leiste anzeigen'),
+      button('Alle Symbole an', () => { state.hidden = state.hidden.filter(key => !items.some(item => item.key === key)); changed(); render(); }, { disabled: !items.some(item => item.off) }),
+      button('Als eigene Leiste kopieren', () => copyBar(bar, items), { title: 'Eigene Leiste mit denselben Symbolen anlegen – dort ist die Reihenfolge frei' })));
+    const list = el('ul', { className: 'tbc-list' });
+    if (!items.length) list.append(el('li', { className: 'tbc-empty', textContent: barHidden(bar) ? 'Die Leiste ist ausgeblendet. Haken bei „Leiste anzeigen“ setzen, um ihre Symbole einzeln zu wählen.' : 'In dieser Leiste gibt es gerade keine Symbole.' }));
+    for (const item of items) {
+      const box = el('input', { type: 'checkbox', checked: !item.off, onchange: () => {
+        state.hidden = state.hidden.filter(key => key !== item.key);
+        if (!box.checked) state.hidden.push(item.key);
+        changed();
+      } });
+      list.append(el('li', {}, el('label', {}, box, ico(item.element), el('span', { className: 'tbc-name', textContent: item.label }))));
+    }
+    body.append(list);
+  };
+  const copyBar = (bar, items) => {
+    const keys = items.map(item => item.key).filter(key => $(key)?.matches('button'));
+    const own = { id: newId(), name: bar.label + ' (eigene)', items: keys, before: bar.top ? bar.label : '' };
+    state.bars.push(own);
+    if (bar.top) setBarShown(bar, false);
+    changed();
+    current = 'own:' + own.id;
+    status.textContent = '„' + own.name + '“ angelegt' + (bar.top ? '; die ursprüngliche Leiste ist ausgeblendet.' : '.');
+    render();
+  };
+  const renderOwn = own => {
+    const name = el('input', { type: 'text', value: own.name, 'aria-label': 'Name der Leiste', placeholder: 'Name der Leiste' });
+    name.addEventListener('change', () => { own.name = name.value.trim() || 'Eigene Leiste'; changed(); fillPick(); });
+    const show = el('input', { type: 'checkbox', checked: !own.hidden, onchange: () => { own.hidden = !show.checked; changed(); } });
+    const place = el('select', { 'aria-label': 'Platz in der oberen Leiste' });
+    place.append(el('option', { value: '', textContent: 'Platz: am Ende' }));
+    for (const bar of topBars()) if (bar.element()) place.append(el('option', { value: bar.label, textContent: 'Platz: vor „' + bar.label + '“' }));
+    place.value = own.before || '';
+    place.onchange = () => { own.before = place.value; changed(); };
+    body.append(el('div', { className: 'tbc-row' }, name),
+      el('div', { className: 'tbc-row' }, el('label', {}, show, 'Leiste anzeigen'), place,
+        button('Leiste löschen', () => {
+          state.bars = state.bars.filter(bar => bar !== own);
+          changed();
+          current = null;
+          fillPick();
+          render();
+        }, { className: 'tbc-danger' })));
+    const list = el('ul', { className: 'tbc-list' });
+    if (!own.items.length) list.append(el('li', { className: 'tbc-empty', textContent: 'Noch leer – unten Symbole hinzufügen.' }));
+    own.items.forEach((key, index) => {
+      const original = $(key);
+      const move = by => () => {
+        const [item] = own.items.splice(index, 1);
+        own.items.splice(index + by, 0, item);
+        changed();
+        render();
+      };
+      list.append(el('li', {}, original ? ico(original) : el('span', { className: 'tbc-ico' }, '?'),
+        el('span', { className: 'tbc-name', textContent: original ? labelOf(original) : 'Nicht mehr vorhanden' }),
+        button('▲', move(-1), { disabled: index === 0, title: 'Nach vorne', 'aria-label': 'Nach vorne' }),
+        button('▼', move(1), { disabled: index === own.items.length - 1, title: 'Nach hinten', 'aria-label': 'Nach hinten' }),
+        button('✕', () => { own.items.splice(index, 1); changed(); render(); }, { title: 'Aus der Leiste nehmen', 'aria-label': 'Aus der Leiste nehmen' })));
+    });
+    body.append(list, el('div', { className: 'tbc-sub', textContent: 'Symbol hinzufügen' }));
+    const search = el('input', { type: 'text', value: filter, placeholder: 'Suchen, z. B. Kreis, Speichern, Raster …', 'aria-label': 'Symbole suchen' });
+    const addList = el('ul', { className: 'tbc-list tbc-add-list' });
+    const fillAdd = () => {
+      addList.replaceChildren();
+      const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
+      let count = 0;
+      for (const { bar, items } of catalog()) {
+        const hits = items.filter(item => words.every(word => (item.label + ' ' + bar.label).toLowerCase().includes(word)));
+        if (!hits.length) continue;
+        addList.append(el('li', { className: 'tbc-group', textContent: bar.label }));
+        for (const item of hits) {
+          count++;
+          const already = own.items.includes(item.key);
+          addList.append(el('li', {}, ico(item.element), el('span', { className: 'tbc-name', textContent: item.label }),
+            button(already ? '✓' : '+', () => { own.items.push(item.key); changed(); render(); },
+              { disabled: already, title: already ? 'Schon in der Leiste' : 'Hinzufügen', 'aria-label': (already ? 'Schon in der Leiste: ' : 'Hinzufügen: ') + item.label })));
+        }
+      }
+      if (!count) addList.append(el('li', { className: 'tbc-empty', textContent: 'Nichts gefunden.' }));
+    };
+    search.addEventListener('input', () => { filter = search.value; fillAdd(); });
+    fillAdd();
+    body.append(el('div', { className: 'tbc-row' }, search), addList);
+  };
+  const render = () => {
+    const scroll = body.scrollTop;
+    const addScroll = body.querySelector('.tbc-add-list')?.scrollTop || 0;
+    fillPick();
+    body.replaceChildren();
+    if (current?.startsWith('own:')) {
+      const own = state.bars.find(bar => 'own:' + bar.id === current);
+      if (own) renderOwn(own);
+    } else {
+      const bar = builtinBars().find(entry => entry.id === current);
+      if (bar) renderBuiltin(bar);
+    }
+    body.scrollTop = scroll;
+    const addList = body.querySelector('.tbc-add-list');
+    if (addList) addList.scrollTop = addScroll;
+  };
+  pick.addEventListener('change', () => { current = pick.value; filter = ''; body.scrollTop = 0; render(); });
+  dialog.addEventListener('click', event => {
+    const action = event.target.closest('button[data-action]')?.dataset.action;
+    if (action === 'new') {
+      const own = { id: newId(), name: 'Eigene Leiste ' + (state.bars.length + 1), items: [], before: '' };
+      state.bars.push(own);
+      changed();
+      current = 'own:' + own.id;
+      filter = '';
+      render();
+      body.querySelector('input[type=text]')?.select();
+    } else if (action === 'reset') {
+      if (!confirm('Alle ausgeschalteten Symbole wieder einschalten und alle eigenen Leisten löschen?')) return;
+      state = { hidden: [], bars: [] };
+      changed();
+      current = null;
+      render();
+      status.textContent = 'Leisten zurückgesetzt.';
+    }
+  });
+  const open = (barId = null) => {
+    if (barId) current = barId;
+    filter = '';
+    render();
+    if (!dialog.open) dialog.showModal();
+  };
+  const barOf = element => {
+    const own = element.closest('#format > .tbc-bar');
+    if (own) return 'own:' + own.dataset.tbcBar;
+    return builtinBars().find(bar => bar.element()?.contains(element))?.id || null;
+  };
+  window.origoToolbarCustomize = open;
+
+  // Rechtsklick (am iPad: lange drücken) auf ein Symbol: dieses Symbol ausblenden oder die Leiste anpassen.
+  const menu = el('div', { className: 'tbc-menu', hidden: true });
+  menu.setAttribute('role', 'menu');
+  document.body.append(menu);
+  const closeMenu = () => { menu.hidden = true; };
+  document.addEventListener('pointerdown', event => { if (!menu.hidden && !menu.contains(event.target)) closeMenu(); }, true);
+  document.addEventListener('keydown', event => { if (event.key === 'Escape') closeMenu(); });
+  window.addEventListener('blur', closeMenu);
+  document.addEventListener('contextmenu', event => {
+    if (event.defaultPrevented) return;
+    const target = event.target.closest?.('#format, nav.draw-rail, #snapRail, #normDimRail');
+    if (!target) return;
+    event.preventDefault();
+    const control = event.target.closest('button, select, label.text-measure-control');
+    const barId = barOf(event.target);
+    const items = [];
+    if (control?.classList.contains('tbc-proxy')) {
+      const own = state.bars.find(bar => 'own:' + bar.id === barId);
+      const key = control.dataset.tbcKey;
+      if (own) items.push(['„' + labelOf(control) + '“ aus dieser Leiste nehmen', () => { own.items = own.items.filter(item => item !== key); changed(); }]);
+    } else if (control && !skip(control)) {
+      const bar = builtinBars().find(entry => entry.id === barId);
+      const key = keyOf(control, bar);
+      if (key) items.push(['„' + labelOf(control) + '“ ausblenden', () => {
+        if (!state.hidden.includes(key)) state.hidden.push(key);
+        changed();
+        status.textContent = '„' + labelOf(control) + '“ ausgeblendet. Wieder einblenden: Layout → Leisten → Leisten anpassen …';
+      }]);
+    }
+    items.push(['Leisten anpassen …', () => open(barId)]);
+    menu.replaceChildren(...items.map(([text, run]) => el('button', { type: 'button', textContent: text, onclick: () => { closeMenu(); run(); } })));
+    for (const item of menu.children) item.setAttribute('role', 'menuitem');
+    menu.hidden = false;
+    const box = menu.getBoundingClientRect();
+    menu.style.left = Math.max(4, Math.min(event.clientX, innerWidth - box.width - 4)) + 'px';
+    menu.style.top = Math.max(4, Math.min(event.clientY, innerHeight - box.height - 4)) + 'px';
+  });
+
+  apply();
+  // Manche Knöpfe entstehen erst nach dem Laden: dann noch einmal anwenden.
+  window.addEventListener('load', () => setTimeout(apply, 50));
 })();
 </script>
 </body>
