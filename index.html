@@ -41114,5 +41114,50 @@ body.toolbar-groups-all-hidden:not(.phone) .app-toolbar { padding-bottom: 4px; }
   }, true);
 })();
 </script>
+<script>
+// Zahlenfelder: Die Pfeile (rechts im Feld) zählen gemächlich statt im Browser-Tempo (~20 Schritte/s).
+// Ein Klick = ein Schritt; gedrückt halten: nach einer halben Sekunde etwa 5 Schritte pro Sekunde.
+(() => {
+  let timer = 0, field = null;
+  const stop = () => { clearTimeout(timer); timer = 0; field = null; };
+  const stepOf = input => { const s = parseFloat(input.getAttribute('step')); return s > 0 ? s : 1; };
+  const step = (input, dir) => {
+    const size = stepOf(input);
+    const min = parseFloat(input.min), max = parseFloat(input.max);
+    let value = parseFloat(input.value);
+    if (!Number.isFinite(value)) value = Number.isFinite(min) && min > 0 ? min - dir * size : 0;
+    let next = value + dir * size;
+    if (parseFloat(input.getAttribute('step')) > 0) {
+      const base = Number.isFinite(min) ? min : 0;
+      next = base + (dir > 0 ? Math.floor : Math.ceil)((next - base) / size + 1e-9 * dir) * size;
+    }
+    if (Number.isFinite(min)) next = Math.max(min, next);
+    if (Number.isFinite(max)) next = Math.min(max, next);
+    next = Number(next.toFixed(6));
+    if (next === value) return;
+    input.value = String(next);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+  document.addEventListener('mousedown', event => {
+    const input = event.target;
+    if (event.button !== 0 || !(input instanceof HTMLInputElement) || input.type !== 'number' || input.disabled || input.readOnly) return;
+    const box = input.getBoundingClientRect();
+    if (box.right - event.clientX > 20) return; // nicht auf den Pfeilen
+    event.preventDefault();
+    input.focus();
+    const dir = event.clientY < box.top + box.height / 2 ? 1 : -1;
+    stop();
+    field = input;
+    step(input, dir);
+    const again = delay => { timer = setTimeout(() => { if (field !== input) return; step(input, dir); again(190); }, delay); };
+    again(500);
+  }, true);
+  window.addEventListener('mouseup', stop, true);
+  window.addEventListener('blur', stop);
+  document.addEventListener('mouseout', event => { if (field && event.target === field) stop(); }, true);
+  document.addEventListener('focusout', event => { if (field && event.target === field) stop(); }, true);
+})();
+</script>
 </body>
 </html>
