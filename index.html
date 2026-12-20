@@ -12,6 +12,15 @@
 <meta name="theme-color" content="#ffffff">
 <style id="origoBoot">html.origo-booting body { visibility: hidden; } html.origo-booting { background: #eaeef4; }</style>
 <script>
+// Schneller Start auf langsamen PCs: CSS-Variablen nur setzen, wenn sich der Wert wirklich ändert. Jedes Setzen
+// (besonders an body/html) lässt den Browser sonst die Stile der ganzen Seite neu berechnen.
+window.origoSetVar = (element, name, value) => {
+  if (!element) return;
+  const text = value == null ? '' : String(value);
+  if (element.style.getPropertyValue(name) !== text) element.style.setProperty(name, value);
+};
+</script>
+<script>
 // Beim Start bleibt die Oberfläche unsichtbar, bis alle Teile (Leisten, Menüs, Seitenleisten) fertig aufgebaut sind –
 // sonst sieht man kurz eine halbfertige bzw. „alte“ Oberfläche, die sich dann umbaut.
 document.documentElement.classList.add('origo-booting');
@@ -2793,8 +2802,8 @@ function setPageDimensions(orientation, size = 'A4', sheet = infiniteSheet) {
 }
 
 function renderPageOrientation() {
-  paper.style.setProperty('--page-width', page.width + 'mm');
-  paper.style.setProperty('--page-height', page.height + 'mm');
+  origoSetVar(paper, '--page-width', page.width + 'mm');
+  origoSetVar(paper, '--page-height', page.height + 'mm');
   get('pageGrid').setAttribute('viewBox', `0 0 ${page.width} ${page.height}`);
   const fit = pageSize === 'A3' && printFitA4();
   get('pagePrintOrientation').textContent = fit
@@ -2876,7 +2885,7 @@ function liveZoomEnd() {
   paper.style.transformOrigin = '';
   if (state.zoom !== paperZoom) {
     paperZoom = state.zoom;
-    paper.style.setProperty('--paper-zoom', paperZoom);
+    origoSetVar(paper, '--paper-zoom', paperZoom);
     scheduleGlyphGaps();
   }
   const box = paper.getBoundingClientRect();
@@ -2912,7 +2921,7 @@ function wheelZoomApply() {
   const x = (pending.x - before.left) / before.width;
   const y = (pending.y - before.top) / before.height;
   paperZoom = zoom;
-  paper.style.setProperty('--paper-zoom', zoom);
+  origoSetVar(paper, '--paper-zoom', zoom);
   const after = paper.getBoundingClientRect();
   scrollViewBy(after.left + x * after.width - pending.x, after.top + y * after.height - pending.y);
   scheduleGlyphGaps();
@@ -3029,7 +3038,7 @@ function fitPaperView(mode) {
   const fy = mode === 'page' ? 0 : Math.max(0, Math.min(1, (area.top + area.padTop - before.top) / before.height));
   if (zoom !== paperZoom) {
     paperZoom = zoom;
-    paper.style.setProperty('--paper-zoom', zoom);
+    origoSetVar(paper, '--paper-zoom', zoom);
     scheduleGlyphGaps();
   }
   const after = paper.getBoundingClientRect();
@@ -5210,7 +5219,7 @@ function fitTrimmedFirstLines(root) {
     }
     if (largest <= own + 0.01) continue;
     if (plain) block.style.textBoxTrim = block.matches(trimEndBlocks) ? 'trim-end' : 'none';
-    else block.style.setProperty('--first-line-size', largest + 'px');
+    else origoSetVar(block, '--first-line-size', largest + 'px');
   }
 }
 
@@ -5248,8 +5257,8 @@ function applyLineGrid(element, object) {
   const frame = frameStroke > 0 && !object.noContour ? frameStroke + Math.max(1, frameStroke) : 0;
   const baseline = object.y + frame + lineGridBaseline(step);
   const offset = ((Math.ceil(baseline / step - 1e-6) * step - baseline) % step + step) % step;
-  element.style.setProperty('--line-grid', step + 'mm');
-  element.style.setProperty('--line-grid-offset', Number(offset.toFixed(4)) + 'mm');
+  origoSetVar(element, '--line-grid', step + 'mm');
+  origoSetVar(element, '--line-grid-offset', Number(offset.toFixed(4)) + 'mm');
 }
 document.fonts?.ready.then(() => {
   lineGridBaselines.clear();
@@ -6690,16 +6699,16 @@ function renderLayerObjects() {
       element.toggleAttribute('data-no-print', object.noPrint === true);
       element.toggleAttribute('data-lock-position', object.lockPosition === true);
       if (object.fillOpacity !== undefined || object.noArrowFill) {
-        element.style.setProperty('--object-fill-opacity', object.noArrowFill ? 0 : object.fillOpacity / 100);
+        origoSetVar(element, '--object-fill-opacity', object.noArrowFill ? 0 : object.fillOpacity / 100);
       }
       element.style.zIndex = layerIndex * 2 + 2;
       setObjectBox(element, object);
       if (object.lineStyle === 'dashdot') {
         if (object.type !== 'shape') {
           element.dataset.dashDot = '';
-          element.style.setProperty('--dash-dot-image', dashDotBorder(object.color ?? '#000000'));
+          origoSetVar(element, '--dash-dot-image', dashDotBorder(object.color ?? '#000000'));
         }
-      } else if (object.lineStyle) element.style.setProperty('--line-style', object.lineStyle);
+      } else if (object.lineStyle) origoSetVar(element, '--line-style', object.lineStyle);
       if (object.rotation) element.style.transform = 'rotate(' + object.rotation + 'deg)';
       const frameStroke = object.stroke ?? (object.color ? 0.25 : 0);
       if (object.type === 'image') {
@@ -6714,7 +6723,7 @@ function renderLayerObjects() {
         element.classList.add('layout-shape');
         if (object.shape === 'circleSegment') {
           element.classList.add('layout-circle-segment');
-          element.style.setProperty('--segment-center-y', segmentCenterY(object) + 'mm');
+          origoSetVar(element, '--segment-center-y', segmentCenterY(object) + 'mm');
           element.style.transformOrigin = '50% var(--segment-center-y)';
           updateSegmentMarker(element, object);
         }
@@ -6745,14 +6754,14 @@ function renderLayerObjects() {
           if (object.fillColor) element.style.backgroundColor = object.fillColor;
         }
         for (const formula of element.querySelectorAll('.formula')) formula.tabIndex = -1;
-        if (object.tabWidth) element.style.setProperty('--object-tab-width', object.tabWidth + 'mm');
+        if (object.tabWidth) origoSetVar(element, '--object-tab-width', object.tabWidth + 'mm');
       }
       if (object.type !== 'shape' && !element.classList.contains('layout-table') && frameStroke > 0 && !object.noContour) {
         element.dataset.frame = '';
-        element.style.setProperty('--frame-stroke', frameStroke + 'mm');
-        element.style.setProperty('--frame-color', object.color ?? '#000000');
+        origoSetVar(element, '--frame-stroke', frameStroke + 'mm');
+        origoSetVar(element, '--frame-color', object.color ?? '#000000');
         // Abstand Schrift–Rand wächst mit der Randdicke: Rand + Luft (mindestens 1 mm, bei dicken Rändern so viel wie der Rand).
-        if (object.type === 'text') element.style.setProperty('--frame-padding', frameStroke + Math.max(1, frameStroke) + 'mm');
+        if (object.type === 'text') origoSetVar(element, '--frame-padding', frameStroke + Math.max(1, frameStroke) + 'mm');
       }
       objects.append(element);
     });
@@ -6859,8 +6868,8 @@ function gridTableTracks(tracks, total) {
 }
 
 function sizePageTable(table, object) {
-  table.style.setProperty('--table-stroke', (object.stroke ?? defaultTableStroke) + 'mm');
-  if (object.color) table.style.setProperty('--table-color', object.color);
+  origoSetVar(table, '--table-stroke', (object.stroke ?? defaultTableStroke) + 'mm');
+  if (object.color) origoSetVar(table, '--table-color', object.color);
   const group = document.createElement('colgroup');
   for (const width of tableTracks(object, table, true)) {
     const column = document.createElement('col');
@@ -7025,8 +7034,8 @@ function updateTableMeasures() {
   panel.classList.toggle('band-inside-top', !object.rotation && object.y < band - 0.01);
   panel.classList.toggle('band-inside-left', !object.rotation && object.x < band - 0.01);
   // Ragt die Tabelle links bzw. oben übers Blatt, bleibt der graue Rand am Blattrand sichtbar.
-  panel.style.setProperty('--shift-x', Math.max(0, -object.x) + 'mm');
-  panel.style.setProperty('--shift-y', Math.max(0, -object.y) + 'mm');
+  origoSetVar(panel, '--shift-x', Math.max(0, -object.x) + 'mm');
+  origoSetVar(panel, '--shift-y', Math.max(0, -object.y) + 'mm');
   // Über den Größengriffen der Tabelle.
   panel.style.zIndex = Math.max(46, layers.length * 2 + 3);
   get('insertTableRow').disabled = table.rows.length >= tableRowLimit;
@@ -7853,7 +7862,7 @@ function renderLayerSettings() {
     objectTypingSize = undefined;
     if (textObject?.markup !== undefined) objectTextBox.innerHTML = textObject.markup;
     else objectTextBox.textContent = textObject?.text ?? '';
-    objectTextBox.style.setProperty('--object-tab-width', (textObject?.tabWidth ?? 10) + 'mm');
+    origoSetVar(objectTextBox, '--object-tab-width', (textObject?.tabWidth ?? 10) + 'mm');
   }
   updateTextControls();
   updateSpacing();
@@ -8136,7 +8145,7 @@ get('showLayerProperties').onclick = () => {
 const toolbarHeader = document.querySelector('.app-toolbar');
 function positionPropertiesPanel() {
   const top = Math.max(50, toolbarHeader.getBoundingClientRect().bottom);
-  document.documentElement.style.setProperty('--properties-top', top + 'px');
+  origoSetVar(document.documentElement, '--properties-top', top + 'px');
 }
 new ResizeObserver(positionPropertiesPanel).observe(toolbarHeader);
 window.addEventListener('scroll', positionPropertiesPanel, { passive: true });
@@ -8257,14 +8266,14 @@ function updateReferenceMarker(element, object) {
     fx = (reference % 3) / 2;
     fy = Math.floor(reference / 3) / 2;
   }
-  element.style.setProperty('--reference-x', fx * 100 + '%');
-  element.style.setProperty('--reference-y', fy * 100 + '%');
+  origoSetVar(element, '--reference-x', fx * 100 + '%');
+  origoSetVar(element, '--reference-y', fy * 100 + '%');
 }
 
 function updateSegmentMarker(element, object) {
   const point = segmentReferencePoint(object);
-  element.style.setProperty('--segment-reference-x', point.x + 'mm');
-  element.style.setProperty('--segment-reference-y', point.y + 'mm');
+  origoSetVar(element, '--segment-reference-x', point.x + 'mm');
+  origoSetVar(element, '--segment-reference-y', point.y + 'mm');
 }
 
 function shapePreset(shape) {
@@ -8730,7 +8739,7 @@ for (const width of freehandWidths) {
   const sample = document.createElement('span');
   sample.className = 'freehand-weight-sample';
   sample.setAttribute('aria-hidden', 'true');
-  sample.style.setProperty('--weight-preview', Math.min(16, width * 4) + 'px');
+  origoSetVar(sample, '--weight-preview', Math.min(16, width * 4) + 'px');
   label.dataset.width = width;
   label.append(radio, sample, formatMillimeters.format(width) + ' mm');
   freehandWeightOptions.append(label);
@@ -12489,7 +12498,7 @@ function textDocLayout(blocks, format, maxPages = pageLimit) {
       probe.style.width = tableWidth + 'mm';
       probe.innerHTML = '<table><colgroup>' + widths.map(value => '<col style="width: ' + value + 'mm">').join('') +
         '</colgroup><tbody>' + clean.join('') + '</tbody></table>';
-      probe.firstElementChild.style.setProperty('--table-stroke', stroke + 'mm');
+      origoSetVar(probe.firstElementChild, '--table-stroke', stroke + 'mm');
       const heights = [...probe.querySelectorAll('tr')].map(row => Math.max(4, textDocRound(textDocMm(row) + 0.4)));
       probe.replaceChildren();
       probe.style.width = contentWidth + 'mm';
@@ -14189,7 +14198,7 @@ function pptxTable(table, box, kit, colors) {
     probe.className = 'layout-object-text';
     probe.style.cssText = 'position: absolute; left: -4000mm; top: 0; visibility: hidden; width: ' + tableWidth + 'mm;';
     probe.innerHTML = '<table><colgroup>' + columnWidths.map(value => '<col style="width: ' + value + 'mm">').join('') + '</colgroup><tbody>' + clean.join('') + '</tbody></table>';
-    probe.firstElementChild.style.setProperty('--table-stroke', '0.25mm');
+    origoSetVar(probe.firstElementChild, '--table-stroke', '0.25mm');
     document.body.append(probe);
     const rowHeights = [...probe.querySelectorAll('tr')].map((row, index) => Math.max(textDocRound(used[index].height * factor), textDocRound(textDocMm(row) + 0.4), 3));
     probe.remove();
@@ -14235,7 +14244,7 @@ function textDocCsvObjects(csv, columns, maxHeight = 19900) {
       probe.style.width = blockWidth + 'mm';
       probe.innerHTML = '<table><colgroup>' + widths.map(value => '<col style="width: ' + value + 'mm">').join('') +
         '</colgroup><tbody>' + markup.join('') + '</tbody></table>';
-      probe.firstElementChild.style.setProperty('--table-stroke', '0.25mm');
+      origoSetVar(probe.firstElementChild, '--table-stroke', '0.25mm');
       const heights = [...probe.querySelectorAll('tr')].map(row => Math.max(4, textDocRound(textDocMm(row) + 0.4)));
       probe.replaceChildren();
       let y = 0;
@@ -16357,7 +16366,7 @@ function updateAdjustControls() {
     const key = button.dataset.adjust, value = session.values[key];
     button.setAttribute('aria-pressed', String(key === session.active));
     button.classList.toggle('changed', Math.abs(value) >= 0.5);
-    button.style.setProperty('--amount', Math.abs(value) / 100);
+    origoSetVar(button, '--amount', Math.abs(value) / 100);
     button.querySelector('output').value = adjustFormat(value);
   }
   const [, label] = photoAdjustments.find(([key]) => key === session.active);
@@ -17831,7 +17840,7 @@ function lineColorSwatch(color) {
   button.title = color;
   button.setAttribute('aria-label', 'Farbe ' + color);
   button.setAttribute('aria-pressed', 'false');
-  button.style.setProperty('--swatch', color);
+  origoSetVar(button, '--swatch', color);
   return button;
 }
 
@@ -18028,7 +18037,7 @@ const lineStyleOptions = get('lineStyleOptions');
 
 function updateLineStylePreview(style) {
   lineStyleTrigger.dataset.lineStyle = style;
-  lineStyleTrigger.style.setProperty('--sample-style', style);
+  origoSetVar(lineStyleTrigger, '--sample-style', style);
   for (const button of lineStyleOptions.querySelectorAll('button')) {
     const selected = button.dataset.lineStyle === style;
     button.setAttribute('aria-pressed', String(selected));
@@ -18417,7 +18426,19 @@ function updateContextTools() {
     const cornerTarget = !gridSelected && layer?.visible &&
       selectedShapes().some(object => object.type === 'shape' && cornerEdges(object).length > 0);
     get('cornerTool').classList.toggle('ctx-off', !cornerTarget && !cornerToolEnabled);
-    // Trennstriche nur zwischen sichtbaren Knöpfen.
+    updateContextSeparatorsSoon();
+  } catch (error) { console.warn('Kontextwerkzeuge', error); }
+}
+// Trennstriche nur zwischen sichtbaren Knöpfen. Braucht berechnete Stile (order) und wird deshalb
+// gesammelt einmal vor dem nächsten Bild erledigt statt bei jedem Aufruf (schnellerer Start).
+var contextSeparatorsQueued = false;
+function updateContextSeparatorsSoon() {
+  if (contextSeparatorsQueued) return;
+  contextSeparatorsQueued = true;
+  requestAnimationFrame(() => { contextSeparatorsQueued = false; updateContextSeparators(); });
+}
+function updateContextSeparators() {
+  try {
     for (const group of document.querySelectorAll('#format > .format-group')) {
       const items = [...group.children].filter(child => child.matches('button, .tb-sep'))
         .map((child, index) => ({ child, index, order: Number(getComputedStyle(child).order) || 0 }))
@@ -19951,7 +19972,7 @@ function refreshGlyphGaps() {
     }
   }
   for (const [block, margin] of corrections) {
-    block.style.setProperty('--glyph-gap-margin', margin + 'px');
+    origoSetVar(block, '--glyph-gap-margin', margin + 'px');
     block.setAttribute('data-glyph-gap', '');
   }
 }
@@ -19997,7 +20018,7 @@ function validTabWidth(value) {
 }
 
 function setParagraphTabWidth(block, value) {
-  block.style.setProperty('--paragraph-tab-width', value + 'mm');
+  origoSetVar(block, '--paragraph-tab-width', value + 'mm');
 }
 
 function tabParagraph(range = editorRange) {
@@ -20025,7 +20046,7 @@ get('tabWidth').addEventListener('change', event => {
   if (currentTextField() === objectTextBox) {
     if (validTabWidth(value)) {
       shownTextObject.tabWidth = value;
-      objectTextBox.style.setProperty('--object-tab-width', value + 'mm');
+      origoSetVar(objectTextBox, '--object-tab-width', value + 'mm');
       renderLayerObjects();
     } else input.value = shownTextObject.tabWidth ?? 10;
     return;
@@ -20231,7 +20252,7 @@ function refreshTextWidths(root) {
     if (!ink?.classList.contains('text-width-ink')) continue;
     const ancestor = run.parentElement.closest('.text-width-run');
     const scale = Number(run.dataset.textWidth) / Number(ancestor?.dataset.textWidth ?? 100);
-    ink.style.setProperty('--text-width-scale', scale);
+    origoSetVar(ink, '--text-width-scale', scale);
     run.style.width = ink.offsetWidth * scale + 'px';
   }
 }
@@ -21024,8 +21045,8 @@ function formulaNode(data) {
   element.className = 'formula';
   element.dataset.formula = JSON.stringify(data);
   element.dataset.formulaDisplay = data.display;
-  if (data.indent) element.style.setProperty('--formula-indent', data.indent);
-  if (data.spaces) element.style.setProperty('--formula-spaces', data.spaces);
+  if (data.indent) origoSetVar(element, '--formula-indent', data.indent);
+  if (data.spaces) origoSetVar(element, '--formula-spaces', data.spaces);
   element.contentEditable = 'false';
   element.tabIndex = 0;
   element.title = 'Formel bearbeiten (Doppelklick oder Enter)';
@@ -21579,7 +21600,7 @@ window.addEventListener('beforeprint', () => {
       copy.toggleAttribute('data-landscape', pageOrientation === 'landscape');
       const [short, long] = pageSizes[pageSize];
       const fit = pageSize === 'A3' && printFitA4() ? Math.SQRT1_2 : 1;
-      copy.style.setProperty('--sheet-short', short + 'mm');
+      origoSetVar(copy, '--sheet-short', short + 'mm');
       copy.style.removeProperty('--paper-zoom');
       for (const element of copy.querySelectorAll('[id]')) {
         if (element.id === 'pageGridPattern') element.id += '-print-' + index;
@@ -21899,7 +21920,7 @@ function applyDocument(data, content, loadedLayers) {
     renderDesignLayers();
     baseTabWidth = validTabWidth(data.tabWidth) ? data.tabWidth : defaultTabWidth;
     nextTabWidth = validTabWidth(data.nextTabWidth) ? data.nextTabWidth : baseTabWidth;
-    editor.style.setProperty('--tab-width', baseTabWidth + 'mm');
+    origoSetVar(editor, '--tab-width', baseTabWidth + 'mm');
     updateTabWidth();
     typingSize = sizes.includes(data.typingSize) ? data.typingSize : undefined;
     const savedGap = data.nextGap ?? data.nextSpacing?.after ?? data.nextSpacing?.before;
@@ -25117,8 +25138,12 @@ const touchUi = (() => {
   }, { passive: false });
   const toolbar = document.querySelector('.app-toolbar');
   if (toolbar && window.ResizeObserver) {
-    new ResizeObserver(() => document.body.style.setProperty('--touch-toolbar-height', toolbar.offsetHeight + 'px'))
-      .observe(toolbar);
+    // Nur bei echter Änderung setzen: jedes Setzen lässt den Browser alle Stile neu berechnen (langsame PCs).
+    let toolbarHeight = '';
+    new ResizeObserver(() => {
+      const height = toolbar.offsetHeight + 'px';
+      if (height !== toolbarHeight) origoSetVar(document.body, '--touch-toolbar-height', toolbarHeight = height);
+    }).observe(toolbar);
   }
   function reset() {
     liveZoomEnd();
@@ -27978,7 +28003,7 @@ get('pageTextFrame').onchange = event => {
     explode.type = 'button';
     explode.id = 'railExplodeTool';
     explode.className = 'rail-quick';
-    explode.style.setProperty('--quick-order', '8');
+    origoSetVar(explode, '--quick-order', '8');
     const syncExplode = () => {
       explode.innerHTML = explodeSource.innerHTML;
       explode.title = explodeSource.disabled ? 'Konturen zerlegen: zuerst eine Form auswählen' : explodeSource.title;
@@ -28027,7 +28052,7 @@ get('pageTextFrame').onchange = event => {
     if (!button) continue;
     if (shape === 'curvedBand') rail.querySelector('[data-rail-shape="ellipse"]')?.after(button);
     button.classList.add('rail-quick');
-    button.style.setProperty('--quick-order', String(index + 2));
+    origoSetVar(button, '--quick-order', String(index + 2));
     button.closest('.rail-shapes').classList.add('rail-quick-group');
   }
   const keepQuick = () => {
@@ -28104,7 +28129,7 @@ get('pageTextFrame').onchange = event => {
   button.type = 'button';
   button.id = 'lineTool';
   button.className = 'rail-quick';
-  button.style.setProperty('--quick-order', '1');
+  origoSetVar(button, '--quick-order', '1');
   button.title = 'Linie: Startpunkt drücken, bis zum Endpunkt ziehen, loslassen. Rechtsklick startet eine neue Linie.';
   button.setAttribute('aria-label', 'Linie');
   button.setAttribute('aria-pressed', 'false');
@@ -28119,7 +28144,7 @@ get('pageTextFrame').onchange = event => {
   arrowButton.type = 'button';
   arrowButton.id = 'arrowTool';
   arrowButton.className = 'rail-quick';
-  arrowButton.style.setProperty('--quick-order', '1');
+  origoSetVar(arrowButton, '--quick-order', '1');
   arrowButton.title = 'Pfeil: an der Pfeilspitze drücken, den Schaft ziehen, loslassen. Bleibt aktiv bis Esc oder Mauszeiger.';
   arrowButton.setAttribute('aria-label', 'Pfeil');
   arrowButton.setAttribute('aria-pressed', 'false');
@@ -28130,7 +28155,7 @@ get('pageTextFrame').onchange = event => {
   doubleArrowButton.type = 'button';
   doubleArrowButton.id = 'doubleArrowTool';
   doubleArrowButton.className = 'rail-quick';
-  doubleArrowButton.style.setProperty('--quick-order', '1');
+  origoSetVar(doubleArrowButton, '--quick-order', '1');
   doubleArrowButton.title = 'Doppelpfeil: an der ersten Spitze drücken, ziehen, an der zweiten Spitze loslassen. Bleibt aktiv bis Esc oder Mauszeiger.';
   doubleArrowButton.setAttribute('aria-label', 'Doppelpfeil');
   doubleArrowButton.setAttribute('aria-pressed', 'false');
@@ -28141,7 +28166,7 @@ get('pageTextFrame').onchange = event => {
   smallDimButton.type = 'button';
   smallDimButton.id = 'smallDimTool';
   smallDimButton.className = 'rail-quick';
-  smallDimButton.style.setProperty('--quick-order', '1');
+  origoSetVar(smallDimButton, '--quick-order', '1');
   smallDimButton.title = 'Kleinmaß (Pfeile außen): an der ersten Maßhilfslinie drücken, zur zweiten ziehen, loslassen. Bleibt aktiv bis Esc oder Mauszeiger.';
   smallDimButton.setAttribute('aria-label', 'Kleinmaß');
   smallDimButton.setAttribute('aria-pressed', 'false');
@@ -28430,7 +28455,7 @@ get('pageTextFrame').onchange = event => {
   button.type = 'button';
   button.id = 'bezierLineTool';
   button.className = 'rail-quick';
-  button.style.setProperty('--quick-order', '1');
+  origoSetVar(button, '--quick-order', '1');
   button.title = 'Bézier-Linie: frei zeichnen, wird zur glatten Kurve (Punkte bearbeitbar). Enden rasten per Snap an.';
   button.setAttribute('aria-label', 'Bézier-Linie, Punkte bearbeitbar');
   button.setAttribute('aria-pressed', 'false');
@@ -28654,7 +28679,7 @@ get('pageTextFrame').onchange = event => {
   button.type = 'button';
   button.id = 'bezierPointsTool';
   button.className = 'rail-quick';
-  button.style.setProperty('--quick-order', '1');
+  origoSetVar(button, '--quick-order', '1');
   button.title = 'Bézier-Kurve: Anfangspunkt, Endpunkt, dann die Krümmung ziehen (Punkte bearbeitbar). Enden rasten per Snap an.';
   button.setAttribute('aria-label', 'Bézier-Kurve mit Anfangs- und Endpunkt, Punkte bearbeitbar');
   button.setAttribute('aria-pressed', 'false');
@@ -30939,7 +30964,7 @@ get('pageTextFrame').onchange = event => {
   const quick = railButton();
   if (quick) {
     quick.classList.add('rail-quick');
-    quick.style.setProperty('--quick-order', '7');
+    origoSetVar(quick, '--quick-order', '7');
     quick.closest('.rail-shapes')?.classList.add('rail-quick-group');
     quick.setAttribute('aria-pressed', 'false');
     quick.title = 'Kreisbogen: Startpunkt, Endpunkt, dann die Wölbung anklicken';
@@ -31183,7 +31208,7 @@ window.handToolActive = () => handToolOn || handSpace;
     button.dataset.railShape = 'circleCenter';
     button.setAttribute('aria-label', 'Kreis vom Mittelpunkt');
     const order = ellipseButton.style.getPropertyValue('--quick-order');
-    if (order) button.style.setProperty('--quick-order', order);
+    if (order) origoSetVar(button, '--quick-order', order);
     button.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" stroke-width="7"/>' +
       '<path d="M50 50H92" fill="none" stroke="currentColor" stroke-width="6" stroke-dasharray="9 6"/>' +
       '<path d="M40 50h20M50 40v20" fill="none" stroke="currentColor" stroke-width="7"/></svg>';
@@ -31466,8 +31491,8 @@ window.handToolActive = () => handToolOn || handSpace;
   pop.append(color, menu);
   document.body.append(pop);
   const refresh = () => {
-    pop.style.setProperty('--freehand-ink', drawStyle.color);
-    sample.style.setProperty('--weight-preview', drawStyle.stroke * 4 + 'px');
+    origoSetVar(pop, '--freehand-ink', drawStyle.color);
+    origoSetVar(sample, '--weight-preview', drawStyle.stroke * 4 + 'px');
     value.textContent = formatMillimeters.format(drawStyle.stroke) + ' mm';
     for (const choice of options.querySelectorAll('input')) choice.checked = Number(choice.value) === drawStyle.stroke;
   };
@@ -31484,7 +31509,7 @@ window.handToolActive = () => handToolOn || handSpace;
     const line = document.createElement('span');
     line.className = 'freehand-weight-sample';
     line.setAttribute('aria-hidden', 'true');
-    line.style.setProperty('--weight-preview', width * 4 + 'px');
+    origoSetVar(line, '--weight-preview', width * 4 + 'px');
     label.append(radio, line, formatMillimeters.format(width) + ' mm');
     options.append(label);
     radio.onchange = () => {
@@ -31590,7 +31615,7 @@ window.handToolActive = () => handToolOn || handSpace;
   button.id = 'bucketTool';
   button.className = 'rail-quick';
   button.style.order = '11';
-  button.style.setProperty('--quick-order', '11');
+  origoSetVar(button, '--quick-order', '11');
   button.title = 'Farbeimer: in eine Fläche tippen, um sie zu färben. Bleibt aktiv bis Esc oder Mauszeiger.';
   button.setAttribute('aria-label', 'Farbeimer');
   button.setAttribute('aria-pressed', 'false');
@@ -31695,9 +31720,9 @@ window.handToolActive = () => handToolOn || handSpace;
   }
   function sync() {
     const color = currentColor();
-    button.style.setProperty('--bucket-color', color);
-    options.style.setProperty('--bucket-color', color);
-    document.body.style.setProperty('--bucket-color', color);
+    origoSetVar(button, '--bucket-color', color);
+    origoSetVar(options, '--bucket-color', color);
+    origoSetVar(document.body, '--bucket-color', color);
     document.body.classList.toggle('bucket-hatch', state.mode === 'hatch');
     for (const swatch of swatches.querySelectorAll('.bucket-swatch')) {
       swatch.setAttribute('aria-pressed', String(swatch.dataset.color.toLowerCase() === color));
@@ -32324,7 +32349,7 @@ window.handToolActive = () => handToolOn || handSpace;
     button.type = 'button';
     button.id = id;
     button.className = 'rail-quick';
-    button.style.setProperty('--quick-order', String(order));
+    origoSetVar(button, '--quick-order', String(order));
     button.title = title;
     button.setAttribute('aria-label', label);
     button.setAttribute('aria-pressed', 'false');
@@ -32410,8 +32435,8 @@ window.handToolActive = () => handToolOn || handSpace;
   document.body.append(options);
 
   function sync() {
-    brushButton.style.setProperty('--brush-color', state.color);
-    options.style.setProperty('--brush-color', state.color);
+    origoSetVar(brushButton, '--brush-color', state.color);
+    origoSetVar(options, '--brush-color', state.color);
     for (const swatch of swatches.querySelectorAll('.bucket-swatch')) {
       swatch.setAttribute('aria-pressed', String(swatch.dataset.color.toLowerCase() === state.color));
     }
@@ -32419,9 +32444,9 @@ window.handToolActive = () => handToolOn || handSpace;
     widthSelect.value = String(state.width);
     opacitySelect.value = String(state.opacity);
     eraserSelect.value = String(state.eraser);
-    sample.style.setProperty('--brush-sample-h', Math.max(2, Math.min(18, state.width * 1.4)) + 'px');
+    origoSetVar(sample, '--brush-sample-h', Math.max(2, Math.min(18, state.width * 1.4)) + 'px');
     sample.style.opacity = state.opacity / 100;
-    paper.style.setProperty('--eraser-cursor', eraserCursor());
+    origoSetVar(paper, '--eraser-cursor', eraserCursor());
   }
   // Kreis als Mauszeiger des Radierers in seiner Größe auf dem Blatt (begrenzt auf 64 px).
   function eraserCursor() {
@@ -32854,7 +32879,7 @@ window.handToolActive = () => handToolOn || handSpace;
   group?.classList.add('rail-quick-group');
   [[trim, 8], [trimFix, 8], [extend, 8]].forEach(([button, order]) => {
     button.classList.add('rail-quick');
-    button.style.setProperty('--quick-order', String(order));
+    origoSetVar(button, '--quick-order', String(order));
   });
   corner.classList.add('rail-quick');
   corner.style.order = '10';
@@ -33094,12 +33119,19 @@ window.handToolActive = () => handToolOn || handSpace;
         event.target.closest('button, input, label, select')) return;
     event.stopPropagation();
   }, true);
-  addEventListener('resize', check);
-  new ResizeObserver(() => check()).observe(document.body);
-  new MutationObserver(() => setTimeout(check, 0)).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  // Prüfen kostet zwei volle Stil-Neuberechnungen: Anfragen sammeln und höchstens einmal pro Bild prüfen.
+  let checkQueued = false;
+  const checkSoon = () => {
+    if (checkQueued) return;
+    checkQueued = true;
+    requestAnimationFrame(() => { checkQueued = false; check(); });
+  };
+  addEventListener('resize', checkSoon);
+  new ResizeObserver(checkSoon).observe(document.body);
+  new MutationObserver(checkSoon).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   check();
-  setTimeout(check, 300);
-  document.fonts?.ready.then(check);
+  setTimeout(checkSoon, 300);
+  document.fonts?.ready.then(checkSoon);
 })();
 
 // Doppelklick (Maus) bzw. Doppeltipp (Finger, Stift) in ein Textfeld markiert den ganzen Text des Feldes –
@@ -33394,7 +33426,7 @@ body.phone .offset-pill .offset-pill-cancel { height: 38px; }
   button.id = 'offsetTool';
   button.className = 'rail-quick';
   button.style.order = '10';
-  button.style.setProperty('--quick-order', '10');
+  origoSetVar(button, '--quick-order', '10');
   button.title = 'Offset: Linie oder Form wählen, Abstand eingeben, Seite antippen – fertig.';
   button.setAttribute('aria-label', 'Offset (parallel kopieren)');
   button.setAttribute('aria-pressed', 'false');
@@ -34124,14 +34156,13 @@ body.phone .offset-pill .offset-pill-cancel { height: 38px; }
   const bar = get('status');
   const header = document.querySelector('.app-toolbar');
   const measure = () => {
-    document.body.style.setProperty('--status-height', bar.offsetHeight + 'px');
-    if (header) document.body.style.setProperty('--touch-toolbar-height', header.offsetHeight + 'px');
+    origoSetVar(document.body, '--status-height', bar.offsetHeight + 'px');
+    if (header) origoSetVar(document.body, '--touch-toolbar-height', header.offsetHeight + 'px');
   };
   if (window.ResizeObserver) {
     new ResizeObserver(measure).observe(bar);
     if (header) new ResizeObserver(measure).observe(header);
-  }
-  measure();
+  } else measure(); // Sonst misst der ResizeObserver gleich beim ersten Bild, ohne extra Neuberechnung.
 })();
 
 // Errors in ORIGO itself are shown in the status line with their place, so they can be reported.
@@ -34277,7 +34308,7 @@ window.addEventListener('error', event => {
     const natural = paper.getBoundingClientRect().width / paperZoom;
     if (!(available > 0 && natural > 0)) return;
     paperZoom = Math.max(0.2, Math.min(3, Math.floor(available / natural * 100) / 100));
-    paper.style.setProperty('--paper-zoom', paperZoom);
+    origoSetVar(paper, '--paper-zoom', paperZoom);
     scheduleGlyphGaps();
   }
   function apply() {
@@ -34481,7 +34512,7 @@ window.addEventListener('error', event => {
   for (const entry of tools) {
     if (entry.source) new MutationObserver(syncDock).observe(entry.source, { attributes: true, attributeFilter: ['aria-pressed', 'disabled', 'class'] });
   }
-  new ResizeObserver(() => document.body.style.setProperty('--phone-dock-h', dock.offsetHeight + 'px')).observe(dock);
+  new ResizeObserver(() => origoSetVar(document.body, '--phone-dock-h', dock.offsetHeight + 'px')).observe(dock);
   // Im Kreis: drei gleiche Reihen; die Verschiebung bleibt immer in der mittleren (Modulo einer Reihe), daher ohne Ende
   // in beide Richtungen. Start: „Auswahl“ ganz links.
   const roundWidth = () => track.scrollWidth / 3;
@@ -35177,7 +35208,7 @@ resetDocumentHistory();
   button.id = 'railDeleteSelected';
   button.className = 'rail-quick';
   button.style.order = '9999';
-  button.style.setProperty('--quick-order', '9999');
+  origoSetVar(button, '--quick-order', '9999');
   button.title = 'Ausgewählte Objekte löschen (Entf)';
   button.setAttribute('aria-label', 'Ausgewählte Objekte löschen');
   button.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 4.5l11 11M15.5 4.5l-11 11"/></svg>';
@@ -35207,7 +35238,7 @@ resetDocumentHistory();
       .filter(box => box.height > 0 && box.bottom >= innerHeight - 120);
     const top = bars.length ? Math.min(...bars.map(box => box.top)) : innerHeight - 80;
     const value = Math.max(8, Math.round(innerHeight - top + 8)) + 'px';
-    if (document.body.style.getPropertyValue('--phone-pop-bottom') !== value) document.body.style.setProperty('--phone-pop-bottom', value);
+    if (document.body.style.getPropertyValue('--phone-pop-bottom') !== value) origoSetVar(document.body, '--phone-pop-bottom', value);
   };
   const sizes = new ResizeObserver(update);
   const watched = new WeakSet();
@@ -35248,7 +35279,7 @@ resetDocumentHistory();
     button.type = 'button';
     button.id = id;
     button.className = 'rail-quick';
-    button.style.setProperty('--quick-order', String(order));
+    origoSetVar(button, '--quick-order', String(order));
     button.style.order = String(order);
     button.title = title;
     button.setAttribute('aria-label', label);
@@ -38549,8 +38580,8 @@ body.dock-bottom-on:not(.phone) .surface { padding-bottom: calc(48px + var(--doc
       }
       if (side === 'top') topPad = used; else bottomPad = used;
     }
-    document.body.style.setProperty('--dock-top-pad', topPad + 'px');
-    document.body.style.setProperty('--dock-bottom-pad', bottomPad + 'px');
+    origoSetVar(document.body, '--dock-top-pad', topPad + 'px');
+    origoSetVar(document.body, '--dock-bottom-pad', bottomPad + 'px');
     document.body.classList.toggle('dock-top-on', topPad > 0);
     document.body.classList.toggle('dock-bottom-on', bottomPad > 0);
   }
@@ -39743,7 +39774,7 @@ body.toolbar-groups-all-hidden:not(.phone) .app-toolbar { padding-bottom: 4px; }
     const before = paper.getBoundingClientRect();
     const fx = (cx - before.left) / before.width, fy = (cy - before.top) / before.height;
     paperZoom = zoom;
-    paper.style.setProperty('--paper-zoom', zoom);
+    origoSetVar(paper, '--paper-zoom', zoom);
     const after = paper.getBoundingClientRect();
     scrollViewBy(after.left + fx * after.width - cx, after.top + fy * after.height - cy);
     scheduleGlyphGaps();
@@ -40367,6 +40398,7 @@ body.toolbar-groups-all-hidden:not(.phone) .app-toolbar { padding-bottom: 4px; }
     if (select === field) return close();
     close();
     select = field;
+    prune(field, true);
     const names = [...field.options].filter(option => !option.disabled && option.value).map(option => option.value);
     const used = recent().filter(name => names.includes(name));
     const rows = [];
@@ -40396,27 +40428,66 @@ body.toolbar-groups-all-hidden:not(.phone) .app-toolbar { padding-bottom: 4px; }
   const generic = ['monospace', 'serif', 'sans-serif'];
   const baseWidth = {};
   for (const family of generic) { measure.font = '72px ' + family; baseWidth[family] = measure.measureText(sample).width; }
+  // Schneller Start: Das Prüfen von rund 250 Schriften kostet auf langsamen PCs spürbar Zeit (jede Schrift wird
+  // dabei von der Festplatte geladen). Das Ergebnis wird deshalb gemerkt (localStorage) und beim Start nur noch
+  // nachgeschlagen; neu geprüft wird später in Leerlaufzeiten, und spätestens beim Öffnen der Schriftliste.
+  const FONT_CACHE = 'origo.fontsInstalled.v1';
   const known = new Map();
+  try { for (const [name, found] of Object.entries(JSON.parse(localStorage.getItem(FONT_CACHE) || '{}') || {})) known.set(name, !!found); } catch {}
+  const checkedNow = new Set();
+  let saveTimer = 0;
+  const saveKnown = () => {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => { try { localStorage.setItem(FONT_CACHE, JSON.stringify(Object.fromEntries(known))); } catch {} }, 500);
+  };
   const webFonts = () => new Set([...(document.fonts || [])].map(face => face.family.replace(/["']/g, '').toLowerCase()));
-  const installed = name => {
-    if (known.has(name)) return known.get(name);
-    let found = webFonts().has(name.toLowerCase());
-    if (!found) for (const family of generic) {
+  const measureInstalled = name => {
+    let found = false;
+    for (const family of generic) {
       measure.font = '72px "' + name.replace(/["\\]/g, '') + '", ' + family;
       if (Math.abs(measure.measureText(sample).width - baseWidth[family]) > 0.5) { found = true; break; }
     }
-    known.set(name, found);
+    checkedNow.add(name);
+    if (known.get(name) !== found) { known.set(name, found); saveKnown(); }
     return found;
   };
-  const prune = field => {
+  // now = true: noch Ungeprüftes sofort messen (Liste wird geöffnet). Sonst nur Gemerktes verwenden.
+  const installed = (name, now, web) => {
+    if ((web || webFonts()).has(name.toLowerCase())) return true;
+    if (known.has(name) && (checkedNow.has(name) || !now)) return known.get(name);
+    return now ? measureInstalled(name) : true;
+  };
+  const prune = (field, now = false) => {
+    const web = webFonts();
     for (const option of [...field.options]) {
-      if (option.value && option.value !== field.value && !installed(option.value)) option.remove();
+      if (option.value && option.value !== field.value && !installed(option.value, now, web)) option.remove();
     }
   };
   for (const field of fields()) {
     prune(field);
     new MutationObserver(() => prune(field)).observe(field, { childList: true });
   }
+  // Im Leerlauf alle Schriften (auch die gemerkt fehlenden) neu prüfen; taucht eine neu installierte auf,
+  // wird die Liste neu aufgebaut.
+  const idle = window.requestIdleCallback ? callback => requestIdleCallback(callback, { timeout: 4000 }) : callback => setTimeout(() => callback({ timeRemaining: () => 8 }), 50);
+  const recheckFonts = () => {
+    const all = typeof fontNames !== 'undefined' ? [...fontNames] : [...new Set(fields().flatMap(field => [...field.options].map(option => option.value)))];
+    const web = webFonts();
+    const todo = all.filter(name => name && !web.has(name.toLowerCase()) && !checkedNow.has(name));
+    let appeared = false;
+    const step = deadline => {
+      while (todo.length && deadline.timeRemaining() > 2) {
+        const name = todo.shift();
+        const before = known.get(name);
+        if (measureInstalled(name) && before === false) appeared = true;
+      }
+      if (todo.length) return idle(step);
+      if (appeared && typeof addFontFamilies === 'function') addFontFamilies([]);
+      else for (const field of fields()) prune(field);
+    };
+    idle(step);
+  };
+  window.addEventListener('load', () => setTimeout(recheckFonts, 2500), { once: true });
   for (const field of fields()) {
     field.setAttribute('aria-haspopup', 'listbox');
     field.addEventListener('mousedown', event => {
