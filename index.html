@@ -1198,10 +1198,12 @@ dialog.template-gallery::backdrop { background: #18253a70; }
 @media print { .autosave-toggle { display: none !important; } }
 /* Noch nicht als .ori gespeichert: Schalter blass, orangefarbenes „!“ als Hinweis. */
 body.phone .autosave-toggle { position: relative; }
+/* Am Smartphone gibt es kein Autospeichern: Schalter ausblenden. */
+body.phone #autosaveToggle { display: none !important; }
 .autosave-toggle.autosave-waiting .raster-switch { opacity: .45; }
 .autosave-toggle.autosave-waiting span { color: #8a94a3; }
 .autosave-toggle.autosave-waiting::after { content: "!"; position: absolute; top: -5px; right: -3px; width: 13px; height: 13px; border-radius: 50%; background: #e8892c; color: #fff; font: 700 9px/13px system-ui, sans-serif; text-align: center; pointer-events: none; }
-/* Computer/iPad: ganz rechts oben in der Kopfleiste neben dem Logo (iPhone: im Menü ☰). */
+/* Computer/iPad: ganz rechts oben in der Kopfleiste neben dem Logo (Smartphone: kein Autospeichern). */
 body:not(.phone) .file-tools > #autosaveToggle { position: absolute; top: 54px; right: clamp(10px, 2.4vw, 22px); width: 36px; margin: 0; z-index: 2; }
 /* Einheitliche Werkzeugleiste: gleiche Knopfgröße, 24er-Symbole mit 1,6er Linie, ein Akzent, klare Gruppen */
 @media screen {
@@ -34968,7 +34970,7 @@ try { focusEditorAt(); } catch (error) { console.warn(error); }
 renderPages();
 savedDocument = serializeDocument();
 resetDocumentHistory();
-// Autospeichern: Schalter „Auto“ rechts oben unter „Hilfe“ (iPhone: im Menü ☰). Beim allerersten Start an; die letzte Einstellung
+// Autospeichern: Schalter „Auto“ rechts oben unter „Hilfe“ (am Smartphone kein Autospeichern). Beim allerersten Start an; die letzte Einstellung
 // bleibt im Browser (localStorage). Ist er an, sichert ORIGO jede Änderung nach wenigen Sekunden:
 //  - in die geöffnete .ori-Datei, wenn der Browser das erlaubt (Chrome/Edge, nachdem einmal mit „Speichern“
 //    eine Datei gewählt wurde),
@@ -35038,9 +35040,11 @@ resetDocumentHistory();
   let lastChecked;
   let lastHandle;
   let failedHandle;
+  // Am Smartphone (schmaler Bildschirm, body.phone) ist Autospeichern abgeschaltet.
+  const onPhone = () => document.body.classList.contains('phone');
   async function autosave(fresh = false) {
     refresh();
-    if (!wanted || !ready() || busy || restoringHistory) return;
+    if (onPhone() || !wanted || !ready() || busy || restoringHistory) return;
     let data;
     if (fresh) {
       try { data = serializeDocument(); } catch { return; }
@@ -35108,13 +35112,14 @@ resetDocumentHistory();
     let data;
     try { data = serializeDocument(); } catch { return; }
     if (data === savedDocument) return;
-    if (wanted && ready()) writeBackup(data);
+    if (wanted && ready() && !onPhone()) writeBackup(data);
     event.preventDefault();
     event.returnValue = '';
   });
 
   // Beim Start: nicht gespeicherte Sicherung zum Wiederherstellen anbieten.
   const offerRestore = async () => {
+    if (onPhone()) return;
     const backup = await readBackup();
     backupData = backup?.data ?? '';
     if (!backup?.data || backup.data === savedDocument) return;
@@ -36338,7 +36343,7 @@ dialog.about-dialog::backdrop { background: #18253a70; }
         <dt>Word, PowerPoint, RTF, Text, Markdown und CSV</dt><dd><strong>Öffnen</strong> macht daraus ein neues Dokument mit so vielen Seiten wie nötig (höchstens 100), alles sofort bearbeitbar: <strong>Word</strong> (<code>.docx</code>): Text mit Schriftgröße, Farbe, fett/kursiv/unterstrichen, Ausrichtung, Überschriften, Aufzählungen und Nummerierung, Tabellen, Bilder und Seitenumbrüche; Word-Formen (Rechteck, Ellipse, Raute, Dreieck, Blockpfeile, Linien und Pfeile, Verbinder, Textfelder, Gruppen, SmartArt) werden ORIGO-Formen mit Farbe und Strichstärke, zusammengehörige Teile als Gruppe. Excel-Diagramme, Kopf- und Fußzeilen sowie Bilder im Format EMF/WMF kommen nicht mit (die Statuszeile nennt, was fehlt). Alte <code>.doc</code>-Dateien in Word zuerst als <code>.docx</code> speichern. <strong>PowerPoint</strong> (<code>.pptx</code>): jede Folie wird eine Seite (A4 quer, Folie maßstäblich eingepasst); Titel und Texte mit Aufzählungen, Formen, Linien und Pfeile, Gruppen, Bilder, Tabellen, SmartArt und eine farbige Folienfarbe als Hintergrund-Rechteck, auch Logos und Formen aus dem Folienmaster. Excel-Diagramme, Videos und Animationen kommen nicht mit; ausgeblendete Folien werden ausgelassen. <strong>RTF</strong>: Text mit fett/kursiv/unterstrichen, Größe, Farbe, Ausrichtung, Links, einfache Tabellen und PNG/JPEG-Bilder. <strong>Text</strong> (<code>.txt</code>): jede Zeile bleibt eine Zeile (UTF-8 oder Windows-Zeichensatz). <strong>Markdown</strong> (<code>.md</code>): Überschriften, fett/kursiv, Code, Links, Listen, Zitate, Trennlinien und Tabellen. <strong>CSV</strong> (<code>.csv</code>, <code>.tsv</code>): wird eine ORIGO-Tabelle am Stück (Trennzeichen <code>;</code> <code>,</code> Tab oder <code>|</code> wird erkannt, Zahlen rechtsbündig, Kopfzeile fett). Ist sie breiter als das Blatt, fragt ORIGO zuerst, welche Spalten du brauchst. Nichts wird auf weitere Seiten verteilt: ORIGO wählt A4 oder A3, und wenn die Tabelle auch dafür zu groß ist, ein unendliches Blatt, das mitwächst – die Tabelle lässt sich danach frei anpassen. Sie bleibt eine durchgehende Tabelle (bis 1000 Zeilen und 1000 Spalten; noch größere werden in gruppierte Teile geteilt). Beim Einfügen über <strong>Bild</strong> in ein normales Blatt kommt nur, was auf die Seite passt. <strong>Einfügen</strong> in die aktuelle Seite: über <strong>Bild</strong> die Datei wählen oder aufs Blatt ziehen – dann kommt, was auf die Seite passt (bei PowerPoint die erste Folie).</dd>
         <dt>DXF (AutoCAD &amp; andere CAD-Programme)</dt><dd><strong>Öffnen</strong> einer <code>.dxf</code>-Datei macht daraus ein neues Dokument (A4, hoch oder quer): Linien, Polylinien, Kreise, Bögen, Ellipsen, Splines, Texte, Bemaßungen, Blöcke und Schraffuren werden zu ORIGO-Objekten, die du sofort einzeln anklicken, verschieben und ändern kannst. Alles liegt in „Ebene 1“; der CAD-Layer steht als Name beim Objekt (z.&nbsp;B. „Layer KONTUR“). Passt die Zeichnung nicht 1:1 aufs Blatt, wählt ORIGO einen Normmaßstab (1:2, 1:5, 1:10 …) und zeigt ihn unten in der Statuszeile. <strong>Einfügen</strong> in die aktuelle Seite: über <strong>Bild</strong> eine <code>.dxf</code> wählen oder die Datei aufs Blatt ziehen – auch dann ist jedes Teil einzeln bearbeitbar. <strong>Speichern unter → DXF</strong> schreibt die aktuelle Seite als DXF (Version R12, Millimeter): Linien, Kreise und Bögen bleiben echte CAD-Geometrie, Texte bleiben Text, Schraffuren werden Linien, jede ORIGO-Ebene wird ein Layer. Bilder und Farbverläufe kommen nicht mit. Texte aus DXF-Dateien erscheinen in der eingebauten Normschrift <strong>osifont</strong> (ISO 3098), wie im CAD-Programm. <strong>DWG</strong> (das eigene Format von AutoCAD) kann ORIGO nicht lesen: in AutoCAD „Speichern unter → DXF“ wählen (oder mit dem kostenlosen ODA File Converter umwandeln).</dd>
         <dt>PDF aus CAD-Programmen und Adobe Illustrator</dt><dd><strong>Öffnen</strong> einer <code>.pdf</code> oder einer Illustrator-Datei (<code>.ai</code>) macht daraus ein neues Dokument, jede PDF-Seite wird eine ORIGO-Seite (A5, A4 oder A3 wie die PDF, größere Pläne verkleinert auf A3). ORIGO liest die echten Linien, Kreise, Bögen, Kurven, gefüllten Flächen und Texte aus der PDF und macht daraus Objekte, die du sofort einzeln anklicken, verschieben und ändern kannst, maßgenau (Maßstab 1:1, wenn das Blatt passt) und in den Farben, Strichstärken und Strichlinien der PDF. Alles liegt in „Ebene 1“. Eingebettete Bilder (z.&nbsp;B. eine 3D-Ansicht) bleiben Bilder. <strong>Einfügen</strong> in die aktuelle Seite: über <strong>Bild</strong> eine <code>.pdf</code> wählen oder die Datei aufs Blatt ziehen (Seite 1 der PDF). Das klappt mit PDFs, die direkt aus einem CAD- oder Zeichenprogramm gespeichert wurden. Eine <strong>eingescannte</strong> PDF ist nur ein Foto ohne Linien: sie kommt als Bild, Texte liest dann die <strong>Texterkennung</strong>. Hat das CAD-Programm die Schrift in Linien umgewandelt, kommt sie als Linien statt als Text. Texte bekommen die ähnlichste ORIGO-Schrift (Normschriften wie ISOCPEUR, romans, txt → osifont; Helvetica/Arial → Arial; Times → Times New Roman; Courier → Courier New); unter „Objekt in dieser Ebene“ steht beim Textfeld die <strong>Originalschrift</strong> der PDF mit Größe, z.&nbsp;B. „Original in der PDF: ArialMT, 8 pt“. <strong>Illustrator (<code>.ai</code>)</strong>: geht, wenn die Datei mit „PDF-kompatible Datei erstellen“ gespeichert wurde (in Illustrator Standard); jede Zeichenfläche wird eine Seite. Ältere <code>.ai</code>-Dateien ohne diesen Teil in Illustrator als PDF oder SVG speichern. Beim ersten Mal wird der PDF-Leser geladen (ca. 2 MB), danach geht es ohne Internet.</dd>
-        <dt>Autospeichern (Schalter „Auto“)</dt><dd>Ganz oben rechts in der Zeile der Menüleiste, neben dem Logo (iPhone: im Menü ☰). Der Schalter wird erst aktiv, wenn das Dokument einmal mit „Speichern“ als <code>.ori</code> gespeichert wurde; bis dahin ist er blass und zeigt ein orangefarbenes <strong>!</strong> (nach Neu, Öffnen, Vorlage oder Import wieder). Danach sichert ORIGO jede Änderung nach wenigen Sekunden: in Chrome/Edge direkt in die gewählte <code>.ori</code>-Datei. Safari und iPhone/iPad können eine Datei nicht selbst überschreiben; dort sichert ORIGO die Änderungen im Browser und bietet sie beim nächsten Start zum <strong>Wiederherstellen</strong> an. Für die Datei dort weiter „Speichern“. ORIGO merkt sich, ob du den Schalter an- oder ausschaltest (beim ersten Start an).</dd>
+        <dt>Autospeichern (Schalter „Auto“)</dt><dd>Ganz oben rechts in der Zeile der Menüleiste, neben dem Logo. Am Smartphone gibt es kein Autospeichern (dort mit „Speichern“ sichern). Der Schalter wird erst aktiv, wenn das Dokument einmal mit „Speichern“ als <code>.ori</code> gespeichert wurde; bis dahin ist er blass und zeigt ein orangefarbenes <strong>!</strong> (nach Neu, Öffnen, Vorlage oder Import wieder). Danach sichert ORIGO jede Änderung nach wenigen Sekunden: in Chrome/Edge direkt in die gewählte <code>.ori</code>-Datei. Safari und iPad können eine Datei nicht selbst überschreiben; dort sichert ORIGO die Änderungen im Browser und bietet sie beim nächsten Start zum <strong>Wiederherstellen</strong> an. Für die Datei dort weiter „Speichern“. ORIGO merkt sich, ob du den Schalter an- oder ausschaltest (beim ersten Start an).</dd>
         <dt>Schließen mit ×</dt><dd>Gibt es ungespeicherte Änderungen, fragt der Browser vor dem Schließen nach („Seite verlassen?“). Das Fenster kommt vom Browser selbst und hat keinen „Speichern“-Knopf: zum Speichern „Abbrechen“ wählen und dann „Speichern“. Am iPhone/iPad gibt es diese Rückfrage nicht; dort hilft Autospeichern.</dd>
         <dt>Blattgröße A3, A4, A5</dt><dd>In <strong>Seite &amp; Raster → Seitenformat</strong> DIN A3, A4 oder A5, jeweils hoch oder quer. Jedes Blatt hat seine eigene Größe; gedruckt wird in dieser Größe. <strong>A3 auf einem A4-Drucker:</strong> bei einem A3-Blatt den Haken <strong>A3 auf A4 verkleinert drucken</strong> setzen. Das Blatt wird dann auf 71&nbsp;% verkleinert, ein Plan in 1:50 ist auf dem Papier etwa 1:71 (nicht mehr maßhaltig). Maßhaltig in A3: im Copyshop drucken oder als PDF speichern und dort drucken lassen.</dd>
         <dt>Drucken</dt><dd>Druckt alle Seiten. Das Raster wird nur gedruckt, wenn „Raster mitdrucken“ an ist. Am iPhone notfalls „Speichern unter → PDF“ und dann über „Teilen → Drucken“.</dd>
