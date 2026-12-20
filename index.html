@@ -10,6 +10,17 @@
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-title" content="ORIGO Studio">
 <meta name="theme-color" content="#ffffff">
+<style id="origoBoot">html.origo-booting body { visibility: hidden; } html.origo-booting { background: #eaeef4; }</style>
+<script>
+// Beim Start bleibt die Oberfläche unsichtbar, bis alle Teile (Leisten, Menüs, Seitenleisten) fertig aufgebaut sind –
+// sonst sieht man kurz eine halbfertige bzw. „alte“ Oberfläche, die sich dann umbaut.
+document.documentElement.classList.add('origo-booting');
+(() => {
+  const show = () => document.documentElement.classList.remove('origo-booting');
+  window.addEventListener('load', () => requestAnimationFrame(() => requestAnimationFrame(show)), { once: true });
+  setTimeout(show, 8000); // Sicherheitsnetz, falls etwas beim Laden hängt
+})();
+</script>
 <style>
 :root { font: 16px/1.45 system-ui, sans-serif; color: #18253a; background: #e8edf4; }
 * { box-sizing: border-box; }
