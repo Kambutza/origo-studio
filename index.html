@@ -4095,6 +4095,7 @@ paper.addEventListener('contextmenu', event => {
   get('contextTextAlign').hidden = get('contextTextVAlign').hidden = get('contextEditText').hidden;
   get('contextTextStyle').hidden = get('contextEditText').hidden;
   if (!get('contextTextStyle').hidden) markTextStyle(object);
+  window.origoTextFlow?.contextMenu(object, single);
   get('contextImageWand').hidden = !single || get('openImageWand').disabled;
   get('contextCropImage').hidden = !single || get('cropImageTool').disabled;
   get('contextStraightenImage').hidden = !single || get('straightenImageTool').disabled;
@@ -5079,6 +5080,10 @@ function readDesignLayers(data) {
           sourceFont: typeof item.sourceFont === 'string' && item.sourceFont.trim() && item.sourceFont.length <= 120 ? item.sourceFont : undefined,
           tabWidth: validTabWidth(item.tabWidth) ? item.tabWidth : undefined,
           verticalAlign: savedVerticalAlignment(item.verticalAlign),
+          ...(typeof item.flowId === 'string' && /^[a-z0-9-]{1,64}$/i.test(item.flowId) && Number.isInteger(item.flowIndex) &&
+            item.flowIndex >= 0 && item.flowIndex < 10000 ? { flowId: item.flowId, flowIndex: item.flowIndex,
+            flowCount: Number.isInteger(item.flowCount) ? item.flowCount : undefined,
+            flowStory: typeof item.flowStory === 'string' ? cleanMarkup(item.flowStory).innerHTML : undefined } : {}),
           lineGrid: validLineGrid(item.lineGrid) ? item.lineGrid : undefined,
           fillColor: /^#[0-9a-f]{6}$/i.test(item.fillColor) ? item.fillColor : undefined,
           stroke: appearance.stroke ?? (shapeStrokeWidths.includes(item.tableStroke) ? item.tableStroke : undefined),
@@ -6665,6 +6670,7 @@ function drawShapeBase(object) {
 }
 
 function renderLayerObjects() {
+  window.origoTextFlow?.beforeRender();
   scheduleDocumentHistory();
   const objects = document.createDocumentFragment();
   editor.style.zIndex = layers.findIndex(layer => layer.isBase) * 2 + 1;
@@ -6829,6 +6835,7 @@ function highlightObject() {
   }
   updateWebSize();
   updateTableMeasures();
+  window.origoTextFlow?.decorate();
 }
 
 function tableTracks(object, table, columns) {
@@ -17152,6 +17159,7 @@ function storeObjectText() {
   shownTextObject.text = stripPreview(objectTextBox.innerText);
   shownTextObject.markup = cleanMarkup(stripPreview(objectTextBox.innerHTML)).innerHTML;
   fitTrimmedFirstLines(objectTextBox);
+  window.origoTextFlow?.textEdited();
   const shownOption = objectList.selectedOptions[0];
   if (shownOption?.value === String(activeObject)) shownOption.textContent =
     (shownOption.textContent.startsWith('\u00a0') ? '\u00a0\u00a0\u00a0\u00a0' : '') + objectName(shownTextObject, activeObject);
@@ -21305,6 +21313,7 @@ function cleanMarkup(markup) {
         if (['normal', 'italic'].includes(node.style.fontStyle)) clean.style.fontStyle = node.style.fontStyle;
         if (['none', 'underline'].includes(node.style.textDecorationLine)) clean.style.textDecorationLine = node.style.textDecorationLine;
         if (['div', 'p'].includes(tag)) {
+          if (node.hasAttribute('data-flow-cont')) clean.setAttribute('data-flow-cont', '');
           const tab = node.style.getPropertyValue('--paragraph-tab-width').trim();
           const tabValue = Number(tab.endsWith('mm') ? tab.slice(0, -2) : NaN);
           if (validTabWidth(tabValue)) setParagraphTabWidth(clean, tabValue);
@@ -41635,6 +41644,575 @@ body.phone .tbc-list li button, body.touch-ui .tbc-list li button { min-width: 4
   apply();
   // Manche Knöpfe entstehen erst nach dem Laden: dann noch einmal anwenden.
   window.addEventListener('load', () => setTimeout(apply, 50));
+})();
+</script>
+<style id="origoTextFlowStyle">
+.flow-badge { position: absolute; z-index: 2; display: none; box-sizing: border-box; width: calc(16px / var(--paper-zoom, 1)); height: calc(16px / var(--paper-zoom, 1)); padding: 0; border: calc(1px / var(--paper-zoom, 1)) solid #1f5fbf; border-radius: calc(3px / var(--paper-zoom, 1)); background: #fff; color: #1f5fbf; font: 700 calc(11px / var(--paper-zoom, 1)) / calc(14px / var(--paper-zoom, 1)) system-ui, sans-serif; text-align: center; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation; line-height: calc(14px / var(--paper-zoom, 1)) !important; }
+.design .flow-badge { display: block; }
+.flow-badge-out, .flow-badge-overflow { right: 0; bottom: 0; }
+.flow-badge-in { right: 0; top: 0; }
+.flow-badge-overflow { border-color: #c62828; color: #c62828; }
+.touch-ui .flow-badge { width: calc(24px / var(--paper-zoom, 1)); height: calc(24px / var(--paper-zoom, 1)); font-size: calc(15px / var(--paper-zoom, 1)); line-height: calc(22px / var(--paper-zoom, 1)) !important; }
+body.flow-linking .layout-object-text, body.flow-linking .paper { cursor: copy !important; }
+body.flow-linking .layout-object-text:not(.layout-table):hover { outline: calc(2px / var(--paper-zoom, 1)) dashed #1f5fbf; outline-offset: calc(1px / var(--paper-zoom, 1)); }
+@media print { .flow-badge { display: none !important; } }
+</style>
+<script>
+// Textfluss (wie in Publisher): Textfelder lassen sich zu einer Kette verbinden. Was im ersten Feld keinen Platz hat,
+// läuft automatisch im nächsten weiter – auch über Seiten hinweg. Jedes Feld der Kette trägt flowId (Kennung der Kette),
+// flowIndex (Platz in der Kette ab 0), flowCount (Anzahl Felder) und flowStory (der ganze Text). Im Feld selbst steht
+// in markup nur der sichtbare Teil; ein mitten im Absatz geteilter Absatz trägt im Folgefeld data-flow-cont.
+(() => {
+  const idPattern = /^[a-z0-9-]{1,64}$/i;
+  const signatures = new Map();
+  let pending = null;            // { id } – Kette, die gerade ein Folgefeld sucht
+  let typingTimer;
+  let pagesTimer;
+  const isTable = object => (object?.markup ?? '').startsWith('<table>');
+  const flowable = object => object?.type === 'text' && !isTable(object);
+  const inChain = object => flowable(object) && typeof object.flowId === 'string' && idPattern.test(object.flowId) &&
+    Number.isInteger(object.flowIndex);
+  const newId = () => 'flow-' + Math.random().toString(36).slice(2, 10);
+  const stripFlow = object => { delete object.flowId; delete object.flowIndex; delete object.flowCount; delete object.flowStory; };
+
+  // Alle Textfelder des Dokuments: aktive Seite aus „layers“, die anderen aus den gespeicherten Seiten.
+  function everyObject() {
+    const result = [];
+    pages.forEach((entry, page) => {
+      const list = page === activePage ? layers : entry?.layers;
+      list?.forEach((layer, layerIndex) => layer?.objects?.forEach((object, index) =>
+        result.push({ object, page, layer: layerIndex, index })));
+    });
+    return result;
+  }
+  function chains() {
+    const map = new Map();
+    for (const item of everyObject()) {
+      if (!inChain(item.object)) continue;
+      if (!map.has(item.object.flowId)) map.set(item.object.flowId, []);
+      map.get(item.object.flowId).push(item);
+    }
+    for (const [id, members] of map) {
+      members.sort((a, b) => a.object.flowIndex - b.object.flowIndex || a.page - b.page || a.layer - b.layer || a.index - b.index);
+      // Kopierte Felder (gleiche Kennung, gleicher Platz): die Kopie wird ein normales Textfeld.
+      const seen = new Set();
+      map.set(id, members.filter(item => {
+        if (!seen.has(item.object.flowIndex)) { seen.add(item.object.flowIndex); return true; }
+        stripFlow(item.object);
+        return false;
+      }));
+    }
+    return map;
+  }
+
+  // Oberste Blöcke eines Texts; lose Zeilenteile werden in einen Absatz gefasst.
+  function blocksOf(markup) {
+    const source = document.createElement('template');
+    source.innerHTML = markup ?? '';
+    const blocks = [];
+    let loose = null;
+    for (const node of [...source.content.childNodes]) {
+      const block = node.nodeType === Node.ELEMENT_NODE && ['DIV', 'P', 'TABLE'].includes(node.tagName);
+      if (block) { loose = null; blocks.push(node); continue; }
+      if (node.nodeType === Node.TEXT_NODE && !node.data.length) continue;
+      if (!loose) { loose = document.createElement('div'); blocks.push(loose); }
+      loose.append(node);
+    }
+    return blocks;
+  }
+  function joinParts(parts) {
+    const story = [];
+    parts.forEach(markup => {
+      blocksOf(markup).forEach((block, index) => {
+        const continued = index === 0 && block.hasAttribute?.('data-flow-cont');
+        block.removeAttribute?.('data-flow-cont');
+        const previous = story[story.length - 1];
+        if (continued && previous && previous.tagName !== 'TABLE' && block.tagName !== 'TABLE') previous.append(...block.childNodes);
+        else story.push(block);
+      });
+    });
+    const holder = document.createElement('div');
+    holder.append(...story);
+    return holder.innerHTML;
+  }
+  function storyOf(members) {
+    const count = members.length;
+    const complete = members.every((item, index) => item.object.flowIndex === index && item.object.flowCount === count);
+    const stored = members.find(item => typeof item.object.flowStory === 'string')?.object.flowStory;
+    // Feld gelöscht (Lücke in der Kette): der gespeicherte Gesamttext gilt. Sonst zählt, was in den Feldern steht.
+    if (!complete && stored !== undefined) return stored;
+    return joinParts(members.map(item => item.object.markup ?? escapeText(item.object.text ?? '')));
+  }
+  function escapeText(text) {
+    const holder = document.createElement('div');
+    for (const line of text.split('\n')) {
+      const block = document.createElement('div');
+      if (line) block.textContent = line; else block.append(document.createElement('br'));
+      holder.append(block);
+    }
+    return text ? holder.innerHTML : '';
+  }
+
+  // Unsichtbares Messfeld mit Größe, Rand und Zeilenraster des Textfelds.
+  function probeFor(object) {
+    const element = document.createElement('div');
+    element.className = 'layout-object layout-object-text flow-probe';
+    element.style.cssText = 'position: fixed; left: -30000px; top: 0; pointer-events: none;';
+    element.style.width = object.width + 'mm';
+    element.style.height = object.height + 'mm';
+    applyLineGrid(element, object);
+    if (object.tabWidth) element.style.setProperty('--object-tab-width', object.tabWidth + 'mm');
+    const frameStroke = object.stroke ?? (object.color ? 0.25 : 0);
+    if (frameStroke > 0 && !object.noContour) {
+      element.dataset.frame = '';
+      element.style.setProperty('--frame-stroke', frameStroke + 'mm');
+      element.style.setProperty('--frame-padding', frameStroke + Math.max(1, frameStroke) + 'mm');
+    }
+    document.body.append(element);
+    return element;
+  }
+  const fits = element => element.scrollHeight <= element.clientHeight + 0.5;
+
+  function pathTo(root, node) {
+    const path = [];
+    while (node !== root) { path.unshift([...node.parentNode.childNodes].indexOf(node)); node = node.parentNode; }
+    return path;
+  }
+  const follow = (root, path) => path.reduce((node, index) => node.childNodes[index], root);
+  // Mögliche Trennstellen in einem Absatz: nach Leerzeichen und Zeilenumbrüchen; notfalls zwischen Buchstaben.
+  function breakPoints(block, letters) {
+    const points = [];
+    const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      if (node.nodeType === Node.ELEMENT_NODE) {
+        if (node.closest('.formula, table')) continue;
+        if (node.tagName === 'BR' && node.nextSibling) points.push({ path: pathTo(block, node.parentNode), offset: [...node.parentNode.childNodes].indexOf(node) + 1 });
+        continue;
+      }
+      if (node.parentElement.closest('.formula, table')) continue;
+      for (let offset = 1; offset < node.data.length; offset++) {
+        if (letters ? !/\s/.test(node.data[offset]) : /[ \t\u2009-]/.test(node.data[offset - 1]) && !/\s/.test(node.data[offset])) {
+          points.push({ path: pathTo(block, node), offset });
+        }
+      }
+    }
+    return points;
+  }
+  function cut(block, point, keepStart) {
+    const copy = block.cloneNode(true);
+    const range = document.createRange();
+    const node = follow(copy, point.path);
+    if (keepStart) { range.setStart(node, point.offset); range.setEnd(copy, copy.childNodes.length); }
+    else { range.setStart(copy, 0); range.setEnd(node, point.offset); }
+    range.deleteContents();
+    return copy;
+  }
+  function splitBlock(probe, block) {
+    if (block.tagName === 'TABLE') return null;
+    for (const letters of [false, true]) {
+      const points = breakPoints(block, letters);
+      let low = 0, high = points.length - 1, best = -1;
+      while (low <= high) {
+        const middle = (low + high) >> 1;
+        const head = cut(block, points[middle], true);
+        probe.append(head);
+        const ok = head.textContent.trim() && fits(probe);
+        head.remove();
+        if (ok) { best = middle; low = middle + 1; } else high = middle - 1;
+      }
+      if (best < 0) continue;
+      const head = cut(block, points[best], true);
+      const tail = cut(block, points[best], false);
+      head.style.removeProperty('padding-bottom');
+      head.style.removeProperty('margin-bottom');
+      head.removeAttribute('data-abstand-unten');
+      tail.style.removeProperty('padding-top');
+      tail.style.removeProperty('margin-top');
+      tail.removeAttribute('data-abstand-oben');
+      tail.setAttribute('data-flow-cont', '');
+      return { head, tail };
+    }
+    return null;
+  }
+  function distribute(members, story) {
+    let queue = blocksOf(story);
+    return members.map((item, index) => {
+      const probe = probeFor(item.object);
+      if (index === members.length - 1) {
+        probe.append(...queue);
+        queue = [];
+      } else {
+        while (queue.length) {
+          const block = queue[0];
+          probe.append(block);
+          if (fits(probe)) { queue.shift(); continue; }
+          block.remove();
+          const split = splitBlock(probe, block);
+          if (split) { probe.append(split.head); queue[0] = split.tail; }
+          break;
+        }
+      }
+      const result = { markup: probe.innerHTML, text: probe.innerText.replace(/\n$/, '') };
+      probe.remove();
+      return result;
+    });
+  }
+
+  const signature = members => JSON.stringify(members.map(({ object, page }) => [page, object.flowIndex, object.flowCount,
+    object.width, object.height, object.y, object.stroke, object.color, object.noContour, object.lineGrid, object.tabWidth,
+    object.markup])) + (members[0]?.object.flowStory ?? '');
+
+  // Verteilt den Text aller Ketten neu, die die aktive Seite berühren (oder genau die Kette onlyId).
+  function runFlow(onlyId) {
+    if (typeof pages === 'undefined') return { changed: false, editor: false };
+    let changed = false, editor = false, otherPages = false;
+    for (const [id, members] of chains()) {
+      if (onlyId && id !== onlyId) continue;
+      if (!onlyId && !members.some(item => item.page === activePage)) continue;
+      if (members.length < 2) {
+        if (pending?.id === id) continue;
+        const [{ object, page }] = members;
+        const story = storyOf(members);
+        if (object.markup !== story) {
+          object.markup = story;
+          object.text = distribute(members, story)[0].text;
+          if (object === shownTextObject) editor = true;
+          if (page !== activePage) otherPages = true;
+        }
+        stripFlow(object);
+        changed = true;
+        continue;
+      }
+      if (signatures.get(id) === signature(members)) continue;
+      const story = storyOf(members);
+      const parts = distribute(members, story);
+      members.forEach(({ object, page }, index) => {
+        object.flowIndex = index;
+        object.flowCount = members.length;
+        object.flowStory = story;
+        if (object.markup !== parts[index].markup) {
+          object.markup = parts[index].markup;
+          object.text = parts[index].text;
+          changed = true;
+          if (object === shownTextObject) editor = true;
+          if (page !== activePage) otherPages = true;
+        }
+      });
+      signatures.set(id, signature(members));
+    }
+    if (otherPages) {
+      clearTimeout(pagesTimer);
+      pagesTimer = setTimeout(() => renderPages(), 0);
+    }
+    return { changed, editor };
+  }
+
+  // Schreibmarke als Zeichenzahl im ganzen Text der Kette.
+  function caretInStory() {
+    const object = shownTextObject;
+    const selection = getSelection();
+    if (!inChain(object) || !objectTextBox.isConnected || !selection.rangeCount ||
+        !objectTextBox.contains(selection.focusNode)) return null;
+    const range = document.createRange();
+    range.setStart(objectTextBox, 0);
+    range.setEnd(selection.focusNode, selection.focusOffset);
+    const members = chains().get(object.flowId) ?? [];
+    let before = 0;
+    for (const item of members) {
+      if (item.object === object) return { id: object.flowId, offset: before + range.toString().length };
+      before += plainLength(item.object.markup);
+    }
+    return null;
+  }
+  function plainLength(markup) {
+    const holder = document.createElement('template');
+    holder.innerHTML = markup ?? '';
+    return holder.content.textContent.length;
+  }
+  function placeCaret(field, offset) {
+    const walker = document.createTreeWalker(field, NodeFilter.SHOW_TEXT);
+    let rest = offset, node, last = null;
+    while ((node = walker.nextNode())) {
+      last = node;
+      if (rest <= node.length) break;
+      rest -= node.length;
+    }
+    const range = document.createRange();
+    if (node) range.setStart(node, rest);
+    else if (last) range.setStart(last, last.length);
+    else range.setStart(field, field.childNodes.length);
+    range.collapse(true);
+    focusTextFieldAt(field, range);
+  }
+  function selectChainObject(target) {
+    if (target.page !== activePage) {
+      const { flowId, flowIndex } = target.object;
+      selectPage(target.page);
+      const found = everyObject().find(item => item.page === activePage && item.object.flowId === flowId && item.object.flowIndex === flowIndex);
+      if (!found) return null;
+      target = found;
+    }
+    gridSelected = false;
+    activeLayer = target.layer;
+    selectOnlyObject(target.index);
+    renderLayerSettings();
+    renderLayerObjects();
+    return target;
+  }
+  function restoreCaret(caret) {
+    const members = chains().get(caret.id) ?? [];
+    const current = members.findIndex(item => item.object === shownTextObject);
+    let before = 0, target = null, local = 0;
+    for (let index = 0; index < members.length; index++) {
+      const length = plainLength(members[index].object.markup);
+      const inside = caret.offset < before + length || (caret.offset === before + length &&
+        (index === current || index === members.length - 1 || index > current));
+      if (inside) { target = members[index]; local = caret.offset - before; break; }
+      before += length;
+    }
+    if (!target) return;
+    if (target.object !== shownTextObject && !selectChainObject(target)) return;
+    if (objectTextBox.isConnected) placeCaret(objectTextBox, local);
+  }
+
+  // Beim Tippen: kurz warten, dann den Text neu verteilen; die Schreibmarke wandert bei Bedarf ins nächste Feld mit.
+  function textEdited() {
+    if (!inChain(shownTextObject)) return;
+    clearTimeout(typingTimer);
+    typingTimer = setTimeout(() => {
+      if (!inChain(shownTextObject) || !objectTextBox.isConnected) return;
+      const caret = caretInStory();
+      const result = runFlow(shownTextObject.flowId);
+      if (!result.changed) return;
+      if (result.editor) objectTextBox.innerHTML = shownTextObject.markup;
+      renderLayerObjects();
+      if (caret) restoreCaret(caret);
+    }, 350);
+  }
+
+  function beforeRender() {
+    if (typeof restoringHistory !== 'undefined' && restoringHistory) return;
+    const result = runFlow();
+    if (result.editor && shownTextObject && objectTextBox.innerHTML !== shownTextObject.markup) {
+      const caret = document.activeElement === objectTextBox ? caretInStory() : null;
+      objectTextBox.innerHTML = shownTextObject.markup ?? '';
+      if (caret) setTimeout(() => restoreCaret(caret), 0);
+    }
+  }
+
+  // Kennzeichen am Textfeld: ← kommt aus einem anderen Feld, → läuft weiter, + Text passt nicht hinein.
+  function decorate() {
+    for (const badge of layerStage.querySelectorAll('.flow-badge')) badge.remove();
+    const counts = new Map();
+    for (const item of everyObject()) if (inChain(item.object)) counts.set(item.object.flowId, (counts.get(item.object.flowId) ?? 0) + 1);
+    for (const element of layerStage.querySelectorAll('.layout-object-text:not(.layout-table)')) {
+      const object = layers[Number(element.dataset.layer)]?.objects[Number(element.dataset.object)];
+      if (!flowable(object)) continue;
+      const linked = inChain(object) && (counts.get(object.flowId) ?? 0) > 1;
+      const box = element.querySelector(':scope > .object-text-editor') ?? element;
+      const add = (kind, label, title) => {
+        const badge = document.createElement('span');
+        badge.className = 'flow-badge flow-badge-' + kind;
+        badge.dataset.flowBadge = kind;
+        badge.textContent = label;
+        badge.title = title;
+        badge.setAttribute('aria-hidden', 'true');
+        badge.contentEditable = 'false';
+        element.append(badge);
+      };
+      if (linked && object.flowIndex > 0) add('in', '←', 'Text kommt aus dem vorigen Textfeld (Feld ' + object.flowIndex + ' von ' + counts.get(object.flowId) + ') – klicken springt dorthin');
+      if (linked && object.flowIndex < counts.get(object.flowId) - 1) add('out', '→', 'Text läuft im nächsten Textfeld weiter – klicken springt dorthin');
+      else if (box.scrollHeight > box.clientHeight + 1) add('overflow', '+', 'Der Text passt nicht ganz hinein. Klicken: Text in einem anderen Textfeld weiterlaufen lassen');
+    }
+  }
+
+  function selectedText() {
+    const object = layers[activeLayer]?.objects[activeObject];
+    return !gridSelected && flowable(object) ? object : null;
+  }
+  function memberOf(object) {
+    if (!inChain(object)) return null;
+    const members = chains().get(object.flowId) ?? [];
+    return { members, index: members.findIndex(item => item.object === object) };
+  }
+  function startLink(object) {
+    if (!flowable(object)) return;
+    if (!inChain(object)) {
+      object.flowId = newId();
+      object.flowIndex = 0;
+      object.flowCount = 1;
+      object.flowStory = object.markup ?? escapeText(object.text ?? '');
+    }
+    pending = { id: object.flowId, index: object.flowIndex };
+    document.body.classList.add('flow-linking');
+    status.textContent = 'Textfluss: Tippe auf ein leeres Textfeld, in dem der Text weiterlaufen soll (auch auf einer anderen Seite). Esc bricht ab.';
+  }
+  function stopLink(message) {
+    if (!pending) return;
+    const id = pending.id;
+    pending = null;
+    document.body.classList.remove('flow-linking');
+    // Einzelnes Feld ohne Folgefeld: wieder ein normales Textfeld.
+    const members = chains().get(id) ?? [];
+    if (members.length === 1) stripFlow(members[0].object);
+    if (message) status.textContent = message;
+  }
+  function insertIntoChain(id, afterIndex, target) {
+    const members = chains().get(id) ?? [];
+    const story = storyOf(members);
+    const at = members.findIndex(item => item.object.flowIndex === afterIndex);
+    const order = members.map(item => item.object);
+    order.splice(at < 0 ? order.length : at + 1, 0, target);
+    order.forEach((object, index) => {
+      object.flowId = id;
+      object.flowIndex = index;
+      object.flowCount = order.length;
+      object.flowStory = story;
+    });
+    signatures.delete(id);
+  }
+  function linkTo(target) {
+    const source = pending;
+    if (!source) return;
+    if (!flowable(target)) return void (status.textContent = 'Textfluss: Bitte ein Textfeld antippen (keine Tabelle).');
+    if (target.flowId === source.id) return void stopLink('Textfluss abgebrochen.');
+    if (inChain(target) && (memberOf(target)?.members.length ?? 0) > 1) {
+      return void (status.textContent = 'Textfluss: Dieses Textfeld gehört schon zu einem anderen Textfluss.');
+    }
+    const visible = (target.markup ?? '').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim();
+    if ((target.text ?? '').trim() || visible || /<(img|math|table|svg)\b|class="formula/i.test(target.markup ?? '')) {
+      return void (status.textContent = 'Textfluss: Das Textfeld ist nicht leer. Bitte ein leeres Textfeld wählen.');
+    }
+    stripFlow(target);
+    insertIntoChain(source.id, source.index, target);
+    pending = null;
+    document.body.classList.remove('flow-linking');
+    renderDesignLayers();
+    status.textContent = 'Textfluss: Die Textfelder sind verbunden. Der Text läuft jetzt automatisch weiter.';
+  }
+  function continueOnNewPage(object) {
+    if (!flowable(object) || infiniteSheet || pages.length >= pageLimit) return;
+    if (!inChain(object)) {
+      object.flowId = newId();
+      object.flowIndex = 0;
+      object.flowCount = 1;
+      object.flowStory = object.markup ?? escapeText(object.text ?? '');
+    }
+    const id = object.flowId, afterIndex = object.flowIndex;
+    const frame = { type: 'text', x: object.x, y: object.y, width: object.width, height: object.height, text: '', markup: '',
+      ...(object.stroke !== undefined ? { stroke: object.stroke } : {}), ...(object.color ? { color: object.color } : {}),
+      ...(object.noContour ? { noContour: true } : {}), ...(object.lineGrid ? { lineGrid: object.lineGrid } : {}),
+      ...(object.tabWidth ? { tabWidth: object.tabWidth } : {}), ...(object.fillColor ? { fillColor: object.fillColor } : {}),
+      ...(object.lineStyle ? { lineStyle: object.lineStyle } : {}), flowNew: true };
+    const current = serializePage();
+    const blank = { layout: { ...defaultLayout }, text: '', markup: '', textFrame: false, pageOrientation: current.pageOrientation,
+      ...(current.pageSize ? { pageSize: current.pageSize } : {}), tabWidth: current.tabWidth, snap: current.snap, grid: current.grid,
+      layers: [{ name: standardLayerName, visible: true, objects: [frame], isBase: true }] };
+    const position = activePage + 1;
+    pending = { id, index: afterIndex, quiet: true };
+    try {
+      changePages(() => {
+        pages.splice(position, 0, blank);
+        return position;
+      });
+    } finally {
+      pending = null;
+    }
+    const added = everyObject().find(item => item.object.flowNew === true);
+    if (!added) return;
+    delete added.object.flowNew;
+    insertIntoChain(id, afterIndex, added.object);
+    gridSelected = false;
+    activeLayer = added.layer;
+    selectOnlyObject(added.index);
+    renderDesignLayers();
+    recordDocumentHistory();
+    status.textContent = 'Textfluss: Neue Seite ' + (position + 1) + ' angelegt – der Text läuft dort weiter.';
+  }
+  function removeFromChain(object) {
+    const info = memberOf(object);
+    if (!info || info.members.length < 2) { if (object) stripFlow(object); return; }
+    const story = storyOf(info.members);
+    const rest = info.members.filter(item => item.object !== object);
+    rest.forEach((item, index) => {
+      item.object.flowIndex = index;
+      item.object.flowCount = rest.length;
+      item.object.flowStory = story;
+    });
+    // Den gesamten Text in die verbleibenden Felder legen (das erste nimmt alles, die Verteilung folgt beim Zeichnen).
+    rest.forEach((item, index) => { item.object.markup = index === 0 ? story : ''; });
+    rest[0].object.flowCount = -1;
+    signatures.delete(object.flowId);
+    stripFlow(object);
+    object.markup = '';
+    object.text = '';
+    renderDesignLayers();
+    status.textContent = 'Textfluss: Das Textfeld ist nicht mehr verbunden; sein Text läuft in den anderen Feldern weiter.';
+  }
+
+  function jump(object, step) {
+    const info = memberOf(object);
+    const target = info?.members[info.index + step];
+    if (target) selectChainObject(target);
+  }
+
+  // Kontextmenü: Einträge einfügen.
+  const anchor = document.getElementById('contextEditText');
+  const makeItem = (id, label) => {
+    const button = document.createElement('button');
+    button.id = id;
+    button.type = 'button';
+    button.setAttribute('role', 'menuitem');
+    button.hidden = true;
+    button.textContent = label;
+    return button;
+  };
+  const linkItem = makeItem('contextFlowLink', 'Text weiterlaufen lassen in …');
+  const pageItem = makeItem('contextFlowNewPage', 'Text auf neuer Seite weiterlaufen lassen');
+  const unlinkItem = makeItem('contextFlowUnlink', 'Aus dem Textfluss nehmen');
+  anchor?.after(linkItem, pageItem, unlinkItem);
+  const closeMenu = () => { const menu = document.getElementById('arrangeContext'); if (menu) menu.hidden = true; };
+  linkItem.onclick = () => { closeMenu(); startLink(selectedText()); };
+  pageItem.onclick = () => { closeMenu(); continueOnNewPage(selectedText()); };
+  unlinkItem.onclick = () => { closeMenu(); removeFromChain(selectedText()); };
+  function contextMenu(object, single) {
+    const ok = single && flowable(object);
+    const info = ok ? memberOf(object) : null;
+    linkItem.hidden = !ok;
+    pageItem.hidden = !ok || infiniteSheet || pages.length >= pageLimit;
+    unlinkItem.hidden = !ok || !info || info.members.length < 2;
+  }
+
+  // Ziel antippen (Verbinden) und Kennzeichen anklicken.
+  layerStage.addEventListener('pointerdown', event => {
+    const badge = event.target.closest?.('.flow-badge');
+    if (badge) {
+      event.preventDefault();
+      event.stopPropagation();
+      const element = badge.closest('.layout-object');
+      const object = layers[Number(element.dataset.layer)]?.objects[Number(element.dataset.object)];
+      if (badge.dataset.flowBadge === 'overflow') startLink(object);
+      else jump(object, badge.dataset.flowBadge === 'out' ? 1 : -1);
+      return;
+    }
+    if (!pending || (event.button !== 0 && event.pointerType === 'mouse')) return;
+    const element = event.target.closest?.('.layout-object');
+    if (!element) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (!element.classList.contains('layout-object-text') || element.classList.contains('layout-table')) {
+      status.textContent = 'Textfluss: Bitte ein Textfeld antippen. Esc bricht ab.';
+      return;
+    }
+    linkTo(layers[Number(element.dataset.layer)]?.objects[Number(element.dataset.object)]);
+  }, true);
+  document.addEventListener('keydown', event => {
+    if (pending && event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); stopLink('Textfluss abgebrochen.'); renderLayerObjects(); }
+  }, true);
+  document.fonts?.ready.then(() => { signatures.clear(); if (typeof renderLayerObjects === 'function') renderLayerObjects(); });
+
+  window.origoTextFlow = { beforeRender, decorate, textEdited, contextMenu, startLink, continueOnNewPage, removeFromChain, linkTo, runFlow, chains };
 })();
 </script>
 </body>
