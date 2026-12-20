@@ -36426,7 +36426,7 @@ dialog.about-dialog::backdrop { background: #18253a70; }
         <dt>Eigene Leisten</dt><dd>Mauszeiger und Hand stehen oben in einer eigenen Gruppe; „Anordnen“ ist aufgeteilt in <strong>Auswählen und Gruppieren</strong>, <strong>Drehen und Spiegeln</strong> und <strong>Reihenfolge</strong> (Vordergrund/Hintergrund); ebenso <strong>Schrift</strong> (Schriftart, Größe, Farbe, F/K/U, Zeichenabstand) und <strong>Absatz</strong> (Einzug, Abstände, Ausrichtung). In <strong>Layout → Leisten</strong> lässt sich jede Gruppe einzeln ein- und ausblenden.</dd>
         <dt>Über ORIGO Studio</dt><dd><strong>Hilfe → Über ORIGO Studio</strong> zeigt Logo, Version, Rechte und die Lizenzen der eingebauten Bausteine.</dd>
         <dt>Menü Bild</dt><dd>Zuschneiden, Begradigen, Drehen, Helligkeit/Kontrast/Farbe, Transparenz und Zauberstab an einer Stelle.</dd>
-        <dt>Leisten anpassen</dt><dd><strong>Layout → Leisten → Leisten anpassen …</strong> oder <strong>Rechtsklick auf ein Symbol</strong>: jedes Symbol jeder Leiste (oben, Zeichnen, Snap, Bemaßung) einzeln aus- und einblenden. <strong>+ Neue Leiste</strong> baut eine eigene Leiste mit beliebigen Symbolen aus allen Leisten, in freier Reihenfolge (▲ ▼) und an einem frei gewählten Platz in der oberen Leiste. <strong>Als eigene Leiste kopieren</strong> übernimmt eine vorhandene Leiste, deren Reihenfolge du dann frei ändern kannst. <strong>Alles zurücksetzen</strong> stellt den Auslieferungszustand wieder her.</dd>
+        <dt>Leisten anpassen</dt><dd><strong>Layout → Leisten → Leisten anpassen …</strong> oder <strong>Rechtsklick auf ein Symbol</strong>: jedes Symbol jeder Leiste (oben, Zeichnen, Snap, Bemaßung) einzeln aus- und einblenden. <strong>+ Neue Leiste</strong> baut eine eigene Leiste mit beliebigen Symbolen aus allen Leisten, in freier Reihenfolge (▲ ▼) und an einem frei gewählten Rand: oben in der Werkzeugleiste (an beliebiger Stelle), unten, links oder rechts (senkrecht). Am iPhone stehen eigene Leisten immer im Werkzeugbereich. <strong>Als eigene Leiste kopieren</strong> übernimmt eine vorhandene Leiste, deren Reihenfolge du dann frei ändern kannst. <strong>Alles zurücksetzen</strong> stellt den Auslieferungszustand wieder her.</dd>
         <dt>Leisten ein- und ausblenden</dt><dd><strong>Layout → Leisten</strong>: jede Seitenleiste und jede Gruppe der oberen Leiste einzeln, oder alle auf einmal – für mehr Platz zum Zeichnen.</dd>
         <dt>Seitenformat, Raster und Zoom im Menü</dt><dd><strong>Layout → Seitenformat</strong> (A3, A4, A5 hoch/quer, unendliches Blatt), <strong>Layout → Rastermuster</strong> und <strong>Ansicht → Zoom in %</strong>.</dd>
         <dt>Tabellen rechnen</dt><dd>Formeln in Zellen wie in Excel: <code>=A1+B1</code>, <code>+ − * / ^</code>, Klammern, <code>SUMME</code>, <code>MITTELWERT</code>, <code>MIN</code>, <code>MAX</code>, <code>ANZAHL</code>, <code>RUNDEN</code>. Grauer Bearbeitungsrand mit Spalten A, B, C … und Zeilen 1, 2, 3 …; bis 1000 Zeilen und 1000 Spalten; Standard-Linienstärke 0,35&nbsp;mm. Siehe „Einfügen: Textfeld, Link, Tabelle …“.</dd>
@@ -41364,7 +41364,24 @@ body.toolbar-groups-all-hidden:not(.phone) .app-toolbar { padding-bottom: 4px; }
 <style id="origoToolbarCustom">
 /* ---- Leisten anpassen: jedes Symbol einzeln ein/aus, eigene Leisten mit frei gewählten Symbolen ---- */
 .tbc-off { display: none !important; }
-#format > .tbc-bar.tbc-bar-hidden, #format > .tbc-bar:empty { display: none !important; }
+.tbc-bar.tbc-bar-hidden, .tbc-bar:empty { display: none !important; }
+/* Eigene Leisten links, rechts und unten */
+.tbc-dock { display: flex; gap: 2px; box-sizing: border-box; background: var(--o-surface, #fff); color: var(--o-text, #1e2a3a); }
+.workspace > .tbc-side { flex: none; flex-direction: column; align-items: center; align-self: stretch; width: 46px; padding: 8px 4px; overflow-y: auto; overflow-x: hidden; }
+.workspace > .tbc-side.tbc-left { border-inline-end: 1px solid var(--o-border, #dce4ee); }
+.workspace > .tbc-side.tbc-right { border-inline-start: 1px solid var(--o-border, #dce4ee); }
+.tbc-bottom { position: fixed; z-index: 76; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: calc(100vw - 16px); transform: translateX(-50%); pointer-events: none; }
+.tbc-bottom:empty { display: none; }
+.tbc-bottom > .tbc-bar { flex-direction: row; flex-wrap: wrap; padding: 4px 6px; border: 1px solid var(--o-border, #dce4ee); border-radius: 10px; box-shadow: 0 4px 14px #1a2a4422; pointer-events: auto; }
+.tbc-dock button { display: grid; place-items: center; width: 36px; height: 36px; min-width: 36px; padding: 0; border: 1px solid transparent; border-radius: 7px; background: transparent; color: inherit; cursor: pointer; }
+.tbc-dock button:hover:not(:disabled) { background: var(--o-surface-2, #eef3fa); border-color: var(--o-border, #dce4ee); }
+.tbc-dock button[aria-pressed=true], .tbc-dock button[aria-pressed=true]:hover:not(:disabled) { background: var(--o-accent, #1d5fd1); border-color: var(--o-accent, #1d5fd1); color: #fff; }
+.tbc-dock button:disabled { opacity: .4; cursor: default; }
+.tbc-dock svg { width: 20px; height: 20px; overflow: visible; }
+.tbc-dock svg:not([fill]) { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+body.touch-ui .tbc-dock button { width: 44px; height: 44px; min-width: 44px; }
+body.touch-ui .workspace > .tbc-side { width: 54px; }
+body.tbc-bottom-on:not(.phone) .workspace > .surface { padding-bottom: calc(48px + var(--dock-bottom-pad, 0px) + var(--tbc-bottom-pad, 0px)); }
 .tbc-proxy .tbc-text { font-size: 10px; font-weight: 700; line-height: 1; }
 .tbc-proxy svg:not(.tb-icon) { width: 20px; height: 20px; overflow: visible; }
 .tbc-proxy svg:not(.tb-icon):not([fill]) { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
@@ -41408,7 +41425,7 @@ body.toolbar-groups-all-hidden:not(.phone) .app-toolbar { padding-bottom: 4px; }
 body.phone .tbc-dialog button, body.touch-ui .tbc-dialog button { min-height: 40px; }
 body.phone .tbc-list li, body.touch-ui .tbc-list li { min-height: 46px; }
 body.phone .tbc-list li button, body.touch-ui .tbc-list li button { min-width: 42px; min-height: 38px; }
-@media print { #format > .tbc-bar, .tbc-menu { display: none !important; } }
+@media print { .tbc-bar, .tbc-bottom, .tbc-menu { display: none !important; } }
 </style>
 <script>
 // ---- Leisten anpassen (Layout → Leisten → Leisten anpassen …, oder Rechtsklick auf ein Symbol) ----
@@ -41551,7 +41568,7 @@ body.phone .tbc-list li button, body.touch-ui .tbc-list li button { min-width: 4
   const renderBars = () => {
     observers.forEach(observer => observer.disconnect());
     observers = [];
-    format.querySelectorAll(':scope > .tbc-bar').forEach(bar => bar.remove());
+    document.querySelectorAll('.tbc-bar').forEach(bar => bar.remove());
     for (const bar of state.bars) {
       const group = document.createElement('div');
       group.className = 'format-group tbc-bar' + (bar.hidden ? ' tbc-bar-hidden' : '');
@@ -41583,12 +41600,50 @@ body.phone .tbc-list li button, body.touch-ui .tbc-list li button { min-width: 4
         group.append(proxy);
       }
       group._tbcBefore = bar.before || '';
+      group._tbcSide = ['bottom', 'left', 'right'].includes(bar.side) ? bar.side : 'top';
+      group.title = bar.name;
       format.append(group);
     }
     placeBars();
   };
   // Die Gruppen der oberen Leiste haben eine CSS-Reihenfolge (order): eigene Leisten übernehmen die der Nachbar-Leiste.
+  const workspace = document.querySelector('.workspace');
+  const surface = workspace?.querySelector(':scope > .surface');
+  const bottomBox = document.createElement('div');
+  bottomBox.className = 'tbc-bottom';
+  document.body.append(bottomBox);
   const placeBars = () => {
+    // Am iPhone stehen alle eigenen Leisten im Werkzeugbereich oben; sonst am gewählten Rand.
+    const phone = document.body.classList.contains('phone') || !workspace || !surface;
+    for (const own of document.querySelectorAll('.tbc-bar')) {
+      const side = phone ? 'top' : own._tbcSide;
+      own.classList.toggle('format-group', side === 'top');
+      own.classList.toggle('tbc-dock', side !== 'top');
+      own.classList.toggle('tbc-side', side === 'left' || side === 'right');
+      own.classList.toggle('tbc-left', side === 'left');
+      own.classList.toggle('tbc-right', side === 'right');
+      if (side === 'left' || side === 'right') {
+        if (own.parentElement !== workspace) workspace.append(own);
+        own.style.order = side === 'left' ? '0' : '99';
+      } else if (side === 'top') {
+        if (own.parentElement !== format) format.append(own);
+      } else if (side === 'bottom') {
+        if (own.parentElement !== bottomBox) bottomBox.append(own);
+        own.style.order = '';
+      }
+    }
+    // Untere Leisten: mittig über dem unteren Rand der Zeichenfläche, über angedockten Snap-/Bemaßungsleisten.
+    const bottomShown = !phone && [...bottomBox.children].some(own => own.getClientRects().length);
+    if (bottomShown) {
+      const area = surface.getBoundingClientRect();
+      const dockPad = parseFloat(getComputedStyle(document.body).getPropertyValue('--dock-bottom-pad')) || 0;
+      bottomBox.style.left = (area.left + area.width / 2) + 'px';
+      bottomBox.style.maxWidth = Math.max(120, area.width - 16) + 'px';
+      bottomBox.style.bottom = (Math.max(0, innerHeight - Math.min(innerHeight, area.bottom)) + 6 + dockPad) + 'px';
+      origoSetVar(document.body, '--tbc-bottom-pad', (bottomBox.offsetHeight + 8) + 'px');
+    } else document.body.style.removeProperty('--tbc-bottom-pad');
+    bottomBox.hidden = phone;
+    document.body.classList.toggle('tbc-bottom-on', bottomShown);
     const groups = [...format.children].filter(group => !group.classList.contains('tbc-bar'));
     const orderOf = group => Number(getComputedStyle(group).order) || 0;
     let last = null;
@@ -41615,7 +41670,7 @@ body.phone .tbc-list li button, body.touch-ui .tbc-list li button { min-width: 4
   dialog.className = 'tbc-dialog';
   dialog.setAttribute('aria-labelledby', 'tbcTitle');
   dialog.innerHTML = '<form method="dialog"><h2 id="tbcTitle">Leisten anpassen</h2>' +
-    '<p class="tbc-hint">Jedes Symbol einzeln ein- oder ausschalten – oder eigene Leisten mit genau den Symbolen bauen, die du brauchst.</p>' +
+    '<p class="tbc-hint">Jedes Symbol einzeln ein- oder ausschalten – oder eigene Leisten mit genau den Symbolen bauen, die du brauchst – oben, unten, links oder rechts.</p>' +
     '<div class="tbc-top"><select class="tbc-pick" aria-label="Leiste wählen"></select>' +
     '<button type="button" data-action="new">+ Neue Leiste</button></div>' +
     '<div class="tbc-body"></div>' +
@@ -41684,13 +41739,18 @@ body.phone .tbc-list li button, body.touch-ui .tbc-list li button { min-width: 4
     const name = el('input', { type: 'text', value: own.name, 'aria-label': 'Name der Leiste', placeholder: 'Name der Leiste' });
     name.addEventListener('change', () => { own.name = name.value.trim() || 'Eigene Leiste'; changed(); fillPick(); });
     const show = el('input', { type: 'checkbox', checked: !own.hidden, onchange: () => { own.hidden = !show.checked; changed(); } });
+    const edge = el('select', { 'aria-label': 'Rand' });
+    for (const [value, text] of [['top', 'Oben (Werkzeugleiste)'], ['bottom', 'Unten'], ['left', 'Links (senkrecht)'], ['right', 'Rechts (senkrecht)']]) edge.append(el('option', { value, textContent: 'Rand: ' + text }));
+    edge.value = own.side || 'top';
     const place = el('select', { 'aria-label': 'Platz in der oberen Leiste' });
     place.append(el('option', { value: '', textContent: 'Platz: am Ende' }));
     for (const bar of topBars()) if (bar.element()) place.append(el('option', { value: bar.label, textContent: 'Platz: vor „' + bar.label + '“' }));
     place.value = own.before || '';
     place.onchange = () => { own.before = place.value; changed(); };
+    place.hidden = edge.value !== 'top';
+    edge.onchange = () => { own.side = edge.value; place.hidden = edge.value !== 'top'; changed(); };
     body.append(el('div', { className: 'tbc-row' }, name),
-      el('div', { className: 'tbc-row' }, el('label', {}, show, 'Leiste anzeigen'), place,
+      el('div', { className: 'tbc-row' }, el('label', {}, show, 'Leiste anzeigen'), edge, place,
         button('Leiste löschen', () => {
           state.bars = state.bars.filter(bar => bar !== own);
           changed();
@@ -41782,7 +41842,7 @@ body.phone .tbc-list li button, body.touch-ui .tbc-list li button { min-width: 4
     if (!dialog.open) dialog.showModal();
   };
   const barOf = element => {
-    const own = element.closest('#format > .tbc-bar');
+    const own = element.closest('.tbc-bar');
     if (own) return 'own:' + own.dataset.tbcBar;
     return builtinBars().find(bar => bar.element()?.contains(element))?.id || null;
   };
@@ -41798,7 +41858,7 @@ body.phone .tbc-list li button, body.touch-ui .tbc-list li button { min-width: 4
   window.addEventListener('blur', closeMenu);
   document.addEventListener('contextmenu', event => {
     if (event.defaultPrevented) return;
-    const target = event.target.closest?.('#format, nav.draw-rail, #snapRail, #normDimRail');
+    const target = event.target.closest?.('#format, nav.draw-rail, #snapRail, #normDimRail, .tbc-bar');
     if (!target) return;
     event.preventDefault();
     const control = event.target.closest('button, select, label.text-measure-control');
