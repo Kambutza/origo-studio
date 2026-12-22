@@ -1208,8 +1208,27 @@ dialog.template-gallery::backdrop { background: #18253a70; }
 <style id="origoToolbar">
 /* Autospeichern-Schalter: kleiner Schieberegler mit „Auto“ darunter. */
 .autosave-toggle { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; margin: 0 3px; font: 600 9.5px/1 system-ui, sans-serif; color: #5b6676; cursor: pointer; user-select: none; }
-.autosave-toggle .raster-switch { flex: none; width: 30px; min-width: 30px; height: 18px; background: radial-gradient(circle at 9px 50%, white 6px, transparent 6.5px), #9aa6b7; }
-.autosave-toggle .raster-switch:checked { background: radial-gradient(circle at 21px 50%, white 6px, transparent 6.5px), #2563ad; }
+/* Squash-Toggle: Der Knopf drückt sich beim Antippen platt, streckt sich beim Umschalten und federt am Ende nach. */
+.autosave-toggle .raster-switch { position: relative; flex: none; width: 36px; min-width: 36px; height: 20px; border-radius: 10px; background: #9aa6b7; cursor: pointer; transition: background .25s ease; }
+.autosave-toggle .raster-switch:checked { background: #2563ad; }
+.autosave-toggle .raster-switch::before { content: ""; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 7px; background: #fff; box-shadow: 0 1px 2px #0f1c3059; transform-origin: left center; transition: transform .18s ease-out; }
+.autosave-toggle .raster-switch:checked::before { left: auto; right: 3px; transform-origin: right center; }
+.autosave-toggle:active .raster-switch::before { transform: scale(1.4, .78); }
+.autosave-toggle .raster-switch.squash-on::before { animation: autosaveSquashOn .5s ease-out; }
+.autosave-toggle .raster-switch.squash-off::before { animation: autosaveSquashOff .5s ease-out; }
+.autosave-toggle .raster-switch.squash-no::before { animation: autosaveSquashNo .4s ease-out; }
+@keyframes autosaveSquashOn {
+  0% { transform: translateX(-16px) scale(1.4, .78); } 35% { transform: translateX(-3px) scale(1.65, .66); }
+  55% { transform: scale(.72, 1.16); } 75% { transform: scale(1.14, .92); } 90% { transform: scale(.96, 1.03); } 100% { transform: none; }
+}
+@keyframes autosaveSquashOff {
+  0% { transform: translateX(16px) scale(1.4, .78); } 35% { transform: translateX(3px) scale(1.65, .66); }
+  55% { transform: scale(.72, 1.16); } 75% { transform: scale(1.14, .92); } 90% { transform: scale(.96, 1.03); } 100% { transform: none; }
+}
+@keyframes autosaveSquashNo {
+  0% { transform: scale(1.4, .78); } 30% { transform: translateX(4px) scale(1.3, .8); } 60% { transform: scale(.78, 1.12); } 80% { transform: scale(1.1, .94); } 100% { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { .autosave-toggle .raster-switch::before { animation: none !important; transition: none; } }
 .autosave-toggle:has(:checked) span { color: #2563ad; }
 @media print { .autosave-toggle { display: none !important; } }
 /* Noch nicht als .ori gespeichert: Schalter blass, orangefarbenes „!“ als Hinweis. */
@@ -35202,7 +35221,16 @@ resetDocumentHistory();
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') autosave(true); });
   window.addEventListener('pagehide', () => autosave(true));
 
+  // Squash-Bewegung nur beim Antippen, nicht wenn sich der Schalter beim Speichern oder Öffnen von selbst umstellt.
+  function squash(kind) {
+    toggle.classList.remove('squash-on', 'squash-off', 'squash-no');
+    void toggle.offsetWidth;
+    toggle.classList.add('squash-' + kind);
+  }
+  toggle.addEventListener('animationend', () => toggle.classList.remove('squash-on', 'squash-off', 'squash-no'));
+
   toggle.addEventListener('change', () => {
+    squash(!ready() ? 'no' : toggle.checked ? 'on' : 'off');
     if (!ready()) {
       toggle.checked = false;
       status.textContent = waitHint.replace('Autospeichern: ', '') +
@@ -39761,7 +39789,7 @@ body:not(.phone) .menu-bar { grid-column: 1; grid-row: 1; align-self: center; ma
 body:not(.phone) .app-toolbar > .brand { grid-column: 2; grid-row: 1; align-self: center; padding-top: 0; }
 body:not(.phone) .app-toolbar > .brand img { width: auto; height: 30px; margin: -3px 0; }
 body:not(.phone) .app-toolbar > #autosaveToggle { grid-column: 3; grid-row: 1; align-self: center; position: relative; flex-direction: row; gap: 5px; margin: 0; font-size: 11px; }
-body:not(.phone) .app-toolbar > #autosaveToggle.autosave-waiting::after { top: -4px; right: auto; left: 20px; }
+body:not(.phone) .app-toolbar > #autosaveToggle.autosave-waiting::after { top: -4px; right: auto; left: 27px; }
 body:not(.phone) .app-toolbar > #format { grid-column: 1 / -1; grid-row: 2; }
 body.toolbar-groups-all-hidden:not(.phone) #format { display: none; }
 body:not(.phone).toolbar-groups-all-hidden #format { min-height: 0; }
