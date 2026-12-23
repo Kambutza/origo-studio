@@ -684,7 +684,8 @@ body.marquee-active .text { user-select: none; }
 /* Der Strich liegt genau bis zum Rand der Form. Bei kleinem Zoom (iPhone, „Ganze Seite“) rundet der Browser den
    Rand auf ganze Pixel und schnitt so einen Teil des Strichs ab: Kanten wurden ungleich dünn oder blassgrau. */
 .layout-object.layout-shape, .layout-shape > svg { overflow: visible; }
-.layout-object > img { object-fit: contain; }
+/* Das Bild füllt seinen Rahmen: bei freien Proportionen wird es an den mittleren Griffen gestreckt oder gestaucht. */
+.layout-object > img { object-fit: fill; }
 .web-size { position: absolute; display: flex; align-items: center; gap: 6px; white-space: nowrap; transform: translate(-50%, -100%); background: white; border: 1px solid #aab8cb; border-radius: 6px; padding: 3px 6px; font-size: 12px; }
 .web-size input { width: 60px; padding: 2px 4px; }
 .web-size-right { transform: translateY(-50%); }
