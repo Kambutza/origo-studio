@@ -39770,14 +39770,15 @@ body.dock-bottom-on:not(.phone) .surface { padding-bottom: calc(48px + var(--doc
 </script>
 <style>
 /* ---- Menüleiste ganz oben (Computer und iPad; am iPhone gibt es das Menü ☰) ---- */
-.menu-bar { grid-column: 1 / -1; display: flex; align-items: center; gap: 2px; margin: -6px 0 -2px; padding: 0; font: 13px/1 system-ui, -apple-system, "Segoe UI", sans-serif; color: #1d2733; user-select: none; -webkit-user-select: none; }
-.menu-bar > button { appearance: none; border: 0; background: transparent; color: inherit; font: inherit; height: 26px; min-width: 0; padding: 0 10px; border-radius: 6px; cursor: default; box-shadow: none; }
+.menu-bar { grid-column: 1 / -1; display: flex; align-items: center; gap: 2px; margin: -6px 0 -2px; padding: 0; font: 15px/1 system-ui, -apple-system, "Segoe UI", sans-serif; color: #1d2733; user-select: none; -webkit-user-select: none; }
+.menu-bar > button { appearance: none; border: 0; background: transparent; color: inherit; font: inherit; height: 30px; min-width: 0; padding: 0 10px; border-radius: 6px; cursor: default; white-space: nowrap; box-shadow: none; }
 .menu-bar > button:hover, .menu-bar > button[aria-expanded="true"] { background: #e8eef7; }
 .menu-bar > button[aria-expanded="true"] { color: #1d5fd1; }
+@media (max-width: 960px) { .menu-bar { gap: 0; font-size: 13px; } .menu-bar > button { padding: 0 5px; } }
 body.phone .menu-bar { display: none !important; }
-.menu-drop { position: fixed; z-index: 10050; min-width: 230px; max-height: calc(100dvh - 16px); overflow: auto; padding: 5px; background: #fff; border: 1px solid #cfd8e5; border-radius: 9px; box-shadow: 0 12px 32px -10px #17223466, 0 2px 6px #17223418; font: 13px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; color: #1d2733; user-select: none; -webkit-user-select: none; }
+.menu-drop { position: fixed; z-index: 10050; min-width: 260px; max-height: calc(100dvh - 16px); overflow: auto; padding: 5px; background: #fff; border: 1px solid #cfd8e5; border-radius: 9px; box-shadow: 0 12px 32px -10px #17223466, 0 2px 6px #17223418; font: 15px/1.25 system-ui, -apple-system, "Segoe UI", sans-serif; color: #1d2733; user-select: none; -webkit-user-select: none; }
 .menu-drop[hidden] { display: none; }
-.menu-drop .mi { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 9px; width: 100%; min-height: 30px; margin: 0; padding: 3px 10px 3px 7px; border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: default; box-shadow: none; }
+.menu-drop .mi { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; min-height: 32px; margin: 0; padding: 3px 10px 3px 7px; border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: default; box-shadow: none; }
 .menu-drop .mi:hover:not(:disabled), .menu-drop .mi.sub-open, .menu-drop .mi:focus { background: #e8eef7; outline: none; }
 .menu-drop .mi:focus-visible { box-shadow: inset 0 0 0 2px #1d5fd1; }
 body:not(.phone) #format > .menu-group-hidden { display: none !important; }
@@ -39801,11 +39802,11 @@ body.toolbar-groups-all-hidden:not(.phone) .app-toolbar { padding-bottom: 4px; }
 .menu-drop .mi-icon svg:not([fill]) { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .menu-drop .mi-icon .hm-icon { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 5px; color: #fff; font-size: 10px; font-weight: 700; }
 .menu-drop .mi-icon .mi-text { display: grid; place-items: center; min-width: 22px; height: 18px; border: 1px solid #b9c5d6; border-radius: 4px; font-size: 10px; font-weight: 700; }
-.menu-drop .mi-right { color: #6a778a; font-size: 12px; }
+.menu-drop .mi-right { color: #6a778a; font-size: 13.5px; }
 .menu-drop .mi[aria-checked="true"] .mi-right::before { content: '✓'; color: #1d5fd1; font-size: 14px; font-weight: 700; }
 .menu-drop .mi.has-sub .mi-right::after { content: '›'; font-size: 16px; margin-left: 6px; }
 .menu-drop hr { height: 1px; margin: 4px 6px; border: 0; background: #e3e9f2; }
-.menu-drop .mi-head { padding: 7px 10px 3px 38px; color: #6a778a; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.menu-drop .mi-head { padding: 7px 10px 3px 39px; color: #6a778a; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
 </style>
 <script>
 // ---- Menüleiste ganz oben: Datei, Einfügen, Zeichnen, Snap, Bemaßung, Layout, Ansicht, Hilfe -----------------------
