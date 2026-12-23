@@ -23,6 +23,7 @@
 
 ## Neu in Version 3.0
 
+- **Future Design**: dunkle Oberfläche mit Fußleiste für Zoom, Drucken und Exportieren (Ansicht → Design). Das bisherige Aussehen bleibt als Old Design.
 - **Neue Symbole**: alle Symbole der Leisten und Menüs im CAD-Stil neu gezeichnet, dazu größere Schrift in der Menüleiste.
 - **Bild aufziehen**: Rahmen auf dem Blatt ziehen, dann Foto wählen. Die längste Seite bestimmt die Größe, die Proportionen bleiben.
 - **Werkzeug wechseln ohne Abbrechen**: ein neues Werkzeug beendet das alte von selbst.
