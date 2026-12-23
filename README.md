@@ -21,6 +21,17 @@
   <img src="bilder/devices.jpg" alt="ORIGO Studio am Computer, auf dem iPad und auf dem iPhone" width="100%">
 </p>
 
+## Neu in Version 3.0
+
+- **Neue Symbole**: alle Symbole der Leisten und Menüs im CAD-Stil neu gezeichnet, dazu größere Schrift in der Menüleiste.
+- **Bild aufziehen**: Rahmen auf dem Blatt ziehen, dann Foto wählen. Die längste Seite bestimmt die Größe, die Proportionen bleiben.
+- **Werkzeug wechseln ohne Abbrechen**: ein neues Werkzeug beendet das alte von selbst.
+- **Leisten anpassen**: jedes Symbol einzeln ein- und ausblenden und eigene Leisten bauen, oben, unten, links oder rechts.
+- **Text läuft weiter**: Was in einem Textfeld keinen Platz hat, läuft im nächsten Feld weiter, auch auf einer anderen Seite.
+- **Bild in Vektorgrafik umwandeln**: Fotos und Scans werden zu bearbeitbaren Flächen, ganz ohne Internet.
+- **Bauplan**: neue Werkzeuge Öffnung, Träger und Verbinden; Ecken bleiben verbunden, Maße in echten Zentimetern.
+- **Bézierkurve**: Anfang und Ende setzen, dann die Krümmung ziehen.
+
 ## Neu in Version 2.0
 
 - **Menüleiste**: Datei, Einfügen, Bild, Zeichnen, Malen, Snap, Bemaßung, Layout, Ansicht, Hilfe – komplett mit der Tastatur bedienbar (Alt + unterstrichener Buchstabe, Pfeiltasten, Enter). Logo und Autospeichern stehen in derselben Zeile, die Symbolleisten haben die ganze Breite.
