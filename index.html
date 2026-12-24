@@ -3038,7 +3038,7 @@ function paperViewArea() {
     // Waagrecht angedockte Leisten (Snap/Bemaßung oben oder unten) überdecken den Rand der Fläche.
     const bodyStyle = getComputedStyle(document.body);
     top += parseFloat(bodyStyle.getPropertyValue('--dock-top-pad')) || 0;
-    bottom = Math.min(bottom, viewHeight - (window.origoDesign?.footer() || 0)) - (parseFloat(bodyStyle.getPropertyValue('--dock-bottom-pad')) || 0);
+    bottom = Math.min(bottom, viewHeight - (window.origoDesign?.footer?.() || 0)) - (parseFloat(bodyStyle.getPropertyValue('--dock-bottom-pad')) || 0);
   }
   return { left, right, top, bottom, padLeft: pad('Left'), padRight: pad('Right'), padTop: pad('Top'), padBottom: Math.min(24, pad('Top')) };
 }
@@ -28131,7 +28131,7 @@ get('pageTextFrame').onchange = event => {
       pop.style.top = box.bottom + 4 + 'px';
     } else {
       pop.style.left = (window.origoPopX?.(box, pop) ?? Math.max(box.right, window.origoPopEdge?.() ?? 0) + 8) + 'px';
-      pop.style.top = Math.max(4, Math.min(box.top + box.height / 2 - pop.offsetHeight / 2, innerHeight - pop.offsetHeight - 4)) + 'px';
+      pop.style.top = (window.origoPopY?.(box, pop) ?? Math.max(4, Math.min(box.top + box.height / 2 - pop.offsetHeight / 2, innerHeight - pop.offsetHeight - 4))) + 'px';
     }
   };
   const placeAll = () => {
@@ -31581,7 +31581,7 @@ window.handToolActive = () => handToolOn || handSpace;
       pop.style.top = box.bottom + 4 + 'px';
     } else {
       pop.style.left = (window.origoPopX?.(box, pop) ?? Math.max(box.right, window.origoPopEdge?.() ?? 0) + 8) + 'px';
-      pop.style.top = Math.max(4, Math.min(box.top + box.height / 2 - pop.offsetHeight / 2, innerHeight - pop.offsetHeight - 4)) + 'px';
+      pop.style.top = (window.origoPopY?.(box, pop) ?? Math.max(4, Math.min(box.top + box.height / 2 - pop.offsetHeight / 2, innerHeight - pop.offsetHeight - 4))) + 'px';
     }
   };
   const busy = () => inside || menu.open || pop.contains(document.activeElement);
@@ -31793,7 +31793,7 @@ window.handToolActive = () => handToolOn || handSpace;
     options.style.removeProperty('bottom');
     const box = button.getBoundingClientRect();
     options.style.left = (window.origoPopX?.(box, options) ?? Math.max(box.right, window.origoPopEdge?.() ?? 0) + 8) + 'px';
-    options.style.top = Math.max(4, Math.min(box.top + box.height / 2 - options.offsetHeight / 2, innerHeight - options.offsetHeight - 4)) + 'px';
+    options.style.top = (window.origoPopY?.(box, options) ?? Math.max(4, Math.min(box.top + box.height / 2 - options.offsetHeight / 2, innerHeight - options.offsetHeight - 4))) + 'px';
   };
   addEventListener('resize', place);
   new ResizeObserver(place).observe(document.body);
@@ -33513,7 +33513,7 @@ body.phone .offset-pill .offset-pill-cancel { height: 38px; }
     pill.style.removeProperty('bottom');
     const box = button.getBoundingClientRect();
     pill.style.left = (window.origoPopX?.(box, pill) ?? Math.max(box.right, window.origoPopEdge?.() ?? 0) + 8) + 'px';
-    pill.style.top = Math.max(4, Math.min(box.top + box.height / 2 - pill.offsetHeight / 2, innerHeight - pill.offsetHeight - 4)) + 'px';
+    pill.style.top = (window.origoPopY?.(box, pill) ?? Math.max(4, Math.min(box.top + box.height / 2 - pill.offsetHeight / 2, innerHeight - pill.offsetHeight - 4))) + 'px';
   };
   addEventListener('resize', place);
   new ResizeObserver(place).observe(pill);
@@ -36406,6 +36406,7 @@ dialog.about-dialog::backdrop { background: #18253a70; }
         <dt>Größere Menüschrift</dt><dd>Menüleiste und Menüs sind am Computer besser lesbar.</dd>
         <dt>Bild aufziehen</dt><dd>Neues Symbol neben „Bild einfügen“: Rahmen auf dem Blatt ziehen, dann Foto wählen. Die längste Seite des Rahmens wird die längste Seite des Fotos, die Proportionen bleiben wie im Original.</dd>
         <dt>Werkzeug wechseln ohne Abbrechen</dt><dd>Ein neues Werkzeug beendet das alte von selbst.</dd>
+        <dt>Leisten verschieben</dt><dd>Jede Iconleiste hat einen <strong>Griff mit 6 Punkten</strong>. Daran ziehen (obere Leisten auch direkt an einem Symbol): Die Leiste hebt sich an und lässt sich <strong>oben, unten, links oder rechts</strong> ablegen. Links und rechts setzt sie sich <strong>mit einer anderen Leiste zusammen</strong>, wenn dort genug Platz ist, sonst bekommt sie eine eigene Spalte. „Seiten“ und „Eigenschaften“ stehen links oder rechts. Griff antippen zeigt dasselbe als Menü, <strong>Esc</strong> bricht ab. Zurück: Griff antippen → <strong>Alle Leisten zurücksetzen</strong>. Für Computer und iPad.</dd>
         <dt>Leisten anpassen</dt><dd><strong>Layout → Leisten → Leisten anpassen …</strong> oder <strong>Rechtsklick auf ein Symbol</strong>: jedes Symbol jeder Leiste (oben, Zeichnen, Snap, Bemaßung) einzeln aus- und einblenden. <strong>+ Neue Leiste</strong> baut eine eigene Leiste mit beliebigen Symbolen aus allen Leisten, in freier Reihenfolge (▲ ▼) und an einem frei gewählten Rand: oben in der Werkzeugleiste (an beliebiger Stelle), unten, links oder rechts (senkrecht). Am iPhone stehen eigene Leisten immer im Werkzeugbereich. <strong>Als eigene Leiste kopieren</strong> übernimmt eine vorhandene Leiste, deren Reihenfolge du dann frei ändern kannst. <strong>Alles zurücksetzen</strong> stellt den Auslieferungszustand wieder her.</dd>
         <dt>Text läuft weiter</dt><dd>Was in einem Textfeld keinen Platz hat, läuft im nächsten Feld weiter, auch auf einer anderen Seite. <strong>Rechtsklick</strong> auf das Textfeld (am iPad und iPhone lange drücken) oder das rote <strong>+</strong> antippen.</dd>
         <dt>Bild in Vektorgrafik umwandeln</dt><dd>Macht aus einem Foto oder Scan bearbeitbare Flächen, ganz ohne Internet: Bild auswählen, dann <strong>Rechtsklick → In Vektorgrafik umwandeln …</strong></dd>
@@ -38492,434 +38493,115 @@ body.touch-ui #format > .panel-tools { order: 5; }
 .shape-palette-group[data-tone="Pfeile"] { display: none !important; }
 </style>
 <style id="origoRailDock">
-/* Seitenleisten verschieben: links, rechts, Snap und Bemaßung auch oben oder unten; Snap und Bemaßung untereinander. */
+/* ---- Leisten verschieben (Drag-Lift): jede Iconleiste an jede der vier Seiten, einzeln oder zusammengesetzt ----
+   Verschobene Leisten bleiben im Dokument, wo sie sind (.bar-float = position: fixed); ihren Platz hält ein .bar-slot frei. */
 body:not(.phone) .panel-off { display: none !important; }
-body:not(.phone) .rail-grip { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
-body:not(.phone) .snap-rail-title.rail-grip::before, body:not(.phone) h2.rail-grip::before { content: "⠿"; margin-inline-end: 3px; opacity: .45; font-size: .9em; letter-spacing: 0; }
-body:not(.phone) .snap-rail-title.rail-grip { padding: 3px 4px; border-radius: 5px; }
-body:not(.phone) .rail-grip:hover { background: var(--o-surface-3, #eef2f7); border-radius: 5px; }
-body:not(.phone) .draw-rail > .rail-grip-draw:not(.x1):not(.x2):not(.x3):not(.x4):not(.x5) { position: absolute; top: 12px; left: 6px; width: 18px !important; min-width: 0 !important; height: 22px; padding: 0 !important; border: 0; border-radius: 5px; background: transparent; color: var(--o-muted, #5b6b82); font-size: 15px; line-height: 22px; text-align: center; z-index: 3; display: block !important; opacity: .6; }
-body.touch-ui:not(.phone) .draw-rail > .rail-grip-draw:not(.x1):not(.x2):not(.x3):not(.x4):not(.x5) { top: 10px; height: 28px; line-height: 28px; }
-body:not(.phone) .draw-rail.sidebar-collapsed > .rail-grip-draw:not(.x1):not(.x2):not(.x3):not(.x4):not(.x5) { left: 50%; right: auto; transform: translateX(-50%); top: 12px; }
-body:not(.phone) .draw-rail.sidebar-collapsed > .sidebar-toggle:not([style*="display: none"]) ~ .rail-grip-draw:not(.x1):not(.x2):not(.x3):not(.x4):not(.x5) { top: 0 !important; height: 13px !important; line-height: 13px !important; font-size: 11px; }
+@media screen {
+  /* Griff: überall dieselben 6 Punkte */
+  body:not(.phone) .rail-grip { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+  body:not(.phone) #format > :is(.file-tools, .format-group, .text-tools)::before, body:not(.phone) .rail-grip::before {
+    content: ""; box-sizing: content-box; order: -100; flex: none; display: inline-block; width: 10px; height: 16px; border-radius: 3px; opacity: .6; transition: opacity .15s;
+    background: radial-gradient(circle, currentColor 1.25px, transparent 1.7px) 0 0 / 5px 5.33px; }
+  body:not(.phone) :is(#format > :is(.file-tools, .format-group, .text-tools):hover, .rail-grip:hover)::before { opacity: 1; }
+  body:not(.phone) #format > :is(.file-tools, .format-group, .text-tools) { touch-action: none; cursor: grab; padding-inline-start: 3px; }
+  body:not(.phone) #format > :is(.file-tools, .format-group, .text-tools)::before { margin-inline-end: -2px; }
+  body:not(.phone) h2.rail-grip::before { margin-inline-end: 5px; vertical-align: -3px; }
+  body:not(.phone) :is(.rail-grip-draw, .snap-rail-title).rail-grip { display: grid; place-items: center; box-sizing: border-box; flex: none; width: 30px !important; min-width: 0 !important; height: 24px !important; min-height: 0;
+    margin: 0 auto 4px !important; padding: 0 !important; border: 0; border-radius: 6px !important; background: transparent; color: var(--o-muted, #5b6b82); box-shadow: none; font-size: 0 !important; letter-spacing: 0; order: -100; }
+  body.touch-ui:not(.phone) :is(.rail-grip-draw, .snap-rail-title).rail-grip { width: 38px !important; height: 34px !important; }
+  body:not(.phone) .rail-grip:hover { background: var(--o-surface-3, #eef2f7) !important; border-radius: 5px; }
+  /* Zeichnen allein am Rand: Griff oben, darunter die Werkzeuge */
+  body:not(.phone) .draw-rail:not(.bar-float) > .rail-grip-draw.rail-grip { position: absolute; top: 11px; left: 6px; margin: 0 !important; }
+  body:not(.phone) .draw-rail.sidebar-collapsed:not(.bar-float) > .rail-grip-draw.rail-grip { left: 50%; transform: translateX(-50%); }
+  body:not(.phone) .draw-rail.sidebar-collapsed:not(.bar-float) > .sidebar-toggle:not([style*="display: none"]) ~ .rail-grip-draw.rail-grip { top: 0; height: 14px !important; overflow: hidden; }
+  body:not(.phone) .snap-rail:not(.bar-float) { padding-top: 11px; }
+
+  /* Platzhalter und Spalten an den Seiten */
+  .bar-slot { flex: none; box-sizing: border-box; visibility: hidden; }
+  .bar-slot.on { visibility: visible; border: 2px dashed var(--o-accent, #1764c4); border-radius: 10px; background: #1764c41f; }
+  .workspace > .bar-col { flex: none; position: sticky; z-index: 58; align-self: flex-start; top: calc(var(--touch-toolbar-height, 0px) + var(--status-height, 0px)); box-sizing: border-box;
+    height: calc(100dvh - var(--touch-toolbar-height, 0px) - var(--status-height, 0px)); padding: 8px 4px; display: flex; flex-direction: column; align-items: center; gap: 9px;
+    background: var(--o-surface, #fff); border-inline-end: 1px solid var(--o-border, #dce4ee); }
+  .workspace > .bar-col.bar-col-right { border-inline-end: 0; border-inline-start: 1px solid var(--o-border, #dce4ee); }
+  .bar-col > .bar-slot + .bar-slot::before { content: ""; position: relative; display: block; top: -6px; width: 26px; height: 2px; margin: 0 auto; border-radius: 1px; background: var(--o-border-strong, #b9c6d6); visibility: visible; }
+  .bar-bottom { position: fixed; z-index: 74; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; pointer-events: none; box-sizing: border-box; }
+  html.design-future body:not(.phone) .workspace > .bar-col { top: calc(var(--touch-toolbar-height, 0px) + var(--status-height, 0px) + 8px); margin-top: 8px;
+    height: calc(100dvh - var(--touch-toolbar-height, 0px) - var(--status-height, 0px) - var(--future-foot) - 16px);
+    border: 1px solid var(--future-line); border-radius: 13px; background: linear-gradient(180deg, #16243cf5, #0c1526f5 30%, #0c1526f5 70%, #12284df5); box-shadow: inset 0 1px 0 #ffffff14, 0 0 22px -12px #2b8cff; }
+  html.design-future .bar-col > .bar-slot + .bar-slot::before { background: #34507f; }
+
+  /* Verschobene Leiste, waagrecht (oben, unten) */
+  body:not(.phone) .bar-float { position: fixed !important; margin: 0 !important; z-index: 75; overflow: visible !important; transition: none; }
+  body:not(.phone) .workspace > .bar-float.bar-top { z-index: 96; }
+  body:not(.phone) .workspace > .bar-float.bar-h { display: flex; flex-direction: row !important; flex-wrap: wrap; align-items: center; gap: 2px; width: max-content; min-width: 0; min-height: 42px; padding: 3px 5px !important; box-sizing: border-box;
+    border: 1px solid var(--o-border, #dce4ee) !important; border-radius: 10px !important; background: var(--o-surface-2, #f6f8fc); }
+  body:not(.phone) .bar-float.bar-bottom-on { box-shadow: 0 4px 14px #1a2a4433 !important; background: var(--o-surface, #fff); }
+  body:not(.phone) .workspace > .bar-float.bar-h :is(.snap-sep, .rail-sep) { width: 1px !important; height: 24px !important; margin: 0 5px !important; }
+  body:not(.phone) .workspace > .bar-float.bar-h > .rail-grip.rail-grip { width: 14px !important; margin: 0 1px 0 0 !important; }
+  body.touch-ui:not(.phone) .workspace > .bar-float.bar-h > .rail-grip.rail-grip { width: 22px !important; }
+  body:not(.phone) .workspace > .draw-rail.bar-float.bar-h .freehand-toolbar { flex-direction: row; }
+  body:not(.phone) .workspace > .bar-float > .sidebar-toggle { display: none !important; }
+  body:not(.phone) .workspace > .draw-rail > .rail-grip-draw.rail-grip:not(.x1):not(.x2):not(.x3) { display: grid !important; }
+  html.design-future body:not(.phone) .workspace > .bar-float.bar-h { border-color: #2a4169 !important; border-radius: 13px !important; background: var(--future-card); }
+  html.design-future body:not(.phone) .bar-float.bar-bottom-on { background: #14233c !important; box-shadow: 0 6px 18px -4px #000c !important; }
+
+  /* Senkrecht (links, rechts) in einer Spalte */
+  body:not(.phone) .bar-float.bar-v { border: 0 !important; background: transparent !important; box-shadow: none !important; }
+  body:not(.phone) .workspace > .bar-float.bar-v { display: flex; flex-direction: column; align-items: center; gap: 2px; width: auto; min-width: 0; padding: 0 !important; }
+  body:not(.phone) #format > .bar-float.bar-v { flex-direction: column; flex-wrap: nowrap; width: max-content; height: auto; padding: 0; gap: 2px; }
+  body:not(.phone) #format > .bar-float.bar-v::before, body:not(.phone) .workspace > .bar-float.bar-v > .rail-grip.rail-grip::before { width: 16px; height: 10px; background-size: 5.33px 5px; }
+  body:not(.phone) #format > .bar-float.bar-v::before { margin: 5px 0; }
+  body:not(.phone) .workspace > .bar-float.bar-v > .rail-grip.rail-grip { height: 20px !important; margin: 0 !important; }
+  body:not(.phone) #format > .bar-float.bar-v :is(.tb-sep, .panel-tools-sep) { width: 24px !important; height: 1px !important; align-self: center !important; margin: 4px 0 !important; }
+  /* Schrift und Absatz: zwei Knöpfe je Zeile */
+  body:not(.phone) #format > .text-tools.bar-v { width: 78px; }
+  body.touch-ui:not(.phone) #format > .text-tools.bar-v { width: 90px; }
+  body:not(.phone) #format > .text-tools.bar-v :is(.format-group:not(.text-measures), .paragraph-tools) { display: flex; flex-wrap: wrap; justify-content: center; width: 100%; height: auto; gap: 3px; margin: 0; padding: 0; border: 0; }
+  body:not(.phone) #format > .text-tools.bar-v .font-tools { width: 100%; margin: 0; gap: 3px; grid-template-columns: minmax(0, 1fr) 30px; }
+  body:not(.phone) #format > .text-tools.bar-v .font-tools #font { grid-column: 1 / -1; }
+  body:not(.phone) #format > .text-tools.bar-v .font-tools select { width: 100%; padding-inline: 4px 0; font-size: 13px; }
+  body:not(.phone) #format > .text-tools.bar-v #refreshFonts { width: 30px; min-width: 30px; }
+  body:not(.phone) #format > .text-tools.bar-v .text-measures { display: grid; width: 100%; height: auto; padding: 0; margin: 0; border: 0; gap: 3px; grid-template-columns: 1fr; }
+  body:not(.phone) #format > .text-tools.bar-v .text-measures > label { grid-column: 1 !important; }
+  body:not(.phone) #format > .text-tools.bar-v .text-measures > label { display: flex; align-items: center; gap: 3px; width: 100%; min-width: 0; padding: 0; box-sizing: border-box; }
+  body:not(.phone) #format > .text-tools.bar-v .text-measures input { flex: 1 1 0; width: 0; min-width: 0; padding-inline: 5px 2px; }
+  /* Ausklapper „Text vertikal ausrichten“ zum Blatt hin öffnen */
+  body:not(.phone) .bar-bottom-on .vertical-align-options { top: auto; bottom: 100%; }
+  body:not(.phone) .bar-left-on .vertical-align-options { top: 0; left: 100%; }
+  body:not(.phone) .bar-right-on .vertical-align-options { top: 0; left: auto; right: 100%; }
+
+  /* Angehoben */
+  body:not(.phone) .bar-lift.bar-lift { z-index: 2002 !important; pointer-events: none; scale: 1.04; transition: scale .18s cubic-bezier(.2, 1.5, .4, 1), box-shadow .18s ease;
+    background: var(--o-surface, #fff) !important; border-radius: 10px !important; outline: 1px solid var(--o-accent, #1764c4); box-shadow: 0 18px 38px -8px #0f1c3073, 0 6px 14px #0f1c3033 !important; }
+  body:not(.phone) .bar-lift.bar-lift-tall { scale: 1.02; opacity: .93; overflow: hidden !important; }
+  html.design-future body:not(.phone) .bar-lift.bar-lift { background: #16243c !important; }
+  .app-toolbar:has(.bar-lift) { z-index: 2001 !important; }
+  html.bar-lift-active, html.bar-lift-active * { cursor: grabbing !important; user-select: none !important; -webkit-user-select: none !important; }
+  .bar-drop { position: fixed; z-index: 2000; pointer-events: none; box-sizing: border-box; border: 2px dashed var(--o-accent, #1764c4); border-radius: 10px; background: #1764c433; transition: left .12s, top .12s, width .12s, height .12s; }
+  .rail-drop-label { position: fixed; z-index: 2003; pointer-events: none; padding: 4px 9px; border-radius: 7px; background: #172234; color: #fff; font: 600 12px/1.3 system-ui, sans-serif; white-space: nowrap; }
+  @media (prefers-reduced-motion: reduce) { .bar-lift.bar-lift { transition: none; scale: 1; } .bar-drop { transition: none; } }
+}
 body.phone .rail-grip-draw { display: none !important; }
-body.rail-drag-active, body.rail-drag-active * { cursor: grabbing !important; }
-.rail-dragging { opacity: .45; outline: 2px dashed var(--o-accent, #1764c4); outline-offset: -2px; }
+body.bars-in-top:not(.phone) #format { display: flex !important; }
 .norm-dim-scale-menu.rail-dock-menu { grid-template-columns: 1fr; width: 230px; }
 .norm-dim-scale-menu.rail-dock-menu button { text-align: left; padding: 0 10px; height: auto; min-height: 32px; line-height: 1.25; }
 .norm-dim-scale-menu.rail-dock-menu button[aria-checked="true"]::before { content: "✓ "; }
 .norm-dim-scale-menu.rail-dock-menu button.rail-dock-reset { margin-top: 4px; border-top: 1px solid var(--o-border, #dce4ee); border-radius: 0 0 6px 6px; color: var(--o-muted, #5b6b82); font-weight: 500; }
-.rail-drop-zone { position: fixed; z-index: 2000; pointer-events: none; border: 2px dashed #1764c480; background: #1764c414; border-radius: 10px; display: none; }
-.rail-drop-zone.on { display: block; background: #1764c433; border-color: var(--o-accent, #1764c4); }
-body.rail-drag-active .rail-drop-zone { display: block; }
-.rail-drop-label { position: fixed; z-index: 2001; pointer-events: none; padding: 4px 9px; border-radius: 7px; background: #172234; color: #fff; font: 600 12px/1.3 system-ui, sans-serif; white-space: nowrap; }
 /* Ränder passend zur Seite */
-body:not(.phone) .workspace > .dock-right:not(.dock-h) { border-inline-start: 1px solid var(--o-border, #dce4ee) !important; border-inline-end: 0 !important; }
-body:not(.phone) .workspace > .dock-left:not(.dock-h) { border-inline-end: 1px solid var(--o-border, #dce4ee) !important; border-inline-start: 0 !important; }
+body:not(.phone) .workspace > .dock-right:not(.bar-float) { border-inline-start: 1px solid var(--o-border, #dce4ee) !important; border-inline-end: 0 !important; }
+body:not(.phone) .workspace > .dock-left:not(.bar-float) { border-inline-end: 1px solid var(--o-border, #dce4ee) !important; border-inline-start: 0 !important; }
 body:not(.phone) .workspace > .properties-panel.dock-left { box-shadow: 18px 0 40px -18px #17223459; }
 body:not(.phone) .dock-flip .sidebar-toggle svg { transform: scaleX(-1) !important; }
 body:not(.phone) .dock-flip.sidebar-collapsed .sidebar-toggle svg { transform: none !important; }
-body:not(.phone) .page-sidebar.dock-flip .sidebar-toggle, body:not(.phone) .draw-rail.dock-flip > .sidebar-toggle:not(.rail-grip-draw) { left: 8px !important; right: auto !important; }
-body:not(.phone) .draw-rail.dock-flip:not(.sidebar-collapsed) > .rail-grip-draw:not(.x1):not(.x2):not(.x3):not(.x4):not(.x5) { left: auto; right: 6px; }
+body:not(.phone) .page-sidebar.dock-flip .sidebar-toggle, body:not(.phone) .draw-rail.dock-flip > .sidebar-toggle { left: 8px !important; right: auto !important; }
+body:not(.phone) .draw-rail.dock-flip:not(.sidebar-collapsed):not(.bar-float) > .rail-grip-draw.rail-grip { left: auto; right: 6px; }
 body:not(.phone) .properties-panel.dock-flip .sidebar-toggle { right: 8px !important; left: auto !important; }
 body:not(.phone) .page-sidebar.dock-flip .page-sidebar-header { padding-inline: 26px 0; }
 body:not(.phone) .properties-panel.dock-flip .properties-head { padding-inline: 0 26px; }
 @media (max-width: 1050px) { body:not(.phone) .workspace > .properties-panel.dock-left { left: 0; right: auto; } }
-/* Snap und Bemaßung untereinander */
-body:not(.phone) .workspace > .rail-stack { flex: 0 0 auto; display: flex; flex-direction: column; align-items: stretch; position: sticky; z-index: 59; box-sizing: border-box;
-  top: calc(var(--touch-toolbar-height, 0px) + var(--status-height, 0px)); align-self: flex-start; height: calc(100dvh - var(--touch-toolbar-height, 0px) - var(--status-height, 0px));
-  overflow-y: auto; overflow-x: hidden; background: var(--o-surface, #fff); scrollbar-width: none; }
-body:not(.phone) .workspace > .rail-stack.dock-left { border-inline-end: 1px solid var(--o-border, #dce4ee); }
-body:not(.phone) .workspace > .rail-stack.dock-right { border-inline-start: 1px solid var(--o-border, #dce4ee); }
-body:not(.phone) .rail-stack > .snap-rail { position: static !important; height: auto !important; overflow: visible !important; border: 0 !important; padding-bottom: 8px !important; }
-body:not(.phone) .rail-stack > .snap-rail + .snap-rail { border-top: 1px solid var(--o-border, #dce4ee) !important; padding-top: 10px !important; }
-/* Eine Leiste mit zwei Gruppen */
-body:not(.phone) .workspace > .rail-stack > .snap-rail { background: transparent !important; box-shadow: none !important; width: auto !important; min-width: 0 !important; }
-body:not(.phone) .workspace > .rail-stack.stack-2col > .snap-rail { display: grid !important; grid-template-columns: repeat(2, auto); justify-content: center; justify-items: center; align-content: start; column-gap: 3px; row-gap: 2px; }
-body:not(.phone) .workspace > .rail-stack.stack-2col > .snap-rail > :is(.snap-rail-title, .snap-sep) { grid-column: 1 / -1; justify-self: center; }
-body:not(.phone) .workspace > .rail-stack.dock-h-stack { position: fixed !important; z-index: 75; flex-direction: row; flex-wrap: wrap; row-gap: 6px; align-items: center; height: auto !important; width: max-content; overflow: visible !important;
-  padding: 4px 8px; border: 1px solid var(--o-border, #dce4ee) !important; border-radius: 10px; box-shadow: var(--o-shadow-sm, 0 2px 8px #17223422); }
-body:not(.phone) .workspace > .rail-stack.dock-h-stack > .snap-rail { flex-direction: row !important; align-items: center; flex-wrap: nowrap; padding: 0 !important; gap: 2px; }
-body:not(.phone) .workspace > .rail-stack.dock-h-stack > .snap-rail + .snap-rail { border-top: 0 !important; border-inline-start: 1px solid var(--o-border-strong, #b9c6d6) !important; margin-inline-start: 8px; padding: 0 0 0 10px !important; }
-body:not(.phone) .workspace > .rail-stack.dock-h-stack .snap-sep { width: 1px !important; height: 24px !important; margin: 0 5px !important; }
-body:not(.phone) .workspace > .rail-stack.dock-h-stack .snap-rail-title { margin: 0 6px 0 0; }
-/* Oben oder unten: waagrechte Leiste über bzw. unter dem Blatt */
-body:not(.phone) .snap-rail.dock-h { position: fixed !important; z-index: 75; flex-direction: row !important; flex-wrap: nowrap; align-items: center; height: auto !important; width: auto !important; min-width: 0 !important;
-  max-width: calc(100vw - 16px); overflow-x: auto !important; overflow-y: hidden !important; padding: 4px 8px !important; gap: 2px; border: 1px solid var(--o-border, #dce4ee) !important;
-  border-radius: 10px; background: var(--o-surface, #fff); box-shadow: var(--o-shadow-sm, 0 2px 8px #17223422); }
-body:not(.phone) .snap-rail.dock-h .snap-sep { width: 1px !important; height: 24px !important; margin: 0 5px !important; }
-body:not(.phone) .snap-rail.dock-h .snap-rail-title { margin: 0 6px 0 0; }
-body.dock-top-on:not(.phone) .surface { padding-top: calc(28px + var(--dock-top-pad, 0px)); }
 body.dock-bottom-on:not(.phone) .surface { padding-bottom: calc(48px + var(--dock-bottom-pad, 0px)); }
-@media print { .rail-stack, .rail-drop-zone, .rail-drop-label, .rail-dock-menu, .rail-grip-draw { display: none !important; } }
+@media print { .bar-col, .bar-bottom, .bar-slot, .bar-drop, .rail-drop-label, .rail-dock-menu, .rail-grip-draw { display: none !important; } }
 </style>
-<script>
-// ---- Seitenleisten verschieben: Griff (⠿) ziehen oder antippen; Zustand gemerkt ----
-(() => {
-  const workspace = document.querySelector('.workspace');
-  const surface = workspace?.querySelector(':scope > .surface');
-  if (!workspace || !surface) return;
-  const phone = () => document.body.classList.contains('phone');
-  const rails = {
-    pages: document.querySelector('.workspace > .page-sidebar'),
-    draw: document.querySelector('.workspace > .draw-rail'),
-    snap: document.querySelector('.workspace > .snap-rail:not(.norm-dim-rail)'),
-    normdim: document.getElementById('normDimRail'),
-    properties: document.getElementById('propertiesPanel')
-  };
-  for (const key in rails) if (!rails[key]) return;
-  const names = { pages: 'Seiten', draw: 'Zeichnen', snap: 'Snap', normdim: 'Bemaßung', properties: 'Eigenschaften' };
-  const homeSide = { pages: 'left', draw: 'left', snap: 'left', normdim: 'left', properties: 'right' };
-  const stackable = key => key === 'snap' || key === 'normdim';
-  const sideNames = { left: 'links', right: 'rechts', top: 'oben', bottom: 'unten' };
-  const KEY = 'origo.rails.layout';
-  const defaults = () => ({ side: { ...homeSide }, seq: { pages: 1, draw: 2, snap: 3, normdim: 4, properties: 1 }, join: false });
-  let layout = defaults();
-  try {
-    const stored = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (stored && stored.side && stored.seq) layout = { ...defaults(), ...stored, side: { ...homeSide, ...stored.side }, seq: { ...defaults().seq, ...stored.seq } };
-  } catch {}
-  for (const key in layout.side) {
-    if (!['left', 'right', 'top', 'bottom'].includes(layout.side[key])) layout.side[key] = homeSide[key];
-    if (!stackable(key) && !['left', 'right'].includes(layout.side[key])) layout.side[key] = homeSide[key];
-  }
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(layout)); } catch {} };
-
-  // Stapel-Behälter für Snap + Bemaßung untereinander
-  const stack = document.createElement('div');
-  stack.className = 'rail-stack';
-  stack.hidden = true;
-  const home = document.createComment('rails');
-  rails.snap.before(home);
-  const unstack = () => {
-    if (rails.snap.parentElement === stack || rails.normdim.parentElement === stack) {
-      home.after(rails.snap, rails.normdim);
-    }
-    stack.remove();
-    stack.hidden = true;
-    stack.classList.remove('dock-h-stack', 'stack-2col', 'dock-left', 'dock-right');
-    for (const prop of ['left', 'top', 'bottom', 'right', 'order', 'max-width']) stack.style.removeProperty(prop);
-  };
-
-  let stacked = false;
-  const sorted = side => Object.keys(rails).filter(key => layout.side[key] === side).sort((a, b) => layout.seq[a] - layout.seq[b]);
-  function apply() {
-    const all = Object.values(rails);
-    if (phone()) {
-      unstack();
-      for (const rail of all) {
-        rail.classList.remove('dock-left', 'dock-right', 'dock-h', 'dock-flip');
-        rail.style.removeProperty('order');
-        for (const prop of ['left', 'top', 'bottom', 'right']) rail.style.removeProperty(prop);
-      }
-      surface.style.removeProperty('order');
-      document.body.style.removeProperty('--dock-top-pad');
-      document.body.style.removeProperty('--dock-bottom-pad');
-      document.body.classList.remove('dock-top-on', 'dock-bottom-on');
-      return;
-    }
-    // Snap und Bemaßung auf derselben Seite: eine gemeinsame Leiste mit zwei Gruppen
-    // (links/rechts untereinander, oben/unten nebeneinander). Reicht die Höhe nicht, wird sie zweispaltig.
-    const together = layout.side.snap === layout.side.normdim && (layout.join || ['top', 'bottom'].includes(layout.side.snap)) &&
-      !rails.snap.classList.contains('panel-off') && !rails.normdim.classList.contains('panel-off');
-    const horizontal = ['top', 'bottom'].includes(layout.side.snap);
-    if (together) {
-      if (stack.parentElement !== workspace) home.after(stack);
-      const [first, second] = layout.seq.snap <= layout.seq.normdim ? [rails.snap, rails.normdim] : [rails.normdim, rails.snap];
-      if (stack.firstElementChild !== first || stack.lastElementChild !== second) stack.append(first, second);
-      stack.hidden = false;
-      stack.classList.toggle('dock-h-stack', horizontal);
-      stack.classList.remove('stack-2col');
-      if (horizontal) stack.style.removeProperty('order');
-      else for (const prop of ['left', 'top', 'bottom', 'right', 'max-width']) stack.style.removeProperty(prop);
-    } else unstack();
-    stacked = together;
-    surface.style.order = '50';
-    let stackPlaced = false;
-    for (const [side, start] of [['left', 1], ['right', 60]]) {
-      let order = start;
-      for (const key of sorted(side)) {
-        if (stacked && stackable(key)) {
-          if (horizontal) continue;
-          if (stackPlaced) continue;
-          stackPlaced = true;
-          stack.style.order = String(order++);
-        } else rails[key].style.order = String(order++);
-      }
-    }
-    if (stacked) {
-      stack.classList.toggle('dock-left', layout.side.snap === 'left');
-      stack.classList.toggle('dock-right', layout.side.snap === 'right');
-    }
-    for (const key in rails) {
-      const rail = rails[key];
-      const side = layout.side[key];
-      rail.classList.toggle('dock-left', side === 'left');
-      rail.classList.toggle('dock-right', side === 'right');
-      rail.classList.toggle('dock-h', (side === 'top' || side === 'bottom') && !(stacked && stackable(key)));
-      rail.classList.toggle('dock-flip', (side === 'left' || side === 'right') && side !== homeSide[key]);
-      if (side === 'top' || side === 'bottom') rail.style.removeProperty('order');
-      else for (const prop of ['left', 'top', 'bottom', 'right']) rail.style.removeProperty(prop);
-    }
-    if (!stacked) stack.style.removeProperty('order');
-    // Zu wenig Höhe für eine Spalte: Knöpfe zweispaltig, aber weiterhin eine Leiste.
-    if (stacked && !horizontal && stack.scrollHeight > stack.clientHeight + 2) stack.classList.add('stack-2col');
-    placeBars();
-  }
-  // Waagrechte Leisten oben/unten über dem Blatt anordnen.
-  function placeBars() {
-    if (phone()) return;
-    const area = surface.getBoundingClientRect();
-    const head = Math.max(0, (document.getElementById('status')?.getBoundingClientRect().bottom) || 0);
-    let topPad = 0, bottomPad = 0;
-    for (const side of ['top', 'bottom']) {
-      let x = area.left + 8, row = 0, rowHeight = 0, used = 0;
-      let stackDone = false;
-      for (const key of sorted(side)) {
-        let rail = rails[key];
-        if (stacked && stackable(key)) {
-          if (stackDone) continue;
-          stackDone = true;
-          rail = stack;
-        }
-        if (rail.classList.contains('panel-off')) continue;
-        rail.style.maxWidth = Math.max(120, area.width - 16) + 'px';
-        const w = rail.offsetWidth, h = rail.offsetHeight;
-        if (x + w > area.right - 8 && x > area.left + 8) { x = area.left + 8; row += rowHeight + 6; rowHeight = 0; }
-        rail.style.left = x + 'px';
-        if (side === 'top') { rail.style.top = Math.max(head, area.top) + 6 + row + 'px'; rail.style.bottom = 'auto'; }
-        else { rail.style.bottom = Math.max((window.origoDesign?.footer() || 0), innerHeight - Math.min(innerHeight, area.bottom)) + 6 + row + 'px'; rail.style.top = 'auto'; }
-        x += w + 6;
-        rowHeight = Math.max(rowHeight, h);
-        used = row + rowHeight + 12;
-      }
-      if (side === 'top') topPad = used; else bottomPad = used;
-    }
-    origoSetVar(document.body, '--dock-top-pad', topPad + 'px');
-    origoSetVar(document.body, '--dock-bottom-pad', bottomPad + 'px');
-    document.body.classList.toggle('dock-top-on', topPad > 0);
-    document.body.classList.toggle('dock-bottom-on', bottomPad > 0);
-  }
-  addEventListener('resize', () => { apply(); });
-  addEventListener('scroll', placeBars, { passive: true });
-  surface.addEventListener('scroll', placeBars, { passive: true });
-  new ResizeObserver(() => placeBars()).observe(surface);
-  let wasPhone = phone();
-  new MutationObserver(() => { if (phone() !== wasPhone) { wasPhone = phone(); apply(); } })
-    .observe(document.body, { attributes: true, attributeFilter: ['class'] });
-  // Aus-/Einblenden über die Gruppe oben: Anordnung neu berechnen.
-  for (const rail of Object.values(rails)) new MutationObserver(records => {
-    if (records.some(record => record.oldValue?.includes('panel-off') !== rail.classList.contains('panel-off'))) apply();
-  }).observe(rail, { attributes: true, attributeFilter: ['class'], attributeOldValue: true });
-
-  // Ausklapper der Zeichenleiste neben der Leiste öffnen, auch wenn „Zeichnen“ rechts steht.
-  window.origoPopEdge = () => {
-    if (phone()) return 0;
-    let edge = 0;
-    for (const key of ['draw', 'snap', 'normdim']) {
-      const rail = rails[key];
-      if (layout.side[key] === 'left' && !rail.classList.contains('panel-off')) edge = Math.max(edge, rail.getBoundingClientRect().right);
-    }
-    return edge;
-  };
-  window.origoPopX = (box, pop) => {
-    if (phone() || layout.side.draw !== 'right') return Math.max(box.right, window.origoPopEdge()) + 8;
-    let edge = box.left;
-    for (const key of ['snap', 'normdim', 'properties']) {
-      const rail = rails[key];
-      if (layout.side[key] === 'right' && !rail.classList.contains('panel-off')) {
-        const r = rail.getBoundingClientRect();
-        if (r.width && r.left < edge) edge = r.left;
-      }
-    }
-    return Math.max(4, edge - (pop?.offsetWidth || 0) - 8);
-  };
-
-  // ---- Menü beim Antippen des Griffs ----
-  const menu = document.createElement('div');
-  menu.className = 'norm-dim-scale-menu rail-dock-menu';
-  menu.setAttribute('role', 'menu');
-  menu.hidden = true;
-  document.body.append(menu);
-  const closeMenu = () => { menu.hidden = true; };
-  document.addEventListener('pointerdown', event => { if (!menu.hidden && !menu.contains(event.target)) closeMenu(); }, true);
-  document.addEventListener('keydown', event => { if (event.key === 'Escape') closeMenu(); });
-  function moveTo(key, side, index) {
-    // Verbundene Snap-/Maß-Leiste: beide wandern zusammen.
-    const partner = stacked && stackable(key) ? (key === 'snap' ? 'normdim' : 'snap') : null;
-    const moving = partner ? (layout.seq[key] <= layout.seq[partner] ? [key, partner] : [partner, key]) : [key];
-    if (partner) layout.join = true;
-    const list = sorted(side).filter(other => !moving.includes(other));
-    list.splice(Math.min(index ?? list.length, list.length), 0, ...moving);
-    for (const item of moving) layout.side[item] = side;
-    list.forEach((other, i) => { layout.seq[other] = i + 1; });
-    save();
-    apply();
-    const status = document.getElementById('status');
-    if (status) status.textContent = (partner ? 'Snap und Bemaßung stehen' : names[key] + ' steht') + ' jetzt ' + sideNames[side] + '.';
-  }
-  function openMenu(key, anchor) {
-    menu.innerHTML = '';
-    const title = document.createElement('div');
-    title.className = 'norm-dim-scale-title';
-    title.textContent = names[key] + ' verschieben';
-    menu.append(title);
-    const item = (label, checked, run) => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.setAttribute('role', 'menuitemradio');
-      button.setAttribute('aria-checked', String(checked));
-      button.textContent = label;
-      button.onclick = () => { closeMenu(); run(); };
-      menu.append(button);
-    };
-    const sides = stackable(key) ? ['left', 'right', 'top', 'bottom'] : ['left', 'right'];
-    for (const side of sides) item(side === 'left' ? 'Links' : side === 'right' ? 'Rechts' : side === 'top' ? 'Oben (über dem Blatt)' : 'Unten (unter dem Blatt)',
-      layout.side[key] === side, () => moveTo(key, side));
-    if (stackable(key)) {
-      const other = key === 'snap' ? 'normdim' : 'snap';
-      const joined = layout.side.snap === layout.side.normdim && (layout.join || ['top', 'bottom'].includes(layout.side.snap));
-      if (!joined) item('Mit ' + names[other] + ' zu einer Leiste verbinden', false, () => {
-        layout.join = true;
-        moveTo(key, layout.side[other], sorted(layout.side[other]).filter(k => k !== key).indexOf(other) + 1);
-      });
-      else if (!['top', 'bottom'].includes(layout.side.snap)) item('Snap und Bemaßung trennen', false, () => {
-        layout.join = false;
-        save();
-        apply();
-      });
-    }
-    item('Alle Leisten zurücksetzen', false, () => { layout = defaults(); save(); apply(); });
-    menu.lastChild.classList.add('rail-dock-reset');
-    menu.lastChild.removeAttribute('aria-checked');
-    menu.lastChild.setAttribute('role', 'menuitem');
-    menu.hidden = false;
-    const box = anchor.getBoundingClientRect();
-    const width = menu.offsetWidth, height = menu.offsetHeight;
-    menu.style.left = Math.max(4, Math.min(box.left, innerWidth - width - 4)) + 'px';
-    menu.style.top = Math.max(4, Math.min(box.bottom + 4, innerHeight - height - 4)) + 'px';
-  }
-
-  // ---- Ziehen ----
-  const zones = {};
-  for (const side of ['left', 'right', 'top', 'bottom']) {
-    const zone = document.createElement('div');
-    zone.className = 'rail-drop-zone';
-    zone.hidden = true;
-    document.body.append(zone);
-    zones[side] = zone;
-  }
-  const label = document.createElement('div');
-  label.className = 'rail-drop-label';
-  label.hidden = true;
-  document.body.append(label);
-  const showZones = key => {
-    const area = workspace.getBoundingClientRect();
-    const top = Math.max(area.top, document.getElementById('status')?.getBoundingClientRect().bottom || 0);
-    const bottom = innerHeight;
-    const set = (zone, left, topY, width, height) => Object.assign(zone.style, { left: left + 'px', top: topY + 'px', width: width + 'px', height: height + 'px' });
-    set(zones.left, 4, top + 4, 70, bottom - top - 8);
-    set(zones.right, innerWidth - 74, top + 4, 70, bottom - top - 8);
-    const s = surface.getBoundingClientRect();
-    set(zones.top, s.left + 80, top + 4, Math.max(60, s.width - 160), 60);
-    set(zones.bottom, s.left + 80, bottom - 64, Math.max(60, s.width - 160), 60);
-    for (const side in zones) zones[side].hidden = !stackable(key) && (side === 'top' || side === 'bottom');
-  };
-  const targetAt = (key, x, y) => {
-    // Auf die andere Leiste (Snap ↔ Bemaßung) fallen lassen: untereinander.
-    if (stackable(key)) {
-      const other = rails[key === 'snap' ? 'normdim' : 'snap'];
-      const r = (stacked ? stack : other).getBoundingClientRect();
-      if (!other.classList.contains('panel-off') && r.width && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom)
-        return { stackWith: key === 'snap' ? 'normdim' : 'snap' };
-      const s = surface.getBoundingClientRect();
-      if (x > s.left + 40 && x < s.right - 40) {
-        if (y < zones.top.getBoundingClientRect().bottom + 20) return { side: 'top' };
-        if (y > zones.bottom.getBoundingClientRect().top - 20) return { side: 'bottom' };
-      }
-    }
-    const s = surface.getBoundingClientRect();
-    const side = x < s.left + s.width / 2 ? 'left' : 'right';
-    // Stelle innerhalb der Seite: nach der Mausposition
-    const list = sorted(side).filter(other => other !== key && !rails[other].classList.contains('panel-off'));
-    let index = list.length;
-    for (let i = 0; i < list.length; i++) {
-      const r = (stacked && stackable(list[i]) ? stack : rails[list[i]]).getBoundingClientRect();
-      if (x < r.left + r.width / 2) { index = i; break; }
-    }
-    return { side, index: sorted(side).filter(other => other !== key).indexOf(list[index]) < 0 ? undefined : sorted(side).filter(other => other !== key).indexOf(list[index]) };
-  };
-  const describe = (key, target) => target.stackWith ? names[key] + ' zu ' + names[target.stackWith] + ' (eine Leiste)' :
-    names[key] + ' ' + sideNames[target.side] + (stackable(key) && layout.side[key === 'snap' ? 'normdim' : 'snap'] === target.side ? ' (eine Leiste mit ' + names[key === 'snap' ? 'normdim' : 'snap'] + ')' : '');
-  function makeGrip(key, element) {
-    element.classList.add('rail-grip');
-    element.title = names[key] + ' verschieben: ziehen oder antippen';
-    element.addEventListener('pointerdown', event => {
-      if (phone() || event.button > 0) return;
-      event.preventDefault();
-      event.stopPropagation();
-      const startX = event.clientX, startY = event.clientY;
-      let dragging = false, target = null;
-      const move = e => {
-        if (!dragging && Math.hypot(e.clientX - startX, e.clientY - startY) < 8) return;
-        if (!dragging) {
-          dragging = true;
-          closeMenu();
-          showZones(key);
-          document.body.classList.add('rail-drag-active');
-          (stacked && stackable(key) ? rails[key] : rails[key]).classList.add('rail-dragging');
-          label.hidden = false;
-        }
-        target = targetAt(key, e.clientX, e.clientY);
-        for (const side in zones) zones[side].classList.toggle('on', !target.stackWith && target.side === side);
-        label.textContent = describe(key, target);
-        Object.assign(label.style, { left: e.clientX + 14 + 'px', top: e.clientY + 14 + 'px' });
-      };
-      const up = () => {
-        removeEventListener('pointermove', move, true);
-        removeEventListener('pointerup', up, true);
-        removeEventListener('pointercancel', cancel, true);
-        document.body.classList.remove('rail-drag-active');
-        rails[key].classList.remove('rail-dragging');
-        label.hidden = true;
-        for (const side in zones) { zones[side].hidden = true; zones[side].classList.remove('on'); }
-        if (!dragging) { openMenu(key, element); return; }
-        if (!target) return;
-        if (target.stackWith) {
-          const other = target.stackWith;
-          const side = layout.side[other];
-          layout.join = true;
-          moveTo(key, side, sorted(side).filter(k => k !== key).indexOf(other) + 1);
-          const status = document.getElementById('status');
-          if (status) status.textContent = 'Snap und Bemaßung sind jetzt eine Leiste.';
-          return;
-        }
-        moveTo(key, target.side, target.index);
-      };
-      const cancel = () => { dragging = false; target = null; up(); };
-      addEventListener('pointermove', move, true);
-      addEventListener('pointerup', up, true);
-      addEventListener('pointercancel', cancel, true);
-    });
-    // Klick nicht an die Leiste weitergeben (sie würde sonst aufklappen o. Ä.)
-    element.addEventListener('click', event => { if (!phone()) event.stopPropagation(); });
-  }
-  makeGrip('pages', document.getElementById('pagesHeading'));
-  makeGrip('properties', document.getElementById('propertiesHeading'));
-  makeGrip('snap', rails.snap.querySelector('.snap-rail-title'));
-  makeGrip('normdim', rails.normdim.querySelector('.snap-rail-title'));
-  const drawGrip = document.createElement('button');
-  drawGrip.type = 'button';
-  drawGrip.className = 'rail-grip-draw';
-  drawGrip.textContent = '⠿';
-  drawGrip.setAttribute('aria-label', 'Zeichnen verschieben');
-  rails.draw.append(drawGrip);
-  makeGrip('draw', drawGrip);
-  apply();
-  // Schriften/Layout können sich nach dem Start noch ändern.
-  setTimeout(apply, 300);
-})();
-</script>
 <script>
 // Sonderzeichen einfügen (wie „Symbol“ in Word): Technik-Favoriten, Meine Favoriten, alle Unicode-Zeichen nach Blöcken.
 (() => {
@@ -41373,23 +41055,6 @@ body.toolbar-groups-all-hidden:not(.phone) .app-toolbar { padding-bottom: 4px; }
 /* ---- Leisten anpassen: jedes Symbol einzeln ein/aus, eigene Leisten mit frei gewählten Symbolen ---- */
 .tbc-off { display: none !important; }
 .tbc-bar.tbc-bar-hidden, .tbc-bar:empty { display: none !important; }
-/* Eigene Leisten links, rechts und unten */
-.tbc-dock { display: flex; gap: 2px; box-sizing: border-box; background: var(--o-surface, #fff); color: var(--o-text, #1e2a3a); }
-.workspace > .tbc-side { flex: none; flex-direction: column; align-items: center; align-self: stretch; width: 46px; padding: 8px 4px; overflow-y: auto; overflow-x: hidden; }
-.workspace > .tbc-side.tbc-left { border-inline-end: 1px solid var(--o-border, #dce4ee); }
-.workspace > .tbc-side.tbc-right { border-inline-start: 1px solid var(--o-border, #dce4ee); }
-.tbc-bottom { position: fixed; z-index: 76; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: calc(100vw - 16px); transform: translateX(-50%); pointer-events: none; }
-.tbc-bottom:empty { display: none; }
-.tbc-bottom > .tbc-bar { flex-direction: row; flex-wrap: wrap; padding: 4px 6px; border: 1px solid var(--o-border, #dce4ee); border-radius: 10px; box-shadow: 0 4px 14px #1a2a4422; pointer-events: auto; }
-.tbc-dock button { display: grid; place-items: center; width: 36px; height: 36px; min-width: 36px; padding: 0; border: 1px solid transparent; border-radius: 7px; background: transparent; color: inherit; cursor: pointer; }
-.tbc-dock button:hover:not(:disabled) { background: var(--o-surface-2, #eef3fa); border-color: var(--o-border, #dce4ee); }
-.tbc-dock button[aria-pressed=true], .tbc-dock button[aria-pressed=true]:hover:not(:disabled) { background: var(--o-accent, #1d5fd1); border-color: var(--o-accent, #1d5fd1); color: #fff; }
-.tbc-dock button:disabled { opacity: .4; cursor: default; }
-.tbc-dock svg { width: 20px; height: 20px; overflow: visible; }
-.tbc-dock svg:not([fill]) { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-body.touch-ui .tbc-dock button { width: 44px; height: 44px; min-width: 44px; }
-body.touch-ui .workspace > .tbc-side { width: 54px; }
-body.tbc-bottom-on:not(.phone) .workspace > .surface { padding-bottom: calc(48px + var(--dock-bottom-pad, 0px) + var(--tbc-bottom-pad, 0px)); }
 .tbc-proxy .tbc-text { font-size: 10px; font-weight: 700; line-height: 1; }
 .tbc-proxy svg:not(.tb-icon) { width: 20px; height: 20px; overflow: visible; }
 .tbc-proxy svg:not(.tb-icon):not([fill]) { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
@@ -41433,7 +41098,7 @@ body.tbc-bottom-on:not(.phone) .workspace > .surface { padding-bottom: calc(48px
 body.phone .tbc-dialog button, body.touch-ui .tbc-dialog button { min-height: 40px; }
 body.phone .tbc-list li, body.touch-ui .tbc-list li { min-height: 46px; }
 body.phone .tbc-list li button, body.touch-ui .tbc-list li button { min-width: 42px; min-height: 38px; }
-@media print { .tbc-bar, .tbc-bottom, .tbc-menu { display: none !important; } }
+@media print { .tbc-bar, .tbc-menu { display: none !important; } }
 </style>
 <script>
 // ---- Leisten anpassen (Layout → Leisten → Leisten anpassen …, oder Rechtsklick auf ein Symbol) ----
@@ -41607,69 +41272,11 @@ body.phone .tbc-list li button, body.touch-ui .tbc-list li button { min-width: 4
         proxy.addEventListener('click', event => { event.stopPropagation(); pressOriginal(original, proxy); });
         group.append(proxy);
       }
-      group._tbcBefore = bar.before || '';
-      group._tbcSide = ['bottom', 'left', 'right'].includes(bar.side) ? bar.side : 'top';
       group.title = bar.name;
       format.append(group);
     }
-    placeBars();
+    bars.render();
   };
-  // Die Gruppen der oberen Leiste haben eine CSS-Reihenfolge (order): eigene Leisten übernehmen die der Nachbar-Leiste.
-  const workspace = document.querySelector('.workspace');
-  const surface = workspace?.querySelector(':scope > .surface');
-  const bottomBox = document.createElement('div');
-  bottomBox.className = 'tbc-bottom';
-  document.body.append(bottomBox);
-  const placeBars = () => {
-    // Am iPhone stehen alle eigenen Leisten im Werkzeugbereich oben; sonst am gewählten Rand.
-    const phone = document.body.classList.contains('phone') || !workspace || !surface;
-    for (const own of document.querySelectorAll('.tbc-bar')) {
-      const side = phone ? 'top' : own._tbcSide;
-      own.classList.toggle('format-group', side === 'top');
-      own.classList.toggle('tbc-dock', side !== 'top');
-      own.classList.toggle('tbc-side', side === 'left' || side === 'right');
-      own.classList.toggle('tbc-left', side === 'left');
-      own.classList.toggle('tbc-right', side === 'right');
-      if (side === 'left' || side === 'right') {
-        if (own.parentElement !== workspace) workspace.append(own);
-        own.style.order = side === 'left' ? '0' : '99';
-      } else if (side === 'top') {
-        if (own.parentElement !== format) format.append(own);
-      } else if (side === 'bottom') {
-        if (own.parentElement !== bottomBox) bottomBox.append(own);
-        own.style.order = '';
-      }
-    }
-    // Untere Leisten: mittig über dem unteren Rand der Zeichenfläche, über angedockten Snap-/Bemaßungsleisten.
-    const bottomShown = !phone && [...bottomBox.children].some(own => own.getClientRects().length);
-    if (bottomShown) {
-      const area = surface.getBoundingClientRect();
-      const dockPad = parseFloat(getComputedStyle(document.body).getPropertyValue('--dock-bottom-pad')) || 0;
-      bottomBox.style.left = (area.left + area.width / 2) + 'px';
-      bottomBox.style.maxWidth = Math.max(120, area.width - 16) + 'px';
-      bottomBox.style.bottom = (Math.max((window.origoDesign?.footer() || 0), innerHeight - Math.min(innerHeight, area.bottom)) + 6 + dockPad) + 'px';
-      origoSetVar(document.body, '--tbc-bottom-pad', (bottomBox.offsetHeight + 8) + 'px');
-    } else document.body.style.removeProperty('--tbc-bottom-pad');
-    bottomBox.hidden = phone;
-    document.body.classList.toggle('tbc-bottom-on', bottomShown);
-    const groups = [...format.children].filter(group => !group.classList.contains('tbc-bar'));
-    const orderOf = group => Number(getComputedStyle(group).order) || 0;
-    let last = null;
-    for (const group of groups) if (getComputedStyle(group).display !== 'none' && (!last || orderOf(group) >= orderOf(last))) last = group;
-    for (const own of format.querySelectorAll(':scope > .tbc-bar')) {
-      const before = own._tbcBefore && topBars().find(entry => entry.label === own._tbcBefore)?.element();
-      if (before && before.parentElement === format) {
-        before.before(own);
-        own.style.order = getComputedStyle(before).order;
-      } else {
-        format.append(own);
-        own.style.order = last ? getComputedStyle(last).order : '';
-      }
-    }
-  };
-  let placeTimer = 0;
-  window.addEventListener('resize', () => { clearTimeout(placeTimer); placeTimer = setTimeout(placeBars, 120); });
-  new MutationObserver(() => { clearTimeout(placeTimer); placeTimer = setTimeout(placeBars, 60); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   const apply = () => { applyHidden(); renderBars(); };
   const newId = () => 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
@@ -41735,10 +41342,10 @@ body.phone .tbc-list li button, body.touch-ui .tbc-list li button { min-width: 4
   };
   const copyBar = (bar, items) => {
     const keys = items.map(item => item.key).filter(key => $(key)?.matches('button'));
-    const own = { id: newId(), name: bar.label + ' (eigene)', items: keys, before: bar.top ? bar.label : '' };
+    const own = { id: newId(), name: bar.label + ' (eigene)', items: keys };
     state.bars.push(own);
-    if (bar.top) setBarShown(bar, false);
     changed();
+    if (bar.top) { bars.move('own:' + own.id, 'top', bar.label); setBarShown(bar, false); }
     current = 'own:' + own.id;
     status.textContent = '„' + own.name + '“ angelegt' + (bar.top ? '; die ursprüngliche Leiste ist ausgeblendet.' : '.');
     render();
@@ -41749,18 +41356,18 @@ body.phone .tbc-list li button, body.touch-ui .tbc-list li button { min-width: 4
     const show = el('input', { type: 'checkbox', checked: !own.hidden, onchange: () => { own.hidden = !show.checked; changed(); } });
     const edge = el('select', { 'aria-label': 'Rand' });
     for (const [value, text] of [['top', 'Oben (Werkzeugleiste)'], ['bottom', 'Unten'], ['left', 'Links (senkrecht)'], ['right', 'Rechts (senkrecht)']]) edge.append(el('option', { value, textContent: 'Rand: ' + text }));
-    edge.value = own.side || 'top';
+    edge.value = bars.sideOf('own:' + own.id);
     const place = el('select', { 'aria-label': 'Platz in der oberen Leiste' });
-    place.append(el('option', { value: '', textContent: 'Platz: am Ende' }));
+    place.append(el('option', { value: '', textContent: 'Platz: ändern …' }));
     for (const bar of topBars()) if (bar.element()) place.append(el('option', { value: bar.label, textContent: 'Platz: vor „' + bar.label + '“' }));
-    place.value = own.before || '';
-    place.onchange = () => { own.before = place.value; changed(); };
+    place.onchange = () => { if (place.value) bars.move('own:' + own.id, 'top', place.value); place.value = ''; };
     place.hidden = edge.value !== 'top';
-    edge.onchange = () => { own.side = edge.value; place.hidden = edge.value !== 'top'; changed(); };
+    edge.onchange = () => { bars.move('own:' + own.id, edge.value); place.hidden = edge.value !== 'top'; };
     body.append(el('div', { className: 'tbc-row' }, name),
       el('div', { className: 'tbc-row' }, el('label', {}, show, 'Leiste anzeigen'), edge, place,
         button('Leiste löschen', () => {
           state.bars = state.bars.filter(bar => bar !== own);
+          bars.forget('own:' + own.id);
           changed();
           current = null;
           fillPick();
@@ -41827,7 +41434,7 @@ body.phone .tbc-list li button, body.touch-ui .tbc-list li button { min-width: 4
   dialog.addEventListener('click', event => {
     const action = event.target.closest('button[data-action]')?.dataset.action;
     if (action === 'new') {
-      const own = { id: newId(), name: 'Eigene Leiste ' + (state.bars.length + 1), items: [], before: '' };
+      const own = { id: newId(), name: 'Eigene Leiste ' + (state.bars.length + 1), items: [] };
       state.bars.push(own);
       changed();
       current = 'own:' + own.id;
@@ -41835,9 +41442,10 @@ body.phone .tbc-list li button, body.touch-ui .tbc-list li button { min-width: 4
       render();
       body.querySelector('input[type=text]')?.select();
     } else if (action === 'reset') {
-      if (!confirm('Alle ausgeschalteten Symbole wieder einschalten und alle eigenen Leisten löschen?')) return;
+      if (!confirm('Alle ausgeschalteten Symbole wieder einschalten, alle eigenen Leisten löschen und alle Leisten an ihren alten Platz stellen?')) return;
       state = { hidden: [], bars: [] };
       changed();
+      bars.reset();
       current = null;
       render();
       status.textContent = 'Leisten zurückgesetzt.';
@@ -41885,7 +41493,7 @@ body.phone .tbc-list li button, body.touch-ui .tbc-list li button { min-width: 4
         status.textContent = '„' + labelOf(control) + '“ ausgeblendet. Wieder einblenden: Layout → Leisten → Leisten anpassen …';
       }]);
     }
-    items.push(['Leisten anpassen …', () => open(barId)]);
+    items.push(['Alle Leisten an ihren alten Platz', () => bars.reset()], ['Leisten anpassen …', () => open(barId)]);
     menu.replaceChildren(...items.map(([text, run]) => el('button', { type: 'button', textContent: text, onclick: () => { closeMenu(); run(); } })));
     for (const item of menu.children) item.setAttribute('role', 'menuitem');
     menu.hidden = false;
@@ -41894,6 +41502,717 @@ body.phone .tbc-list li button, body.touch-ui .tbc-list li button { min-width: 4
     menu.style.top = Math.max(4, Math.min(event.clientY, innerHeight - box.height - 4)) + 'px';
   });
 
+  // ==== Leisten verschieben (Drag-Lift) ====
+  // Jede Iconleiste (obere Gruppen, eigene Leisten, Zeichnen, Snap, Bemaßung) steht oben, unten, links oder rechts;
+  // „Seiten“ und „Eigenschaften“ nur links oder rechts in einer eigenen Spalte.
+  // layout: left/right = Spalten von links nach rechts, jede Spalte von oben nach unten; bottom = Reihe;
+  //         top = Reihenfolge der Werkzeugleiste (null = Standard). Fehlende Leisten stehen an ihrem üblichen Platz.
+  // Die Elemente bleiben im Dokument, wo sie sind (die Regeln hängen an #format > … und .workspace > …): Eine verschobene
+  // Leiste liegt mit position: fixed genau auf ihrem Platzhalter (.bar-slot).
+  const bars = (() => {
+    const BARS_KEY = 'origo-bars';
+    const isPhone = () => document.body.classList.contains('phone');
+    const workspace = document.querySelector('.workspace');
+    const surface = workspace?.querySelector(':scope > .surface');
+    const header = document.querySelector('header.app-toolbar');
+    const rails = {
+      pages: $('.workspace > .page-sidebar'), draw: $('.workspace > .draw-rail'), snap: $('#snapRail'),
+      normdim: $('#normDimRail'), properties: $('#propertiesPanel')
+    };
+    const railNames = { pages: 'Seiten', draw: 'Zeichnen', snap: 'Snap', normdim: 'Bemaßung', properties: 'Eigenschaften' };
+    const sideNames = { left: 'links', right: 'rechts', top: 'oben', bottom: 'unten' };
+    if (!workspace || !surface || !header || Object.values(rails).some(rail => !rail)) return { render() {}, sync() {}, move() {}, sideOf: () => 'top', forget() {}, reset() {} };
+    const isPanel = key => key === 'pages' || key === 'properties';
+    const isRail = key => key in rails;
+
+    // ---- Leisten und ihre Schlüssel ----
+    const isGroup = element => element.matches('.file-tools, .format-group, .text-tools');
+    const groupKey = group => group.dataset.tbcBar ? 'own:' + group.dataset.tbcBar
+      : topBars().find(entry => entry.element() === group)?.label || 'x:' + group.getAttribute('aria-label');
+    let elements = new Map();
+    const collect = () => {
+      elements = new Map(Object.entries(rails));
+      for (const group of format.children) if (isGroup(group)) elements.set(groupKey(group), group);
+    };
+    const nameOf = key => railNames[key] || (key.startsWith('own:') ? state.bars.find(own => 'own:' + own.id === key)?.name : key) || key;
+    const keyAt = element => { for (const [key, item] of elements) if (item === element) return key; return null; };
+    const visible = key => {
+      const element = elements.get(key);
+      return !!element && !element.matches('.panel-off, .menu-group-hidden, .tbc-bar-hidden, .tbc-bar:empty') && getComputedStyle(element).display !== 'none';
+    };
+
+    // ---- Gemerkte Anordnung ----
+    const defaults = () => ({ left: [['pages'], ['draw'], ['snap'], ['normdim']], right: [['properties']], bottom: [], top: null });
+    const strings = list => Array.isArray(list) ? list.filter(key => typeof key === 'string') : [];
+    let layout = defaults();
+    const load = () => {
+      try {
+        const stored = JSON.parse(localStorage.getItem(BARS_KEY) || 'null');
+        if (stored && typeof stored === 'object') {
+          const columns = list => (Array.isArray(list) ? list : []).map(strings);
+          return { left: columns(stored.left), right: columns(stored.right), bottom: strings(stored.bottom), top: stored.top ? strings(stored.top) : null };
+        }
+      } catch {}
+      // Früher: Seitenleisten in origo.rails.layout, eigene Leisten mit side.
+      const next = defaults();
+      try {
+        const old = JSON.parse(localStorage.getItem('origo.rails.layout') || 'null');
+        if (old?.side && old.seq) {
+          Object.assign(next, { left: [], right: [] });
+          for (const key of Object.keys(rails).sort((a, b) => (old.seq[a] || 9) - (old.seq[b] || 9))) {
+            const side = old.side[key];
+            const partner = key === 'snap' ? 'normdim' : key === 'normdim' ? 'snap' : null;
+            const joined = partner && old.join && old.side[partner] === side && next[side]?.find?.(column => column.includes?.(partner));
+            if (side === 'bottom') next.bottom.push(key);
+            else if (side === 'top') (next.top ||= []).push(key);
+            else if (joined) joined.push(key);
+            else (next[side] || next[key === 'properties' ? 'right' : 'left']).push([key]);
+          }
+        }
+      } catch {}
+      for (const own of state.bars) {
+        if (own.side === 'bottom') next.bottom.push('own:' + own.id);
+        else if (own.side === 'left') next.left.unshift(['own:' + own.id]);
+        else if (own.side === 'right') next.right.push(['own:' + own.id]);
+      }
+      return next;
+    };
+    const store = () => { try { localStorage.setItem(BARS_KEY, JSON.stringify(layout)); } catch {} };
+    const locate = key => {
+      for (const side of ['left', 'right']) for (const column of layout[side]) if (column.includes(key)) return { side, column };
+      return { side: layout.bottom.includes(key) ? 'bottom' : 'top' };
+    };
+    const forget = key => {
+      for (const side of ['left', 'right']) layout[side] = layout[side].map(column => { const at = column.indexOf(key); if (at >= 0) column.splice(at, 1); return column; });
+      layout.bottom = layout.bottom.filter(item => item !== key);
+      if (layout.top) layout.top = layout.top.filter(item => item !== key);
+    };
+    // Doppelte und fremde Einträge weg, fehlende Seitenleisten zurück an ihren üblichen Platz.
+    const tidy = () => {
+      const seen = new Set();
+      const once = key => !seen.has(key) && !(key.startsWith('own:') && !state.bars.some(own => 'own:' + own.id === key)) && !!seen.add(key);
+      for (const side of ['left', 'right']) {
+        const columns = [];
+        for (const column of layout[side]) {
+          const keys = column.filter(once);
+          const others = keys.filter(key => !isPanel(key));
+          for (const key of keys) if (isPanel(key)) columns.push([key]);
+          if (others.length) columns.push(others);
+        }
+        layout[side] = columns;
+      }
+      layout.bottom = layout.bottom.filter(key => !isPanel(key) && once(key));
+      if (layout.top) layout.top = layout.top.filter(key => !isPanel(key) && once(key));
+      for (const key of Object.keys(rails)) if (!seen.has(key)) layout[key === 'properties' ? 'right' : 'left'].push([key]);
+    };
+
+    // ---- Anzeigen ----
+    const slots = new Map();
+    const slotOf = key => {
+      if (!slots.has(key)) slots.set(key, el('div', { className: 'bar-slot' }));
+      return slots.get(key);
+    };
+    const bottomBox = el('div', { className: 'bar-bottom', hidden: true });
+    document.body.append(bottomBox);
+    const force = (element, styles) => { for (const [name, value] of Object.entries(styles)) element.style.setProperty(name, value, 'important'); };
+    const freed = ['position', 'left', 'top', 'width', 'height', 'max-width', 'max-height', 'margin', 'order'];
+    const stateClasses = ['bar-float', 'bar-h', 'bar-v', 'bar-top', 'bar-bottom-on', 'bar-left-on', 'bar-right-on'];
+    // Schwebend zeigt „Zeichnen“ immer die einspaltige Auswahl.
+    const compactDraw = (element, on) => {
+      if (element !== rails.draw) return;
+      if (on && !element.classList.contains('sidebar-collapsed')) { element._wasOpen = true; setSidebarCollapsed(element, true, false); for (const child of element.children) child.inert = false; }
+      else if (!on && element._wasOpen) { element._wasOpen = false; setSidebarCollapsed(element, false, false); }
+    };
+    const land = element => {
+      if (element.classList.contains('bar-float')) { element.classList.remove(...stateClasses); compactDraw(element, false); }
+      for (const name of freed) if (element.style.getPropertyValue(name)) element.style.removeProperty(name);
+    };
+    const float = (element, side) => {
+      const upright = side === 'left' || side === 'right';
+      const wanted = ['bar-float', upright ? 'bar-v' : 'bar-h', { top: 'bar-top', bottom: 'bar-bottom-on', left: 'bar-left-on', right: 'bar-right-on' }[side]];
+      for (const name of stateClasses) element.classList.toggle(name, wanted.includes(name));
+      compactDraw(element, true);
+      force(element, { position: 'fixed', height: 'auto', margin: '0' });
+      element.style.removeProperty('width');
+    };
+    const footer = () => window.origoDesign?.footer?.() || 0;
+    const gapY = 9, padY = 16;
+    const columnRoom = () => innerHeight - header.offsetHeight - (document.getElementById('status')?.offsetHeight || 0) - (footer() ? footer() + 18 : 0) - padY;
+    const areaWidth = () => Math.max(160, surface.getBoundingClientRect().width - 16);
+
+    let columns = [];   // sichtbare Spalten: { side, source, keys, element }
+    let topOrder = [];  // sichtbare und unsichtbare Leisten der Werkzeugleiste in Reihenfolge
+    let lifting = null;
+
+    const defaultTop = () => {
+      const groups = [...format.children].filter(isGroup);
+      for (const group of groups) if (group.style.getPropertyPriority('order')) group.style.removeProperty('order');
+      const order = new Map(groups.map(group => [group, Number(getComputedStyle(group).order) || 0]));
+      return groups.sort((a, b) => order.get(a) - order.get(b)).map(groupKey);
+    };
+    const topKeys = () => {
+      const away = new Set([...layout.bottom, ...layout.left.flat(), ...layout.right.flat()]);
+      const usual = defaultTop();
+      if (!layout.top) return usual.filter(key => !away.has(key));
+      const list = layout.top.filter(key => elements.has(key) && !away.has(key));
+      // Leisten ohne gemerkten Platz stehen hinter ihrem üblichen Vorgänger.
+      usual.forEach((key, index) => {
+        if (list.includes(key) || away.has(key)) return;
+        const before = usual.slice(0, index).reverse().find(item => list.includes(item));
+        list.splice(before ? list.indexOf(before) + 1 : 0, 0, key);
+      });
+      return list;
+    };
+    const placeTop = () => topOrder.forEach((key, index) => {
+      const element = elements.get(key);
+      const node = element.parentElement === format && !element.classList.contains('bar-float') ? element : slotOf(key);
+      force(node, { order: String(index + 1) });
+      if (node !== element && node.parentElement !== format) format.append(node);
+    });
+    const sizeSlot = key => {
+      const element = elements.get(key), slot = slotOf(key);
+      const width = element.offsetWidth + 'px', height = element.offsetHeight + 'px';
+      if (slot.style.width !== width) slot.style.width = width;
+      if (slot.style.height !== height) slot.style.height = height;
+    };
+
+    function render() {
+      if (lifting) return;
+      collect();
+      if (isPhone()) { teardown(); return; }
+      tidy();
+      const usedSlots = new Set();
+      for (const [key, element] of elements) if (!visible(key)) land(element);
+      // Seiten: Spalten bilden; was nicht mehr in die Höhe passt, rutscht in eine weitere Spalte.
+      const room = columnRoom();
+      const next = [];
+      for (const side of ['left', 'right']) for (const source of layout[side]) {
+        const keys = source.filter(visible);
+        if (!keys.length) continue;
+        if (keys.length === 1 && isRail(keys[0])) { next.push({ side, source, keys }); continue; }
+        let column = null, used = 0;
+        const parts = [];
+        for (const key of keys) {
+          const element = elements.get(key);
+          float(element, side);
+          element.style.removeProperty('max-width');
+          const height = element.offsetHeight;
+          if (!column || used + gapY + height > room) { column = { side, source, keys: [], floating: true }; parts.push(column); used = height; }
+          else used += gapY + height;
+          column.keys.push(key);
+        }
+        if (side === 'right') parts.reverse();
+        next.push(...parts);
+      }
+      const old = columns;
+      columns = next;
+      let order = 1, rightSide = false;
+      for (const column of columns) {
+        if (column.side === 'right' && !rightSide) { rightSide = true; order = 60; }
+        if (column.floating) {
+          column.element = old.find(item => item.floating && item.element && !columns.some(other => other !== column && other.element === item.element))?.element || el('div', { className: 'bar-col' });
+          column.element.classList.toggle('bar-col-right', column.side === 'right');
+          force(column.element, { order: String(order++) });
+          column.keys.forEach((key, index) => {
+            const slot = slotOf(key);
+            usedSlots.add(key);
+            slot.style.removeProperty('order');
+            if (column.element.children[index] !== slot) column.element.insertBefore(slot, column.element.children[index] || null);
+          });
+          if (column.element.parentElement !== workspace) workspace.append(column.element);
+        } else {
+          const element = column.element = elements.get(column.keys[0]);
+          land(element);
+          element.style.order = String(order++);
+        }
+      }
+      surface.style.order = '50';
+      for (const [key, rail] of Object.entries(rails)) {
+        const side = locate(key).side;
+        rail.classList.toggle('dock-left', side === 'left');
+        rail.classList.toggle('dock-right', side === 'right');
+        rail.classList.toggle('dock-flip', (side === 'left' || side === 'right') && side !== (key === 'properties' ? 'right' : 'left'));
+      }
+      for (const item of workspace.querySelectorAll(':scope > .bar-col')) if (!columns.some(column => column.element === item)) item.remove();
+      // Oben: Gruppen stehen im Fluss, Zeichnen, Snap und Bemaßung liegen auf Platzhaltern dazwischen.
+      topOrder = topKeys();
+      for (const key of topOrder) if (visible(key)) {
+        if (isRail(key)) { float(elements.get(key), 'top'); usedSlots.add(key); }
+        else land(elements.get(key));
+      }
+      const railsInTop = topOrder.some(key => isRail(key) && visible(key));
+      document.body.classList.toggle('bars-in-top', railsInTop);
+      if (layout.top || railsInTop) placeTop();
+      // Unten: eine Reihe über dem Rand der Zeichenfläche, bricht bei Platzmangel um.
+      const low = layout.bottom.filter(visible);
+      bottomBox.hidden = !low.length;
+      low.forEach((key, index) => {
+        float(elements.get(key), 'bottom');
+        const slot = slotOf(key);
+        usedSlots.add(key);
+        slot.style.removeProperty('order');
+        if (bottomBox.children[index] !== slot) bottomBox.insertBefore(slot, bottomBox.children[index] || null);
+      });
+      for (const [key, slot] of slots) if (!usedSlots.has(key)) { slot.remove(); slots.delete(key); }
+      watch(usedSlots);
+      sync();
+      signature = sign();
+    }
+    // Größen und Lage der schwebenden Leisten an ihre Platzhalter angleichen.
+    function sync() {
+      if (isPhone()) return;
+      const area = surface.getBoundingClientRect();
+      const floating = [...slots.keys()].filter(key => key !== lifting?.key && elements.get(key)?.classList.contains('bar-float'));
+      const wide = areaWidth() + 'px', full = Math.max(160, format.clientWidth) + 'px';
+      for (const key of floating) {
+        const element = elements.get(key);
+        const limit = element.classList.contains('bar-bottom-on') ? wide : element.classList.contains('bar-top') ? full : '';
+        if (limit && element.style.maxWidth !== limit) force(element, { 'max-width': limit });
+        if (element.classList.contains('bar-float')) sizeSlot(key);
+      }
+      let pad = 0;
+      if (!bottomBox.hidden) {
+        Object.assign(bottomBox.style, { left: area.left + 8 + 'px', width: wide, bottom: Math.max(footer(), innerHeight - Math.min(innerHeight, area.bottom)) + 6 + 'px' });
+        pad = bottomBox.offsetHeight ? bottomBox.offsetHeight + 12 : 0;
+      }
+      origoSetVar(document.body, '--dock-bottom-pad', pad + 'px');
+      document.body.classList.toggle('dock-bottom-on', pad > 0);
+      // Erst alles messen, dann setzen. Die Kopfleiste ist Bezugsrahmen ihrer schwebenden Kinder (backdrop-filter).
+      const base = header.getBoundingClientRect();
+      const spots = floating.map(key => [elements.get(key), slotOf(key).getBoundingClientRect()]);
+      for (const [element, box] of spots) {
+        const inHeader = header.contains(element);
+        const left = box.left - (inHeader ? base.left + header.clientLeft : 0) + 'px', top = box.top - (inHeader ? base.top + header.clientTop : 0) + 'px';
+        if (element.style.left !== left) force(element, { left });
+        if (element.style.top !== top) force(element, { top });
+      }
+    }
+    function teardown() {
+      for (const element of elements.values()) { land(element); element.classList.remove('dock-left', 'dock-right', 'dock-flip'); }
+      surface.style.removeProperty('order');
+      for (const slot of slots.values()) slot.remove();
+      slots.clear();
+      for (const column of workspace.querySelectorAll(':scope > .bar-col')) column.remove();
+      columns = [];
+      bottomBox.hidden = true;
+      document.body.classList.remove('dock-bottom-on', 'bars-in-top');
+      document.body.style.removeProperty('--dock-bottom-pad');
+      signature = sign();
+    }
+
+    // ---- Auf Änderungen reagieren ----
+    let queued = 0;
+    const later = full => {
+      if (full) queued = 2; else queued ||= 1;
+      if (later.frame) return;
+      later.frame = requestAnimationFrame(() => {
+        later.frame = 0;
+        const job = queued;
+        queued = 0;
+        if (lifting) return;
+        if (job === 2) render(); else sync();
+      });
+    };
+    const sizes = new Map();
+    const resized = new ResizeObserver(entries => {
+      let full = false;
+      for (const { target } of entries) {
+        const size = target.offsetHeight + '×' + target.offsetWidth;
+        if (sizes.get(target) !== size) { if (target.classList.contains('bar-v')) full = true; sizes.set(target, size); }
+      }
+      later(full);
+    });
+    const watched = new Set();
+    const watch = keys => {
+      const now = new Set([...keys].map(key => elements.get(key)));
+      for (const element of watched) if (!now.has(element)) { resized.unobserve(element); watched.delete(element); sizes.delete(element); }
+      for (const element of now) if (!watched.has(element)) { sizes.set(element, element.offsetHeight + '×' + element.offsetWidth); watched.add(element); resized.observe(element); }
+    };
+    for (const element of [surface, header, document.getElementById('status')]) if (element) new ResizeObserver(() => later(false)).observe(element);
+    let signature = '';
+    const sign = () => isPhone() + '|' + document.documentElement.classList.contains('design-future') + '|' + document.body.classList.contains('touch-ui') + '|' + [...elements.keys()].filter(visible).join();
+    const changed = () => { if (!lifting && sign() !== signature) later(true); };
+    for (const element of [document.body, document.documentElement, ...Object.values(rails)]) new MutationObserver(changed).observe(element, { attributes: true, attributeFilter: ['class'] });
+    new MutationObserver(records => { if (records.some(record => record.target.parentElement === format)) changed(); })
+      .observe(format, { attributes: true, subtree: true, attributeFilter: ['class'] });
+    addEventListener('resize', () => later(true));
+    addEventListener('scroll', () => later(false), { passive: true });
+
+    // ---- Ausklapper neben den Leisten (Freihand, Kante brechen, Farbeimer …) ----
+    const edges = side => columns.filter(column => column.side === side).map(column => column.element.getBoundingClientRect()).filter(box => box.width);
+    const lyingAt = box => [...elements.values()].find(element => element.matches('.bar-h, #format > :not(.bar-float)') && (() => {
+      const own = element.getBoundingClientRect(), x = box.left + box.width / 2, y = box.top + box.height / 2;
+      return own.width && x >= own.left && x <= own.right && y >= own.top && y <= own.bottom;
+    })());
+    window.origoPopEdge = () => isPhone() ? 0 : Math.max(0, ...edges('left').map(box => box.right));
+    window.origoPopX = (box, pop) => {
+      const width = pop?.offsetWidth || 0;
+      if (isPhone()) return box.right + 8;
+      if (lyingAt(box)) return Math.max(4, Math.min(box.left, innerWidth - width - 4));
+      const right = edges('right').map(edge => edge.left);
+      if (right.length && box.left >= Math.min(...right) - 1) return Math.max(4, Math.min(box.left, ...right) - width - 8);
+      return Math.max(box.right, window.origoPopEdge()) + 8;
+    };
+    window.origoPopY = (box, pop) => {
+      if (isPhone()) return null;
+      const bar = lyingAt(box)?.getBoundingClientRect();
+      if (!bar) return null;
+      return bar.top > innerHeight / 2 ? Math.max(4, bar.top - pop.offsetHeight - 8) : bar.bottom + 8;
+    };
+
+    // ---- Leiste versetzen ----
+    // Senkrechte Höhe einer Leiste (für „passt sie noch in die Spalte?“).
+    const uprightSize = key => {
+      const element = elements.get(key);
+      if (element.classList.contains('bar-v')) return { width: element.offsetWidth, height: element.offsetHeight };
+      const classes = element.className, style = element.getAttribute('style');
+      const open = element._wasOpen;
+      element.classList.remove(...stateClasses);
+      element.classList.add('bar-float', 'bar-v', ...(element === rails.draw ? ['sidebar-collapsed'] : []));
+      for (const name of freed) element.style.removeProperty(name);
+      force(element, { position: 'fixed', height: 'auto', margin: '0' });
+      const size = { width: element.offsetWidth, height: element.offsetHeight };
+      element.className = classes;
+      element._wasOpen = open;
+      if (style === null) element.removeAttribute('style'); else element.setAttribute('style', style);
+      return size;
+    };
+    const usedHeight = keys => keys.reduce((sum, key) => sum + uprightSize(key).height + gapY, -gapY);
+    const canJoin = (key, column) => !isPanel(key) && !column.keys.some(isPanel)
+      && usedHeight(column.keys.filter(item => item !== key)) + gapY + uprightSize(key).height <= columnRoom();
+    const innermost = (side, key) => {
+      const list = columns.filter(column => column.side === side && column.keys.some(item => item !== key));
+      return side === 'left' ? list.at(-1) : list[0];
+    };
+    // target: { side: 'top' | 'bottom', before } oder { side, column, before } oder { side, next: Spalte, after: bool }
+    const put = (key, target) => {
+      const insert = (list, before) => { const at = before ? list.indexOf(before) : -1; list.splice(at < 0 ? list.length : at, 0, key); };
+      if (target.side === 'top') {
+        const order = topKeys().filter(item => item !== key);
+        forget(key);
+        insert(order, target.before);
+        layout.top = order;
+      } else if (target.side === 'bottom') {
+        forget(key);
+        insert(layout.bottom, target.before);
+      } else {
+        forget(key);
+        if (target.column) insert(target.column, target.before);
+        else {
+          const list = layout[target.side];
+          const at = target.next ? list.indexOf(target.next) + (target.after ? 1 : 0) : target.side === 'left' ? list.length : 0;
+          list.splice(at, 0, [key]);
+        }
+      }
+      tidy();
+      store();
+    };
+    const say = key => {
+      const spot = locate(key);
+      const mates = (spot.column || []).filter(item => item !== key && visible(item)).map(nameOf);
+      status.textContent = nameOf(key) + ' steht jetzt ' + sideNames[spot.side] + (mates.length ? ', zusammen mit ' + mates.join(', ') : '') + '.';
+    };
+    const sideTarget = (key, side) => {
+      const column = innermost(side, key);
+      if (column && canJoin(key, column)) return { side, column: column.source };
+      return { side, next: column?.source, after: side === 'left' };
+    };
+    const move = (key, side, before) => {
+      collect();
+      if (isPanel(key) && (side === 'top' || side === 'bottom')) return;
+      const from = boxes();
+      put(key, side === 'top' || side === 'bottom' ? { side, before } : sideTarget(key, side));
+      render();
+      glideAll(from);
+      if (elements.has(key)) say(key);
+    };
+    const reset = () => {
+      const from = boxes();
+      layout = defaults();
+      store();
+      for (const element of elements.values()) if (element.style.getPropertyPriority('order')) element.style.removeProperty('order');
+      render();
+      glideAll(from);
+      status.textContent = 'Alle Leisten stehen wieder an ihrem alten Platz.';
+    };
+
+    // ---- Gleiten ----
+    const calm = matchMedia('(prefers-reduced-motion: reduce)');
+    const boxes = () => new Map([...elements.values()].map(element => [element, realRect.call(element)]));
+    const stopGlide = element => element.getAnimations().forEach(animation => { if (animation.id === 'bar-lift') animation.cancel(); });
+    const glide = (element, from, ms = 230) => {
+      if (calm.matches || !from?.width) return;
+      const to = realRect.call(element);
+      const x = from.left - to.left, y = from.top - to.top;
+      if (!to.width || (Math.abs(x) < 1 && Math.abs(y) < 1)) return;
+      element.animate([{ translate: x + 'px ' + y + 'px' }, { translate: '0px 0px' }], { duration: ms, easing: 'cubic-bezier(.2, 1.12, .35, 1)', id: 'bar-lift' });
+    };
+    const glideAll = (from, except) => { for (const element of elements.values()) if (element !== except) { stopGlide(element); glide(element, from.get(element)); } };
+
+    // ---- Menü beim Antippen des Griffs ----
+    const gripMenu = el('div', { className: 'norm-dim-scale-menu rail-dock-menu', hidden: true });
+    gripMenu.setAttribute('role', 'menu');
+    document.body.append(gripMenu);
+    const closeGripMenu = () => { gripMenu.hidden = true; };
+    document.addEventListener('pointerdown', event => { if (!gripMenu.hidden && !gripMenu.contains(event.target)) closeGripMenu(); }, true);
+    document.addEventListener('keydown', event => { if (event.key === 'Escape') closeGripMenu(); });
+    const openGripMenu = (key, box) => {
+      const spot = locate(key);
+      const item = (label, checked, run) => {
+        const button = el('button', { type: 'button', textContent: label, onclick: () => { closeGripMenu(); run(); } });
+        button.setAttribute('role', checked === null ? 'menuitem' : 'menuitemradio');
+        if (checked !== null) button.setAttribute('aria-checked', String(checked));
+        return button;
+      };
+      gripMenu.replaceChildren(el('div', { className: 'norm-dim-scale-title', textContent: nameOf(key) + ' verschieben' }));
+      for (const [side, label] of [['left', 'Links'], ['right', 'Rechts'], ['top', 'Oben'], ['bottom', 'Unten']]) {
+        if (!isPanel(key) || side === 'left' || side === 'right') gripMenu.append(item(label, spot.side === side, () => { if (spot.side !== side) move(key, side); }));
+      }
+      if (spot.column && spot.column.filter(visible).length > 1) gripMenu.append(item('In eine eigene Spalte', null, () => {
+        const from = boxes();
+        put(key, { side: spot.side, next: spot.column, after: spot.side === 'left' });
+        render();
+        glideAll(from);
+        say(key);
+      }));
+      const back = item('Alle Leisten zurücksetzen', null, reset);
+      back.className = 'rail-dock-reset';
+      gripMenu.append(back);
+      gripMenu.hidden = false;
+      gripMenu.style.left = Math.max(4, Math.min(box.left, innerWidth - gripMenu.offsetWidth - 4)) + 'px';
+      gripMenu.style.top = Math.max(4, Math.min(box.top + Math.min(box.height, 34) + 4, innerHeight - gripMenu.offsetHeight - 4)) + 'px';
+    };
+
+    // ---- Griffe ----
+    const grips = [['pages', document.getElementById('pagesHeading')], ['properties', document.getElementById('propertiesHeading')],
+      ['snap', rails.snap.querySelector('.snap-rail-title')], ['normdim', rails.normdim.querySelector('.snap-rail-title')]];
+    const drawGrip = el('button', { type: 'button', className: 'rail-grip-draw', 'aria-label': 'Zeichnen verschieben' });
+    rails.draw.append(drawGrip);
+    // Eingeklappt macht setSidebarCollapsed die Kinder untätig; der Griff bleibt immer bedienbar.
+    const wake = () => { if (drawGrip.inert) drawGrip.inert = false; };
+    wake();
+    new MutationObserver(wake).observe(drawGrip, { attributes: true, attributeFilter: ['inert'] });
+    grips.push(['draw', drawGrip]);
+    for (const [key, grip] of grips) if (grip) {
+      grip.classList.add('rail-grip');
+      grip.title = railNames[key] + ' verschieben: ziehen oder antippen';
+      // Klick nicht an die Leiste weitergeben (sie würde sonst aufklappen o. Ä.)
+      grip.addEventListener('click', event => { if (!isPhone()) event.stopPropagation(); });
+    }
+
+    // ---- Ziehen ----
+    const drop = el('div', { className: 'bar-drop', hidden: true });
+    const hint = el('div', { className: 'rail-drop-label', hidden: true });
+    document.body.append(drop, hint);
+    let swallowClick = false;
+    window.addEventListener('click', event => {
+      if (!swallowClick) return;
+      swallowClick = false;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }, true);
+    const barAt = target => {
+      if (!target.closest) return null;
+      const grip = target.closest('.rail-grip');
+      if (grip) return grip.closest('.workspace > *');
+      const bar = target.closest('#format > .file-tools, #format > .format-group, #format > .text-tools');
+      return bar && !target.closest('input, select, textarea, summary, .autosave-toggle, .vertical-align-options, .freehand-weight-options, [role="menu"], [role="listbox"]') ? bar : null;
+    };
+    // Am Griff drücken darf dem Text weder den Cursor noch die Markierung nehmen.
+    document.addEventListener('mousedown', event => {
+      if (!isPhone() && barAt(event.target) && (event.target.closest('.rail-grip') || !event.target.closest('button, label, a'))) event.preventDefault();
+    });
+
+    window.addEventListener('pointerdown', event => {
+      swallowClick = false;
+      if (lifting || isPhone() || event.button > 0 || !event.isPrimary) return;
+      const bar = barAt(event.target);
+      if (!bar) return;
+      collect();
+      const key = keyAt(bar);
+      if (!key) return;
+      const onButton = !event.target.closest('.rail-grip') && !!event.target.closest('button, label');
+      if (event.target.closest('.rail-grip')) event.stopPropagation();
+      const threshold = event.pointerType === 'mouse' ? (onButton ? 8 : 4) : 12;
+      const startX = event.clientX, startY = event.clientY, pointer = event.pointerId;
+      let x = startX, y = startY, start = null, target = null, slot = null, origin = null, base = { left: 0, top: 0 };
+      let size = null, flat = null, spots = [], swapX = 0, swapY = 0, moved = false;
+
+      const follow = () => force(bar, { left: start.left + x - startX - base.left + 'px', top: start.top + y - startY - base.top + 'px' });
+      const lift = () => {
+        closeMenu();
+        closeGripMenu();
+        for (const element of elements.values()) stopGlide(element);
+        start = realRect.call(bar);
+        origin = locate(key);
+        size = isPanel(key) ? { width: start.width, height: start.height } : uprightSize(key);
+        // Spalten mit freiem Platz vor dem Anheben bestimmen (das Messen ändert kurz die Leisten).
+        spots = columns.map(column => ({ ...column, box: column.element.getBoundingClientRect(), others: column.keys.filter(item => item !== key), fits: canJoin(key, column) }));
+        for (const spot of spots) spot.items = spot.floating ? spot.others.map(item => [item, realRect.call(elements.get(item))]) : [];
+        flat = { width: bar.classList.contains('bar-v') || isRail(key) && !bar.classList.contains('bar-h') ? Math.min(size.height, areaWidth()) : start.width, height: 42 };
+        lifting = { key };
+        const native = !bar.classList.contains('bar-float');
+        slot = slotOf(key);
+        if (native) {
+          Object.assign(slot.style, { width: start.width + 'px', height: start.height + 'px' });
+          if (bar.parentElement === format) { if (topOrder.length) placeTop(); force(slot, { order: getComputedStyle(bar).order }); }
+          else { force(slot, { order: bar.style.order }); slot.style.marginBlock = getComputedStyle(bar).marginBlock; }
+          bar.before(slot);
+        }
+        if (header.contains(bar)) { const box = header.getBoundingClientRect(); base = { left: box.left + header.clientLeft, top: box.top + header.clientTop }; }
+        const tall = isRail(key) && !isPanel(key) && native ? Math.min(start.height, size.height + 14) : start.height;
+        force(bar, { position: 'fixed', width: start.width + 'px', height: tall + 'px', margin: '0', 'max-width': 'none' });
+        bar.classList.add('bar-lift');
+        bar.classList.toggle('bar-lift-tall', start.height > 300);
+        follow();
+        format.style.minHeight = format.offsetHeight + 'px';
+        if (origin.side === 'top') { for (const item of topOrder) if (item !== key && elements.get(item).parentElement === format) force(elements.get(item), { order: String(topOrder.indexOf(item) + 1) }); force(slot, { order: String(topOrder.indexOf(key) + 1) }); }
+        document.documentElement.classList.add('bar-lift-active');
+        try { document.documentElement.setPointerCapture(pointer); } catch {}
+      };
+      // Oben rücken die anderen sofort zur Seite.
+      const inTop = () => {
+        const nodes = topOrder.filter(item => item !== key && visible(item)).map(item => [item, (isRail(item) ? slotOf(item) : elements.get(item))]);
+        if (moved && Math.hypot(x - swapX, y - swapY) < 6 && slot.parentElement === format) return;
+        const list = nodes.map(([item, node]) => {
+          // Platz ohne laufendes Gleiten messen.
+          const box = realRect.call(node);
+          const shift = getComputedStyle(node).translate;
+          const [dx, dy] = shift === 'none' ? [0, 0] : shift.split(' ').map(parseFloat);
+          return [item, { left: box.left - (dx || 0), right: box.right - (dx || 0), top: box.top - (dy || 0), bottom: box.bottom - (dy || 0) }];
+        });
+        let before = null;
+        if (list.length) {
+          const far = box => Math.max(box.left - x, x - box.right, 0) + 6 * Math.max(box.top - y, y - box.bottom, 0);
+          const [near, box] = list.reduce((best, item) => far(item[1]) < far(best[1]) ? item : best);
+          const at = topOrder.filter(item => item !== key);
+          before = x < (box.left + box.right) / 2 ? near : at.slice(at.indexOf(near) + 1).find(item => list.some(([other]) => other === item)) || null;
+        }
+        const next = topOrder.filter(item => item !== key);
+        next.splice(before ? next.indexOf(before) : next.length, 0, key);
+        const seen = order => order.filter(item => item === key || visible(item)).join('|');
+        const here = slot.parentElement === format;
+        if (here && seen(next) === seen(topOrder)) return;
+        const from = boxes();
+        for (const element of elements.values()) if (element !== bar) stopGlide(element);
+        topOrder = next;
+        if (!here) { Object.assign(slot.style, { width: flat.width + 'px', height: flat.height + 'px', marginBlock: '' }); format.append(slot); }
+        next.forEach((item, index) => force(item === key ? slot : isRail(item) ? slotOf(item) : elements.get(item), { order: String(index + 1) }));
+        sync();
+        glideAll(from, bar);
+        moved = true;
+        swapX = x;
+        swapY = y;
+      };
+      const aim = () => {
+        const headBox = header.getBoundingClientRect(), area = surface.getBoundingClientRect();
+        const bottom = Math.max(footer(), innerHeight - Math.min(innerHeight, area.bottom));
+        if (!isPanel(key) && y <= headBox.bottom + 12) { inTop(); return { side: 'top', text: 'oben' }; }
+        const lowTop = innerHeight - bottom - Math.max(80, bottomBox.hidden ? 0 : bottomBox.offsetHeight + 24);
+        if (!isPanel(key) && y > lowTop && x > area.left + 30 && x < area.right - 30) {
+          const list = layout.bottom.filter(item => item !== key && visible(item)).map(item => [item, realRect.call(elements.get(item))]);
+          const after = list.find(([, box]) => y <= box.bottom && x < box.left + box.width / 2 && y >= box.top - 30);
+          const height = 48;
+          let line = { left: area.left + 20, top: innerHeight - bottom - height - 6, width: area.width - 40, height };
+          if (list.length) {
+            const box = after ? after[1] : list.at(-1)[1];
+            line = { left: after ? box.left - 6 : box.right + 1, top: box.top, width: 5, height: box.height };
+          }
+          return { side: 'bottom', before: after?.[0], box: line, text: 'unten' + (list.length ? ', zusammen mit ' + list.map(([item]) => nameOf(item)).join(', ') : '') };
+        }
+        const topY = headBox.bottom + (document.getElementById('status')?.offsetHeight || 0) + 4;
+        const tall = innerHeight - footer() - topY - 6;
+        const joinAt = spot => {
+          let before = null, line = null;
+          for (const [item, box] of spot.items) if (y < box.top + box.height / 2) { before = item; line = box.top - 6; break; }
+          if (!line) line = (spot.items.at(-1)?.[1].bottom ?? (spot.box.top + usedHeight(spot.others))) + 2;
+          if (!spot.floating && y < spot.box.top + 60) { before = spot.others[0]; line = spot.box.top; }
+          return { side: spot.side, column: spot.source, before, box: { left: spot.box.left + 1, width: spot.box.width - 2, top: line, height: before ? 6 : Math.max(24, Math.min(size.height, spot.box.bottom - line - 4)) },
+            text: sideNames[spot.side] + ', zusammen mit ' + spot.others.map(nameOf).join(', ') };
+        };
+        const beside = (spot, after) => {
+          const width = Math.min(size.width + 8, 90);
+          return { side: spot.side, next: spot.source, after, box: { left: (after ? spot.box.right : spot.box.left) - width / 2, top: topY, width, height: tall }, text: sideNames[spot.side] + ' in eigener Spalte' };
+        };
+        const usable = spots.filter(spot => spot.box.width);
+        const over = usable.find(spot => x >= spot.box.left && x <= spot.box.right);
+        if (over) {
+          if (!over.others.length) return { stay: true, text: sideNames[over.side] + ' (bleibt)' };
+          const rim = Math.min(12, over.box.width / 5);
+          if (over.fits && x > over.box.left + rim && x < over.box.right - rim) return joinAt(over);
+          return beside(over, x > over.box.left + over.box.width / 2);
+        }
+        const side = x < area.left + area.width / 2 ? 'left' : 'right';
+        const list = usable.filter(spot => spot.side === side && spot.others.length);
+        const inner = side === 'left' ? list.at(-1) : list[0];
+        if (inner?.fits && !(origin.column === inner.source && inner.others.length < inner.keys.length)) return joinAt(inner);
+        if (inner) return beside(inner, side === 'left');
+        return { side, box: { left: side === 'left' ? 4 : innerWidth - 64, top: topY, width: 60, height: tall }, text: sideNames[side] };
+      };
+      const onMove = e => {
+        if (e.pointerId !== pointer) return;
+        x = e.clientX;
+        y = e.clientY;
+        if (!lifting) {
+          if (Math.hypot(x - startX, y - startY) < threshold) return;
+          lift();
+        }
+        follow();
+        target = aim();
+        slot.classList.toggle('on', target.side === 'top');
+        drop.hidden = !target.box;
+        if (target.box) Object.assign(drop.style, Object.fromEntries(Object.entries(target.box).map(([name, value]) => [name, value + 'px'])));
+        hint.hidden = target.side === 'top';
+        hint.textContent = nameOf(key) + ' ' + target.text;
+        Object.assign(hint.style, { left: Math.max(4, Math.min(x + 14, innerWidth - hint.offsetWidth - 6)) + 'px', top: Math.min(y + 18, innerHeight - 34) + 'px' });
+        e.preventDefault();
+      };
+      const finish = cancelled => {
+        for (const [type, run] of listeners) window.removeEventListener(type, run, true);
+        if (!lifting) {
+          if (!cancelled && !onButton) openGripMenu(key, event.target.closest('.rail-grip')?.getBoundingClientRect() || bar.getBoundingClientRect());
+          return;
+        }
+        swallowClick = true;
+        setTimeout(() => { swallowClick = false; }, 50);
+        const from = boxes();
+        for (const element of elements.values()) stopGlide(element);
+        document.documentElement.classList.remove('bar-lift-active');
+        try { document.documentElement.releasePointerCapture(pointer); } catch {}
+        drop.hidden = hint.hidden = true;
+        slot.classList.remove('on');
+        slot.style.marginBlock = '';
+        bar.classList.remove('bar-lift', 'bar-lift-tall');
+        for (const name of ['width', 'height', 'max-width', 'left', 'top']) bar.style.removeProperty(name);
+        if (!bar.classList.contains('bar-float')) land(bar);
+        format.style.minHeight = '';
+        lifting = null;
+        const put_ = !cancelled && target && !target.stay;
+        if (put_ && target.side === 'top') {
+          if (origin.side !== 'top' || moved) { const order = topOrder; forget(key); layout.top = order; tidy(); store(); }
+        } else if (put_) put(key, target);
+        if (!layout.top) for (const element of format.children) if (element.style.getPropertyPriority('order')) element.style.removeProperty('order');
+        render();
+        glideAll(from, bar);
+        glide(bar, from.get(bar), 290);
+        if (put_) say(key);
+      };
+      const listeners = [
+        ['pointermove', onMove],
+        ['pointerup', e => { if (e.pointerId === pointer) finish(false); }],
+        ['pointercancel', e => { if (e.pointerId === pointer) finish(true); }],
+        ['blur', e => { if (e.target === window) finish(true); }],
+        ['contextmenu', e => { if (lifting) { e.preventDefault(); e.stopImmediatePropagation(); } }],
+        ['keydown', e => { if (e.key === 'Escape' && lifting) { e.preventDefault(); e.stopImmediatePropagation(); finish(true); } }]
+      ];
+      for (const [type, run] of listeners) window.addEventListener(type, run, { capture: true, passive: false });
+    }, true);
+
+    layout = load();
+    return { render, sync, move, reset, forget: key => { forget(key); store(); }, sideOf: key => locate(key).side };
+  })();
+
+  window.origoBars = bars;
   apply();
   // Manche Knöpfe entstehen erst nach dem Laden: dann noch einmal anwenden.
   window.addEventListener('load', () => setTimeout(apply, 50));
