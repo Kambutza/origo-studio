@@ -36406,7 +36406,7 @@ dialog.about-dialog::backdrop { background: #18253a70; }
         <dt>Größere Menüschrift</dt><dd>Menüleiste und Menüs sind am Computer besser lesbar.</dd>
         <dt>Bild aufziehen</dt><dd>Neues Symbol neben „Bild einfügen“: Rahmen auf dem Blatt ziehen, dann Foto wählen. Die längste Seite des Rahmens wird die längste Seite des Fotos, die Proportionen bleiben wie im Original.</dd>
         <dt>Werkzeug wechseln ohne Abbrechen</dt><dd>Ein neues Werkzeug beendet das alte von selbst.</dd>
-        <dt>Leisten verschieben</dt><dd>Jede Iconleiste hat einen <strong>Griff mit 6 Punkten</strong>. Daran ziehen (obere Leisten auch direkt an einem Symbol): Die Leiste hebt sich an und lässt sich <strong>oben, unten, links oder rechts</strong> ablegen. Links und rechts setzt sie sich <strong>mit einer anderen Leiste zusammen</strong>, wenn dort genug Platz ist, sonst bekommt sie eine eigene Spalte. „Seiten“ und „Eigenschaften“ stehen links oder rechts. Griff antippen zeigt dasselbe als Menü, <strong>Esc</strong> bricht ab. Zurück: Griff antippen → <strong>Alle Leisten zurücksetzen</strong>. Für Computer und iPad.</dd>
+        <dt>Leisten verschieben</dt><dd>Jede Iconleiste hat einen <strong>Griff mit 6 Punkten</strong>. Daran ziehen (obere Leisten auch direkt an einem Symbol): Die Leiste hebt sich an und lässt sich <strong>oben, unten, links oder rechts</strong> ablegen. Links und rechts setzt sie sich <strong>mit einer anderen Leiste zusammen</strong>, wenn dort genug Platz ist, sonst bekommt sie eine eigene Spalte. „Seiten“ und „Eigenschaften“ stehen links oder rechts. Griff antippen zeigt dasselbe als Menü, <strong>Esc</strong> bricht ab. Zurück an die Standardposition: Knopf <strong>Leisten zurücksetzen</strong> oben in der Menüzeile. Für Computer und iPad.</dd>
         <dt>Leisten anpassen</dt><dd><strong>Layout → Leisten → Leisten anpassen …</strong> oder <strong>Rechtsklick auf ein Symbol</strong>: jedes Symbol jeder Leiste (oben, Zeichnen, Snap, Bemaßung) einzeln aus- und einblenden. <strong>+ Neue Leiste</strong> baut eine eigene Leiste mit beliebigen Symbolen aus allen Leisten, in freier Reihenfolge (▲ ▼) und an einem frei gewählten Rand: oben in der Werkzeugleiste (an beliebiger Stelle), unten, links oder rechts (senkrecht). Am iPhone stehen eigene Leisten immer im Werkzeugbereich. <strong>Als eigene Leiste kopieren</strong> übernimmt eine vorhandene Leiste, deren Reihenfolge du dann frei ändern kannst. <strong>Alles zurücksetzen</strong> stellt den Auslieferungszustand wieder her.</dd>
         <dt>Text läuft weiter</dt><dd>Was in einem Textfeld keinen Platz hat, läuft im nächsten Feld weiter, auch auf einer anderen Seite. <strong>Rechtsklick</strong> auf das Textfeld (am iPad und iPhone lange drücken) oder das rote <strong>+</strong> antippen.</dd>
         <dt>Bild in Vektorgrafik umwandeln</dt><dd>Macht aus einem Foto oder Scan bearbeitbare Flächen, ganz ohne Internet: Bild auswählen, dann <strong>Rechtsklick → In Vektorgrafik umwandeln …</strong></dd>
@@ -38582,6 +38582,15 @@ body:not(.phone) .panel-off { display: none !important; }
   @media (prefers-reduced-motion: reduce) { .bar-lift.bar-lift { transition: none; scale: 1; } .bar-drop { transition: none; } }
 }
 body.phone .rail-grip-draw { display: none !important; }
+/* Knopf „Leisten zurücksetzen“ in der Menüzeile */
+.bars-reset { display: flex; margin-inline-start: 10px; }
+.bars-reset button { display: flex; align-items: center; gap: 6px; height: 28px; min-width: 28px; margin: 0; padding: 0 10px 0 7px; border: 1px solid var(--o-border, #dce4ee); border-radius: 7px; background: var(--o-surface-2, #f6f8fc); color: inherit; font: 13px/1 system-ui, -apple-system, "Segoe UI", sans-serif; white-space: nowrap; cursor: pointer; }
+.bars-reset button:hover:not(:disabled) { background: var(--o-accent-soft, #e6eefb); border-color: var(--o-accent, #1764c4); }
+.bars-reset button:disabled { opacity: .45; cursor: default; }
+.bars-reset svg { flex: none; width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+html.design-future .bars-reset button { border-color: #2a4169; background: #15233b; color: #eaf1fc; }
+html.design-future .bars-reset button:hover:not(:disabled) { background: #1d3965; border-color: rgb(63 147 255); }
+@media (max-width: 1100px) { .bars-reset { margin-inline-start: 4px; } .bars-reset button { padding: 0 5px; } .bars-reset span { display: none; } }
 body.bars-in-top:not(.phone) #format { display: flex !important; }
 .norm-dim-scale-menu.rail-dock-menu { grid-template-columns: 1fr; width: 230px; }
 .norm-dim-scale-menu.rail-dock-menu button { text-align: left; padding: 0 10px; height: auto; min-height: 32px; line-height: 1.25; }
@@ -39749,6 +39758,7 @@ body.toolbar-groups-all-hidden:not(.phone) .app-toolbar { padding-bottom: 4px; }
     ...toolbarGroups.filter(([, selector]) => $(selector)).map(([label, , iconSelector]) => ({ label, icon: () => icon(iconSelector),
       check: () => !hiddenGroups.has(label), run: () => setGroup(label, hiddenGroups.has(label)) })),
     '-',
+    { label: 'Leisten zurücksetzen', icon: () => icon('.bars-reset button'), run: () => window.origoBars?.reset() },
     { label: 'Leisten anpassen …', icon: () => icon('.panel-tools [data-panel="draw"]'), run: () => window.origoToolbarCustomize?.() },
     tool('Bauplan-Modus', '#planModeToggle')
   ];
@@ -41577,7 +41587,14 @@ body.phone .tbc-list li button, body.touch-ui .tbc-list li button { min-width: 4
       }
       return next;
     };
-    const store = () => { try { localStorage.setItem(BARS_KEY, JSON.stringify(layout)); } catch {} };
+    const store = () => { try { localStorage.setItem(BARS_KEY, JSON.stringify(layout)); } catch {} showResetState(); };
+    // Knopf „Leisten zurücksetzen“ in der Menüzeile; blass, solange alles am Standardplatz steht.
+    const resetBox = el('span', { className: 'bars-reset' });
+    const resetButton = el('button', { type: 'button', title: 'Alle Leisten an die Standardposition zurücksetzen', 'aria-label': 'Leisten zurücksetzen', onclick: () => reset() });
+    resetButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 9.5A8 8 0 1 1 4 13"/><path d="M4 4.5v5h5"/><path d="M9 10h6M9 13h6M9 16h6"/></svg><span>Leisten zurücksetzen</span>';
+    resetBox.append(resetButton);
+    header.querySelector('.menu-bar')?.append(resetBox);
+    const showResetState = () => { resetButton.disabled = JSON.stringify(layout) === JSON.stringify(defaults()); };
     const locate = key => {
       for (const side of ['left', 'right']) for (const column of layout[side]) if (column.includes(key)) return { side, column };
       return { side: layout.bottom.includes(key) ? 'bottom' : 'top' };
@@ -41933,7 +41950,7 @@ body.phone .tbc-list li button, body.touch-ui .tbc-list li button { min-width: 4
       for (const element of elements.values()) if (element.style.getPropertyPriority('order')) element.style.removeProperty('order');
       render();
       glideAll(from);
-      status.textContent = 'Alle Leisten stehen wieder an ihrem alten Platz.';
+      status.textContent = 'Alle Leisten stehen wieder an der Standardposition.';
     };
 
     // ---- Gleiten ----
@@ -42209,6 +42226,8 @@ body.phone .tbc-list li button, body.touch-ui .tbc-list li button { min-width: 4
     }, true);
 
     layout = load();
+    tidy();
+    showResetState();
     return { render, sync, move, reset, forget: key => { forget(key); store(); }, sideOf: key => locate(key).side };
   })();
 
