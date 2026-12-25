@@ -1910,8 +1910,8 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
   <div class="file-tools" role="group" aria-label="Datei und Zwischenablage">
     <button id="new" type="button" aria-label="Neu" title="Neu"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><g class="rh"><path class="P" d="M5 2.5h10l4 4v15h-14Z"/><path d="M15 2.5v4h4"/></g></svg></button>
     <button id="open" type="button" aria-label="Öffnen" title="Öffnen"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><g class="rh"><path class="F" d="M2.5 19.5V5H9L11 7.2H19V10"/><path class="Y" d="M2.5 19.5 6.4 10H22.2L18.4 19.5Z"/></g></svg></button>
-    <button id="save" type="button" aria-label="Speichern" title="Speichern (Strg+S)"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><g class="rh"><path class="F" d="M3 3H19L21 5V21H3Z"/><rect class="P" x="6.5" y="3.2" width="11" height="7.6"/><path class="T" d="M8.5 5.6h7M8.5 8.2h7"/><rect class="D" x="7.2" y="14.2" width="9.6" height="6.8"/><rect class="P" x="9" y="16" width="2.6" height="5"/></g></svg></button>
-    <button id="saveAs" type="button" aria-label="Speichern unter" title="Speichern unter"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><g class="rh"><g transform="translate(-1.5 -1.5) scale(.92)"><path class="F" d="M3 3H19L21 5V21H3Z"/><rect class="P" x="6.5" y="3.2" width="11" height="7.6"/><path class="T" d="M8.5 5.6h7M8.5 8.2h7"/><rect class="D" x="7.2" y="14.2" width="9.6" height="6.8"/><rect class="P" x="9" y="16" width="2.6" height="5"/></g><path class="Y" d="M11.50 22.60L12.64 18.42L19.67 11.39L22.71 14.43L15.68 21.46Z"/><path class="T" d="M12.64 18.42L15.68 21.46M17.96 13.10L21.00 16.14"/><path class="K" d="M11.50 22.60L11.97 20.80L13.30 22.12Z"/></g></svg></button>
+    <button id="save" class="has_saved" type="button" aria-label="Speichern" title="Speichern (Strg+S)"><svg class="tb-icon save-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m19,21H5c-1.1,0-2-.9-2-2V5c0-1.1.9-2,2-2h11l5,5v11c0,1.1-.9,2-2,2Z" data-path="box"/><path d="M7 3L7 8L15 8" data-path="line-top"/><path d="M17 20L17 13L7 13L7 20" data-path="line-bottom"/></svg></button>
+    <button id="saveAs" class="has_saved" type="button" aria-label="Speichern unter" title="Speichern unter"><svg class="tb-icon save-icon" viewBox="0 0 24 24" aria-hidden="true"><g transform="translate(-1.5 -1.5) scale(.94)"><path d="m19,21H5c-1.1,0-2-.9-2-2V5c0-1.1.9-2,2-2h11l5,5v11c0,1.1-.9,2-2,2Z" data-path="box"/><path d="M7 3L7 8L15 8" data-path="line-top"/><path d="M17 20L17 13L7 13L7 20" data-path="line-bottom"/></g><path d="M12.6 22.9L13.4 19.2L20.2 12.4L23.1 15.3L16.3 22.1Z" data-path="pencil"/></svg></button>
     <label id="autosaveToggle" class="autosave-toggle" title="Autospeichern: Änderungen automatisch sichern (an/aus)"><input id="autosave" class="raster-switch" type="checkbox" role="switch" aria-label="Autospeichern" checked><span>Auto</span></label>
     <button type="button" data-clipboard="copy" aria-label="Kopieren" title="Kopieren"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><g class="rh"><path class="P" d="M3 2.5h7.6l3.4 3.4v10.6h-11Z"/><path d="M10.6 2.5v3.4h3.4"/><path class="P" d="M10 7.5h7.6l3.4 3.4v10.6h-11Z"/><path d="M17.6 7.5v3.4h3.4"/></g></svg></button>
     <button type="button" data-clipboard="paste" aria-label="Einfügen" title="Einfügen"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><g class="rh"><rect class="Y" x="4" y="4" width="16" height="18"/><rect class="P" x="8.2" y="2" width="7.6" height="4.4"/><path class="T" d="M8 11h8M8 14.5h8M8 18h5"/></g></svg></button>
@@ -43450,5 +43450,45 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
   refresh();
 })();
 </script>
+<style id="origoSaveButtons">
+  /* Speichern / Speichern unter: Diskette mit Animation. From Uiverse.io by ilkhoeri (MIT), an ORIGO angepasst. */
+  :root { --save-line: 0 0% 60%; --color-has: 211deg 100% 48%; --save-paper: #fff; }
+  html.design-future { --save-line: 216 38% 46%; --color-has: 209deg 100% 62%; --save-paper: #1a2c4a; }
+  #format .has_saved { border: 1px solid hsl(var(--save-line)); border-radius: 6px; }
+  #format .has_saved .save-icon { width: 22px; height: 22px; }
+  svg.save-icon { overflow: visible; --ease: cubic-bezier(.5, 0, .25, 1); --zoom-from: 1.75; --zoom-via: .75; --zoom-to: 1; --duration: 1s; }
+  #format svg.save-icon, svg.save-icon { stroke-width: 2; }
+  [data-path="pencil"] { fill: var(--save-paper, #fff); stroke-width: 1.7; }
+  @media (hover: hover) {
+    #format .has_saved:hover { position: relative; z-index: 2; }
+    html #format button.has_saved:hover:not(:disabled) { border-color: hsl(var(--color-has)); }
+    button:hover:not(:disabled) > svg.save-icon { color: hsl(var(--color-has)); }
+    button:hover:not(:disabled) > svg.save-icon [data-path="box"] { fill: hsl(var(--color-has) / .35); transition: fill .3s var(--ease); }
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    button:hover:not(:disabled) > svg.save-icon [data-path="box"] { animation: has-saved var(--duration) var(--ease) forwards; }
+    button:hover:not(:disabled) > svg.save-icon [data-path="line-top"] { animation: has-saved-line-top var(--duration) var(--ease) forwards; }
+    button:hover:not(:disabled) > svg.save-icon [data-path="line-bottom"] { animation: has-saved-line-bottom var(--duration) var(--ease) forwards, has-saved-line-bottom-2 var(--duration) var(--ease) calc(var(--duration) * .75) forwards; }
+  }
+  @keyframes has-saved {
+    33.333% { transform: rotate(0deg) translate(1px, 2px) scale(var(--zoom-from)); }
+    66.666% { transform: rotate(20deg) translate(2px, -2px) scale(var(--zoom-via)); }
+    99.999% { transform: rotate(0deg) translate(0, 0) scale(var(--zoom-to)); }
+  }
+  @keyframes has-saved-line-top {
+    33.333% { transform: rotate(0deg) translate(1px, 2px) scale(var(--zoom-from)); d: path("M 3 5 L 3 8 L 3 8"); }
+    66.666% { transform: rotate(20deg) translate(2px, -2px) scale(var(--zoom-via)); }
+    99.999% { transform: rotate(0deg) translate(0, 0) scale(var(--zoom-to)); }
+  }
+  @keyframes has-saved-line-bottom {
+    33.333% { transform: rotate(0deg) translate(1px, 2px) scale(var(--zoom-from)); d: path("M 17 20 L 17 13 L 7 13 L 7 20"); }
+    66.666% { transform: rotate(20deg) translate(2px, -2px) scale(var(--zoom-via)); }
+    99.999% { transform: rotate(0deg) translate(0, 0) scale(var(--zoom-to)); d: path("M 17 21 L 17 21 L 7 21 L 7 21"); }
+  }
+  @keyframes has-saved-line-bottom-2 {
+    from { d: path("M 17 21 L 17 21 L 7 21 L 7 21"); }
+    to { transform: rotate(0deg) translate(0, 0) scale(var(--zoom-to)); d: path("M 17 20 L 17 13 L 7 13 L 7 20"); fill: var(--save-paper); }
+  }
+</style>
 </body>
 </html>
