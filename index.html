@@ -10,6 +10,17 @@
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-title" content="ORIGO Studio">
 <meta name="theme-color" content="#ffffff">
+<script id="origoIslandHead">
+// Nur iPhone: als App vom Home-Bildschirm bis unter die Statusleiste zeichnen, damit die Insel auf der echten Dynamic
+// Island liegt. Das iPhone merkt sich „black-translucent“ beim Hinzufügen zum Home-Bildschirm. Im Safari-Tab bleibt alles gleich.
+if (/iPhone/.test(navigator.userAgent)) {
+  document.write('<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">');
+  if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) {
+    const view = document.querySelector('meta[name=viewport]');
+    view.setAttribute('content', view.getAttribute('content') + ', viewport-fit=cover');
+  }
+}
+</script>
 <style id="origoBoot">html.origo-booting body { visibility: hidden; } html.origo-booting { background: #eaeef4; } html.design-future.origo-booting { background: #0a1120; }</style>
 <script>
 // Schneller Start auf langsamen PCs: CSS-Variablen nur setzen, wenn sich der Wert wirklich ändert. Jedes Setzen
@@ -43491,5 +43502,329 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
     to { transform: rotate(0deg) translate(0, 0) scale(var(--zoom-to)); d: path("M 17 20 L 17 13 L 7 13 L 7 20"); fill: var(--save-paper); }
   }
 </style>
+<style id="origoIslandStyle">
+/* Insel am iPhone im Stil der Dynamic Island: sitzt als schwarze Pille in der Kopfzeile und zeigt die Meldungen
+   aller Funktionen (statt der Statuszeile). Kurze Meldungen bleiben in der Kopfzeile, lange wachsen darunter auf. */
+.phone-island { display: none; }
+body.phone .phone-island { --island-ease: cubic-bezier(.3, 1.3, .45, 1); display: block; position: fixed; inset: auto; left: 0; top: 0; z-index: 1190; box-sizing: border-box;
+  margin: 0; padding: 0; border: 0; overflow: hidden; color: #fff; background: #000; border-radius: 17px; cursor: pointer; opacity: 1;
+  font: 600 13px/1.3 system-ui, -apple-system, sans-serif; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+@supports (transition-timing-function: linear(0, 1)) {
+  body.phone .phone-island { --island-ease: linear(0, .009, .037, .082, .141 5.6%, .5 13.6%, .69 18%, .85 22.8%, .96 27.6%, 1.026 32.6%, 1.054 37.8%, 1.058 43%, 1.03 55%, 1.008 66%, .998 78%, 1); }
+}
+body.phone .phone-island.ready { transition: left .55s var(--island-ease), top .55s var(--island-ease), width .55s var(--island-ease), height .55s var(--island-ease), border-radius .4s ease, box-shadow .3s ease, opacity .2s ease; }
+body.phone .phone-island.open { box-shadow: 0 8px 24px #00000047; }
+body.phone .phone-island.off { opacity: 0; pointer-events: none; }
+.phone-island-body { position: absolute; top: 0; left: 50%; transform: translateX(-50%); display: flex; align-items: center; justify-content: center; gap: 7px; box-sizing: border-box; width: max-content; height: 100%; padding: 0 12px; white-space: nowrap; }
+.phone-island.open .phone-island-body { justify-content: flex-start; gap: 12px; height: auto; padding: 11px 18px 11px 12px; white-space: normal; font-size: 14px; font-weight: 500; }
+.phone-island.open .phone-island-text { max-height: 40vh; overflow: hidden; overflow-wrap: anywhere; }
+.phone-island-body.swap { animation: phone-island-in .32s ease both; }
+@keyframes phone-island-in { from { opacity: 0; filter: blur(5px); } }
+.phone-island-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.phone-island-icon { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 7px; }
+.phone-island-icon:empty { display: none; }
+.phone-island.open .phone-island-icon { width: 34px; height: 34px; border-radius: 11px; background: #ffffff1f; }
+.phone-island-icon > svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.phone-island.open .phone-island-icon > svg { width: 21px; height: 21px; }
+.phone-island .phone-island-icon.phone-dock-tool { background: #eaeef4; color: #1d2433; }
+.phone-island-icon.phone-dock-tool > svg { stroke-width: 1.8; }
+.phone-island-icon.ok { color: #32d74b; }
+.phone-island-icon.warn { color: #ffb340; }
+.phone-island-icon.del { color: #ff6961; }
+.phone-island-icon.info { color: #b78cff; }
+.phone-island-icon.edge { color: var(--island-edge, #fff); }
+.phone-island-icon.ok path { stroke-dasharray: 1; animation: phone-island-draw .45s .15s ease-out both; }
+@keyframes phone-island-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.phone-island-icon.busy { color: #b78cff; }
+.phone-island-icon.busy circle:first-child { opacity: .28; }
+.phone-island-icon.busy .arc { transform: rotate(-90deg); transform-origin: 50% 50%; transition: stroke-dasharray .25s ease; }
+.phone-island-icon.busy.spin > svg { animation: phone-island-spin .9s linear infinite; }
+@keyframes phone-island-spin { to { transform: rotate(360deg); } }
+/* Der Schriftzug liegt unter der Pille und ist zu sehen, solange sie als große Meldung darunter steht. */
+body.phone.phone-island-on .phone-head h1 { font-size: 15px; opacity: 0; transition: opacity .25s ease; }
+body.phone.phone-island-on.phone-island-open .phone-head h1 { opacity: 1; }
+/* Die Statuszeile bleibt für VoiceOver da, ist am iPhone aber unsichtbar: ihre Meldungen stehen in der Insel. */
+body.phone.phone-island-on #status { width: 1px !important; height: 1px !important; min-height: 0 !important; right: auto !important; margin: 0 !important; padding: 0 !important; border: 0 !important; overflow: hidden !important; clip-path: inset(50%); white-space: nowrap; }
+/* Als App vom Home-Bildschirm reicht ORIGO bis unter die Statusleiste, und die Insel liegt genau auf der echten.
+   Uhr und Akku zeichnet das iPhone dort weiß, darum ist nur dieser Streifen mittelgrau statt hell. */
+.phone-island-probe { position: fixed; top: 0; left: 0; width: 0; height: env(safe-area-inset-top, 0px); visibility: hidden; pointer-events: none; }
+body.phone { --phone-top: env(safe-area-inset-top, 0px); --phone-left: env(safe-area-inset-left, 0px); --phone-right: env(safe-area-inset-right, 0px); }
+html:has(> body.phone) { background-color: #eaeef4; }
+body.phone .app-toolbar { padding: var(--phone-top) max(6px, var(--phone-right)) 6px max(6px, var(--phone-left)) !important; background: linear-gradient(#66728a, #66728a) 0 0 / 100% var(--phone-top) no-repeat, var(--phone-surface) !important; }
+body.phone .surface { padding-left: max(8px, var(--phone-left)); padding-right: max(8px, var(--phone-right)); }
+body.phone .phone-dock { padding-left: max(6px, var(--phone-left)); padding-right: max(6px, var(--phone-right)); }
+body.phone .phone-props:not([hidden]), body.phone .workspace > aside#propertiesPanel, body.phone .workspace > .page-sidebar { left: var(--phone-left); right: var(--phone-right); }
+body.phone .workspace > aside#propertiesPanel, body.phone .workspace > .page-sidebar { max-height: calc(100dvh - var(--phone-dock) - 120px - var(--phone-top)); }
+body.phone .kids-mode { padding: var(--phone-top) var(--phone-right) env(safe-area-inset-bottom, 0px) var(--phone-left); box-sizing: border-box; }
+body.phone dialog.template-gallery { box-sizing: border-box; padding: var(--phone-top) var(--phone-right) env(safe-area-inset-bottom, 0px) var(--phone-left); }
+body.phone :is(.kids-mode, dialog.template-gallery) { background-image: linear-gradient(#66728a, #66728a); background-size: 100% var(--phone-top); background-repeat: no-repeat; }
+body.phone.phone-island-real dialog.template-gallery { border-radius: 0 !important; }
+body.phone.phone-island-real dialog:modal:not(.template-gallery, .adjust-dialog, #textWidthDialog) { inset: var(--phone-top) 0 env(safe-area-inset-bottom, 0px) 0; max-height: calc(100dvh - var(--phone-top) - env(safe-area-inset-bottom, 0px) - 12px); }
+.phone-island-tail { display: none; flex: none; font-size: 12px; font-variant-numeric: tabular-nums; }
+.phone-island.real.compact .phone-island-body { justify-content: space-between; gap: 0; padding: 0 9px; }
+.phone-island.real:not(.open) .phone-island-text { display: none; }
+.phone-island.real.compact .phone-island-tail { display: block; min-width: 22px; text-align: center; }
+.phone-island.real.compact .phone-island-tail.dot { min-width: 0; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: #b78cff; }
+.phone-island.real.open .phone-island-body { padding: 42px 22px 16px 18px; }
+body.phone.phone-island-on.phone-island-real .phone-head h1 { opacity: 1; font-size: 18px; }
+@media (prefers-reduced-motion: reduce) {
+  body.phone .phone-island.ready { transition: opacity .2s ease; }
+  .phone-island-body.swap, .phone-island-icon.ok path { animation: none; }
+}
+@media print { .phone-island { display: none !important; } }
+</style>
+<script id="origoIslandScript">
+// Insel am iPhone (Stil der Dynamic Island): zeigt jede Meldung aus #status, das laufende Werkzeug und den Fortschritt
+// der Texterkennung. Tipp auf die ruhende Pille = wie Esc (bisher der Schriftzug), Tipp auf eine Meldung = zuklappen,
+// lange drücken = letzte Meldung noch einmal. Für neue Funktionen: const a = origoIsland.start({ text, progress });
+// a.update({ text, progress }); a.end('Fertig.'). Mit compact: true
+// steht der Fortschritt nur klein links und rechts neben der echten Insel.
+(() => {
+  const status = document.getElementById('status');
+  const head = document.querySelector('.phone-head');
+  const title = head?.querySelector('h1');
+  if (!status || !title) return;
+  const toolbar = document.querySelector('.app-toolbar');
+  const dock = document.querySelector('.phone-dock');
+  const phone = () => document.body.classList.contains('phone');
+
+  const island = document.createElement('div');
+  island.className = 'phone-island';
+  island.setAttribute('aria-hidden', 'true');
+  const body = document.createElement('div');
+  body.className = 'phone-island-body';
+  const icon = document.createElement('span');
+  icon.className = 'phone-island-icon';
+  const label = document.createElement('span');
+  label.className = 'phone-island-text';
+  const tail = document.createElement('span');
+  tail.className = 'phone-island-tail';
+  body.append(icon, label, tail);
+  island.append(body);
+  // Misst die Höhe der Statusleiste (nur größer als 0, wenn ORIGO als App vom Home-Bildschirm bis ganz nach oben reicht).
+  const probe = document.createElement('div');
+  probe.className = 'phone-island-probe';
+  document.body.append(island, probe);
+  document.body.classList.add('phone-island-on');
+
+  // Lage der echten Dynamic Island in Punkten: 125 × 36,7, mittig; Abstand von oben je Modell 11,3 (iPhone 14 Pro bis 16),
+  // 14 (16 Pro, 17, 17 Pro) oder 20 (Air). Erkennbar an der Höhe der Statusleiste: 59, 62 oder 68. Geräte mit Kerbe
+  // (höchstens 50), Safari-Tabs (0) und Querformat haben oben keine Insel: dort sitzt die Pille in der Kopfzeile.
+  const realIsland = () => {
+    const inset = probe.offsetHeight;
+    return inset >= 59 && innerHeight > innerWidth ? { width: 125.3, height: 36.7, top: inset < 61 ? 11.3 : inset - 48 } : null;
+  };
+
+  const svg = inner => '<svg viewBox="0 0 24 24">' + inner + '</svg>';
+  const icons = {
+    ok: svg('<path pathLength="1" d="M4.5 12.5 10 18 19.5 7"/>'),
+    warn: svg('<path d="M12 3.5 22 20.5H2ZM12 10v4.5M12 17.6v.1"/>'),
+    del: svg('<path d="M4 6.5h16M9 6.5V4h6v2.5M6.5 6.5 7.5 20.5h9l1-14M10.3 10.5v6M13.7 10.5v6"/>'),
+    info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.1"/>'),
+    edge: svg('<circle cx="12" cy="12" r="6" fill="currentColor"/>'),
+    busy: svg('<circle cx="12" cy="12" r="9"/><circle class="arc" cx="12" cy="12" r="9" pathLength="100" stroke-dasharray="28 100"/>')
+  };
+  const edgeColors = { boundary: '#4d8dff', second: '#5fb6f0', cut: '#32d74b' };
+
+  // Art der Meldung aus ihrem Wortlaut.
+  const kindOf = text => {
+    if (/\b(?:wird|werden|lädt|lade)\b.*…$/.test(text)) return 'busy';
+    if (/konnten? nicht|nicht geklappt|fehlgeschlagen|zu groß|ungültig|\b(?:passt|passen|lässt|lassen)\b.*\bnicht\b|\bmuss\b.*\bliegen|ragt .*hinaus|\b[Kk]eine?n?\b.*\b(?:gefunden|erkannt|ausgewählt)|\bgesperrt\b/.test(text)) return 'warn';
+    if (/\b(?:gelöscht|entfernt|ausgeschnitten)\b/.test(text)) return 'del';
+    if (/\b(?:gespeichert|weitergegeben|gestartet|geöffnet|eingefügt|kopiert|dupliziert|gespiegelt|gedreht|gesetzt|verbunden|erstellt|angelegt|übernommen|nachgebaut|geändert|umbenannt|aufgehoben|rückgängig gemacht|wiederhergestellt|erkannt|eingeblendet|ausgeblendet|fertig)\b/i.test(text)) return 'ok';
+    return 'tool';
+  };
+  const partOf = text => {
+    const steps = text.match(/(\d+(?:,\d+)?) von (\d+(?:,\d+)?)/);
+    if (steps) { const all = parseFloat(steps[2].replace(',', '.')); return all ? parseFloat(steps[1].replace(',', '.')) / all : undefined; }
+    const percent = text.match(/(\d+) ?%/);
+    return percent ? percent[1] / 100 : undefined;
+  };
+  const activeTool = () => {
+    const button = [...(dock?.querySelectorAll('button[aria-pressed="true"]') ?? [])]
+      .find(item => item.querySelector('span')?.textContent.trim() !== 'Auswahl');
+    return button ? { name: button.querySelector('span')?.textContent.trim() || '', svg: button.querySelector('svg') } : null;
+  };
+
+  let message = null;   // gerade gezeigte Meldung { text, kind, part, sticky }
+  let last = null;      // zuletzt gezeigte, für langes Drücken
+  let timer = 0, frame = 0, drawnIcon = '', drawnMode = '';
+
+  const paintIcon = (kind, part, tool) => {
+    if (kind === 'tool' && !tool) kind = 'info';
+    const key = kind === 'tool' ? 'tool:' + tool.name : kind;
+    if (key !== drawnIcon) {
+      drawnIcon = key;
+      icon.className = 'phone-island-icon ' + (kind === 'tool' ? 'phone-dock-tool' : kind);
+      if (kind === 'tool') icon.replaceChildren(...(tool.svg ? [tool.svg.cloneNode(true)] : []));
+      else icon.innerHTML = icons[kind] ?? '';
+    }
+    if (kind === 'busy') {
+      icon.classList.toggle('spin', part === undefined);
+      icon.querySelector('.arc').setAttribute('stroke-dasharray', (part === undefined ? 28 : Math.max(2, Math.min(1, part) * 100)) + ' 100');
+    }
+    if (kind === 'edge') origoSetVar(icon, '--island-edge', edgeColors[status.dataset.edgePhase]);
+  };
+
+  // Über einem offenen Dialog muss die Insel in dieselbe oberste Ebene wie er.
+  const raise = () => {
+    if (!island.showPopover) return;
+    let dialog = message && document.querySelector('dialog:modal');
+    // Ohne echte Insel soll die Pille die Überschrift eines hohen Dialogs nicht verdecken.
+    if (dialog && !island.classList.contains('real') && dialog.getBoundingClientRect().top < 48) dialog = null;
+    if (dialog && !island.matches(':popover-open')) { island.setAttribute('popover', 'manual'); island.showPopover(); }
+    else if (!dialog && island.hasAttribute('popover')) { island.hidePopover(); island.removeAttribute('popover'); }
+  };
+
+  const draw = () => {
+    frame = 0;
+    if (!phone()) return;
+    const tool = activeTool();
+    const row = head.getBoundingClientRect();
+    const slot = title.getBoundingClientRect();
+    const hasHead = slot.width > 0;
+    const pillHeight = Math.min(34, (row.height || 48) - 8);
+    if (message) paintIcon(message.kind, message.part, tool);
+    else if (tool) paintIcon('tool', undefined, tool);
+    else { drawnIcon = ''; icon.replaceChildren(); icon.className = 'phone-island-icon'; }
+    const text = message ? message.text : tool?.name || 'ORIGO';
+    if (label.textContent !== text) label.textContent = text;
+
+    island.classList.remove('open', 'compact');
+    body.style.width = '';
+    const real = realIsland();
+    island.classList.toggle('real', Boolean(real));
+    document.body.classList.toggle('phone-island-real', Boolean(real));
+    const middle = innerWidth / 2;
+    let open, width, height, top, left;
+    if (real) {
+      // Auf der echten Insel: in Ruhe deckungsgleich, bei laufendem Werkzeug links und rechts etwas breiter,
+      // bei Meldungen wächst sie nach unten und behält oben den Platz für die Kamera frei.
+      const small = message && message.kind === 'busy' && message.compact;
+      open = Boolean(message) && !small;
+      const compact = !open && Boolean(small || tool);
+      island.classList.toggle('open', open);
+      island.classList.toggle('compact', compact);
+      tail.textContent = small && message.part !== undefined ? Math.round(message.part * 100) + '%' : '';
+      tail.classList.toggle('dot', compact && !tail.textContent);
+      width = open ? Math.min(innerWidth - 22, 400) : real.width + (compact ? 76 : 0);
+      body.style.width = width + 'px';
+      height = open ? Math.ceil(body.offsetHeight) : real.height;
+      top = real.top;
+      left = middle - width / 2;
+    } else {
+      // Als Pille in der Kopfzeile; passt eine Meldung dort nicht mittig hinein, wächst die Insel darunter auf.
+      const slotLeft = hasHead ? slot.left : 8, slotRight = hasHead ? slot.right : innerWidth - 8;
+      const natural = Math.ceil(body.getBoundingClientRect().width);
+      open = Boolean(message) && natural > 2 * Math.min(middle - slotLeft, slotRight - middle);
+      if (open) {
+        island.classList.add('open');
+        body.style.width = 'max-content';
+        width = Math.min(innerWidth - 16, 420, Math.ceil(body.getBoundingClientRect().width));
+        body.style.width = width + 'px';
+        height = Math.ceil(body.offsetHeight);
+        top = Math.max(5, (hasHead ? toolbar.getBoundingClientRect().bottom : 0) + 5);
+        left = middle - width / 2;
+      } else {
+        width = Math.min(slotRight - slotLeft, Math.max(natural, 108));
+        body.style.width = width + 'px';
+        height = pillHeight;
+        top = Math.max(4, hasHead ? row.top + (row.height - pillHeight) / 2 : 4);
+        left = Math.max(slotLeft, Math.min(middle - width / 2, slotRight - width));
+      }
+    }
+    Object.assign(island.style, { left: left + 'px', top: top + 'px', width: width + 'px', height: height + 'px',
+      borderRadius: (open ? Math.min(real ? 36 : 26, height / 2) : height / 2) + 'px' });
+    island.classList.toggle('off', !message && !hasHead && !real);
+    document.body.classList.toggle('phone-island-open', open);
+    const mode = (open ? 'open' : 'pill') + (real ? ':real' : '') + (message ? '' : ':rest:' + (tool?.name ?? ''));
+    if (mode !== drawnMode) {
+      drawnMode = mode;
+      body.classList.remove('swap');
+      void body.offsetWidth;
+      body.classList.add('swap');
+    }
+    raise();
+    if (!island.classList.contains('ready')) requestAnimationFrame(() => island.classList.add('ready'));
+  };
+  const redraw = () => { if (!frame) frame = requestAnimationFrame(draw); };
+
+  const rest = () => { clearTimeout(timer); message = null; redraw(); };
+  const show = next => {
+    clearTimeout(timer);
+    message = last = next;
+    // Erledigtes verschwindet schnell (die Insel liegt so lange über der Kopfzeile), Anleitungen und Fehler bleiben länger.
+    if (!next.sticky) timer = setTimeout(rest, next.kind === 'ok' || next.kind === 'del' ? 1500 + next.text.length * 30 : Math.min(8000, 2200 + next.text.length * 55));
+    redraw();
+  };
+
+  // Alle Funktionen melden sich über #status. Kurz warten, weil Texte für Touch noch umgeschrieben werden.
+  let wait = 0;
+  const read = () => {
+    wait = 0;
+    if (!phone()) return;
+    const text = status.textContent.trim();
+    if (!text) { if (message?.from === 'status') rest(); return; }
+    const kind = status.dataset.edgePhase ? 'edge' : kindOf(text);
+    show({ text, kind, part: kind === 'busy' ? partOf(text) : undefined, sticky: kind === 'busy', from: 'status' });
+  };
+  new MutationObserver(() => { if (!wait) wait = setTimeout(read, 30); })
+    .observe(status, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['data-edge-phase'] });
+
+  // Texterkennung und Freihandschrift: Balken und Text im Dialog laufen zusätzlich als Fortschritt in der Insel mit.
+  for (const [barId, infoId] of [['ocrProgress', 'ocrInfo'], ['handTextProgress', 'handTextInfo']]) {
+    const bar = document.getElementById(barId), info = document.getElementById(infoId);
+    if (!bar || !info) continue;
+    const sync = () => {
+      if (!phone()) return;
+      if (!bar.hidden && info.textContent.trim()) {
+        const part = bar.hasAttribute('value') ? bar.value : undefined;
+        show({ text: part === undefined ? 'Einen Moment …' : Math.round(part * 100) + ' %', kind: 'busy', part, sticky: true, compact: true, from: barId });
+      } else if (message?.from === barId) rest();
+    };
+    const observer = new MutationObserver(sync);
+    observer.observe(bar, { attributes: true, attributeFilter: ['value', 'hidden'] });
+    observer.observe(info, { childList: true, characterData: true, subtree: true });
+  }
+
+  // Bedienung
+  let press = 0, long = false;
+  island.addEventListener('pointerdown', () => {
+    long = false;
+    clearTimeout(press);
+    press = setTimeout(() => { if (!message && last) { long = true; show({ ...last, sticky: false }); } }, 450);
+  });
+  for (const type of ['pointerup', 'pointercancel', 'pointerleave']) island.addEventListener(type, () => clearTimeout(press));
+  island.addEventListener('contextmenu', event => event.preventDefault());
+  island.addEventListener('click', event => {
+    event.stopPropagation();
+    if (long) { long = false; return; }
+    if (message) rest(); else title.click();
+  });
+
+  if (dock) new MutationObserver(redraw).observe(dock, { subtree: true, attributes: true, attributeFilter: ['aria-pressed'] });
+  new MutationObserver(redraw).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  document.addEventListener('close', redraw, true);
+  if (toolbar) new ResizeObserver(redraw).observe(toolbar);
+  new ResizeObserver(redraw).observe(probe);
+  addEventListener('resize', redraw);
+  addEventListener('scroll', redraw, { passive: true });
+
+  window.origoIsland = {
+    start(options) {
+      const from = {};
+      const state = { text: '', progress: undefined, ...options };
+      const push = () => show({ text: state.text, kind: 'busy', part: state.progress, sticky: true, compact: state.compact, from });
+      push();
+      return {
+        update(change) { Object.assign(state, change); push(); },
+        end(text) { if (text) show({ text, kind: kindOf(text), from }); else if (message?.from === from) rest(); }
+      };
+    }
+  };
+  redraw();
+  if (status.textContent.trim()) read();
+})();
+</script>
 </body>
 </html>
