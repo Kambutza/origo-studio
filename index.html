@@ -1647,11 +1647,11 @@ body:not(.phone) .snap-rail.sidebar-collapsed::after { content: attr(data-rail-l
   font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--o-muted, #5b6b82); cursor: pointer; white-space: nowrap; }
 /* iPhone: „Snap“ in der Werkzeugleiste unten öffnet die Schalter über ihr. */
 body.phone .snap-rail { position: fixed; z-index: 1065; left: 8px; right: 8px; top: auto; bottom: var(--phone-pop-bottom, calc(var(--phone-dock) + 38px)); height: auto;
-  flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 4px; padding: 6px; border: 0; border-radius: 14px; background: var(--phone-dark, #262b3a); box-shadow: 0 -6px 18px #0004; }
+  flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 4px; padding: 6px; border: 1px solid var(--phone-line, #c9d1de); border-radius: 14px; background: var(--phone-surface, #eaeef4); box-shadow: 0 -6px 18px #18253a33; }
 body.phone:not(.phone-snap-open) .snap-rail { display: none; }
 body.phone .snap-rail > .sidebar-toggle, body.phone .snap-rail .snap-rail-title, body.phone .snap-rail .snap-sep { display: none !important; }
 body.phone .snap-rail button:not(.sidebar-toggle) { width: 58px; min-width: 58px; height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-  color: #fff; border: 0; border-radius: 11px; }
+  color: var(--phone-text, #1d2433); border: 0; border-radius: 11px; }
 body.phone .snap-rail button[aria-pressed=true], body.phone .snap-rail button.snap-master[aria-pressed=true] { background: var(--phone-accent, #7b2ff7); color: #fff; }
 body.phone .snap-rail .snap-cap { display: block; max-width: 56px; overflow: hidden; text-overflow: ellipsis; font-size: 10px; line-height: 1; white-space: nowrap; }
 body.phone .snap-rail .tb-icon { width: 22px; height: 22px; }
@@ -1763,17 +1763,17 @@ body.phone.phone-tools-collapsed.phone-text-active #format #refreshFonts { displ
 /* Hochkant: oben die Symbolknöpfe (Werkzeuge, Seiten, Raster, Nullpunkt, Ebenen, Ganzes Blatt), darunter die wischbare Werkzeugzeile. */
 </style>
 <style id="origoPhoneDock">
-/* iPhone wie im Entwurf: dunkle Kopfzeile (Menü, Titel, Rückgängig/Wiederholen), unten eine dunkle Werkzeugleiste
+/* iPhone wie im Entwurf: helle Kopfzeile (Menü, Titel, Rückgängig/Wiederholen), unten eine helle Werkzeugleiste
    mit beschrifteten Knöpfen und darüber ein einklappbares Feld mit den Maßen des gewählten Objekts. */
 .phone-head, .phone-dock, .phone-props { display: none; }
-body.phone { --phone-dark: #262b3a; --phone-dark-2: #323848; --phone-accent: #7b2ff7; --phone-dock: calc(64px + env(safe-area-inset-bottom)); }
-body.phone .app-toolbar { background: var(--phone-dark) !important; border-bottom: 0 !important; box-shadow: none !important; padding: 0 6px 6px !important; color: #fff; }
+body.phone { --phone-surface: #eaeef4; --phone-surface-2: #dde3ed; --phone-text: #1d2433; --phone-line: #c9d1de; --phone-accent: #7b2ff7; --phone-dock: calc(64px + env(safe-area-inset-bottom)); }
+body.phone .app-toolbar { background: var(--phone-surface) !important; border-bottom: 1px solid var(--phone-line) !important; box-shadow: none !important; padding: 0 6px 6px !important; color: var(--phone-text); }
 body.phone .app-toolbar::after, body.phone .app-toolbar::before { display: none !important; }
 body.phone .phone-head { display: grid; grid-template-columns: 44px 1fr 44px 44px; align-items: center; gap: 2px; height: 48px; flex: 0 0 100%; width: 100%; }
-body.phone .phone-head h1 { margin: 0; text-align: center; font: 700 18px/1 system-ui, -apple-system, sans-serif; color: #fff; letter-spacing: .01em; }
-body.phone .phone-head button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; color: #fff; background: transparent; border: 0; border-radius: 10px; }
+body.phone .phone-head h1 { margin: 0; text-align: center; font: 700 18px/1 system-ui, -apple-system, sans-serif; color: var(--phone-text); letter-spacing: .01em; }
+body.phone .phone-head button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; color: var(--phone-text); background: transparent; border: 0; border-radius: 10px; }
 body.phone .phone-head button:disabled { opacity: .35; }
-body.phone .phone-head button[aria-expanded="true"] { background: var(--phone-dark-2); }
+body.phone .phone-head button[aria-expanded="true"] { background: var(--phone-surface-2); }
 body.phone .phone-head svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 /* Das bisherige Menü (Symbole, Datei, Einfügen) erscheint erst mit dem Menüknopf; die Schriftleiste beim Schreiben von selbst. */
 body.phone:not(.phone-menu-open) .phone-bar { display: none !important; }
@@ -1783,10 +1783,11 @@ body.phone .phone-bar button { background: #fff; color: #1d2433; }
 body.phone .phone-bar button[aria-expanded="true"], body.phone .phone-bar button[aria-pressed="true"] { background: var(--phone-accent); border-color: var(--phone-accent); color: #fff; }
 /* Untere Werkzeugleiste: eine Zeile, seitlich wischbar, läuft im Kreis */
 body.phone .phone-dock-track { display: flex; gap: 4px; width: max-content; will-change: transform; }
-body.phone .phone-dock { display: block; touch-action: none; user-select: none; -webkit-user-select: none; position: fixed; z-index: 1060; left: 0; right: 0; bottom: 0; padding: 6px 6px max(6px, env(safe-area-inset-bottom)); background: var(--phone-dark); overflow: hidden; }
+body.phone .phone-dock { display: block; touch-action: none; user-select: none; -webkit-user-select: none; position: fixed; z-index: 1060; left: 0; right: 0; bottom: 0; padding: 6px 6px max(6px, env(safe-area-inset-bottom)); background: var(--phone-surface); overflow: hidden; }
+body.phone .phone-pager:not([hidden]):not(.on-sheet) { box-shadow: 0 -1px 0 var(--phone-line); }
 body.phone .phone-dock::-webkit-scrollbar { display: none; }
-body.phone .phone-dock-seam { flex: 0 0 1px; align-self: center; width: 1px; height: 36px; margin: 0 5px; background: #ffffff40; border-radius: 1px; }
-body.phone .phone-dock button { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 66px; height: 58px; padding: 4px 2px; color: #fff; background: transparent; border: 0; border-radius: 13px; font: 500 11px/1.1 system-ui, -apple-system, sans-serif; white-space: nowrap; }
+body.phone .phone-dock-seam { flex: 0 0 1px; align-self: center; width: 1px; height: 36px; margin: 0 5px; background: var(--phone-line); border-radius: 1px; }
+body.phone .phone-dock button { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 66px; height: 58px; padding: 4px 2px; color: var(--phone-text); background: transparent; border: 0; border-radius: 13px; font: 500 11px/1.1 system-ui, -apple-system, sans-serif; white-space: nowrap; }
 body.phone .phone-dock button span { max-width: 64px; overflow: hidden; text-overflow: ellipsis; }
 /* Lange Namen („Schnell stutzen“, „Kante brechen“) nicht abschneiden: der Knopf wird dafür etwas breiter. */
 body.phone .phone-dock button { width: auto; min-width: 66px; }
@@ -1802,38 +1803,38 @@ body.phone .phone-dock button span { max-width: 96px; }
   body.phone .phone-pager:not([hidden]), body.phone .phone-pager button { height: 20px; }
 }
 body.phone .phone-dock button > svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-body.phone .phone-dock-tool svg :is(path, circle, rect, polygon, ellipse, line, polyline) { stroke: #fff; }
+body.phone .phone-dock-tool svg :is(path, circle, rect, polygon, ellipse, line, polyline) { stroke: var(--phone-text); }
 body.phone .phone-dock-tool svg .r { stroke: #ff453a; }
-body.phone .phone-dock-tool svg .bl { fill: #fff; stroke: none; }
+body.phone .phone-dock-tool svg .bl { fill: var(--phone-text); stroke: none; }
 body.phone .phone-dock-tool svg .rf { fill: #ff453a; stroke: none; }
 body.phone .phone-dock-tool svg .pf { fill: var(--bucket-color, #a465ff); stroke: #1b2330; stroke-width: .45; }
 body.phone .phone-dock-tool svg.bucket-icon .bk { stroke: #111; }
 body.phone .phone-dock-tool svg.bucket-icon .bf { fill: var(--bucket-color, #a465ff); stroke: none; }
-body.phone .phone-dock-tool svg [fill="currentColor"], body.phone .phone-dock-tool svg .af { fill: #ffffff33; }
-body.phone .phone-dock button[aria-pressed="true"] { background: var(--phone-accent) !important; }
+body.phone .phone-dock-tool svg [fill="currentColor"], body.phone .phone-dock-tool svg .af { fill: #1d243322; }
+body.phone .phone-dock button[aria-pressed="true"] { background: var(--phone-accent) !important; color: #fff; }
 body.phone .phone-dock .phone-dock-delete svg { stroke: #ff4d4f; stroke-width: 2.6; }
-body.phone .phone-dock .phone-dock-delete span { color: #ff8587; }
+body.phone .phone-dock .phone-dock-delete span { color: #c4262e; }
 body.phone .phone-dock button:disabled { opacity: .35; }
 body.phone { --phone-dock: var(--phone-dock-h, 70px); }
 /* Einstellungen von Freihand und Kante brechen erscheinen über der Werkzeugleiste, den Seitenpunkten und den Maßen
    des gewählten Objekts (--phone-pop-bottom wird per Skript gesetzt), damit nichts davon sie verdeckt. */
 body.phone .draw-pop:not([hidden]) { left: 8px !important; right: auto; top: auto !important; bottom: var(--phone-pop-bottom, calc(var(--phone-dock) + 38px)) !important; z-index: 1070; max-width: calc(100vw - 16px); flex-wrap: wrap; }
 /* Maße des gewählten Objekts */
-body.phone .phone-props:not([hidden]) { display: block; position: fixed; z-index: 1055; left: 0; right: 0; bottom: var(--phone-dock); color: #fff; background: var(--phone-dark); border-radius: 16px 16px 0 0; box-shadow: 0 -6px 18px #0003; border-bottom: 1px solid #ffffff1f; }
-body.phone .phone-props-head { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 10px 16px; color: #fff; background: transparent; border: 0; font: 700 16px/1.2 system-ui, -apple-system, sans-serif; text-align: left; }
+body.phone .phone-props:not([hidden]) { display: block; position: fixed; z-index: 1055; left: 0; right: 0; bottom: var(--phone-dock); color: var(--phone-text); background: var(--phone-surface); border-radius: 16px 16px 0 0; box-shadow: 0 -6px 18px #0003; border-bottom: 1px solid var(--phone-line); }
+body.phone .phone-props-head { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 10px 16px; color: var(--phone-text); background: transparent; border: 0; font: 700 16px/1.2 system-ui, -apple-system, sans-serif; text-align: left; }
 body.phone .phone-props-head svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; transition: transform .15s; }
 body.phone .phone-props.folded .phone-props-head svg { transform: rotate(180deg); }
 body.phone .phone-props.folded .phone-props-rows { display: none; }
-body.phone .phone-props-stroke { display: flex; align-items: center; gap: 8px; padding: 2px 16px 8px; color: #eef1f7; font-size: 14px; }
+body.phone .phone-props-stroke { display: flex; align-items: center; gap: 8px; padding: 2px 16px 8px; color: var(--phone-text); font-size: 14px; }
 body.phone .phone-props-stroke[hidden], body.phone .phone-props.folded .phone-props-stroke { display: none; }
 body.phone .phone-props-stroke input { width: 20px; height: 20px; margin: 0; accent-color: var(--phone-accent); }
 body.phone .phone-props-rows { padding: 0 12px 8px; }
-body.phone .phone-props-row { color: #fff !important; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 5px 4px; border-top: 1px solid #ffffff1a; font-size: 15px; }
+body.phone .phone-props-row { color: var(--phone-text) !important; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 5px 4px; border-top: 1px solid var(--phone-line); font-size: 15px; }
 body.phone .phone-props-row input { width: 46%; height: 34px; padding: 2px 10px; font-size: 16px; color: #1d2433; background: #fff; border: 0; border-radius: 8px; }
 body.phone .phone-props-row input[readonly] { background: #e6e9ef; color: #4a5263; }
 body.phone .phone-props-actions { display: flex; justify-content: flex-end; gap: 8px; margin: 6px 4px 2px; }
 body.phone .phone-props-actions > .phone-props-more { margin: 0; }
-body.phone .phone-props-more { display: block; margin: 6px 4px 2px auto; padding: 6px 12px; color: #fff; background: var(--phone-dark-2); border: 0; border-radius: 8px; font-size: 13px; }
+body.phone .phone-props-more { display: block; margin: 6px 4px 2px auto; padding: 6px 12px; color: var(--phone-text); background: var(--phone-surface-2); border: 0; border-radius: 8px; font-size: 13px; }
 /* Im Menü kein zweites Rückgängig (steht in der Kopfzeile) und kein „Form einfügen“: das Formen-Menü öffnet „Formen“ in der Werkzeugleiste unten. */
 body.phone.phone-tools-collapsed:not(.phone-text-active) #format > :has(#undo) { display: none !important; }
 body.phone #addShape { display: none !important; }
@@ -1850,34 +1851,34 @@ body.phone .workspace > aside#propertiesPanel, body.phone .workspace > .page-sid
    über der Werkzeugleiste, damit die Werkzeuge immer erreichbar bleiben. */
 body.phone .workspace > aside#propertiesPanel { bottom: var(--phone-dock); max-height: calc(100dvh - var(--phone-dock) - 120px); }
 .phone-pager { display: none; }
-body.phone .phone-pager:not([hidden]) { display: flex; justify-content: center; position: fixed; z-index: 1110; left: 0; right: 0; bottom: var(--phone-dock); height: 30px; background: var(--phone-dark); }
-body.phone .phone-pager.on-sheet { border-top: 1px solid #ffffff1f; }
-/* iPhone: Eigenschaften-Blatt dunkel wie Kopfzeile, Werkzeugleiste und Maße. Eingabefelder bleiben hell zum Lesen. */
-body.phone .workspace > aside#propertiesPanel { background: var(--phone-dark) !important; color: #eef1f7; border-color: #ffffff1f !important; }
-body.phone #propertiesPanel :is(h2, h3, h4, label, legend, p, summary, small, output, section, details, div, span):not(.line-color-menu *):not(.line-style-options *):not(button *) { color: #eef1f7; }
-body.phone #propertiesPanel h2, body.phone #propertiesPanel p { color: #aab3c5 !important; }
-body.phone #propertiesPanel :is(details, summary, .snap-settings) { background: var(--phone-dark-2) !important; border-color: #ffffff1f !important; }
-body.phone #propertiesPanel hr, body.phone #propertiesPanel section { border-color: #ffffff1f !important; }
-body.phone #propertiesPanel .phone-sheet-close { color: #fff; background: #ffffff1a; border-color: #ffffff33; }
-body.phone #propertiesPanel :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), select, textarea) { color: #fff !important; -webkit-text-fill-color: #fff; background-color: #3a4154 !important; border-color: #ffffff2e !important; }
+body.phone .phone-pager:not([hidden]) { display: flex; justify-content: center; position: fixed; z-index: 1110; left: 0; right: 0; bottom: var(--phone-dock); height: 30px; background: var(--phone-surface); }
+body.phone .phone-pager.on-sheet { border-top: 1px solid var(--phone-line); }
+/* iPhone: Eigenschaften-Blatt hell wie Kopfzeile, Werkzeugleiste und Maße. Eingabefelder weiß. */
+body.phone .workspace > aside#propertiesPanel { background: var(--phone-surface) !important; color: var(--phone-text); border-color: var(--phone-line) !important; }
+body.phone #propertiesPanel :is(h2, h3, h4, label, legend, p, summary, small, output, section, details, div, span):not(.line-color-menu *):not(.line-style-options *):not(button *) { color: var(--phone-text); }
+body.phone #propertiesPanel h2, body.phone #propertiesPanel p { color: #55617a !important; }
+body.phone #propertiesPanel :is(details, summary, .snap-settings) { background: var(--phone-surface-2) !important; border-color: var(--phone-line) !important; }
+body.phone #propertiesPanel hr, body.phone #propertiesPanel section { border-color: var(--phone-line) !important; }
+body.phone #propertiesPanel .phone-sheet-close { color: var(--phone-text); background: #fff; border-color: var(--phone-line); }
+body.phone #propertiesPanel :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), select, textarea) { color: var(--phone-text) !important; -webkit-text-fill-color: var(--phone-text); background-color: #fff !important; border-color: var(--phone-line) !important; }
 body.phone #propertiesPanel select option { color: #1d2433; background: #fff; }
-body.phone #propertiesPanel button:not(.phone-sheet-close):not(.line-color-menu button):not([aria-pressed="true"]) { color: #fff !important; background-color: #3a4154 !important; border-color: #ffffff2e !important; }
+body.phone #propertiesPanel button:not(.phone-sheet-close):not(.line-color-menu button):not([aria-pressed="true"]) { color: var(--phone-text) !important; background-color: #fff !important; border-color: var(--phone-line) !important; }
 body.phone #propertiesPanel button[aria-pressed="true"]:not(.line-color-menu button) { color: #fff !important; background-color: var(--phone-accent) !important; border-color: var(--phone-accent) !important; }
 body.phone #propertiesPanel button svg { color: inherit; }
-body.phone .phone-props-row input { color: #fff; -webkit-text-fill-color: #fff; background: #3a4154; border: 1px solid #ffffff2e; }
-body.phone .phone-props-row input[readonly] { color: #c3c9d6; -webkit-text-fill-color: #c3c9d6; background: #2f3545; }
+body.phone .phone-props-row input { color: var(--phone-text); -webkit-text-fill-color: var(--phone-text); background: #fff; border: 1px solid var(--phone-line); }
+body.phone .phone-props-row input[readonly] { color: #4a5263; -webkit-text-fill-color: #4a5263; background: #dde3ed; }
 /* „Aktive Ebene“ und „Objekt in dieser Ebene“ nur in der Ansicht Ebenen (sonst stünden sie in jeder Ansicht doppelt). */
 body.phone #propertiesPanel:not([data-phone-view="layers"]) .layer-picker { display: none !important; }
 /* Kopfzeile des Blatts: Titel der Ansicht (statt „Eigenschaften“), bleibt oben stehen und ist zugleich Wischfläche. */
-body.phone #propertiesPanel .properties-head { position: sticky; top: -10px; z-index: 20; min-height: 44px; margin: -10px -2px 4px !important; padding: 10px 0 6px 2px; background: var(--phone-dark); touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+body.phone #propertiesPanel .properties-head { position: sticky; top: -10px; z-index: 20; min-height: 44px; margin: -10px -2px 4px !important; padding: 10px 0 6px 2px; background: var(--phone-surface); touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 body.phone #propertiesPanel .properties-head .sidebar-toggle { display: none !important; }
 body.phone #propertiesPanel .properties-head .phone-sheet-close { position: static; float: none; flex: 0 0 auto; margin: 0 0 0 auto !important; }
-body.phone #propertiesPanel #propertiesHeading { font-size: 17px !important; font-weight: 700; letter-spacing: 0; text-transform: none; color: #fff !important; margin: 0 !important; }
+body.phone #propertiesPanel #propertiesHeading { font-size: 17px !important; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--phone-text) !important; margin: 0 !important; }
 body.phone .phone-props-head { touch-action: pan-y; }
 /* Pro Ansicht nur eine Hauptüberschrift: die bisherige zweite Überschrift entfällt am iPhone. */
 body.phone #selectedPropertiesTitle, body.phone #pageProperties > h3:first-child, body.phone #standardObjectSettings > h3:first-child { display: none !important; }
-/* Seiten als Ansicht des unteren Blatts: dunkel, über der Werkzeugleiste, Kopfzeile mit Titel, ⋯, × und Wischfläche. */
-body.phone .workspace > .page-sidebar { bottom: var(--phone-dock); max-height: calc(100dvh - var(--phone-dock) - 120px); padding-top: 10px; background: var(--phone-dark) !important; color: #eef1f7; border-color: #ffffff1f !important; }
+/* Seiten als Ansicht des unteren Blatts: hell, über der Werkzeugleiste, Kopfzeile mit Titel, ⋯, × und Wischfläche. */
+body.phone .workspace > .page-sidebar { bottom: var(--phone-dock); max-height: calc(100dvh - var(--phone-dock) - 120px); padding-top: 10px; background: var(--phone-surface) !important; color: var(--phone-text); border-color: var(--phone-line) !important; }
 body.phone.phone-pager-on .workspace > .page-sidebar { padding-bottom: 34px !important; }
 body.phone.phone-pages-open .phone-props { display: none !important; }
 body.phone #pageActions { z-index: 1200 !important; }
@@ -1886,16 +1887,16 @@ body.phone #pageActions { z-index: 1200 !important; }
 body.phone .phone-bar > button:is([aria-label="Seiten"], [aria-label="Seite & Raster"], [aria-label="Nullpunkt"], [aria-label="Ebenen"], [aria-label="Ganzes Blatt"]) { display: none !important; }
 /* Auch das Symbol „Alle Werkzeuge“ (Schieberegler) entfällt: die Leiste oben mit den Symbolen gibt es am iPhone nicht mehr. */
 body.phone .phone-bar { display: none !important; }
-body.phone .page-sidebar-header { position: sticky; top: -10px; z-index: 20; min-height: 44px; margin: -10px -2px 6px !important; padding: 10px 0 6px 2px; background: var(--phone-dark); touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+body.phone .page-sidebar-header { position: sticky; top: -10px; z-index: 20; min-height: 44px; margin: -10px -2px 6px !important; padding: 10px 0 6px 2px; background: var(--phone-surface); touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 body.phone .page-sidebar-header .sidebar-toggle { display: none !important; }
-body.phone .page-sidebar-header #pagesHeading { font-size: 17px !important; font-weight: 700; letter-spacing: 0; text-transform: none; color: #fff !important; margin: 0 !important; }
-body.phone .page-sidebar-header #pageMenuOpen { width: 40px; height: 34px; margin-inline-start: auto; color: #fff; background: #ffffff1a; border: 1px solid #ffffff33; border-radius: 8px; }
-body.phone .page-sidebar-header .phone-sheet-close { position: static; float: none; flex: 0 0 auto; margin: 0 0 0 6px !important; width: 34px; height: 34px; font-size: 16px; color: #fff; background: #ffffff1a; border-color: #ffffff33; }
-body.phone .page-sidebar .page-item { color: #eef1f7; background: #323848; border-color: #ffffff1f; }
-body.phone .page-sidebar .page-item[aria-current="page"] { color: #fff; background: #3a2f5c; border-color: var(--phone-accent); box-shadow: 0 0 0 2px #7b2ff740; }
+body.phone .page-sidebar-header #pagesHeading { font-size: 17px !important; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--phone-text) !important; margin: 0 !important; }
+body.phone .page-sidebar-header #pageMenuOpen { width: 40px; height: 34px; margin-inline-start: auto; color: var(--phone-text); background: #fff; border: 1px solid var(--phone-line); border-radius: 8px; }
+body.phone .page-sidebar-header .phone-sheet-close { position: static; float: none; flex: 0 0 auto; margin: 0 0 0 6px !important; width: 34px; height: 34px; font-size: 16px; color: var(--phone-text); background: #fff; border-color: var(--phone-line); }
+body.phone .page-sidebar .page-item { color: var(--phone-text); background: #fff; border-color: var(--phone-line); }
+body.phone .page-sidebar .page-item[aria-current="page"] { color: var(--phone-text); background: #e9defc; border-color: var(--phone-accent); box-shadow: 0 0 0 2px #7b2ff740; }
 body.phone .page-sidebar .page-caption, body.phone .page-sidebar .page-item[aria-current="page"] .page-caption { color: inherit; }
 body.phone .phone-pager button { display: grid; place-items: center; width: 44px; height: 30px; min-height: 0; padding: 0; margin: 0; background: transparent; border: 0; border-radius: 0; box-shadow: none; }
-body.phone .phone-pager button::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #9aa3b5; opacity: .75; transition: background .15s, transform .15s; }
+body.phone .phone-pager button::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #7d879b; opacity: .75; transition: background .15s, transform .15s; }
 body.phone .phone-pager button[aria-current="true"]::before { background: var(--phone-accent); opacity: 1; transform: scale(1.25); }
 body.phone .phone-pager button[aria-disabled="true"]::before { opacity: .3; }
 body.phone.phone-pager-on .phone-props:not([hidden]) { padding-bottom: 28px; }
@@ -42957,8 +42958,8 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
   body:not(.phone) .draw-rail button[aria-pressed=true], body:not(.phone) #format button[aria-pressed=true]:has(.rh, .fh), body:not(.phone) .norm-dim-rail button[aria-pressed=true] { background: #cfdcff; border-color: #5672e6; color: #16247c; }
   body:not(.phone) .snap-rail button.snap-master[aria-pressed=true] { background: #a9e3bd; border-color: #12a150; }
   #format .panel-tools button[aria-pressed="false"] svg { stroke-dasharray: none; }
-  /* iPhone: dunkle Leisten – die Symbole liegen auf hellen Kacheln. */
-  body.phone :is(.phone-dock, .phone-head, .snap-rail) button svg:has(.rh, .fh) { background: #eef0f5; border-radius: 6px; padding: 2px; box-sizing: border-box; }
+  /* iPhone: helle Leisten – die Kachel ist nur bei gedrückten (lila) Knöpfen zu sehen. */
+  body.phone :is(.phone-dock, .phone-head, .snap-rail) button svg:has(.rh, .fh) { background: var(--phone-surface, #eaeef4); border-radius: 6px; padding: 2px; box-sizing: border-box; }
   body.phone .phone-dock button > svg:has(.rh, .fh) { width: 30px; height: 30px; }
   body.phone .phone-head button svg:has(.rh) { width: 30px; height: 30px; }
   body.phone .snap-rail button .tb-icon:has(.rh) { width: 27px; height: 27px; }
