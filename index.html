@@ -16833,8 +16833,16 @@ const imageCrop = (() => {
   return { start, finish, active: () => Boolean(session) };
 })();
 
-// Bezugspunkt eines Bildes auf dem Blatt (auch gedreht).
-function imageReferencePoint(object) {
+// Bilder, Textfelder, Tabellen und Formen mit acht Größen-Griffen: der Bezugspunkt bleibt beim Ändern der Größe fest.
+// Linien, Wände, Bögen und Pfeile haben eigene Regeln.
+const ownReferenceShapes = new Set(['line', 'chordArc', 'circleSector', 'circleSegment', 'positionBalloon', 'metricThread', 'threadHole',
+  'cornerJoint', 'arrowArc', 'leaderArrow', 'verticalLine', 'doubleLine']);
+function keepsReferencePoint(object) {
+  return object.type === 'image' || object.type === 'text' ||
+    (object.type === 'shape' && !ownReferenceShapes.has(object.shape) && !shapes.get(object.shape)?.arrow);
+}
+// Bezugspunkt auf dem Blatt (auch gedreht).
+function visibleReferencePoint(object) {
   const reference = object.reference ?? 0;
   return objectPointToPage(object, { x: object.width * (reference % 3) / 2, y: object.height * Math.floor(reference / 3) / 2 });
 }
@@ -16848,8 +16856,8 @@ function objectCoordinates(object) {
     return offsetPoint(start, axis, object.width * fraction);
   }
   if (object.shape !== 'arrowArc') {
-    // Gedrehtes Bild: der Bezugspunkt liegt dort, wo man ihn auf dem Blatt sieht (rosa Punkt).
-    if (object.type === 'image' && normalizeRotation(object.rotation ?? 0)) return imageReferencePoint(object);
+    // Gedrehtes Objekt: der Bezugspunkt liegt dort, wo man ihn auf dem Blatt sieht (rosa Punkt).
+    if (keepsReferencePoint(object) && normalizeRotation(object.rotation ?? 0)) return visibleReferencePoint(object);
     if (!object.reference || !supportsObjectReference(object)) return object;
     return { x: object.x + object.width * (object.reference % 3) / 2,
       y: object.y + object.height * Math.floor(object.reference / 3) / 2 };
@@ -17040,7 +17048,7 @@ for (const [id, key] of Object.entries(objectFields)) {
       if (key === 'width') next.height = value;
       if (key === 'height') next.width = value;
     }
-    if (!coordinate && (segment || object.type === 'image' || object.shape === 'line' || (object.reference && supportsObjectReference(object)))) {
+    if (!coordinate && (segment || keepsReferencePoint(object) || object.shape === 'line' || (object.reference && supportsObjectReference(object)))) {
       const previous = objectCoordinates(object);
       const adjusted = objectCoordinates(next);
       next.x += previous.x - adjusted.x;
@@ -25686,8 +25694,7 @@ const touchUi = (() => {
 // Shape handles: a selected shape shows 8 round handles (corners scale proportionally, Shift = equal sides (circle/square), pictures: Shift = free;
 // sides in one direction) and a rotate handle above it. Mouse: small handles; touch/Pencil: finger-sized.
 (() => {
-  const excluded = new Set(['line', 'chordArc', 'circleSector', 'circleSegment', 'positionBalloon', 'metricThread', 'threadHole', 'cornerJoint',
-    'arrowArc', 'leaderArrow', 'verticalLine', 'doubleLine']);
+  const excluded = ownReferenceShapes;
   const frame = document.createElement('div');
   frame.className = 'touch-handles';
   frame.hidden = true;
@@ -25845,18 +25852,51 @@ const touchUi = (() => {
 
   // Der gewählte Bezugspunkt bleibt fest (Mitte: beide Seiten ändern sich gleich viel). Liegt er selbst auf dem Griff
   // oder der Kante, an der gezogen wird, bleibt stattdessen die gegenüberliegende Seite fest.
+  function fixedPoint(object, fx, fy, proportionalCorner) {
+    const reference = object.reference ?? 0;
+    let ax = (reference % 3) / 2, ay = Math.floor(reference / 3) / 2;
+    if (proportionalCorner) {
+      if (ax === fx && ay === fy) { ax = 1 - fx; ay = 1 - fy; }
+    } else {
+      if (fx !== 0.5 && ax === fx) ax = 1 - fx;
+      if (fy !== 0.5 && ay === fy) ay = 1 - fy;
+    }
+    return { ax, ay };
+  }
+
+  // Größte Größe auf dem Weg zur gewünschten, bei der die Form um den festen Punkt noch aufs Blatt passt.
+  function sizeOnPaper(before, width, height, { ax, ay, anchor, equal, linked, flipped }) {
+    const turn = (before.rotation ?? 0) * Math.PI / 180;
+    const keepsRatio = linked && !equal && (hasEqualSides(before) || (supportsObjectAspect(before) && before.lockAspect));
+    const fits = (w, h) => {
+      if (before.shape === 'curvedBand') {
+        const band = bandMeasures(before);
+        h = band && curvedBandAngle(before) <= 180 ? curvedBandHeight(w, band.bandRadius, band.bandThickness) ?? before.height :
+          before.height * w / before.width;
+      } else if (keepsRatio) {
+        if (w !== before.width) h = before.height * w / before.width; else w = before.width * h / before.height;
+      }
+      const dx = (0.5 - ax) * w, dy = (0.5 - ay) * h;
+      return fitsPaper({ ...before, width: w, height: h, x: anchor.x + dx * Math.cos(turn) - dy * Math.sin(turn) - w / 2,
+        y: anchor.y + dx * Math.sin(turn) + dy * Math.cos(turn) - h / 2 });
+    };
+    if (fits(width, height)) return { width, height };
+    const small = Math.max(1 / width, 1 / height);
+    const from = flipped ? { width: width * small, height: height * small } : before;
+    let low = 0, high = 1;
+    for (let count = 0; count < 24; count++) {
+      const part = (low + high) / 2;
+      if (fits(from.width + (width - from.width) * part, from.height + (height - from.height) * part)) low = part; else high = part;
+    }
+    const down = (start, end) => start === end ? end : Math.max(1, Math.floor((start + (end - start) * low) * 10 + 1e-4) / 10);
+    return { width: down(from.width, width), height: down(from.height, height) };
+  }
+
   function resizeImage(point, aim, shift) {
     const { object, start: before, fx, fy } = drag;
     const sideX = fx !== 0.5, sideY = fy !== 0.5, corner = sideX && sideY;
     const proportional = corner ? !shift : before.lockAspect !== false;
-    const reference = before.reference ?? 0;
-    let ax = (reference % 3) / 2, ay = Math.floor(reference / 3) / 2;
-    if (corner && proportional) {
-      if (ax === fx && ay === fy) { ax = 1 - fx; ay = 1 - fy; }
-    } else {
-      if (sideX && ax === fx) ax = 1 - fx;
-      if (sideY && ay === fy) ay = 1 - fy;
-    }
+    const { ax, ay } = fixedPoint(before, fx, fy, corner && proportional);
     const anchor = objectPointToPage(before, { x: ax * before.width, y: ay * before.height });
     const turn = -(before.rotation ?? 0) * Math.PI / 180;
     const local = p => ({ x: (p.x - anchor.x) * Math.cos(turn) - (p.y - anchor.y) * Math.sin(turn),
@@ -25994,9 +26034,7 @@ const touchUi = (() => {
     event.stopPropagation();
     recordDocumentHistory();
     const fx = Number(handle?.dataset.fx ?? 0.5), fy = Number(handle?.dataset.fy ?? 0.5);
-    const ax = 1 - fx, ay = 1 - fy;
-    drag = { pointer: event.pointerId, mode, object, fx, fy, ax, ay, start: structuredClone(object), pointerStart: pagePoint(event),
-      anchor: objectPointToPage(object, { x: ax * object.width, y: ay * object.height }) };
+    drag = { pointer: event.pointerId, mode, object, fx, fy, start: structuredClone(object), pointerStart: pagePoint(event) };
     // A placeholder drag keeps ORIGO from saving an undo step for every movement.
     objectDrag = drag.guard = { pointer: NaN };
     try { event.currentTarget.setPointerCapture(event.pointerId); } catch {}
@@ -26005,7 +26043,7 @@ const touchUi = (() => {
   function move(event) {
     if (drag?.pointer !== event.pointerId) return;
     event.preventDefault();
-    const { object, start: before, fx, fy, ax, ay, anchor } = drag;
+    const { object, start: before, fx, fy } = drag;
     const point = pagePoint(event);
     if (drag.mode === 'radius') return moveRadius(point);
     if (drag.mode === 'thickness') return moveThickness(point);
@@ -26034,20 +26072,29 @@ const touchUi = (() => {
       Math.abs((((before.rotation ?? 0) % 90) + 90) % 90 - 90) < 1e-6;
     const aim = snapEnabled && straight && !event.altKey ?
       { x: dragCoordinate(point.x, page.width, 'x'), y: dragCoordinate(point.y, page.height, 'y') } : point;
-    // Pointer position in the shape's own (unrotated) axes, measured from the fixed opposite point.
+    if (object.type === 'image') return resizeImage(point, aim, event.shiftKey);
+    // Ecke: Formen proportional (Shift = Kreis/Quadrat), Textfelder frei (Shift = proportional).
+    const sx = fx !== 0.5, sy = fy !== 0.5;
+    const proportional = sx && sy && (object.type === 'text') === event.shiftKey;
+    const { ax, ay } = fixedPoint(before, fx, fy, proportional);
+    const anchor = objectPointToPage(before, { x: ax * before.width, y: ay * before.height });
+    // Vom festen Punkt zum Griff, vor dem Ziehen (in den Achsen der ungedrehten Form).
+    const vx = (fx - ax) * before.width, vy = (fy - ay) * before.height;
+    // Pointer position in the shape's own (unrotated) axes, measured from the fixed point.
     const turn = -(before.rotation ?? 0) * Math.PI / 180;
     const dx = aim.x - anchor.x, dy = aim.y - anchor.y;
     const lx = dx * Math.cos(turn) - dy * Math.sin(turn), ly = dx * Math.sin(turn) + dy * Math.cos(turn);
-    const sx = Math.sign(fx - ax), sy = Math.sign(fy - ay);
+    // Breite und Höhe, bei denen der Griff am Zeiger liegt (negativ: über den festen Punkt hinaus gezogen).
+    const reachX = vx ? lx / (fx - ax) : before.width, reachY = vy ? ly / (fy - ay) : before.height;
     let width = before.width, height = before.height;
     // Über die gegenüberliegende Kante gezogen: die Form wird entlang dieser Achse gespiegelt (wie in Word/PowerPoint),
     // zurückgezogen ist sie wieder wie vorher. Die Drehung bleibt.
     let flipH = false, flipV = false, base = before;
     if (object.type === 'shape') {
-      if (sx && sy && !event.shiftKey) flipH = flipV = sx * lx * before.width + sy * ly * before.height < 0;
+      if (proportional) flipH = flipV = lx * vx + ly * vy < 0;
       else {
-        flipH = Boolean(sx) && sx * lx < 0;
-        flipV = Boolean(sy) && sy * ly < 0;
+        flipH = sx && reachX < 0;
+        flipV = sy && reachY < 0;
       }
       const local = (shape, axis) => {
         const next = mirroredShape(shape, axis);
@@ -26058,7 +26105,7 @@ const touchUi = (() => {
       if (flipV) base = local(base, 'v') ?? (flipV = false, base);
       if (!flipH && !flipV) base = before;
     }
-    const ux = flipH ? Math.abs(sx * lx) : sx * lx, uy = flipV ? Math.abs(sy * ly) : sy * ly;
+    const ux = flipH ? Math.abs(reachX) : reachX, uy = flipV ? Math.abs(reachY) : reachY;
     // Gespiegelt kann die Form intern um 180° gedreht gespeichert sein: daher über die Mitte festhalten.
     // Liefert den Punkt, der an die Stelle des festen Punkts rücken muss (fester Punkt + Verschiebung zur Mitte).
     const flippedCenter = next => {
@@ -26069,35 +26116,27 @@ const touchUi = (() => {
       const center = objectPointToPage(next, { x: next.width / 2, y: next.height / 2 });
       return { x: center.x - want.x + anchor.x, y: center.y - want.y + anchor.y };
     };
-    if (sx && sy && object.type === 'text' && !event.shiftKey) {
-      // Textfeld: an der Ecke ändern sich Breite und Höhe frei (Shift = proportional).
-      width = sx * lx;
-      height = sy * ly;
-    } else if (sx && sy && event.shiftKey && object.type !== 'text') {
-      // Shift at a corner: width and height change freely.
-      width = sx * lx;
-      height = sy * ly;
-    } else if (sx && sy) {
-      let factor = (sx * lx * before.width + sy * ly * before.height) / (before.width ** 2 + before.height ** 2);
+    if (proportional) {
+      let factor = (lx * vx + ly * vy) / (vx * vx + vy * vy);
       // Mit Raster: proportional so groß, dass die näher liegende Kante (senkrecht oder waagrecht) auf dem Raster liegt.
       if (aim !== point) {
         const rx = point.x - anchor.x, ry = point.y - anchor.y;
-        const free = (sx * (rx * Math.cos(turn) - ry * Math.sin(turn)) * before.width +
-          sy * (rx * Math.sin(turn) + ry * Math.cos(turn)) * before.height) / (before.width ** 2 + before.height ** 2);
-        const byWidth = sx * lx / before.width, byHeight = sy * ly / before.height;
-        factor = free;
-        factor = Math.abs(byWidth - factor) <= Math.abs(byHeight - factor) ? byWidth : byHeight;
+        const free = ((rx * Math.cos(turn) - ry * Math.sin(turn)) * vx + (rx * Math.sin(turn) + ry * Math.cos(turn)) * vy) / (vx * vx + vy * vy);
+        const byWidth = vx ? lx / vx : ly / vy, byHeight = vy ? ly / vy : byWidth;
+        factor = Math.abs(byWidth - free) <= Math.abs(byHeight - free) ? byWidth : byHeight;
       }
       width = before.width * factor;
       height = before.height * factor;
-    } else if (sx) width = sx * lx;
-    else height = sy * ly;
+    } else {
+      if (sx) width = reachX;
+      if (sy) height = reachY;
+    }
     if (flipH || flipV) {
       width = Math.abs(width);
       height = Math.abs(height);
     }
     // Shift bei Formen (z. B. Ellipse, Rechteck): gleich breit wie hoch – aus der Ellipse wird ein Kreis, der mitwächst.
-    const equal = event.shiftKey && object.type !== 'image' && object.type !== 'text' && !get('objectHeight').disabled &&
+    const equal = event.shiftKey && object.type !== 'text' && !get('objectHeight').disabled &&
       !get('objectHeightRow').hidden && object.shape !== 'curvedBand';
     // Dreieck mit Shift: rechter Winkel an der oberen Spitze (dort, wo der Drehgriff ist) –
     // gleichschenklig, Basis unten, innen gemessen genau doppelt so breit wie hoch.
@@ -26114,35 +26153,35 @@ const touchUi = (() => {
     // Finger positions are not exact: sizes go in steps of 0.1 mm.
     width = Math.max(1, Math.round(width * 10) / 10);
     height = Math.max(1, Math.round(height * 10) / 10);
+    ({ width, height } = sizeOnPaper(before, width, height, { ax: flipH ? 1 - ax : ax, ay: flipV ? 1 - ay : ay, anchor, equal,
+      linked: !(sx && sy), flipped: flipH || flipV }));
+    const place = () => {
+      if (before.reference === undefined) delete object.reference; else object.reference = before.reference;
+      const moved = flipH || flipV ? flippedCenter(object) : objectPointToPage(object, { x: ax * object.width, y: ay * object.height });
+      object.x = Number((object.x + anchor.x - moved.x).toFixed(8));
+      object.y = Number((object.y + anchor.y - moved.y).toFixed(8));
+      if (fitsPaper(object)) return;
+      object.x = Math.max(0, Math.min(page.width - object.width, object.x));
+      object.y = Math.max(0, Math.min(page.height - object.height, object.y));
+    };
+    const holdPoint = () => { if (!flipH && !flipV) object.reference = ax * 2 + ay * 6; };
     if (equal) {
       for (const key of Object.keys(object)) if (!(key in base)) delete object[key];
       Object.assign(object, structuredClone(base));
+      holdPoint();
       setField('objectWidth', width);
       if (Math.abs(object.height - height) > 1e-6) setField('objectHeight', height);
-      const moved = flipH || flipV ? flippedCenter(object) : objectPointToPage(object, { x: ax * object.width, y: ay * object.height });
-      object.x = Number(Math.max(0, Math.min(page.width - object.width, object.x + anchor.x - moved.x)).toFixed(4));
-      object.y = Number(Math.max(0, Math.min(page.height - object.height, object.y + anchor.y - moved.y)).toFixed(4));
+      place();
       renderLayerObjects();
       return;
     }
-    if (object.type === 'image') return resizeImage(point, aim, event.shiftKey);
     for (const key of Object.keys(object)) if (!(key in base)) delete object[key];
     Object.assign(object, structuredClone(base));
-    // Pictures follow „Seitenverhältnis beibehalten“: when it is on (the default), every handle scales the whole picture;
-    // only when it is off do the sides (and Shift at a corner) change one direction.
-    const free = object.type === 'image' && object.lockAspect === false && (!(sx && sy) || event.shiftKey);
-    if (free) object.lockAspect = false;
+    holdPoint();
     if (sx) setField('objectWidth', width);
     if (sy && (!sx || Math.abs(object.height - height) > 1e-6) && !get('objectHeight').disabled &&
         object.shape !== 'curvedBand') setField('objectHeight', height);
-    if (free) {
-      if (before.lockAspect === undefined) delete object.lockAspect;
-      else object.lockAspect = before.lockAspect;
-    }
-    // Keep the opposite corner or side where it was.
-    const moved = flipH || flipV ? flippedCenter(object) : objectPointToPage(object, { x: ax * object.width, y: ay * object.height });
-    object.x = Number(Math.max(0, Math.min(page.width - object.width, object.x + anchor.x - moved.x)).toFixed(4));
-    object.y = Number(Math.max(0, Math.min(page.height - object.height, object.y + anchor.y - moved.y)).toFixed(4));
+    place();
     renderLayerObjects();
   }
 
@@ -36847,7 +36886,7 @@ dialog.about-dialog::backdrop { background: #18253a70; }
       <dl>
         <dt>Textfeld</dt><dd>Neues Textfeld; Doppelklick auf ein Objekt fügt dort Text ein. An den Punkten am Rand die Größe ändern, am Griff verschieben. Es gibt nur diese eine Art Textfeld: das „Schreibblatt“ hat einfach ein großes Textfeld über die ganze Seite. Ältere Dokumente mit dem früheren festen Standardtextfeld werden beim Öffnen automatisch umgewandelt.</dd>
         <dt>Link</dt><dd>Knopf mit dem Kettenglied direkt neben „Textfeld“. Ein Link führt zu einer <strong>Webseite</strong> (z.&nbsp;B. www.beispiel.de), zu einer <strong>E-Mail</strong> (auf Wunsch mit fertigem Betreff und Text), zu einer <strong>Telefonnummer</strong>, zu einer <strong>SMS</strong> (an eine oder mehrere Nummern, auf Wunsch mit fertigem Text), zu einem <strong>WhatsApp-Chat</strong> (ebenso), zu einer <strong>Seite im Dokument</strong> oder zu einer <strong>#Marke</strong>. Eine Marke ist ein Wort mit # davor irgendwo im Text, z.&nbsp;B. <em>#Montage</em>; ORIGO hebt Marken gelb hervor (nur am Bildschirm). Schreibst du gerade in einem Textfeld, kommt der Link an die Schreibmarke (markierter Text wird zum Linktext), sonst als eigenes kleines Textfeld. <strong>Antippen</strong> eines Links öffnet ihn. Steht die Schreibmarke beim Schreiben in einem Link, erscheint ein kleines Menü mit <strong>Öffnen</strong>, <strong>Bearbeiten</strong> und <strong>Entfernen</strong> (Entfernen lässt den Text stehen). Im PDF-Export bleiben Links anklickbar.</dd>
-        <dt>Nullpunkt</dt><dd>Der rosa Punkt (außen hellrosa, innen weiß) am markierten Objekt zeigt seinen Nullpunkt: Liegt er an einer Ecke oder Seite, ist es der Größen-Griff dort, liegt er in der Mitte, erscheint dort ein eigener rosa Punkt. Welche Ecke oder Mitte das ist, wählst du in den Eigenschaften unter „Position &amp; Größe“ (die neun kleinen Kästchen); X und Y zählen dann von dort. Bei einem Bild bleibt dieser Punkt auch fest, wenn du die Größe änderst: Mit <strong>Mittelpunkt</strong> wird es nach beiden Seiten gleichmäßig größer oder kleiner.</dd>
+        <dt>Nullpunkt</dt><dd>Der rosa Punkt (außen hellrosa, innen weiß) am markierten Objekt zeigt seinen Nullpunkt: Liegt er an einer Ecke oder Seite, ist es der Größen-Griff dort, liegt er in der Mitte, erscheint dort ein eigener rosa Punkt. Welche Ecke oder Mitte das ist, wählst du in den Eigenschaften unter „Position &amp; Größe“ (die neun kleinen Kästchen); X und Y zählen dann von dort. Bei Bildern, Formen und Textfeldern bleibt dieser Punkt auch fest, wenn du die Größe änderst: Mit <strong>Mittelpunkt</strong> werden sie nach beiden Seiten gleichmäßig größer oder kleiner. Ziehst du genau an diesem Punkt oder seiner Seite, bleibt die gegenüberliegende Seite fest.</dd>
         <dt>Tabelle</dt><dd>Zeilen und Spalten wählen (je bis <strong>1000</strong>) und Zellen direkt beschreiben: <kbd>Tab</kbd> springt in die nächste Zelle, <kbd>Enter</kbd> in die Zelle darunter. Rechtsklick in eine Zelle: Zeilen und Spalten einfügen oder löschen, Tabelle kopieren, duplizieren oder löschen. Eine Tabelle darf über den Blattrand hinausragen und lässt sich trotzdem verschieben; gedruckt wird nur, was auf dem Blatt liegt.</dd>
         <dt>Tabelle: grauer Rand</dt><dd>Um die gewählte Tabelle liegt ein grauer Rand wie in einer Tabellenkalkulation: oben die Spalten <strong>A, B, C …</strong>, links die Zeilen <strong>1, 2, 3 …</strong>. Er ist nur eine Bearbeitungshilfe und wird <strong>nicht gedruckt</strong> und nicht exportiert. <strong>An einer Trennlinie im grauen Rand ziehen</strong> ändert die Breite dieser Spalte bzw. die Höhe dieser Zeile, die anderen bleiben gleich. Ist <strong>Einrasten</strong> an, springt die Linie aufs Rastermaß; mit gedrückter <kbd>Alt</kbd> geht es frei. Dabei erscheint ein <strong>Maßfeld</strong>: dort den Wert in mm eintippen, <kbd>Enter</kbd> übernimmt, <kbd>Esc</kbd> schließt. Ein Klick auf einen Buchstaben oder eine Zahl im Rand öffnet das Maßfeld dieser Spalte oder Zeile auch ohne Ziehen. Das <strong>Eckfeld oben links</strong> mit dem Kreuz verschiebt die Tabelle. Die Griffe rechts und unten ändern die ganze Tabelle; alle Spalten bzw. Zeilen wachsen dann im gleichen Verhältnis mit.</dd>
         <dt>Tabelle: Schrift</dt><dd>In eine Zelle klicken, dann wirkt die <strong>obere Schriftleiste</strong> dort: Schriftart, Größe, Fett, Kursiv, Unterstrichen, Farbe und Ausrichtung. Ist kein Text markiert, gilt es für die ganze Zelle. Für <strong>alle Zellen auf einmal</strong>: Rechtsklick in die Tabelle → <strong>Ganze Tabelle auswählen</strong> (die Zellen werden blau hinterlegt), dann Schriftleiste oder Eigenschaften rechts benutzen. Wird die Schrift größer, wachsen die Zeilen mit. Ein Klick in eine Zelle beendet „Ganze Tabelle“.</dd>
