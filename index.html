@@ -43367,7 +43367,18 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
   html.design-future .freehand-pen-sample { background: #eef3fb; border-radius: 4px; }
   html.design-future :is(.freehand-weight-sample, .pencil-grade-sample) { box-shadow: 0 0 0 2px #eef3fb; }
 
-  /* Eigenschaften */
+  /* Eigenschaften: ohne Überschrift, Einklapp-Pfeil und 6-Punkte-Griff stehen vor „Seite & Raster“ in einer Zeile. */
+  html.design-future body:not(.phone) .properties-panel:not(.sidebar-collapsed) .properties-head { min-height: 0; height: 0; margin: 0 !important; padding: 0; }
+  html.design-future body:not(.phone) .properties-panel:not(.sidebar-collapsed) #propertiesHeading { position: absolute; z-index: 2; top: 13px; left: 37px; display: grid; place-items: center; width: 20px; height: 28px; font-size: 0; line-height: 0; }
+  html.design-future body:not(.phone) .properties-panel:not(.sidebar-collapsed) #propertiesHeading::before { display: block; margin: 0; }
+  html.design-future body:not(.phone) .properties-panel:not(.sidebar-collapsed) .properties-head + .property-shortcuts { margin: -12px -10px 12px !important; padding: 3px 3px 5px 50px; grid-template-columns: repeat(3, auto); justify-content: start; }
+  html.design-future body:not(.phone) .properties-panel .property-shortcuts button { padding-inline: 7px; white-space: nowrap; }
+  html.design-future body.touch-ui:not(.phone) .properties-panel:not(.sidebar-collapsed) #propertiesHeading { top: 9px; left: 45px; width: 26px; height: 36px; }
+  html.design-future body.touch-ui:not(.phone) .properties-panel:not(.sidebar-collapsed) .properties-head + .property-shortcuts { padding-inline-start: 64px; }
+  html.design-future body:not(.phone) .properties-panel.dock-flip:not(.sidebar-collapsed) #propertiesHeading { left: 10px; }
+  html.design-future body:not(.phone) .properties-panel.dock-flip:not(.sidebar-collapsed) .properties-head + .property-shortcuts { padding-inline: 24px 32px; }
+  /* „Objekt löschen“ bleibt unten im Feld stehen, der Rest scrollt darunter durch: immer ganz sichtbar. */
+  html.design-future body:not(.phone) .properties-panel :is(#objectRemoveRow, #standardRemoveRow):not([hidden]) { position: sticky; z-index: 3; bottom: -18px; margin: 10px -18px -18px; padding: 9px 18px 11px; background: #11264a; border-top: 1px solid #2c4470; border-radius: 0 0 12px 12px; }
   html.design-future .property-shortcuts { background: transparent; border: 0; border-bottom: 1px solid #263b60; border-radius: 0; }
   html.design-future .property-shortcuts button { color: #dce8fb; }
   html.design-future .property-shortcuts button:hover { background: #1b2f51; color: #fff; }
