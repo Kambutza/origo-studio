@@ -751,7 +751,7 @@ body.marquee-active .text { user-select: none; }
 body.touch-ui { touch-action: manipulation; }
 body.touch-ui .surface { touch-action: none; }
 /* iPad: both side bars stay in place while the sheet is zoomed or moved. */
-body.touch-ui .workspace > aside { position: sticky; top: calc(var(--touch-toolbar-height, 0px) + var(--status-height, 0px)); align-self: flex-start; height: calc(100dvh - var(--touch-toolbar-height, 0px) - var(--status-height, 0px)); overflow-y: auto; overscroll-behavior: contain; }
+body.touch-ui .workspace > aside { position: sticky; top: calc(var(--touch-toolbar-height, 0px) + var(--status-height, 0px)); align-self: flex-start; height: calc(100dvh - var(--touch-toolbar-height, 0px) - var(--status-height, 0px) - var(--future-foot, 0px)); overflow-y: auto; overscroll-behavior: contain; }
 .touch-ui .paper { -webkit-touch-callout: none; }
 .touch-ui .path-live-overlay .touch-hit { pointer-events: auto; }
 .touch-ui .text-move-handle { transform: translate(-14px, -14px) scale(1.7); transform-origin: 14px 14px; }
@@ -1404,7 +1404,7 @@ body.phone .phone-dock button[hidden] { display: none; }
 .draw-rail { flex: 0 0 auto; align-self: stretch; position: relative; z-index: 60; display: flex; flex-direction: column; align-items: center; gap: 2px;
   margin: 0; padding: 10px 6px; border: 0; border-inline-end: 1px solid var(--o-border, #dce4ee); border-radius: 0; background: var(--o-surface, #fff); scrollbar-width: thin; transition: width .2s ease, padding .2s ease; }
 body:not(.phone) .draw-rail { max-height: calc(100vh - var(--properties-top, 120px)); overflow-y: auto; overflow-x: hidden; }
-.touch-ui:not(.phone) .draw-rail { position: sticky; top: calc(var(--touch-toolbar-height, 0px) + var(--status-height, 0px)); align-self: flex-start; height: calc(100dvh - var(--touch-toolbar-height, 0px) - var(--status-height, 0px)); max-height: none; box-sizing: border-box; overscroll-behavior: contain; }
+.touch-ui:not(.phone) .draw-rail { position: sticky; top: calc(var(--touch-toolbar-height, 0px) + var(--status-height, 0px)); align-self: flex-start; height: calc(100dvh - var(--touch-toolbar-height, 0px) - var(--status-height, 0px) - var(--future-foot, 0px)); max-height: none; box-sizing: border-box; overscroll-behavior: contain; }
 /* bündig: die Seiten-Leiste hat links ihre eigene Kante, die Zeichenleiste schließt direkt an */
 body:not(.phone) .workspace > .page-sidebar:not(.sidebar-collapsed) { border-inline-end-color: var(--o-border, #dce4ee); }
 .draw-rail > .sidebar-toggle { margin-bottom: 4px; }
@@ -1576,11 +1576,11 @@ body.phone .draw-rail #railHandTool { display: none !important; }
 /* Mausrad: nur das Blatt bewegt sich, die Seitenleisten (Seiten, Zeichnen, Eigenschaften) bleiben unter der Kopfzeile stehen. */
 body:not(.touch-ui):not(.phone) .workspace > .page-sidebar, body:not(.touch-ui):not(.phone) .workspace > .page-sidebar.sidebar-collapsed,
 body:not(.touch-ui):not(.phone) .workspace > .draw-rail {
-  position: sticky; top: calc(var(--touch-toolbar-height, 0px) + var(--status-height, 0px)); align-self: flex-start; height: calc(100dvh - var(--touch-toolbar-height, 0px) - var(--status-height, 0px));
+  position: sticky; top: calc(var(--touch-toolbar-height, 0px) + var(--status-height, 0px)); align-self: flex-start; height: calc(100dvh - var(--touch-toolbar-height, 0px) - var(--status-height, 0px) - var(--future-foot, 0px));
   max-height: none; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; }
 @media (min-width: 1051px) {
   body:not(.touch-ui):not(.phone) .workspace > .properties-panel, body:not(.touch-ui):not(.phone) .workspace > .properties-panel.sidebar-collapsed {
-    position: sticky; top: calc(var(--touch-toolbar-height, 0px) + var(--status-height, 0px)); align-self: flex-start; height: calc(100dvh - var(--touch-toolbar-height, 0px) - var(--status-height, 0px));
+    position: sticky; top: calc(var(--touch-toolbar-height, 0px) + var(--status-height, 0px)); align-self: flex-start; height: calc(100dvh - var(--touch-toolbar-height, 0px) - var(--status-height, 0px) - var(--future-foot, 0px));
     box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; }
 }
 body:not(.phone) .page-sidebar .sidebar-toggle, body:not(.phone) .draw-rail > .sidebar-toggle, body:not(.phone) .properties-panel .sidebar-toggle {
@@ -1610,7 +1610,7 @@ body:not(.phone) .sidebar-collapsed::after { top: 52px !important; }
 .snap-rail { flex: 0 0 auto; position: relative; z-index: 59; display: flex; flex-direction: column; align-items: center; gap: 2px; box-sizing: border-box;
   margin: 0; padding: 44px 5px 10px; border: 0; border-inline-end: 1px solid var(--o-border, #dce4ee); background: var(--o-surface, #fff); scrollbar-width: none; }
 body:not(.phone) .workspace > .snap-rail { position: sticky; top: calc(var(--touch-toolbar-height, 0px) + var(--status-height, 0px)); align-self: flex-start;
-  height: calc(100dvh - var(--touch-toolbar-height, 0px) - var(--status-height, 0px)); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; }
+  height: calc(100dvh - var(--touch-toolbar-height, 0px) - var(--status-height, 0px) - var(--future-foot, 0px)); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; }
 body.touch-ui:not(.phone) .snap-rail { padding-top: 52px; padding-bottom: 84px; }
 .snap-rail > .sidebar-toggle { position: absolute !important; top: 13px !important; left: 50% !important; right: auto !important; transform: translateX(-50%); margin: 0 !important; z-index: 2; }
 body.touch-ui:not(.phone) .snap-rail > .sidebar-toggle { top: 9px !important; }
@@ -36501,7 +36501,7 @@ dialog.about-dialog::backdrop { background: #18253a70; }
         <dt>Malen</dt><dd>Pinsel (Malwerkzeug), Freihandstrich (Fineliner), Radiergummi, „Freihandschrift in Text umwandeln“ und der <strong>Kindermodus</strong>. Tastatur: <kbd>Alt+N</kbd>.</dd>
         <dt>Kindermodus</dt><dd><strong>Malen → Kindermodus …</strong> (am iPhone „Kinder“ in der Leiste unten): Der ganze Bildschirm wird zur Malfläche. Links (am iPhone unten) eine große Leiste mit <strong>Pinsel</strong> (mit dem Apple Pencil je nach Druck dicker), <strong>Stift</strong>, <strong>Marker</strong> (durchscheinend) und <strong>Gummi</strong>, vier Größen, 16 Farben und „Eigene“ Farbe. <strong>🪣 Eimer</strong> füllt eine Fläche bis zu den Linien. <strong>🖼️ Ausmalbild</strong>: fertige Motive (Haus, Blume, Fisch, Schmetterling, Auto, Sonne und Wolke) die beiden Schreibhefte aus den Vorlagen „Schule“ (Klasse 1 mit Hilfslinien und liniert, Musterbuchstaben zum Nachspuren) oder ein eigenes SVG-/Bild laden – es liegt fest und verrutscht nicht, die Linien bleiben immer obenauf; auch beim Drehen des iPads wird nur skaliert. ↶ Zurück, ↷ Vor, 🗑️ Neu, 💾 als PNG speichern. <strong>Ins Dokument</strong> setzt das Bild aufs Blatt – unbemaltes Weiß ist dort durchsichtig, nur bewusst weiß Gemaltes bleibt weiß. <strong>Beenden</strong> (oder <kbd>Esc</kbd>) fragt, ob das Bild aufs Blatt soll. Solange der Kindermodus offen ist, wirken keine Tastenkürzel von ORIGO.</dd>
         <dt>Snap und Bemaßung</dt><dd>Alle Knöpfe der Snap- und der Bemaßungsleiste mit Namen und Symbol – auch wenn die Leiste ausgeblendet ist.</dd>
-        <dt>Layout</dt><dd><strong>Seitenformat</strong>: A4, A3 und A5 jeweils hoch oder quer sowie das unendliche Blatt (vom unendlichen Blatt zurück wird das Zeichenblatt geladen, die Objekte bleiben). <strong>Rastermuster</strong>: Raster an/aus und alle Rasterarten. <strong>Leisten</strong>: ganz oben „Alle einblenden“ und „Alle ausblenden“; darunter die <em>Seitenleisten</em> (Seiten, Zeichnen, Snap, Bemaßung, Eigenschaften – dieselben Schalter wie rechts in der Werkzeugleiste) und die Gruppen der <em>oberen Leiste</em> (Datei, Rückgängig/Wiederholen, Ansicht, Einfügen, Mauszeiger und Hand, Auswählen und Gruppieren, Drehen und Spiegeln, Reihenfolge, Bild, Schrift, Absatz, Leisten-Schalter), jeweils einzeln. Häkchen = sichtbar. Von Anfang an aus sind Ansicht (Menü <em>Ansicht</em>), Mauszeiger und Hand (in der Leiste <em>Zeichnen</em>) und Leisten-Schalter. Logo und Schalter „Auto“ stehen oben in der Zeile der Menüleiste, so haben die Symbolleisten die ganze Breite. Sind Gruppen aus, wird die Kopfzeile schmaler; sind alle aus, bleibt nur die dünne Zeile mit Menüleiste, Logo und „Auto“.</dd>
+        <dt>Layout</dt><dd><strong>Seitenformat</strong>: A4, A3 und A5 jeweils hoch oder quer sowie das unendliche Blatt (vom unendlichen Blatt zurück wird das Zeichenblatt geladen, die Objekte bleiben). <strong>Rastermuster</strong>: Raster an/aus und alle Rasterarten. <strong>Leisten</strong>: ganz oben „Alle einblenden“ und „Alle ausblenden“; darunter die <em>Seitenleisten</em> (Seiten, Zeichnen, Snap, Bemaßung, Eigenschaften – dieselben Schalter wie rechts in der Werkzeugleiste) und die Gruppen der <em>oberen Leiste</em> (Datei, Rückgängig/Wiederholen, Ansicht, Einfügen, Mauszeiger und Hand, Auswählen und Gruppieren, Drehen und Spiegeln, Reihenfolge, Bild, Schrift, Absatz, Leisten-Schalter), jeweils einzeln. Häkchen = sichtbar. Dazu die <em>Statusleiste</em>: <strong>einfach</strong> (schmale Meldungszeile unter der Kopfzeile) oder <strong>professionell</strong> (Leiste unten mit Meldungen, Ansicht, Zoom und Blatt), in beiden Designs wählbar; ein Klick auf die eingeschaltete blendet sie aus. Von Anfang an aus sind Ansicht (Menü <em>Ansicht</em>), Mauszeiger und Hand (in der Leiste <em>Zeichnen</em>) und Leisten-Schalter. Logo und Schalter „Auto“ stehen oben in der Zeile der Menüleiste, so haben die Symbolleisten die ganze Breite. Sind Gruppen aus, wird die Kopfzeile schmaler; sind alle aus, bleibt nur die dünne Zeile mit Menüleiste, Logo und „Auto“.</dd>
         <dt>Ansicht</dt><dd>Seitenbreite, Ganze Seite, <strong>Zoom in %</strong> (25, 50, 75, 100, 200, 300 % oder ein eigener Wert) und Ansicht gesperrt.</dd>
         <dt>Hilfe</dt><dd>Mit KI Dokumente erstellen, Alle Funktionen erklärt (<kbd>F1</kbd>), Symbole/Tastenkürzel/Sonderzeichen und Über ORIGO Studio. Am iPhone über das <strong>?</strong> oben.</dd>
         <dt>Mit der Tastatur</dt><dd><strong>Alt</strong> + unterstrichener Buchstabe öffnet ein Menü: <kbd>Alt+D</kbd> Datei, <kbd>Alt+E</kbd> Einfügen, <kbd>Alt+B</kbd> Bild, <kbd>Alt+Z</kbd> Zeichnen, <kbd>Alt+S</kbd> Snap, <kbd>Alt+M</kbd> Bemaßung, <kbd>Alt+L</kbd> Layout, <kbd>Alt+A</kbd> Ansicht, <kbd>Alt+H</kbd> Hilfe. Im offenen Menü hat jeder Eintrag einen unterstrichenen Buchstaben: drücken, und der Eintrag wird ausgeführt bzw. sein Untermenü geöffnet (z.&nbsp;B. <kbd>Alt+D</kbd> <kbd>S</kbd> = Speichern, <kbd>Alt+L</kbd> <kbd>S</kbd> <kbd>Q</kbd> = Seitenformat A4 Quer). Oder mit <kbd>↑</kbd> <kbd>↓</kbd> wählen, <kbd>→</kbd> öffnet ein Untermenü (sonst das nächste Menü), <kbd>←</kbd> geht zurück, <kbd>Enter</kbd> führt aus, <kbd>Esc</kbd> schließt. Am Mac mit der Option-Taste, solange du nicht gerade Text schreibst.</dd>
@@ -38580,7 +38580,7 @@ body:not(.phone) .panel-off { display: none !important; }
   .bar-slot { flex: none; box-sizing: border-box; visibility: hidden; }
   .bar-slot.on { visibility: visible; border: 2px dashed var(--o-accent, #1764c4); border-radius: 10px; background: #1764c41f; }
   .workspace > .bar-col { flex: none; position: sticky; z-index: 58; align-self: flex-start; top: calc(var(--touch-toolbar-height, 0px) + var(--status-height, 0px)); box-sizing: border-box;
-    height: calc(100dvh - var(--touch-toolbar-height, 0px) - var(--status-height, 0px)); padding: 8px 4px; display: flex; flex-direction: column; align-items: center; gap: 9px;
+    height: calc(100dvh - var(--touch-toolbar-height, 0px) - var(--status-height, 0px) - var(--future-foot, 0px)); padding: 8px 4px; display: flex; flex-direction: column; align-items: center; gap: 9px;
     background: var(--o-surface, #fff); border-inline-end: 1px solid var(--o-border, #dce4ee); }
   .workspace > .bar-col.bar-col-right { border-inline-end: 0; border-inline-start: 1px solid var(--o-border, #dce4ee); }
   .bar-col > .bar-slot + .bar-slot::before { content: ""; position: relative; display: block; top: -6px; width: 26px; height: 2px; margin: 0 auto; border-radius: 1px; background: var(--o-border-strong, #b9c6d6); visibility: visible; }
@@ -39937,6 +39937,7 @@ body.toolbar-groups-all-hidden:not(.phone) .app-toolbar { padding-bottom: 4px; }
     for (const button of panelButtons()) if (button.getAttribute('aria-pressed') !== 'true') button.click();
     hiddenGroups = new Set(defaultHiddenGroups);
     applyGroups();
+    window.origoStatusbar?.reset();
   };
   const allShown = () => panelButtons().every(button => button.getAttribute('aria-pressed') === 'true') && !hiddenGroups.size;
   const allHidden = () => panelButtons().every(button => button.getAttribute('aria-pressed') !== 'true') && toolbarGroups.every(([label]) => hiddenGroups.has(label));
@@ -39956,6 +39957,10 @@ body.toolbar-groups-all-hidden:not(.phone) .app-toolbar { padding-bottom: 4px; }
     { head: 'Obere Leiste' },
     ...toolbarGroups.filter(([, selector]) => $(selector)).map(([label, , iconSelector]) => ({ label, icon: () => icon(iconSelector),
       check: () => !hiddenGroups.has(label), run: () => setGroup(label, hiddenGroups.has(label)) })),
+    '-',
+    { head: 'Statusleiste' },
+    ...[['Statusleiste einfach', 'einfach'], ['Statusleiste professionell', 'profi']].map(([label, mode]) => ({ label, icon: () => window.origoStatusbar?.icon(mode),
+      check: () => window.origoStatusbar?.get() === mode, run: () => window.origoStatusbar?.toggle(mode) })),
     '-',
     { label: 'Leisten zurücksetzen', icon: resetBarsIcon, run: () => window.origoBars?.reset() },
     { label: 'Leisten anpassen …', icon: () => icon('.panel-tools [data-panel="draw"]'), run: () => window.origoToolbarCustomize?.() },
@@ -41846,7 +41851,7 @@ body.phone .tbc-list li button, body.touch-ui .tbc-list li button { min-width: 4
     };
     const footer = () => window.origoDesign?.footer?.() || 0;
     const gapY = 9, padY = 16;
-    const columnRoom = () => innerHeight - header.offsetHeight - (document.getElementById('status')?.offsetHeight || 0) - (footer() ? footer() + 18 : 0) - padY;
+    const columnRoom = () => innerHeight - header.offsetHeight - (document.getElementById('status')?.offsetHeight || 0) - footer() - (document.documentElement.classList.contains('design-future') ? 18 : 0) - padY;
     const areaWidth = () => Math.max(160, surface.getBoundingClientRect().width - 16);
 
     let columns = [];   // sichtbare Spalten: { side, source, keys, element }
@@ -43373,6 +43378,9 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
    Quelle: Projektdateien design-future/ (farben.py, future.css, future.js, einbauen.py).
    Feste Farben im übrigen CSS stehen als var(--fb-…, alter Wert): b = Fläche, t = Text/Linie, l = Rahmen. */
 .future-foot, .future-switch { display: none; }
+/* Statusleiste (Layout → Leisten): einfach = Zeile unter der Kopfzeile, professionell = Fußleiste (html.status-pro),
+   ausgeblendet = html.status-off. Gilt in beiden Designs, nicht am iPhone. */
+:root { --future-foot: 0px; }
 /* Sonne/Mond oben rechts: in beiden Designs an derselben Stelle (links neben „Auto“), ein Klick wechselt. */
 @media screen {
   body:not(.phone) .app-toolbar > .future-switch { grid-column: 3; grid-row: 1; justify-self: end; align-self: center; box-sizing: border-box; display: inline-flex; align-items: center; gap: 2px; height: 32px; padding: 3px; margin: 0 92px 0 0; border: 1px solid #c3cddb; border-radius: 17px; background: #edf1f7; }
@@ -43389,7 +43397,7 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
     --o-border: #24385c; --o-border-strong: #34507f; --o-text: #eaf1fc; --o-muted: #9fb4d4;
     --o-accent: #247fee; --o-accent-hover: #3d92fb; --o-accent-soft: #173a6e; --o-accent-ring: #2b8cff40; --o-danger: #ff7a85;
     --o-shadow-sm: 0 1px 3px #0006; --o-shadow: 0 8px 22px -6px #000a, 0 0 0 1px #2b8cff14; --o-shadow-lg: 0 24px 60px -14px #000c, 0 0 40px -14px #2b8cff66;
-    --future-foot: 50px; --future-card: linear-gradient(180deg, #17243bf2, #0e1829f2); --future-line: #2c4470;
+    --future-card: linear-gradient(180deg, #17243bf2, #0e1829f2); --future-line: #2c4470;
     color-scheme: dark;
   }
   /* Blatt und Vorschaubilder bleiben Papier: helle Farben wie im Old Design. */
@@ -43442,12 +43450,13 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
 
   /* Meldungszeile */
   /* Computer/iPad: steht links in der Fußleiste. Höhe 0, damit Kopfbereich und Leisten keinen Platz mehr dafür frei halten. */
-  html.design-future body:not(.phone) #status { position: fixed; top: auto; bottom: calc(var(--future-foot) / 2); left: 18px; width: calc(100vw - 750px); height: 0; padding: 0; border: 0; z-index: 93; overflow: visible; display: flex; align-items: center; gap: 10px; background: none; color: #eaf1fc; font-size: 13px; line-height: 1.2; }
-  @media (max-width: 1050px) { html.design-future body:not(.phone) #status { width: calc(100vw - 590px); font-size: 12px; } }
-  @media (max-width: 900px) { html.design-future body:not(.phone) #status { width: calc(100vw - 360px); } html.design-future .future-foot .future-page { display: none; } }
-  html.design-future #status.notice:not(:empty)::before { order: -2; width: 7px; height: 7px; }
+  html.status-pro body:not(.phone) #status { position: fixed; top: auto; bottom: calc(var(--future-foot) / 2); left: 18px; width: calc(100vw - 750px); height: 0; padding: 0; border: 0; z-index: 93; overflow: visible; display: flex; align-items: center; gap: 10px; background: none; color: var(--foot-text); font-size: 13px; line-height: 1.2; }
+  @media (max-width: 1050px) { html.status-pro body:not(.phone) #status { width: calc(100vw - 590px); font-size: 12px; } }
+  @media (max-width: 900px) { html.status-pro body:not(.phone) #status { width: calc(100vw - 360px); } html.status-pro .future-foot .future-page { display: none; } }
+  html.status-pro #status.notice:not(:empty)::before { order: -2; width: 7px; height: 7px; }
   html.design-future .notice:not(:empty)::before { background: #2b8cff; box-shadow: 0 0 0 2px #2b8cff33, 0 0 8px #2b8cff; }
-  html.design-future body:not(.phone) #status::after { content: '✓ Bereit'; order: -1; flex: none; padding: 3px 11px 3px 0; border-inline-end: 1px solid #2f4875; color: #8fc2ff; white-space: nowrap; }
+  html.status-pro body:not(.phone) #status::after { content: '✓ Bereit'; order: -1; flex: none; padding: 3px 11px 3px 0; border-inline-end: 1px solid var(--foot-line); color: var(--foot-ready); white-space: nowrap; }
+  html.status-off body:not(.phone) #status { display: none; }
 
   /* Arbeitsfläche: dunkles Punktraster mit blauem Schein */
   html.design-future .surface { background:
@@ -43559,29 +43568,40 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
   html.design-future .freehand-pen-options label:has(input:checked), html.design-future .pencil-grade-options label:has(input:checked) { color: #8fc2ff; }
 
   /* Fußleiste */
-  html.design-future body:not(.phone) .surface { padding-bottom: calc(48px + var(--future-foot) + var(--dock-bottom-pad, 0px) + var(--tbc-bottom-pad, 0px)); }
-  html.design-future body.touch-ui:not(.phone) .touch-bar { bottom: calc(var(--future-foot) + 10px); }
-  html.design-future body.touch-ui .multi-select-chip { bottom: calc(var(--future-foot) + 10px); }
-  html.design-future .future-foot { display: flex; align-items: center; justify-content: flex-end; gap: 12px; position: fixed; z-index: 92; left: 0; right: 0; bottom: 0; height: var(--future-foot); box-sizing: border-box; padding: 0 18px;
-    color: #eaf1fc; font: 500 14px/1 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; background: linear-gradient(90deg, #0d1a31, #0a1222 45%, #0f2547); border-top: 1px solid #1d5fc0; box-shadow: 0 -10px 26px -16px #2b8cff; }
-  html.design-future .future-foot button { display: inline-flex; align-items: center; justify-content: center; gap: 9px; height: 34px; padding: 0 18px; border: 1px solid #2f4875; border-radius: 11px; background: #15233b; color: #fff; font: 600 14px/1 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; white-space: nowrap; }
-  html.design-future .future-foot button:hover:not(:disabled) { background: #21375c; }
-  html.design-future .future-foot button.future-round { width: 28px; height: 28px; padding: 0; border-color: transparent; background: transparent; font-size: 20px; font-weight: 400; }
-  html.design-future .future-foot .future-view { display: flex; gap: 4px; padding-inline-end: 12px; border-inline-end: 1px solid #2f4875; }
-  html.design-future .future-foot .future-view button { width: 34px; padding: 0; border-color: transparent; background: transparent; }
-  html.design-future .future-foot .future-view button:hover { background: #21375c; border-color: #3f66a5; }
-  html.design-future .future-foot .future-view button[aria-pressed=true] { background: #1d4a8c; border-color: #3f93ff; box-shadow: 0 0 10px -3px #2b8cff; }
-  html.design-future .future-foot .future-view svg { display: block; width: 21px; height: 21px; overflow: visible; }
+  html.status-pro {
+    --future-foot: 50px; --foot-text: #2b3a50; --foot-strong: #172234; --foot-ready: #1d5fd1; --foot-accent: #1d5fd1; --foot-line: #cbd7e5; --foot-edge: #c3d3ea;
+    --foot-button: #fff; --foot-hover: #e3ebf7; --foot-hover-line: #b6cbef; --foot-on: #dbe7fb; --foot-on-line: #1d5fd1; --foot-track: #cbd7e5; --foot-glow: 3px;
+    --foot-bg: linear-gradient(90deg, #f3f7ff, #ffffff 45%, #eef4ff); --foot-shadow: 0 -8px 20px -16px #1d5fd1;
+  }
+  html.design-future.status-pro {
+    --foot-text: #eaf1fc; --foot-strong: #fff; --foot-ready: #8fc2ff; --foot-accent: #2b8cff; --foot-line: #2f4875; --foot-edge: #1d5fc0;
+    --foot-button: #15233b; --foot-hover: #21375c; --foot-hover-line: #3f66a5; --foot-on: #1d4a8c; --foot-on-line: #3f93ff; --foot-track: #33486c; --foot-glow: 9px;
+    --foot-bg: linear-gradient(90deg, #0d1a31, #0a1222 45%, #0f2547); --foot-shadow: 0 -10px 26px -16px #2b8cff;
+  }
+  @media (max-width: 1050px) { html.status-pro:not(.design-future) body:not(.phone) .workspace > .properties-panel { bottom: var(--future-foot); } }
+  :is(html.design-future, html.status-pro) body:not(.phone) .surface { padding-bottom: calc(48px + var(--future-foot) + var(--dock-bottom-pad, 0px) + var(--tbc-bottom-pad, 0px)); }
+  :is(html.design-future, html.status-pro) body.touch-ui:not(.phone) .touch-bar { bottom: calc(var(--future-foot) + 10px); }
+  :is(html.design-future, html.status-pro) body.touch-ui .multi-select-chip { bottom: calc(var(--future-foot) + 10px); }
+  html.status-pro .future-foot { display: flex; align-items: center; justify-content: flex-end; gap: 12px; position: fixed; z-index: 92; left: 0; right: 0; bottom: 0; height: var(--future-foot); box-sizing: border-box; padding: 0 18px;
+    color: var(--foot-text); font: 500 14px/1 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; background: var(--foot-bg); border-top: 1px solid var(--foot-edge); box-shadow: var(--foot-shadow); }
+  html.status-pro .future-foot button { display: inline-flex; align-items: center; justify-content: center; gap: 9px; height: 34px; padding: 0 18px; border: 1px solid var(--foot-line); border-radius: 11px; background: var(--foot-button); color: var(--foot-strong); font: 600 14px/1 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; white-space: nowrap; }
+  html.status-pro .future-foot button:hover:not(:disabled) { background: var(--foot-hover); }
+  html.status-pro .future-foot button.future-round { width: 28px; height: 28px; padding: 0; border-color: transparent; background: transparent; font-size: 20px; font-weight: 400; }
+  html.status-pro .future-foot .future-view { display: flex; gap: 4px; padding-inline-end: 12px; border-inline-end: 1px solid var(--foot-line); }
+  html.status-pro .future-foot .future-view button { width: 34px; padding: 0; border-color: transparent; background: transparent; }
+  html.status-pro .future-foot .future-view button:hover { background: var(--foot-hover); border-color: var(--foot-hover-line); }
+  html.status-pro .future-foot .future-view button[aria-pressed=true] { background: var(--foot-on); border-color: var(--foot-on-line); box-shadow: 0 0 10px -3px var(--foot-accent); }
+  html.status-pro .future-foot .future-view svg { display: block; width: 21px; height: 21px; overflow: visible; }
   .future-view [aria-pressed=true] .lock-open, .future-view :not([aria-pressed=true]) > svg .lock-closed { display: none; }
   .future-view [aria-pressed=true] .lock-closed { display: inline; }
-  html.design-future .future-foot button.future-info { width: 22px; height: 22px; border-radius: 50%; background: #2b8cff; font: 700 13px/1 Georgia, serif; }
-  @media (max-width: 1050px) { html.design-future .future-foot input[type=range] { display: none; } }
-  html.design-future .future-foot input[type=range] { -webkit-appearance: none; appearance: none; width: 130px; height: 4px; margin: 0; border-radius: 2px; cursor: pointer; background: linear-gradient(90deg, #2b8cff var(--future-zoom, 30%), #33486c var(--future-zoom, 30%)); }
-  html.design-future .future-foot input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 4px solid #2b8cff; box-shadow: 0 0 9px #2b8cff; }
-  html.design-future .future-foot input[type=range]::-moz-range-thumb { width: 9px; height: 9px; border-radius: 50%; background: #fff; border: 4px solid #2b8cff; box-shadow: 0 0 9px #2b8cff; }
-  html.design-future .future-foot output { min-width: 46px; text-align: right; font-variant-numeric: tabular-nums; }
-  html.design-future .future-foot .future-page { padding-inline-start: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  html.design-future .future-foot button:disabled { opacity: .4; }
+  html.status-pro .future-foot button.future-info { width: 22px; height: 22px; border-radius: 50%; background: var(--foot-accent); color: #fff; font: 700 13px/1 Georgia, serif; }
+  @media (max-width: 1050px) { html.status-pro .future-foot input[type=range] { display: none; } }
+  html.status-pro .future-foot input[type=range] { -webkit-appearance: none; appearance: none; width: 130px; height: 4px; margin: 0; border-radius: 2px; cursor: pointer; background: linear-gradient(90deg, var(--foot-accent) var(--future-zoom, 30%), var(--foot-track) var(--future-zoom, 30%)); }
+  html.status-pro .future-foot input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 4px solid var(--foot-accent); box-shadow: 0 0 var(--foot-glow) var(--foot-accent); }
+  html.status-pro .future-foot input[type=range]::-moz-range-thumb { width: 9px; height: 9px; border-radius: 50%; background: #fff; border: 4px solid var(--foot-accent); box-shadow: 0 0 var(--foot-glow) var(--foot-accent); }
+  html.status-pro .future-foot output { min-width: 46px; text-align: right; font-variant-numeric: tabular-nums; }
+  html.status-pro .future-foot .future-page { padding-inline-start: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  html.status-pro .future-foot button:disabled { opacity: .4; }
 }
 @media print { .future-foot, .future-switch { display: none !important; } }
 </style>
@@ -43595,6 +43615,12 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
   let wanted = 'old';
   try { if (localStorage.getItem(key) === 'future') wanted = 'future'; } catch {}
   const active = () => root.classList.contains('design-future');
+  // Statusleiste: 'einfach', 'profi' oder 'aus'. Ohne eigene Auswahl passt sie zum Design (hell einfach, dunkel professionell).
+  const statusKey = 'origo-statusleiste';
+  let statusChoice = null;
+  try { statusChoice = ['einfach', 'profi', 'aus'].find(mode => mode === localStorage.getItem(statusKey)) || null; } catch {}
+  const statusMode = () => statusChoice || (wanted === 'future' ? 'profi' : 'einfach');
+  const footShown = () => root.classList.contains('status-pro');
 
   const make = markup => { const box = document.createElement('div'); box.innerHTML = markup; return box.firstElementChild; };
   const sun = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3 7 7M17 17l1.7 1.7M18.7 5.3 17 7M7 17l-1.7 1.7"/></svg>';
@@ -43647,7 +43673,7 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
 
   const setText = (element, text) => { if (element.textContent !== text) element.textContent = text; };
   function refresh() {
-    if (!active()) return;
+    if (!footShown()) return;
     const value = Math.round(paperZoom * 100);
     setText(percent, value + ' %');
     if (Number(slider.value) !== value) slider.value = value;
@@ -43659,7 +43685,7 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
       : pageSize + (pageOrientation === 'landscape' ? ' Querformat' : ' Hochformat') + '  |  ' + size);
   }
   let queued = false;
-  const later = () => { if (queued || !active()) return; queued = true; requestAnimationFrame(() => { queued = false; refresh(); }); };
+  const later = () => { if (queued || !footShown()) return; queued = true; requestAnimationFrame(() => { queued = false; refresh(); }); };
   // Zoom, Seitenwechsel und Sperre ändern das Blatt-Element bzw. die Klassen am body.
   new MutationObserver(later).observe(paper, { attributes: true });
   new MutationObserver(later).observe(byId('status'), { childList: true, characterData: true, subtree: true });
@@ -43669,8 +43695,11 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
     showSwitch();
     const on = wanted === 'future' && !phone();
     if (themeColor) themeColor.content = on ? '#0a1120' : '#ffffff';
-    if (on === active()) { refresh(); return; }
+    const pro = statusMode() === 'profi' && !phone(), off = statusMode() === 'aus' && !phone();
+    if (on === active() && pro === footShown() && off === root.classList.contains('status-off')) { refresh(); return; }
     root.classList.toggle('design-future', on);
+    root.classList.toggle('status-pro', pro);
+    root.classList.toggle('status-off', off);
     refresh();
     // Leisten, die ihre Lage selbst berechnen, neu anordnen lassen.
     requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
@@ -43683,8 +43712,24 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
   }
   window.origoDesign = {
     get: () => wanted, set,
-    footer: () => active() ? foot.offsetHeight : 0,
+    footer: () => footShown() ? foot.offsetHeight : 0,
     icon: () => make(wanted === 'future' ? moon : sun)
+  };
+  // Menü Layout → Leisten: höchstens eine Statusleiste; ein Klick auf die sichtbare blendet sie aus.
+  const setStatusbar = mode => {
+    statusChoice = mode;
+    try { mode ? localStorage.setItem(statusKey, mode) : localStorage.removeItem(statusKey); } catch {}
+    apply();
+  };
+  window.origoStatusbar = {
+    get: statusMode,
+    toggle: mode => {
+      setStatusbar(statusMode() === mode ? 'aus' : mode);
+      if (statusChoice !== 'aus') status.textContent = statusChoice === 'profi' ? 'Statusleiste professionell eingeschaltet.' : 'Statusleiste einfach eingeschaltet.';
+    },
+    reset: () => setStatusbar(null),
+    icon: mode => make('<svg viewBox="0 0 24 24" aria-hidden="true"><g class="rh"><rect class="P" x="2.5" y="3.5" width="19" height="17"/>' + (mode === 'profi'
+      ? '<rect class="B" x="2.5" y="14.5" width="19" height="6"/><path d="M5 17.5H9M14 17.5H19"/>' : '<rect class="B" x="2.5" y="7" width="19" height="3.5"/>') + '</g></svg>')
   };
   new MutationObserver(apply).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   apply();
