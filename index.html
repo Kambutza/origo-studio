@@ -38543,10 +38543,11 @@ body.touch-ui #format > .panel-tools { order: 5; }
    Verschobene Leisten bleiben im Dokument, wo sie sind (.bar-float = position: fixed); ihren Platz hält ein .bar-slot frei. */
 body:not(.phone) .panel-off { display: none !important; }
 @media screen {
-  /* Griff: überall dieselben 6 Punkte */
-  body:not(.phone) .rail-grip { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+  /* Griff: überall dieselben 6 Punkte (2 breit, 3 hoch, gleiche Farbe, ohne Fläche), egal an welcher Seite */
+  html.design-future { --bar-grip: #eaf1fc; }
+  body:not(.phone) .rail-grip { grid-template-rows: 100%; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
   body:not(.phone) #format > :is(.file-tools, .format-group, .text-tools)::before, body:not(.phone) .rail-grip::before {
-    content: ""; box-sizing: content-box; order: -100; flex: none; display: inline-block; width: 10px; height: 16px; border-radius: 3px; opacity: .6; transition: opacity .15s;
+    content: ""; box-sizing: content-box; order: -100; flex: none; display: inline-block; width: 10px; height: 16px; border-radius: 3px; color: var(--bar-grip, #172234); opacity: .6; transition: opacity .15s;
     background: radial-gradient(circle, currentColor 1.25px, transparent 1.7px) 0 0 / 5px 5.33px; }
   body:not(.phone) :is(#format > :is(.file-tools, .format-group, .text-tools):hover, .rail-grip:hover)::before { opacity: 1; }
   body:not(.phone) #format > :is(.file-tools, .format-group, .text-tools) { touch-action: none; cursor: grab; padding-inline-start: 3px; }
@@ -38555,7 +38556,17 @@ body:not(.phone) .panel-off { display: none !important; }
   body:not(.phone) :is(.rail-grip-draw, .snap-rail-title).rail-grip { display: grid; place-items: center; box-sizing: border-box; flex: none; width: 30px !important; min-width: 0 !important; height: 24px !important; min-height: 0;
     margin: 0 auto 4px !important; padding: 0 !important; border: 0; border-radius: 6px !important; background: transparent; color: var(--o-muted, #5b6b82); box-shadow: none; font-size: 0 !important; letter-spacing: 0; order: -100; }
   body.touch-ui:not(.phone) :is(.rail-grip-draw, .snap-rail-title).rail-grip { width: 38px !important; height: 34px !important; }
-  body:not(.phone) .rail-grip:hover { background: var(--o-surface-3, #eef2f7) !important; border-radius: 5px; }
+  /* Eingeklappt: derselbe Griff oben, darunter Pfeil und Beschriftung */
+  body:not(.phone) :is(.page-sidebar, .properties-panel, .snap-rail).sidebar-collapsed .rail-grip.rail-grip.rail-grip { position: absolute; z-index: 2; top: 11px; left: 50%; transform: translateX(-50%); display: grid !important; place-items: center; box-sizing: border-box;
+    width: 30px !important; height: 24px !important; margin: 0 !important; padding: 0 !important; font-size: 0 !important; line-height: 0; }
+  body.touch-ui:not(.phone) :is(.page-sidebar, .properties-panel, .snap-rail).sidebar-collapsed .rail-grip.rail-grip.rail-grip { width: 38px !important; height: 34px !important; }
+  body:not(.phone) :is(.page-sidebar, .properties-panel).sidebar-collapsed h2.rail-grip::before { margin: 0; vertical-align: 0; }
+  body:not(.phone) :is(.page-sidebar, .properties-panel).sidebar-collapsed .sidebar-toggle.sidebar-toggle { top: 40px !important; }
+  body.touch-ui:not(.phone) :is(.page-sidebar, .properties-panel).sidebar-collapsed .sidebar-toggle.sidebar-toggle { top: 48px !important; }
+  body:not(.phone) .snap-rail.sidebar-collapsed:not(.bar-float) { padding-top: 40px; }
+  body.touch-ui:not(.phone) .snap-rail.sidebar-collapsed:not(.bar-float) { padding-top: 48px; }
+  body:not(.phone) :is(.page-sidebar, .properties-panel, .snap-rail).sidebar-collapsed::after { top: 80px !important; }
+  body.touch-ui:not(.phone) :is(.page-sidebar, .properties-panel, .snap-rail).sidebar-collapsed::after { top: 98px !important; }
   /* Zeichnen allein am Rand: Griff oben, darunter die Werkzeuge */
   body:not(.phone) .draw-rail:not(.bar-float) > .rail-grip-draw.rail-grip { position: absolute; top: 11px; left: 6px; margin: 0 !important; }
   body:not(.phone) .draw-rail.sidebar-collapsed:not(.bar-float) > .rail-grip-draw.rail-grip { left: 50%; transform: translateX(-50%); }
@@ -38595,8 +38606,7 @@ body:not(.phone) .panel-off { display: none !important; }
   body:not(.phone) .bar-float.bar-v { border: 0 !important; background: transparent !important; box-shadow: none !important; }
   body:not(.phone) .workspace > .bar-float.bar-v { display: flex; flex-direction: column; align-items: center; gap: 2px; width: auto; min-width: 0; padding: 0 !important; }
   body:not(.phone) #format > .bar-float.bar-v { flex-direction: column; flex-wrap: nowrap; width: max-content; height: auto; padding: 0; gap: 2px; }
-  body:not(.phone) #format > .bar-float.bar-v::before, body:not(.phone) .workspace > .bar-float.bar-v > .rail-grip.rail-grip::before { width: 16px; height: 10px; background-size: 5.33px 5px; }
-  body:not(.phone) #format > .bar-float.bar-v::before { margin: 5px 0; }
+  body:not(.phone) #format > .bar-float.bar-v::before { margin: 2px 0; }
   body:not(.phone) .workspace > .bar-float.bar-v > .rail-grip.rail-grip { height: 20px !important; margin: 0 !important; }
   body:not(.phone) #format > .bar-float.bar-v :is(.tb-sep, .panel-tools-sep) { width: 24px !important; height: 1px !important; align-self: center !important; margin: 4px 0 !important; }
   /* Schrift und Absatz: zwei Knöpfe je Zeile */
@@ -42110,12 +42120,12 @@ body.phone .tbc-list li button, body.touch-ui .tbc-list li button { min-width: 4
       ['snap', rails.snap.querySelector('.snap-rail-title')], ['normdim', rails.normdim.querySelector('.snap-rail-title')]];
     const drawGrip = el('button', { type: 'button', className: 'rail-grip-draw', 'aria-label': 'Zeichnen verschieben' });
     rails.draw.append(drawGrip);
-    // Eingeklappt macht setSidebarCollapsed die Kinder untätig; der Griff bleibt immer bedienbar.
-    const wake = () => { if (drawGrip.inert) drawGrip.inert = false; };
-    wake();
-    new MutationObserver(wake).observe(drawGrip, { attributes: true, attributeFilter: ['inert'] });
+    // Eingeklappt macht setSidebarCollapsed die Kinder untätig; die Griffe bleiben immer bedienbar.
+    const wake = grip => { if (grip.inert) grip.inert = false; };
     grips.push(['draw', drawGrip]);
     for (const [key, grip] of grips) if (grip) {
+      wake(grip);
+      new MutationObserver(() => wake(grip)).observe(grip, { attributes: true, attributeFilter: ['inert'] });
       grip.classList.add('rail-grip');
       grip.title = railNames[key] + ' verschieben: ziehen oder antippen';
       // Klick nicht an die Leiste weitergeben (sie würde sonst aufklappen o. Ä.)
@@ -43394,8 +43404,6 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
   html.design-future body:not(.phone) :is(.draw-rail, .norm-dim-rail, .tbc-dock) button[aria-pressed=true]:not(.sidebar-toggle) { background: linear-gradient(180deg, #2c62b0, #1d4685) !important; border-color: #4aa3ff !important; color: #fff !important; box-shadow: 0 0 10px -2px #2b8cff !important; }
   html.design-future body:not(.phone) .snap-rail:not(.norm-dim-rail) button[aria-pressed=true] { background: #0f4a50; border-color: #1f9c98; color: #d8fff6; }
   html.design-future body:not(.phone) .snap-rail button.snap-master[aria-pressed=true] { background: #12406f; border-color: #39c0ff; color: #fff; box-shadow: 0 0 11px -2px #39c0ff; }
-  html.design-future .snap-rail-title { color: #eaf1fc; }
-  html.design-future #snapRail .snap-rail-title { padding: 5px 7px !important; border-radius: 9px !important; background: linear-gradient(180deg, #2b8cff, #1762c9); color: #fff; box-shadow: 0 0 12px -3px #2b8cff; }
   html.design-future .snap-angle-badge { background: #0e1829; }
 
   html.design-future body:not(.touch-ui):not(.phone) .draw-rail .rail-sep { margin: 3px 0; }
