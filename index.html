@@ -43397,15 +43397,11 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
     border-bottom: 1px solid #1c3c74; box-shadow: 0 10px 26px -16px #1f7bffaa;
   }
   html.design-future .app-toolbar::after { height: 1px; background: linear-gradient(90deg, #1f7bff00, #2b8cff, #1f7bff00); opacity: .9; }
-  html.design-future .app-toolbar > .menu-bar { grid-column: 2; color: #eaf1fc; }
+  html.design-future .app-toolbar > .menu-bar { grid-column: 1 / 3; color: #eaf1fc; }
   html.design-future .menu-bar > button { border-radius: 8px; }
   html.design-future .menu-bar > button:is(:hover, [aria-expanded="true"]) { background: #1d3965; color: #fff; }
-  html.design-future .app-toolbar > .brand { grid-column: 1; display: flex; align-items: center; padding: 0; color: #fff; font: 700 18px/1 "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; letter-spacing: .01em; }
-  /* Nur der Schriftzug, ohne Markensymbol (Leo, 26.12.2026). Das Bild bleibt im Dokument, „Über ORIGO Studio“ nutzt es. */
-  html.design-future .app-toolbar > .brand img { display: none; }
-  html:not(.design-future) body:not(.phone) .app-toolbar > .brand { display: none; }
-  html.design-future .app-toolbar > .brand::before { content: 'Origo'; order: 1; }
-  html.design-future .app-toolbar > .brand::after { content: 'Studio'; order: 2; margin-left: 5px; font-weight: 400; font-size: 16px; color: #dbe7fa; }
+  /* Kopfzeile ohne Schriftzug und Markensymbol (Leo, 26.12.2026). Das Bild bleibt im Dokument, „Über ORIGO Studio“ nutzt es. */
+  body:not(.phone) .app-toolbar > .brand { display: none; }
   html.design-future body:not(.phone) .app-toolbar > .future-switch { border-color: var(--future-line); background: #0d182a; }
   html.design-future .future-switch button { color: #dce8fb; }
   html.design-future .future-switch button:hover { background: #21375c; }
