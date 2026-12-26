@@ -2125,6 +2125,10 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
         <svg viewBox="0 0 20 20" aria-hidden="true"><g class="rh" transform="scale(0.8333)"><path class="P" d="M2 16.5 12 11.5 22 16.5 12 21.5Z"/><path class="P" d="M2 12 12 7 22 12 12 17Z"/><path class="B" d="M2 7.5 12 2.5 22 7.5 12 12.5Z"/></g></svg>
         Ebenen
       </button>
+      <button id="showObjectProperties" type="button" aria-pressed="false" aria-controls="selectedProperties">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><g class="rh" transform="scale(0.8333)"><path d="M2.5 5.5H21.5M2.5 12H21.5M2.5 18.5H21.5"/><rect class="B" x="5.5" y="2.8" width="4.5" height="5.4"/><rect class="P" x="14" y="9.3" width="4.5" height="5.4"/><rect class="B" x="8" y="15.8" width="4.5" height="5.4"/></g></svg>
+        Eigenschaften
+      </button>
     </nav>
     <h2 id="propertiesHeading">Eigenschaften</h2>
     <div class="layer-picker">
@@ -2148,6 +2152,7 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
     </div>
     <p id="sourceFontInfo" hidden style="margin: 6px 0 0; font-size: .8rem; color: #5a6475;"></p>
     </div>
+    <p id="noObjectHint" hidden>Kein Objekt ausgewählt. Ein Objekt auf dem Blatt anklicken oder oben in der Liste wählen.</p>
     <section id="pageProperties" hidden><h3>Seite &amp; Raster</h3>
       <label>Seitenformat<select id="pageOrientation">
         <option value="a3-portrait">DIN A3 Hochformat · 297 × 420 mm</option>
@@ -8083,17 +8088,21 @@ function renderDesignLayers() {
 
 function updatePropertiesContext(object) {
   const standardTextSelected = !gridSelected && layers[activeLayer].isBase && activeObject === standardObject;
-  const context = propertiesContext || (gridSelected ? 'page' : object?.type === 'image' ? 'image' :
+  // 'object' = Reiter „Eigenschaften“ angeklickt: Bereich passend zum gewählten Objekt, ohne Objekt ein Hinweis.
+  const objectTab = propertiesContext === 'object';
+  const context = objectTab && !gridSelected && !object ? 'object' : !objectTab && propertiesContext || (gridSelected ? 'page' : object?.type === 'image' ? 'image' :
     object?.type === 'text' ? 'text' : object ? 'object' : 'layers');
   get('pageProperties').hidden = context !== 'page';
   get('snapSettings').hidden = context !== 'page';
   get('planSettings').hidden = context !== 'page';
   get('layerProperties').hidden = context !== 'layers';
-  get('textProperties').hidden = context !== 'text' && !(context === 'layers' && standardTextSelected);
+  get('textProperties').hidden = context !== 'text' && !(['layers', 'object'].includes(context) && standardTextSelected);
+  get('noObjectHint').hidden = context !== 'object' || Boolean(object) || standardTextSelected;
   get('standardObjectSettings').hidden = context !== 'origin';
   get('showPageProperties').setAttribute('aria-pressed', String(context === 'page'));
   get('showOriginProperties').setAttribute('aria-pressed', String(context === 'origin'));
   get('showLayerProperties').setAttribute('aria-pressed', String(context === 'layers'));
+  get('showObjectProperties').setAttribute('aria-pressed', String(['text', 'image', 'object'].includes(context)));
   get('selectedProperties').hidden = !object || !['text', 'image', 'object'].includes(context);
   get('selectedPropertiesTitle').textContent = context === 'image' ? 'Bild' :
     context === 'text' ? (object?.markup?.startsWith('<table>') ? 'Tabelle' : 'Textfeld') : 'Objekt';
@@ -8171,7 +8180,23 @@ get('propertiesToggle').onclick = () => showPropertiesPanel(!propertiesPanelOpen
   setSidebarCollapsed(right, stored('properties') === 'closed', false);
   if (stored('properties') === 'closed') get('propertiesToggle').setAttribute('aria-expanded', 'false');
 })();
+// Auswahl vor dem Wechsel auf „Seite & Raster“; die Reiter „Ebenen“ und „Eigenschaften“ stellen sie wieder her.
+let selectionBeforePage;
+function restoreSelectionBeforePage() {
+  const before = selectionBeforePage;
+  if (before && !document.body.classList.contains('phone') && before.layer === layers[activeLayer] && before.set.every(entry => before.layer.objects.includes(entry))) {
+    if (before.set.length > 1) selectShapeSet(before.set);
+    else selectOnlyObject(before.layer.objects.indexOf(before.object));
+    highlightObject();
+  }
+}
 get('showPageProperties').onclick = () => {
+  if (!gridSelected) {
+    const objects = layers[activeLayer].objects;
+    const object = objects[activeObject];
+    selectionBeforePage = object && { layer: layers[activeLayer], object,
+      set: objects.filter(entry => entry === object || extraShapes.has(entry)) };
+  }
   layerList.value = '-1';
   layerList.onchange();
   showPropertiesPanel(true);
@@ -8187,8 +8212,19 @@ get('showLayerProperties').onclick = () => {
   if (gridSelected) {
     layerList.value = String(activeLayer);
     layerList.onchange();
+    restoreSelectionBeforePage();
   }
   propertiesContext = 'layers';
+  renderLayerSettings();
+  showPropertiesPanel(true);
+};
+get('showObjectProperties').onclick = () => {
+  if (gridSelected) {
+    layerList.value = String(activeLayer);
+    layerList.onchange();
+    restoreSelectionBeforePage();
+  }
+  propertiesContext = 'object';
   renderLayerSettings();
   showPropertiesPanel(true);
 };
@@ -37193,6 +37229,7 @@ window.origoHelpListsInit = () => {
       ['#showPageProperties', 'Seite & Raster', 'Seitenformat, Raster, Einrasten, Raster mitdrucken.'],
       ['#showOriginProperties', 'Nullpunkt', 'Von welcher Ecke oder Mitte X und Y zählen.'],
       ['#showLayerProperties', 'Ebenen', 'Ebenen anlegen, ordnen, ein- und ausblenden.'],
+      ['#showObjectProperties', 'Eigenschaften', 'Größe, Farbe, Linie und mehr des gewählten Objekts.'],
       ['[data-grid-type="lines"]', 'Linienraster', 'Karo aus durchgehenden Linien.'],
       ['[data-grid-type="dots"]', 'Punktraster', 'Punkte an den Rasterpunkten.'],
       ['[data-grid-type="crosses"]', 'Kreuzraster', 'Kleine Kreuze an den Rasterpunkten.'],
@@ -43367,18 +43404,22 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
   html.design-future .freehand-pen-sample { background: #eef3fb; border-radius: 4px; }
   html.design-future :is(.freehand-weight-sample, .pencil-grade-sample) { box-shadow: 0 0 0 2px #eef3fb; }
 
-  /* Eigenschaften: ohne Überschrift, Einklapp-Pfeil und 6-Punkte-Griff stehen vor „Seite & Raster“ in einer Zeile. */
-  html.design-future body:not(.phone) .properties-panel:not(.sidebar-collapsed) .properties-head { min-height: 0; height: 0; margin: 0 !important; padding: 0; }
-  html.design-future body:not(.phone) .properties-panel:not(.sidebar-collapsed) #propertiesHeading { position: absolute; z-index: 2; top: 13px; left: 37px; display: grid; place-items: center; width: 20px; height: 28px; font-size: 0; line-height: 0; }
-  html.design-future body:not(.phone) .properties-panel:not(.sidebar-collapsed) #propertiesHeading::before { display: block; margin: 0; }
-  html.design-future body:not(.phone) .properties-panel:not(.sidebar-collapsed) .properties-head + .property-shortcuts { margin: -12px -10px 12px !important; padding: 3px 3px 5px 50px; grid-template-columns: repeat(3, auto); justify-content: start; }
-  html.design-future body:not(.phone) .properties-panel .property-shortcuts button { padding-inline: 7px; white-space: nowrap; }
-  html.design-future body.touch-ui:not(.phone) .properties-panel:not(.sidebar-collapsed) #propertiesHeading { top: 9px; left: 45px; width: 26px; height: 36px; }
-  html.design-future body.touch-ui:not(.phone) .properties-panel:not(.sidebar-collapsed) .properties-head + .property-shortcuts { padding-inline-start: 64px; }
-  html.design-future body:not(.phone) .properties-panel.dock-flip:not(.sidebar-collapsed) #propertiesHeading { left: 10px; }
-  html.design-future body:not(.phone) .properties-panel.dock-flip:not(.sidebar-collapsed) .properties-head + .property-shortcuts { padding-inline: 24px 32px; }
+  /* Eigenschaften (beide Designs): ohne Überschrift, Einklapp-Pfeil und 6-Punkte-Griff stehen vor den drei Reitern in einer Zeile. */
+  body:not(.phone) .properties-panel:not(.sidebar-collapsed) .properties-head { min-height: 0; height: 0; margin: 0 !important; padding: 0; }
+  body:not(.phone) .properties-panel:not(.sidebar-collapsed) #propertiesHeading { position: absolute; z-index: 2; top: 13px; left: 35px; display: grid; place-items: center; width: 20px; height: 28px; margin: 0; font-size: 0; line-height: 0; }
+  body:not(.phone) .properties-panel:not(.sidebar-collapsed) #propertiesHeading::before { display: block; margin: 0; }
+  body:not(.phone) .properties-panel:not(.sidebar-collapsed) .properties-head + .property-shortcuts { margin: -12px -12px 12px !important; padding: 0 0 5px 50px; gap: 2px; grid-template-columns: repeat(3, auto); justify-content: stretch; }
+  body:not(.phone) .properties-panel .property-shortcuts button { flex-direction: column; gap: 3px; min-height: 42px; padding: 4px 3px; font-size: .74rem; white-space: nowrap; }
+  body.touch-ui:not(.phone) .properties-panel:not(.sidebar-collapsed) #propertiesHeading { top: 9px; left: 43px; width: 22px; height: 36px; }
+  body.touch-ui:not(.phone) .properties-panel:not(.sidebar-collapsed) .properties-head + .property-shortcuts { padding-inline-start: 58px; }
+  body:not(.phone) .properties-panel.dock-flip:not(.sidebar-collapsed) #propertiesHeading { left: 8px; }
+  body:not(.phone) .properties-panel.dock-flip:not(.sidebar-collapsed) .properties-head + .property-shortcuts { padding-inline: 24px 32px; }
+  html:not(.design-future) body:not(.phone) .property-shortcuts { background: transparent; border: 0; border-bottom: 1px solid var(--o-border); border-radius: 0; }
+  html:not(.design-future) body:not(.phone) .property-shortcuts button:hover { background: var(--o-surface-3); }
+  html:not(.design-future) body:not(.phone) .property-shortcuts button[aria-pressed="true"] { background: var(--o-accent-soft); color: var(--o-accent); box-shadow: 0 2px 0 var(--o-accent); }
   /* „Objekt löschen“ bleibt unten im Feld stehen, der Rest scrollt darunter durch: immer ganz sichtbar. */
-  html.design-future body:not(.phone) .properties-panel :is(#objectRemoveRow, #standardRemoveRow):not([hidden]) { position: sticky; z-index: 3; bottom: -18px; margin: 10px -18px -18px; padding: 9px 18px 11px; background: #11264a; border-top: 1px solid #2c4470; border-radius: 0 0 12px 12px; }
+  body:not(.phone) .properties-panel :is(#objectRemoveRow, #standardRemoveRow):not([hidden]) { position: sticky; z-index: 3; bottom: -18px; margin: 10px -18px -18px; padding: 9px 18px 11px; background: var(--o-surface); border-top: 1px solid var(--o-border); border-radius: 0; }
+  html.design-future body:not(.phone) .properties-panel :is(#objectRemoveRow, #standardRemoveRow):not([hidden]) { background: #11264a; border-top-color: #2c4470; border-radius: 0 0 12px 12px; }
   html.design-future .property-shortcuts { background: transparent; border: 0; border-bottom: 1px solid #263b60; border-radius: 0; }
   html.design-future .property-shortcuts button { color: #dce8fb; }
   html.design-future .property-shortcuts button:hover { background: #1b2f51; color: #fff; }
