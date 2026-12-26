@@ -16833,6 +16833,12 @@ const imageCrop = (() => {
   return { start, finish, active: () => Boolean(session) };
 })();
 
+// Bezugspunkt eines Bildes auf dem Blatt (auch gedreht).
+function imageReferencePoint(object) {
+  const reference = object.reference ?? 0;
+  return objectPointToPage(object, { x: object.width * (reference % 3) / 2, y: object.height * Math.floor(reference / 3) / 2 });
+}
+
 function objectCoordinates(object) {
   if (object.shape === 'circleSector') return { x: object.x + object.width / 2, y: object.y + object.height / 2 };
   if (object.shape === 'circleSegment') return objectPointToPage(object, segmentReferencePoint(object));
@@ -16842,6 +16848,8 @@ function objectCoordinates(object) {
     return offsetPoint(start, axis, object.width * fraction);
   }
   if (object.shape !== 'arrowArc') {
+    // Gedrehtes Bild: der Bezugspunkt liegt dort, wo man ihn auf dem Blatt sieht (rosa Punkt).
+    if (object.type === 'image' && normalizeRotation(object.rotation ?? 0)) return imageReferencePoint(object);
     if (!object.reference || !supportsObjectReference(object)) return object;
     return { x: object.x + object.width * (object.reference % 3) / 2,
       y: object.y + object.height * Math.floor(object.reference / 3) / 2 };
@@ -17032,7 +17040,7 @@ for (const [id, key] of Object.entries(objectFields)) {
       if (key === 'width') next.height = value;
       if (key === 'height') next.width = value;
     }
-    if (!coordinate && (segment || object.shape === 'line' || (object.reference && supportsObjectReference(object)))) {
+    if (!coordinate && (segment || object.type === 'image' || object.shape === 'line' || (object.reference && supportsObjectReference(object)))) {
       const previous = objectCoordinates(object);
       const adjusted = objectCoordinates(next);
       next.x += previous.x - adjusted.x;
@@ -25835,20 +25843,66 @@ const touchUi = (() => {
     update();
   }
 
-  function resizeImage(width, height, sx, sy, shift) {
-    const { object, start: before, ax, ay, anchor } = drag;
-    const locked = before.lockAspect !== false;
-    if (locked || (sx && sy && !shift)) {
-      if (!sy) height = before.height * width / before.width;
-      else if (!sx) width = before.width * height / before.height;
+  // Der gewählte Bezugspunkt bleibt fest (Mitte: beide Seiten ändern sich gleich viel). Liegt er selbst auf dem Griff
+  // oder der Kante, an der gezogen wird, bleibt stattdessen die gegenüberliegende Seite fest.
+  function resizeImage(point, aim, shift) {
+    const { object, start: before, fx, fy } = drag;
+    const sideX = fx !== 0.5, sideY = fy !== 0.5, corner = sideX && sideY;
+    const proportional = corner ? !shift : before.lockAspect !== false;
+    const reference = before.reference ?? 0;
+    let ax = (reference % 3) / 2, ay = Math.floor(reference / 3) / 2;
+    if (corner && proportional) {
+      if (ax === fx && ay === fy) { ax = 1 - fx; ay = 1 - fy; }
+    } else {
+      if (sideX && ax === fx) ax = 1 - fx;
+      if (sideY && ay === fy) ay = 1 - fy;
     }
-    if (!sx) width = locked ? width : before.width;
-    if (!sy) height = locked ? height : before.height;
-    const next = { ...before, width: Math.max(1, width), height: Math.max(1, height) };
-    const moved = objectPointToPage(next, { x: ax * next.width, y: ay * next.height });
-    next.x = Number((next.x + anchor.x - moved.x).toFixed(4));
-    next.y = Number((next.y + anchor.y - moved.y).toFixed(4));
-    if (!fitsPaper(next)) return;
+    const anchor = objectPointToPage(before, { x: ax * before.width, y: ay * before.height });
+    const turn = -(before.rotation ?? 0) * Math.PI / 180;
+    const local = p => ({ x: (p.x - anchor.x) * Math.cos(turn) - (p.y - anchor.y) * Math.sin(turn),
+      y: (p.x - anchor.x) * Math.sin(turn) + (p.y - anchor.y) * Math.cos(turn) });
+    const at = local(aim), snapped = aim !== point;
+    // Vom festen Punkt zum Griff, vor dem Ziehen.
+    const vx = (fx - ax) * before.width, vy = (fy - ay) * before.height;
+    // Ohne Raster geht die Größe in Schritten von 0,1 mm.
+    const step = value => snapped ? value : Math.round(value * 10) / 10;
+    let width = before.width, height = before.height;
+    if (proportional) {
+      let factor = sideX ? at.x / vx : at.y / vy;
+      if (corner) {
+        const free = local(point);
+        factor = (free.x * vx + free.y * vy) / (vx * vx + vy * vy);
+        // Mit Raster: die näher liegende Kante kommt auf das Raster.
+        if (snapped) factor = [vx && at.x / vx, vy && at.y / vy].filter((_, index) => index ? vy : vx)
+          .sort((a, b) => Math.abs(a - factor) - Math.abs(b - factor))[0];
+      }
+      if (sideX) factor = step(before.width * factor) / before.width;
+      else factor = step(before.height * factor) / before.height;
+      factor = Math.max(factor, 1 / before.width, 1 / before.height);
+      width *= factor;
+      height *= factor;
+    } else {
+      if (sideX) width = Math.max(1, step(at.x / (fx - ax)));
+      if (sideY) height = Math.max(1, step(at.y / (fy - ay)));
+    }
+    const sized = part => {
+      const next = { ...before, width: before.width + (width - before.width) * part, height: before.height + (height - before.height) * part };
+      const moved = objectPointToPage(next, { x: ax * next.width, y: ay * next.height });
+      next.x = Number((next.x + anchor.x - moved.x).toFixed(8));
+      next.y = Number((next.y + anchor.y - moved.y).toFixed(8));
+      return next;
+    };
+    let next = sized(1);
+    if (!fitsPaper(next)) {
+      // Am Blattrand ist Schluss: so groß wie möglich, der feste Punkt rückt nicht weg.
+      let low = 0, high = 1;
+      for (let count = 0; count < 30; count++) {
+        const middle = (low + high) / 2;
+        if (fitsPaper(sized(middle))) low = middle; else high = middle;
+      }
+      next = sized(low);
+      if (!fitsPaper(next)) return;
+    }
     Object.assign(object, next);
     fastImageUpdate(object);
   }
@@ -26071,7 +26125,7 @@ const touchUi = (() => {
       renderLayerObjects();
       return;
     }
-    if (object.type === 'image') return resizeImage(width, height, sx, sy, event.shiftKey);
+    if (object.type === 'image') return resizeImage(point, aim, event.shiftKey);
     for (const key of Object.keys(object)) if (!(key in base)) delete object[key];
     Object.assign(object, structuredClone(base));
     // Pictures follow „Seitenverhältnis beibehalten“: when it is on (the default), every handle scales the whole picture;
@@ -36793,7 +36847,7 @@ dialog.about-dialog::backdrop { background: #18253a70; }
       <dl>
         <dt>Textfeld</dt><dd>Neues Textfeld; Doppelklick auf ein Objekt fügt dort Text ein. An den Punkten am Rand die Größe ändern, am Griff verschieben. Es gibt nur diese eine Art Textfeld: das „Schreibblatt“ hat einfach ein großes Textfeld über die ganze Seite. Ältere Dokumente mit dem früheren festen Standardtextfeld werden beim Öffnen automatisch umgewandelt.</dd>
         <dt>Link</dt><dd>Knopf mit dem Kettenglied direkt neben „Textfeld“. Ein Link führt zu einer <strong>Webseite</strong> (z.&nbsp;B. www.beispiel.de), zu einer <strong>E-Mail</strong> (auf Wunsch mit fertigem Betreff und Text), zu einer <strong>Telefonnummer</strong>, zu einer <strong>SMS</strong> (an eine oder mehrere Nummern, auf Wunsch mit fertigem Text), zu einem <strong>WhatsApp-Chat</strong> (ebenso), zu einer <strong>Seite im Dokument</strong> oder zu einer <strong>#Marke</strong>. Eine Marke ist ein Wort mit # davor irgendwo im Text, z.&nbsp;B. <em>#Montage</em>; ORIGO hebt Marken gelb hervor (nur am Bildschirm). Schreibst du gerade in einem Textfeld, kommt der Link an die Schreibmarke (markierter Text wird zum Linktext), sonst als eigenes kleines Textfeld. <strong>Antippen</strong> eines Links öffnet ihn. Steht die Schreibmarke beim Schreiben in einem Link, erscheint ein kleines Menü mit <strong>Öffnen</strong>, <strong>Bearbeiten</strong> und <strong>Entfernen</strong> (Entfernen lässt den Text stehen). Im PDF-Export bleiben Links anklickbar.</dd>
-        <dt>Nullpunkt</dt><dd>Der rosa Punkt (außen hellrosa, innen weiß) am markierten Objekt zeigt seinen Nullpunkt: Liegt er an einer Ecke oder Seite, ist es der Größen-Griff dort, liegt er in der Mitte, erscheint dort ein eigener rosa Punkt. Welche Ecke oder Mitte das ist, wählst du in den Eigenschaften unter „Position &amp; Größe“ (die neun kleinen Kästchen); X und Y zählen dann von dort.</dd>
+        <dt>Nullpunkt</dt><dd>Der rosa Punkt (außen hellrosa, innen weiß) am markierten Objekt zeigt seinen Nullpunkt: Liegt er an einer Ecke oder Seite, ist es der Größen-Griff dort, liegt er in der Mitte, erscheint dort ein eigener rosa Punkt. Welche Ecke oder Mitte das ist, wählst du in den Eigenschaften unter „Position &amp; Größe“ (die neun kleinen Kästchen); X und Y zählen dann von dort. Bei einem Bild bleibt dieser Punkt auch fest, wenn du die Größe änderst: Mit <strong>Mittelpunkt</strong> wird es nach beiden Seiten gleichmäßig größer oder kleiner.</dd>
         <dt>Tabelle</dt><dd>Zeilen und Spalten wählen (je bis <strong>1000</strong>) und Zellen direkt beschreiben: <kbd>Tab</kbd> springt in die nächste Zelle, <kbd>Enter</kbd> in die Zelle darunter. Rechtsklick in eine Zelle: Zeilen und Spalten einfügen oder löschen, Tabelle kopieren, duplizieren oder löschen. Eine Tabelle darf über den Blattrand hinausragen und lässt sich trotzdem verschieben; gedruckt wird nur, was auf dem Blatt liegt.</dd>
         <dt>Tabelle: grauer Rand</dt><dd>Um die gewählte Tabelle liegt ein grauer Rand wie in einer Tabellenkalkulation: oben die Spalten <strong>A, B, C …</strong>, links die Zeilen <strong>1, 2, 3 …</strong>. Er ist nur eine Bearbeitungshilfe und wird <strong>nicht gedruckt</strong> und nicht exportiert. <strong>An einer Trennlinie im grauen Rand ziehen</strong> ändert die Breite dieser Spalte bzw. die Höhe dieser Zeile, die anderen bleiben gleich. Ist <strong>Einrasten</strong> an, springt die Linie aufs Rastermaß; mit gedrückter <kbd>Alt</kbd> geht es frei. Dabei erscheint ein <strong>Maßfeld</strong>: dort den Wert in mm eintippen, <kbd>Enter</kbd> übernimmt, <kbd>Esc</kbd> schließt. Ein Klick auf einen Buchstaben oder eine Zahl im Rand öffnet das Maßfeld dieser Spalte oder Zeile auch ohne Ziehen. Das <strong>Eckfeld oben links</strong> mit dem Kreuz verschiebt die Tabelle. Die Griffe rechts und unten ändern die ganze Tabelle; alle Spalten bzw. Zeilen wachsen dann im gleichen Verhältnis mit.</dd>
         <dt>Tabelle: Schrift</dt><dd>In eine Zelle klicken, dann wirkt die <strong>obere Schriftleiste</strong> dort: Schriftart, Größe, Fett, Kursiv, Unterstrichen, Farbe und Ausrichtung. Ist kein Text markiert, gilt es für die ganze Zelle. Für <strong>alle Zellen auf einmal</strong>: Rechtsklick in die Tabelle → <strong>Ganze Tabelle auswählen</strong> (die Zellen werden blau hinterlegt), dann Schriftleiste oder Eigenschaften rechts benutzen. Wird die Schrift größer, wachsen die Zeilen mit. Ein Klick in eine Zelle beendet „Ganze Tabelle“.</dd>
