@@ -25,7 +25,7 @@
 
 - **Future Design**: dunkle Oberfläche mit Fußleiste für Meldungen, Zoom und Blatt (Ansicht → Design). Das bisherige Aussehen bleibt als Old Design.
 - **Neue Symbole**: alle Symbole der Leisten und Menüs im CAD-Stil neu gezeichnet, dazu größere Schrift in der Menüleiste.
-- **Bild aufziehen**: Rahmen auf dem Blatt ziehen, dann Foto wählen. Die längste Seite bestimmt die Größe, die Proportionen bleiben.
+- **Bild einfügen mit Rahmen**: Rahmen auf dem Blatt ziehen, dann Bild wählen. Die längste Seite bestimmt die Größe, die Proportionen bleiben.
 - **Werkzeug wechseln ohne Abbrechen**: ein neues Werkzeug beendet das alte von selbst.
 - **Leisten anpassen**: jedes Symbol einzeln ein- und ausblenden und eigene Leisten bauen, oben, unten, links oder rechts.
 - **Text läuft weiter**: Was in einem Textfeld keinen Platz hat, läuft im nächsten Feld weiter, auch auf einer anderen Seite.

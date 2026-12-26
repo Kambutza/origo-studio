@@ -1272,7 +1272,6 @@ body:not(.phone) .file-tools > #autosaveToggle { position: absolute; top: 54px; 
   #rotateShapes { order: 5; } #mirrorShapesH { order: 5; } #mirrorShapesV { order: 6; } #mirrorShapesV + .tb-sep { order: 7; }
   #arrangeFront { order: 8; } #arrangeForward { order: 9; } #arrangeBackward { order: 10; } #arrangeBack { order: 11; }
   .object-tools > #addTextBox { order: 1; } .object-tools > #addLink { order: 1; } .object-tools > #addTable { order: 2; } .object-tools > #addImage { order: 3; } .object-tools > #ocrOpen { order: 3; }
-  .object-tools > #addImageDrag { order: 3; }
   .object-tools > #addShape { order: 4; } .object-tools > #formulaOpen { order: 5; } .object-tools > #symbolOpen { order: 5; } .object-tools > .freehand-toolbar { order: 6; }
 
   .tb-sep { flex: none; align-self: center; width: 1px; height: 22px; margin: 0 5px; background: var(--o-border-strong); opacity: .7; }
@@ -1963,8 +1962,7 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
     <button id="addTextBox" type="button" title="Textfeld einfügen" aria-label="Textfeld einfügen"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><g class="rh"><rect class="P" x="3.5" y="4" width="17" height="16"/><g transform="translate(6.2 5.7) scale(0.49)"><path class="B" d="M3 2.5H21V8H18.6C18.4 6.4 17.6 5.8 16 5.8H14V18.4C14 19.4 14.6 19.8 16 20V21.5H8V20C9.4 19.8 10 19.4 10 18.4V5.8H8C6.4 5.8 5.6 6.4 5.4 8H3Z"/></g><rect class="H" x="1.8" y="2.3" width="3.4" height="3.4"/><rect class="H" x="18.8" y="2.3" width="3.4" height="3.4"/><rect class="H" x="1.8" y="18.3" width="3.4" height="3.4"/><rect class="H" x="18.8" y="18.3" width="3.4" height="3.4"/></g></svg></button>
     <button id="addLink" type="button" title="Link einfügen – Webseite, E-Mail, Telefon, SMS, WhatsApp, Seite im Dokument oder #Marke" aria-label="Link einfügen" aria-haspopup="dialog" aria-controls="linkDialog"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><g class="rh"><g transform="rotate(-45 12 12)"><path class="P" d="M11 7.5H5A4.5 4.5 0 0 0 5 16.5H11V13.6H5.2A1.6 1.6 0 0 1 5.2 10.4H11Z"/><path class="P" d="M13 7.5H19A4.5 4.5 0 0 1 19 16.5H13V13.6H18.8A1.6 1.6 0 0 0 18.8 10.4H13Z"/><rect class="B" x="7.8" y="10.7" width="8.4" height="2.6"/></g></g></svg></button>
     <button id="addTable" type="button" title="Tabelle einfügen" aria-label="Tabelle einfügen"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><g class="rh"><rect class="P" x="2.5" y="4" width="19" height="16.5"/><rect class="B" x="2.5" y="4" width="19" height="5"/><path class="T" d="M2.5 14.7H21.5M8.8 4V20.5M15.2 4V20.5"/></g></svg></button>
-    <button id="addImage" type="button" title="Bild einfügen" aria-label="Bild einfügen"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><g class="rh"><rect class="P" x="2.5" y="4" width="19" height="16.5"/><path class="B" d="M2.5 18 8.5 10.5 13 16 16 13 21.5 18.5V20.5H2.5Z"/><circle class="Y" cx="16.6" cy="8.4" r="1.9"/></g></svg></button>
-    <button id="addImageDrag" type="button" aria-pressed="false" title="Bild aufziehen: Rahmen auf dem Blatt ziehen, dann Foto wählen. Die längste Seite bestimmt die Größe." aria-label="Bild aufziehen"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><g class="rh"><rect class="DD" x="3.5" y="3.5" width="17" height="17"/><rect class="P" x="3.5" y="3.5" width="12.5" height="10.5"/><path class="B" d="M3.5 12.4 7.2 8 10 11.2 12 9.4 16 12.8V14H3.5Z"/><circle class="Y" cx="12.4" cy="6.7" r="1.3"/><path class="BS" d="M15 15 18.2 18.2"/><path class="N" d="M20.2 20.2 15.9 19 19 15.9Z"/><rect class="H" x="1.8" y="1.8" width="3.4" height="3.4"/></g></svg></button>
+    <button id="addImage" type="button" aria-pressed="false" title="Bild einfügen: Rahmen auf dem Blatt ziehen, dann Bild wählen. Die längste Seite bestimmt die Größe." aria-label="Bild einfügen"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><g class="rh"><rect class="P" x="2.5" y="4" width="19" height="16.5"/><path class="B" d="M2.5 18 8.5 10.5 13 16 16 13 21.5 18.5V20.5H2.5Z"/><circle class="Y" cx="16.6" cy="8.4" r="1.9"/></g></svg></button>
     <button id="ocrOpen" type="button" title="Text erkennen: Foto, Scan oder PDF als bearbeitbares ORIGO-Dokument (offline)" aria-label="Text aus Bild oder PDF erkennen" aria-haspopup="dialog" aria-controls="ocrDialog"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><g class="rh"><path class="L" d="M2.5 7.5V2.5H7.5M16.5 2.5H21.5V7.5M21.5 16.5V21.5H16.5M7.5 21.5H2.5V16.5"/><g transform="translate(5.2 5.2) scale(0.57)"><path class="B" d="M3 2.5H21V8H18.6C18.4 6.4 17.6 5.8 16 5.8H14V18.4C14 19.4 14.6 19.8 16 20V21.5H8V20C9.4 19.8 10 19.4 10 18.4V5.8H8C6.4 5.8 5.6 6.4 5.4 8H3Z"/></g></g></svg></button>
     <button id="addShape" type="button" title="Form einfügen" aria-label="Form einfügen" aria-expanded="false" aria-controls="shapePalette"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><g class="rh"><rect class="P" x="2.5" y="2.5" width="10" height="10"/><circle class="B" cx="16.5" cy="8.2" r="5"/><path class="B" d="M9.5 12.5 16.5 21.5H2.5Z"/></g></svg></button>
     <button id="planModeToggle" type="button" title="Bauplan-Modus: Wand, Baumaß, Tür und Fenster in der Zeichenleiste, Maßstab 1:50/1:100 (gilt für das aktuelle Blatt)" aria-label="Bauplan-Modus" aria-pressed="false"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><g class="rh"><path class="B" d="M2.5 3H21.5V21H13.5V18.6H19V13.5H15V11H19V5.5H10.5V9.5H8V5.5H5V18.6H9V21H2.5Z"/></g></svg></button>
@@ -8584,7 +8582,6 @@ document.addEventListener('keydown', event => {
   showShapePalette(false);
   shapeButton.focus();
 });
-get('addImage').onclick = () => { leavePageForDrawing(); get('imageFile').click(); };
 // Am PC: Bild- oder SVG-Datei aus einem anderen Fenster direkt aufs Blatt ziehen.
 {
   paper.addEventListener('dragover', event => {
@@ -36453,7 +36450,7 @@ dialog.about-dialog::backdrop { background: #18253a70; }
         <dt>Future Design</dt><dd>Dunkle Oberfläche mit Fußleiste (links Meldungen, rechts Zoom und Blatt): <strong>Ansicht → Design → Future Design</strong>. Zurück mit <strong>Old Design</strong> oder der Sonne oben rechts. Blatt, Druck und Export bleiben gleich. Für Computer und iPad.</dd>
         <dt>Neue Symbole</dt><dd>Alle Symbole der Leisten und Menüs sind im CAD-Stil neu gezeichnet.</dd>
         <dt>Größere Menüschrift</dt><dd>Menüleiste und Menüs sind am Computer besser lesbar.</dd>
-        <dt>Bild aufziehen</dt><dd>Neues Symbol neben „Bild einfügen“: Rahmen auf dem Blatt ziehen, dann Foto wählen. Die längste Seite des Rahmens wird die längste Seite des Fotos, die Proportionen bleiben wie im Original.</dd>
+        <dt>Bild einfügen mit Rahmen</dt><dd><strong>Bild einfügen</strong> drücken, Rahmen auf dem Blatt ziehen (oder zwei Ecken setzen), dann das Foto wählen. Die längste Seite des Rahmens wird die längste Seite des Fotos, die Proportionen bleiben wie im Original.</dd>
         <dt>Werkzeug wechseln ohne Abbrechen</dt><dd>Ein neues Werkzeug beendet das alte von selbst.</dd>
         <dt>Leisten verschieben</dt><dd>Jede Iconleiste hat einen <strong>Griff mit 6 Punkten</strong>. Daran ziehen (obere Leisten auch direkt an einem Symbol): Die Leiste hebt sich an und lässt sich <strong>oben, unten, links oder rechts</strong> ablegen. Links und rechts setzt sie sich <strong>mit einer anderen Leiste zusammen</strong>, wenn dort genug Platz ist, sonst bekommt sie eine eigene Spalte. „Seiten“ und „Eigenschaften“ stehen links oder rechts. Griff antippen zeigt dasselbe als Menü, <strong>Esc</strong> bricht ab. Zurück an die Standardposition und zur Standardauswahl: <strong>Layout → Leisten → Leisten zurücksetzen</strong>. Für Computer und iPad.</dd>
         <dt>Leisten anpassen</dt><dd><strong>Layout → Leisten → Leisten anpassen …</strong> oder <strong>Rechtsklick auf ein Symbol</strong>: jedes Symbol jeder Leiste (oben, Zeichnen, Snap, Bemaßung) einzeln aus- und einblenden. <strong>+ Neue Leiste</strong> baut eine eigene Leiste mit beliebigen Symbolen aus allen Leisten, in freier Reihenfolge (▲ ▼) und an einem frei gewählten Rand: oben in der Werkzeugleiste (an beliebiger Stelle), unten, links oder rechts (senkrecht). Am iPhone stehen eigene Leisten immer im Werkzeugbereich. <strong>Als eigene Leiste kopieren</strong> übernimmt eine vorhandene Leiste, deren Reihenfolge du dann frei ändern kannst. <strong>Alles zurücksetzen</strong> stellt den Auslieferungszustand wieder her.</dd>
@@ -37175,8 +37172,7 @@ window.origoHelpListsInit = () => {
       ['#addTextBox', 'Textfeld', 'Neues Textfeld einfügen.'],
       ['#addLink', 'Link', 'Link auf eine Webseite, eine E-Mail, eine Telefonnummer, eine SMS, einen WhatsApp-Chat, eine Seite im Dokument oder eine #Marke. Antippen öffnet ihn.'],
       ['#addTable', 'Tabelle', 'Tabelle mit wählbaren Zeilen und Spalten.'],
-      ['#addImage', 'Bild', 'Foto oder Grafik vom Gerät einfügen.'],
-      ['#addImageDrag', 'Bild aufziehen', 'Rahmen auf dem Blatt ziehen, dann Foto wählen. Die längste Seite des Rahmens wird die längste Seite des Fotos.'],
+      ['#addImage', 'Bild', 'Rahmen auf dem Blatt ziehen, dann Foto oder Grafik wählen. Die längste Seite des Rahmens wird die längste Seite des Fotos.'],
       ['#formulaOpen', 'Formel', 'Formel mit Brüchen, Wurzeln, Hoch- und Tiefzahlen.'],
       ['#symbolOpen', 'Sonderzeichen', 'Zeichen wie ⌀ ° ± ⌖ einfügen (Liste siehe „Sonderzeichen“).'],
       ['#ocrOpen', 'Text erkennen', 'Foto, Scan oder PDF in ein bearbeitbares Dokument umwandeln (offline), auf Wunsch mit Linien, Formen und Bildern auf eigenen Ebenen.'],
@@ -41329,6 +41325,8 @@ body.phone .tbc-list li button, body.touch-ui .tbc-list li button { min-width: 4
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
     if (saved && typeof saved === 'object') state = { hidden: Array.isArray(saved.hidden) ? saved.hidden : [], bars: Array.isArray(saved.bars) ? saved.bars : [] };
+    // Das frühere Symbol „Bild aufziehen“ ist jetzt „Bild einfügen“: in eigenen Leisten dessen Platz übernehmen.
+    for (const bar of state.bars) if (Array.isArray(bar?.items)) bar.items = [...new Set(bar.items.map(key => key === '#addImageDrag' ? '#addImage' : key))];
   } catch {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
 
@@ -43167,17 +43165,18 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
   .image-drag-ghost circle { fill: #fff; stroke: #2743b8; stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
 </style>
 <script>
-// Bild aufziehen: Knopf drücken, Rahmen auf dem Blatt ziehen (oder zwei Punkte setzen), dann das Foto wählen.
+// Bild einfügen: Knopf drücken, Rahmen auf dem Blatt ziehen (oder zwei Punkte setzen), dann das Foto wählen.
+// Andere Dateien (SVG, DXF, PDF, Word …) kommen wie bei Datei → Importieren in ihrer eigenen Größe aufs Blatt.
 // Die längste Seite des Rahmens wird die längste Seite des Fotos, das Seitenverhältnis bleibt wie im Original. Das Foto
 // beginnt oben links am Rahmen und darf über ihn hinausragen; auf dem Blatt bleibt es. Punkte rasten im Raster ein.
 (() => {
-  const button = document.getElementById('addImageDrag');
+  const button = document.getElementById('addImage');
   if (!button) return;
   const ns = 'http://www.w3.org/2000/svg';
   const input = document.createElement('input');
   input.type = 'file';
   input.id = 'imageDragFile';
-  input.accept = imageMimes.join(',');
+  input.accept = get('imageFile').accept;
   input.hidden = true;
   document.body.append(input);
   let armed = false;
@@ -43211,13 +43210,13 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
     document.getElementById('pointerTool')?.click(); // beendet ein laufendes Zeichenwerkzeug
     leavePageForDrawing();
     if (gridSelected || !layers[activeLayer]?.visible) {
-      status.textContent = 'Bild aufziehen: zuerst eine sichtbare Ebene wählen.';
+      status.textContent = 'Bild einfügen: zuerst eine sichtbare Ebene wählen.';
       return;
     }
     armed = true;
     paper.classList.add('line-tool-active');
     button.setAttribute('aria-pressed', 'true');
-    status.textContent = 'Bild aufziehen: auf dem Blatt einen Rahmen ziehen. Die längste Seite bestimmt die Größe des Fotos.';
+    status.textContent = 'Bild einfügen: auf dem Blatt einen Rahmen ziehen, dann das Bild wählen. Die längste Seite bestimmt die Größe.';
   }
   function paint() {
     if (!ghost) {
@@ -43240,15 +43239,20 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
     waiting = { layer: draw.layer, frame: frameOf(draw.a, draw.b) };
     draw = null;
     window.origoSnapMarker?.(null);
-    status.textContent = 'Längste Seite ' + sheetLengthText(longest(waiting.frame), number) + '. Jetzt das Foto auswählen. Falls sich kein Fenster öffnet: Blatt noch einmal ' + press() + '.';
+    status.textContent = 'Längste Seite ' + sheetLengthText(longest(waiting.frame), number) + '. Jetzt das Bild auswählen. Falls sich kein Fenster öffnet: Blatt noch einmal ' + press() + '.';
+    pick();
+  }
+  // Mit laufendem ORIGO-Dienst zuerst die Bilder aus dem Ordner Vorlage, sonst gleich die Dateiauswahl.
+  function pick() {
+    if (window.origoPictureFolder?.()) return;
+    pickFile();
+  }
+  function pickFile() {
     input.value = '';
     input.click();
   }
   async function place(file, { layer, frame }) {
-    if (!imageMimes.includes(file.type) || file.size > imageLimit) {
-      status.textContent = 'Wähle ein PNG-, JPEG-, WebP-, GIF- oder BMP-Bild bis 15 MB.';
-      return;
-    }
+    if (isSvgFile(file) || !imageMimes.includes(file.type) || file.size > imageLimit) return insertImageBlob(file, layer, file.name);
     try {
       const src = await new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -43275,7 +43279,7 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
       status.textContent = 'Das Bild konnte nicht geöffnet werden.';
     }
   }
-  button.addEventListener('click', () => armed ? disarm('Bild aufziehen beendet.') : arm());
+  button.addEventListener('click', () => armed ? disarm('Bild einfügen beendet.') : arm());
   // Ein anderes Werkzeug (Zeichenleiste, Formen, iPhone-Leiste, Einfügen) beendet das Aufziehen.
   window.addEventListener('click', event => {
     const other = armed && event.target.closest?.('button');
@@ -43285,19 +43289,24 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
   const stopLine = window.stopLineDraw;
   window.stopLineDraw = (...args) => { disarm(); return stopLine?.(...args); };
   input.addEventListener('change', () => {
-    const file = input.files[0], target = waiting;
-    if (!file || !target) return;
-    disarm();
-    place(file, target);
+    if (input.files[0]) insert(input.files[0]);
   });
-  input.addEventListener('cancel', () => {
+  function insert(file) {
+    const target = waiting;
+    if (!target) return;
+    disarm();
+    return place(file, target);
+  }
+  function cancel() {
     if (!waiting) return;
     clear();
-    status.textContent = 'Kein Foto gewählt. Neuen Rahmen ziehen oder das Werkzeug beenden.';
-  });
+    status.textContent = 'Kein Bild gewählt. Neuen Rahmen ziehen oder das Werkzeug beenden.';
+  }
+  input.addEventListener('cancel', cancel);
+  window.origoImageFrame = { pick: pickFile, insert, cancel, stop: () => disarm() };
   window.addEventListener('pointerdown', event => {
     if (!armed || event.button !== 0 || window.handToolActive?.() || !paper.contains(event.target) ||
-        event.target.closest('input, select, textarea, button')) return;
+        event.target.closest('input, select, textarea')) return;
     const layer = layers[activeLayer];
     if (gridSelected || !layer?.visible) { disarm(); return; }
     event.preventDefault();
@@ -43326,7 +43335,7 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
     draw.b = gridSnapPoint(pagePoint(event));
     paint();
     if (longest(frameOf(draw.a, draw.b)) >= 1) choose();
-    else status.textContent = 'Bild aufziehen: zweite Ecke ' + press() + '.';
+    else status.textContent = 'Bild einfügen: zweite Ecke ' + press() + '.';
   };
   window.addEventListener('pointerup', release, true);
   window.addEventListener('pointercancel', release, true);
@@ -43337,13 +43346,13 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
     if (!armed || !paper.contains(event.target)) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    if (waiting && performance.now() - releasedAt > 300) { input.value = ''; input.click(); }
+    if (waiting && performance.now() - releasedAt > 300) pick();
   }, true);
   window.addEventListener('keydown', event => {
     if (!armed || event.key !== 'Escape' || document.querySelector('dialog[open]')) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    disarm('Bild aufziehen beendet.');
+    disarm('Bild einfügen beendet.');
   }, true);
 })();
 </script>
@@ -43357,7 +43366,7 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
   const tools = '#handTool, #railHandTool, #brushTool, #eraserTool, #freehandQuick, #bucketTool, #lineTool, #arrowTool, ' +
     '#doubleArrowTool, #smallDimTool, #bezierLineTool, #bezierPointsTool, #trimTool, #trimFixTool, #extendTool, #offsetTool, ' +
     '#cornerTool, #leaderTool, #balloonTool, #planWallTool, #planDimTool, #planDoorTool, #planWindowTool, #planOpeningTool, ' +
-    '#planBeamTool, #planJoinTool, #addImageDrag, [id^="normDim-"], .draw-rail [data-rail-shape]';
+    '#planBeamTool, #planJoinTool, #addImage, [id^="normDim-"], .draw-rail [data-rail-shape]';
   const starters = tools + ', [data-corner-kind], #shapePalette [data-shape], #addTextBox, #addTable';
   const pressed = button => button.getAttribute('aria-pressed') === 'true';
   const running = () => cornerToolEnabled || freehandArmed || [...document.querySelectorAll(tools)].some(pressed);
