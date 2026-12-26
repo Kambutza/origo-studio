@@ -36906,6 +36906,7 @@ dialog.about-dialog::backdrop { background: #18253a70; }
         <p><strong>Punkt:</strong> 20,30 (X 20, Y 30 ab der linken oberen Blattecke) · mit Komma-Zahlen 20,5;30 oder 20.5,30 · @50,0 zählt ab dem letzten Punkt</p>
         <p><strong>Länge:</strong> 100, danach fragt das Feld den Winkel · beides zusammen: 100&lt;45 · Winkel 0° nach rechts, 90° nach oben</p>
         <p><strong>Einheit:</strong> mm, auf Bauplan-Blättern echte cm; „4,5 m“ geht auch · Punkte lassen sich überall auch anklicken</p>
+        <p><strong>Vorgeschlagene Werte:</strong> Vieleck fragt zuerst die Anzahl der Ecken, Doppellinie den Abstand, Wand die Dicke, Fase und Abrunden das Maß. Der letzte Wert steht schon im Feld, <kbd>Enter</kbd> übernimmt ihn.</p>
         <p><strong>Nächste Linie oder Wand:</strong> Der letzte Endpunkt steht schon als Startpunkt im Feld, <kbd>Enter</kbd> übernimmt ihn. <kbd>Esc</kbd> beendet.</p>
       </div>
       <div id="helpCommandGroups"></div>
@@ -43937,13 +43938,42 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
       const object = bar(a, b, 4);
       return { ...shapePreset('arrowBoth'), arrowsOutside: true, ...object, x: object.x - outsideArrowReach, width: object.width + 2 * outsideArrowReach };
     };
+    // Frage vor dem ersten Punkt: Der zuletzt benutzte Wert steht schon im Feld, Enter übernimmt ihn.
+    let sides = 5, gap = 8;
+    const askSides = { prompt: 'Anzahl Ecken (3–12):', get: () => String(sides), set: text => {
+      const count = plainNumber(text);
+      if (!Number.isInteger(count) || count < 3 || count > 12) return 'Ganze Zahl von 3 bis 12 eingeben';
+      sides = count;
+    } };
+    const askGap = { prompt: 'Abstand der Linien:', get: () => entryNumber(toShown(gap)), set: text => {
+      const width = readLength(text);
+      if (!(width >= 0.1 && width <= 200)) return 'Abstand eingeben, z. B. 8';
+      gap = round(width);
+    } };
+    const askWall = { prompt: 'Wanddicke (cm):', get: () => entryNumber(planWallDefaults.thickness), set: text => {
+      const thickness = planCm(readLength(text));
+      if (!(thickness >= 1 && thickness <= 200)) return 'Wanddicke von 1 bis 200 cm eingeben';
+      planWallDefaults.thickness = Math.round(thickness * 100) / 100;
+      const input = find('#planWallThickness');
+      if (input) input.value = planWallDefaults.thickness;
+    } };
+    // Fase und Radius: erst das Maß, dann ist das Werkzeug mit diesem Maß aktiv.
+    const corner = (kind, prompt) => value(prompt, text => {
+      const size = plainNumber(text.replace(/\s*mm$/i, ''));
+      if (!validCornerSize(size)) return 'Maß in mm eingeben, z. B. 5';
+      chooseOption(['#cornerTool', '[data-corner-kind="' + kind + '"]'], () => {
+        const input = find('#cornerSize');
+        input.value = size;
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+    }, { needs: '#cornerTool', get: () => entryNumber(cornerMeasures[kind]), tool: true });
     const catalog = [
       ['Zeichnen mit Werten', [
         ['Linie', 'l|line', 'Startpunkt, Endpunkt oder Länge und Winkel', seg(line, { chain: true })],
-        ['Doppellinie', 'dl', 'Zwei parallele Linien: Start, Ende oder Länge', seg((a, b) => {
+        ['Doppellinie', 'dl', 'Zwei parallele Linien: Abstand, Start, Ende oder Länge', seg((a, b) => {
           const size = round(distance(a, b));
-          return { ...withDrawStyle(shapePreset('doubleLine')), width: 8, height: size, x: (a.x + b.x) / 2 - 4, y: (a.y + b.y - size) / 2, rotation: normalizeRotation(turn(a, b) - 90) };
-        })],
+          return { ...withDrawStyle(shapePreset('doubleLine')), width: gap, height: size, x: (a.x + b.x - gap) / 2, y: (a.y + b.y - size) / 2, rotation: normalizeRotation(turn(a, b) - 90) };
+        }, { ask: askGap })],
         ['Pfeil', 'pf', 'Pfeilspitze, Schaftende oder Länge', seg((a, b) => ({ ...shapePreset('arrowRight'), ...bar(b, a, 4) }), { start: 'Pfeilspitze X,Y:', minimum: () => arrowMinimumLength('arrowRight') })],
         ['Doppelpfeil', 'dpf', 'Erste Spitze, zweite Spitze oder Länge', seg((a, b) => ({ ...shapePreset('arrowBoth'), ...bar(a, b, 4) }), { start: 'Erste Spitze X,Y:', minimum: () => arrowMinimumLength('arrowBoth') })],
         ['Kleinmaß', 'kleinmass', 'Maß mit Pfeilen außen: zwei Punkte', seg(smallDim)],
@@ -43953,11 +43983,11 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
         ['Dreieck', '', 'Ecke, Gegenecke oder Breite und Höhe', box('triangle')],
         ['Dreieck links', 'rechtwinkliges dreieck links', 'Rechter Winkel links unten', box('triangleLeft')],
         ['Dreieck rechts', 'rechtwinkliges dreieck rechts', 'Rechter Winkel rechts unten', box('triangleRight')],
-        ['Vieleck', 'polygon', 'Ecke, Gegenecke oder Breite und Höhe', box('polygon', { more: { sidesHandle: true } })],
+        ['Vieleck', 'polygon', 'Anzahl Ecken (3 bis 12), dann Ecke, Gegenecke oder Breite und Höhe', box('polygon', { ask: askSides, more: () => ({ sides: String(sides), ...(sides > 4 ? { sidesHandle: true } : {}) }) })],
         ['Ellipse', 'el', 'Ecke, Gegenecke oder Breite und Höhe', box('ellipse')],
         ['Kreis', 'k|c|circle', 'Mittelpunkt, Radius (d30 = Durchmesser 30)', { type: 'circle' }],
         ['Kreisbogen', 'b|arc', 'Startpunkt, Endpunkt, Wölbung', { type: 'arc' }],
-        ['Wand', '', 'Bauplan: Startpunkt, Endpunkt oder Länge', seg(wall, { chain: true, plan: true })],
+        ['Wand', '', 'Bauplan: Wanddicke, Startpunkt, Endpunkt oder Länge', seg(wall, { chain: true, plan: true, ask: askWall })],
         ['Baumaß', 'baumass', 'Bauplan: von Punkt zu Punkt', seg((a, b) => ({ ...shapePreset('line'), color: '#000000', stroke: 0.25, ...bar(a, b, 4), planDim: true }), { plan: true })]
       ]],
       ['Zeichnen und Ändern mit der Maus', [
@@ -43976,9 +44006,9 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
         ['Zerlegen', 'ursprung|explode', 'Form in Linien und Bögen teilen', '#explodeTool'],
         ['Offset', 'versetzen|parallele', 'Parallele Kopie im Abstand', '#offsetTool'],
         ['Kante brechen', '', 'Ecke mit Fase oder Radius', '#cornerTool'],
-        ['Fase', 'fa', 'Ecke schräg abschneiden', ['#cornerTool', '[data-corner-kind="chamfer"]']],
-        ['Abrunden', 'ab', 'Ecke nach außen runden', ['#cornerTool', '[data-corner-kind="radius"]']],
-        ['Innenradius', 'radius innen', 'Ecke nach innen runden', ['#cornerTool', '[data-corner-kind="inner"]']],
+        ['Fase', 'fa', 'Maß eingeben, dann Ecke antippen', corner('chamfer', 'Fase (mm):')],
+        ['Abrunden', 'ab', 'Radius eingeben, dann Ecke antippen', corner('radius', 'Radius (mm):')],
+        ['Innenradius', 'radius innen', 'Radius nach innen eingeben, dann Ecke antippen', corner('inner', 'Innenradius (mm):')],
         ['Farbeimer', 'füllen|fuellen', 'Fläche färben', ['#bucketTool', '[data-bucket-mode="fill"]']],
         ['Schraffur', 'sch|schraffieren', 'Fläche schraffieren', ['#bucketTool', '[data-bucket-mode="hatch"]']],
         ['Kontur färben', 'kontur faerben', 'Umrisslinie färben', ['#bucketTool', '[data-bucket-mode="stroke"]']]
@@ -44233,6 +44263,7 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
       const { spec, step } = job, base = from(), type = spec.type;
       const placed = (point, note) => outside(point) ? { error: outsideText(point) } : { place: point, text: note };
       if (type === 'value') return { value: text.trim() };
+      if (step === 'ask') return { answer: text.trim() || job.suggest.text };
       if (step === 'start') {
         if (suggested()) return { place: job.suggest.point, text: 'Letzter Endpunkt: Enter übernimmt, Tippen ersetzt' };
         const result = readPlace(text, job.suggest?.point ?? null);
@@ -44290,7 +44321,7 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
     function drawGhost() {
       clearGhost();
       const mark = from() ?? job.suggest?.point, base = from(), type = job.spec.type;
-      if (!base && !suggested()) return;
+      if (!base && !(suggested() && job.suggest.point)) return;
       const text = input.value.trim();
       const typed = base && (text || job.step === 'angle') ? interpret(text) : null;
       let target = typed?.place ?? null, note = typed?.text;
@@ -44327,6 +44358,7 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
     function promptOf() {
       const { spec, step } = job;
       if (spec.type === 'value') return spec.prompt.replace(/:$/, spec.control ? ' ' + currentValue(spec.control) + ':' : ':');
+      if (step === 'ask') return spec.ask.prompt;
       if (step === 'start') return spec.start || { box: 'Erste Ecke X,Y:', circle: 'Mittelpunkt X,Y:' }[spec.type] || 'Startpunkt X,Y:';
       if (step === 'angle') return 'Winkel <' + show(defaultAngle()) + '°>:';
       if (step === 'height') return 'Höhe:';
@@ -44348,6 +44380,7 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
       const text = input.value.trim();
       pop.removeAttribute('role');
       if (error) row(error, 'cmd-error').setAttribute('role', 'alert');
+      else if (job?.step === 'ask' || (job?.spec.type === 'value' && job.suggest)) row(suggested() ? 'Enter übernimmt, Tippen ersetzt' : 'Mit Enter bestätigen');
       else if (job && job.spec.type !== 'value' && (text || job.step === 'angle')) {
         const result = interpret(text);
         row(result.error || result.text);
@@ -44375,8 +44408,9 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
       input.select();
     }
     // Fortlaufende Befehle (Linie, Wand): Der letzte Endpunkt steht schon markiert im Feld, Enter übernimmt ihn, Tippen ersetzt ihn.
+    const entryNumber = value => String(Math.round(value * 100) / 100).replace('.', ',');
     const entryText = point => {
-      const [x, y] = [point.x, point.y].map(value => String(Math.round(toShown(value) * 100) / 100).replace('.', ','));
+      const [x, y] = [point.x, point.y].map(value => entryNumber(toShown(value)));
       return x + (/,/.test(x + y) ? ';' : ',') + y;
     };
     const suggested = () => !!job?.suggest && input.value === job.suggest.text;
@@ -44384,6 +44418,7 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
       Object.assign(job, values, { step: name, suggest: null });
       if (name === 'start' && job.spec.chain && lastEnd?.page === activePage && !outside(lastEnd.point))
         job.suggest = { point: lastEnd.point, text: entryText(lastEnd.point) };
+      if (name === 'ask' || (name === 'value' && job.spec.get)) job.suggest = { text: (job.spec.ask ?? job.spec).get() };
       input.value = job.suggest?.text ?? '';
       error = '';
       refresh();
@@ -44478,6 +44513,17 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
       if (!(button.matches(drawTool) && button.getAttribute('aria-pressed') === 'true')) button.click();
       return true;
     }
+    // Erst Werkzeug oder Fenster öffnen, dann die Option darin wählen (Fenster brauchen einen Moment).
+    function chooseOption([first, second], done) {
+      if (!press1(first)) return false;
+      let tries = 0;
+      const next = () => {
+        const option = find(second);
+        if (visible(option)) { option.click(); done?.(); } else if (++tries < 40) setTimeout(next, 50);
+      };
+      next();
+      return true;
+    }
     function run(command) {
       input.value = '';
       error = '';
@@ -44492,14 +44538,7 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
       const go = () => {
         if (typeof target === 'function') target();
         else if (Array.isArray(target)) {
-          if (!press1(target[0])) { notNow(command); return; }
-          // Fenster und Werkzeug-Optionen brauchen einen Moment (Bild laden).
-          let tries = 0;
-          const second = () => {
-            const option = find(target[1]);
-            if (visible(option)) option.click(); else if (++tries < 40) setTimeout(second, 50);
-          };
-          second();
+          if (!chooseOption(target)) notNow(command);
         } else if (target.startsWith('>')) {
           const item = menuItem(target);
           if (!item || item.disabled?.()) notNow(command); else item.run();
@@ -44516,7 +44555,7 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
           if (!target) { notNow(command); focusField(); return; }
           job = { name: command.name, spec, step: 'value', points: [] };
           focusField();
-          refresh();
+          step('value');
         };
         if (inText) frames(begin); else begin();
         return;
@@ -44530,7 +44569,7 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
       paper.classList.add('line-tool-active');
       status.textContent = job.name + ': Werte eintippen und mit Enter bestätigen oder Punkte im Blatt anklicken. Esc bricht ab.';
       focusField();
-      step('start');
+      step(spec.ask ? 'ask' : 'start');
     }
 
     // ---- Zeichnen ----
@@ -44544,7 +44583,7 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
         text = name + ' R ' + lengthText(size);
       } else {
         const width = round(Math.abs(b.x - a.x)), height = round(Math.abs(b.y - a.y));
-        object = { ...withDrawStyle(shapePreset(spec.shape)), ...spec.more, x: round(Math.min(a.x, b.x)), y: round(Math.min(a.y, b.y)), width, height };
+        object = { ...withDrawStyle(shapePreset(spec.shape)), ...spec.more?.(), x: round(Math.min(a.x, b.x)), y: round(Math.min(a.y, b.y)), width, height };
         text = name + ' ' + lengthText(width) + ' × ' + lengthText(height);
       }
       recordDocumentHistory();
@@ -44592,17 +44631,20 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
         else if (text.trim()) fail('Unbekannter Befehl „' + text.trim() + '“');
         return;
       }
-      if (!text.trim() && job.step !== 'angle') {
+      if (!text.trim() && !['angle', 'ask'].includes(job.step)) {
         if (['height', 'rise'].includes(job.step)) fail(job.step === 'rise' ? 'Wölbung eingeben, z. B. 10' : 'Höhe eingeben, z. B. 30');
         else stop(job.name + ' beendet.');
         return;
       }
       const result = interpret(text);
       if (result.error) fail(result.error);
-      else if (result.value !== undefined) {
+      else if (result.answer !== undefined) {
+        const message = job.spec.ask.set(result.answer);
+        if (message) fail(message); else step('start');
+      } else if (result.value !== undefined) {
         const { spec, name } = job;
         const message = spec.apply(result.value);
-        if (message) fail(message); else { stop(name + ': ' + result.value); focusField(); }
+        if (message) fail(message); else { stop(name + ': ' + result.value); if (spec.tool) input.blur(); else focusField(); }
       } else if (result.rise !== undefined) bend(result.rise);
       else if (result.place) place(result.place);
       else step(result.next.step, result.next);
@@ -44658,6 +44700,8 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
       return { x: Math.min(page.width, Math.max(0, point.x)), y: Math.min(page.height, Math.max(0, point.y)) };
     }
     function pickPlace(event) {
+      // Klick ins Blatt, solange noch eine Frage offen ist: der Wert im Feld gilt.
+      if (job.step === 'ask') { enter(); if (job.step === 'ask') return; }
       cursor = pick(event);
       const base = from();
       let point = cursor;
