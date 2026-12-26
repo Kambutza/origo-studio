@@ -36411,7 +36411,7 @@ dialog.about-dialog::backdrop { background: #18253a70; }
 
     <details open data-keys="neu neuigkeiten version 3.0 3 was ist neu änderungen update"><summary>🆕 Neu in Version 3.0</summary><div>
       <dl>
-        <dt>Future Design</dt><dd>Dunkle Oberfläche mit Fußleiste (Zoom, Drucken, Exportieren): <strong>Ansicht → Design → Future Design</strong>. Zurück mit <strong>Old Design</strong> oder der Sonne oben rechts. Blatt, Druck und Export bleiben gleich. Für Computer und iPad.</dd>
+        <dt>Future Design</dt><dd>Dunkle Oberfläche mit Fußleiste (links Meldungen, rechts Zoom und Blatt): <strong>Ansicht → Design → Future Design</strong>. Zurück mit <strong>Old Design</strong> oder der Sonne oben rechts. Blatt, Druck und Export bleiben gleich. Für Computer und iPad.</dd>
         <dt>Neue Symbole</dt><dd>Alle Symbole der Leisten und Menüs sind im CAD-Stil neu gezeichnet.</dd>
         <dt>Größere Menüschrift</dt><dd>Menüleiste und Menüs sind am Computer besser lesbar.</dd>
         <dt>Bild aufziehen</dt><dd>Neues Symbol neben „Bild einfügen“: Rahmen auf dem Blatt ziehen, dann Foto wählen. Die längste Seite des Rahmens wird die längste Seite des Fotos, die Proportionen bleiben wie im Original.</dd>
@@ -43329,9 +43329,12 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
   html.design-future :is(.paper, .kids-mode) :is(select, input[type=number], input[type=text], input[type=search], input:not([type]), textarea) { background-color: #fff; border-color: #c3cddb; color: #172234; }
 
   /* Meldungszeile */
-  html.design-future .notice:not(:empty) { background: linear-gradient(90deg, #0c1a33, #0c1629 45%, #0e2347); color: #eaf1fc; border-bottom: 1px solid #1d4f9c; }
+  /* Computer/iPad: steht links in der Fußleiste. Höhe 0, damit Kopfbereich und Leisten keinen Platz mehr dafür frei halten. */
+  html.design-future body:not(.phone) #status { position: fixed; top: auto; bottom: calc(var(--future-foot) / 2); left: 18px; width: calc(100vw - 620px); height: 0; padding: 0; border: 0; z-index: 93; overflow: visible; display: flex; align-items: center; gap: 10px; background: none; color: #eaf1fc; font-size: 13px; line-height: 1.2; }
+  @media (max-width: 1050px) { html.design-future body:not(.phone) #status { width: calc(100vw - 460px); font-size: 12px; } }
+  html.design-future #status.notice:not(:empty)::before { order: -2; width: 7px; height: 7px; }
   html.design-future .notice:not(:empty)::before { background: #2b8cff; box-shadow: 0 0 0 2px #2b8cff33, 0 0 8px #2b8cff; }
-  html.design-future #status.notice:not(:empty)::after { content: '✓ Bereit'; margin-inline-start: auto; color: #8fc2ff; white-space: nowrap; }
+  html.design-future body:not(.phone) #status::after { content: '✓ Bereit'; order: -1; flex: none; padding: 3px 11px 3px 0; border-inline-end: 1px solid #2f4875; color: #8fc2ff; white-space: nowrap; }
 
   /* Arbeitsfläche: dunkles Punktraster mit blauem Schein */
   html.design-future .surface { background:
@@ -43433,20 +43436,18 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
   html.design-future body:not(.phone) .surface { padding-bottom: calc(48px + var(--future-foot) + var(--dock-bottom-pad, 0px) + var(--tbc-bottom-pad, 0px)); }
   html.design-future body.touch-ui:not(.phone) .touch-bar { bottom: calc(var(--future-foot) + 10px); }
   html.design-future body.touch-ui .multi-select-chip { bottom: calc(var(--future-foot) + 10px); }
-  html.design-future .future-foot { display: flex; align-items: center; gap: 12px; position: fixed; z-index: 92; left: 0; right: 0; bottom: 0; height: var(--future-foot); box-sizing: border-box; padding: 0 18px;
+  html.design-future .future-foot { display: flex; align-items: center; justify-content: flex-end; gap: 12px; position: fixed; z-index: 92; left: 0; right: 0; bottom: 0; height: var(--future-foot); box-sizing: border-box; padding: 0 18px;
     color: #eaf1fc; font: 500 14px/1 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; background: linear-gradient(90deg, #0d1a31, #0a1222 45%, #0f2547); border-top: 1px solid #1d5fc0; box-shadow: 0 -10px 26px -16px #2b8cff; }
   html.design-future .future-foot button { display: inline-flex; align-items: center; justify-content: center; gap: 9px; height: 34px; padding: 0 18px; border: 1px solid #2f4875; border-radius: 11px; background: #15233b; color: #fff; font: 600 14px/1 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; white-space: nowrap; }
   html.design-future .future-foot button:hover:not(:disabled) { background: #21375c; }
   html.design-future .future-foot button.future-round { width: 28px; height: 28px; padding: 0; border-color: transparent; background: transparent; font-size: 20px; font-weight: 400; }
   html.design-future .future-foot button.future-info { width: 22px; height: 22px; border-radius: 50%; background: #2b8cff; font: 700 13px/1 Georgia, serif; }
-  html.design-future .future-foot button.future-export { background: linear-gradient(180deg, #3a9bff, #136be6); border-color: #66b3ff; box-shadow: 0 0 18px -4px #2b8cff; }
-  html.design-future .future-foot svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  @media (max-width: 1050px) { html.design-future .future-foot input[type=range] { display: none; } }
   html.design-future .future-foot input[type=range] { -webkit-appearance: none; appearance: none; width: 130px; height: 4px; margin: 0; border-radius: 2px; cursor: pointer; background: linear-gradient(90deg, #2b8cff var(--future-zoom, 30%), #33486c var(--future-zoom, 30%)); }
   html.design-future .future-foot input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 4px solid #2b8cff; box-shadow: 0 0 9px #2b8cff; }
   html.design-future .future-foot input[type=range]::-moz-range-thumb { width: 9px; height: 9px; border-radius: 50%; background: #fff; border: 4px solid #2b8cff; box-shadow: 0 0 9px #2b8cff; }
   html.design-future .future-foot output { min-width: 46px; text-align: right; font-variant-numeric: tabular-nums; }
   html.design-future .future-foot .future-page { padding-inline-start: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  html.design-future .future-foot .future-gap { flex: 1; }
   html.design-future .future-foot button:disabled { opacity: .4; }
 }
 @media print { .future-foot, .future-switch { display: none !important; } }
@@ -43476,24 +43477,20 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
     switcher.title = wanted === 'future' ? 'Zu Old Design wechseln (hell)' : 'Zu Future Design wechseln (dunkel)';
   };
 
-  const foot = make('<footer class="future-foot" aria-label="Zoom, Seite, Drucken und Exportieren">' +
+  const foot = make('<footer class="future-foot" aria-label="Zoom und Seite">' +
     '<button type="button" class="future-round future-info" data-foot="info" title="Hilfe: alle Funktionen" aria-label="Hilfe">i</button>' +
     '<output aria-label="Zoom"></output>' +
     '<button type="button" class="future-round" data-foot="out" title="Verkleinern" aria-label="Verkleinern">−</button>' +
     '<input type="range" min="20" max="300" step="1" aria-label="Zoom in Prozent" title="Zoom">' +
     '<button type="button" class="future-round" data-foot="in" title="Vergrößern" aria-label="Vergrößern">+</button>' +
-    '<span class="future-page"></span><span class="future-gap"></span>' +
-    '<button type="button" data-foot="print" title="Drucken"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3.5h10V8M7 17H4V8.5h16V17h-3M7 14h10v6.5H7z"/></svg>Drucken</button>' +
-    '<button type="button" class="future-export" data-foot="export" title="Exportieren als PDF, PNG, SVG, DXF …"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M8 7l4-3.5L16 7M7 11H4.5v9.5h15V11H17"/></svg>Exportieren</button></footer>');
+    '<span class="future-page"></span></footer>');
   document.body.append(foot);
   const slider = foot.querySelector('input'), percent = foot.querySelector('output'), sheet = foot.querySelector('.future-page');
   const zoomTo = value => window.origoSetZoomPercent?.(Math.max(20, Math.min(300, value)));
   const actions = {
     info: () => document.querySelector('#helpMenu [data-help-tab="funktionen"]')?.click(),
     out: () => zoomTo(Math.round(paperZoom * 100) - 10),
-    in: () => zoomTo(Math.round(paperZoom * 100) + 10),
-    print: () => byId('print')?.click(),
-    export: () => byId('saveAs')?.click()
+    in: () => zoomTo(Math.round(paperZoom * 100) + 10)
   };
   foot.addEventListener('click', event => actions[event.target.closest('[data-foot]')?.dataset.foot]?.());
   slider.addEventListener('input', () => { zoomTo(Number(slider.value)); refresh(); });
