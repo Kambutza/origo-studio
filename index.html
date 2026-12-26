@@ -43332,8 +43332,9 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
 
   /* Meldungszeile */
   /* Computer/iPad: steht links in der Fußleiste. Höhe 0, damit Kopfbereich und Leisten keinen Platz mehr dafür frei halten. */
-  html.design-future body:not(.phone) #status { position: fixed; top: auto; bottom: calc(var(--future-foot) / 2); left: 18px; width: calc(100vw - 620px); height: 0; padding: 0; border: 0; z-index: 93; overflow: visible; display: flex; align-items: center; gap: 10px; background: none; color: #eaf1fc; font-size: 13px; line-height: 1.2; }
-  @media (max-width: 1050px) { html.design-future body:not(.phone) #status { width: calc(100vw - 460px); font-size: 12px; } }
+  html.design-future body:not(.phone) #status { position: fixed; top: auto; bottom: calc(var(--future-foot) / 2); left: 18px; width: calc(100vw - 750px); height: 0; padding: 0; border: 0; z-index: 93; overflow: visible; display: flex; align-items: center; gap: 10px; background: none; color: #eaf1fc; font-size: 13px; line-height: 1.2; }
+  @media (max-width: 1050px) { html.design-future body:not(.phone) #status { width: calc(100vw - 590px); font-size: 12px; } }
+  @media (max-width: 900px) { html.design-future body:not(.phone) #status { width: calc(100vw - 360px); } html.design-future .future-foot .future-page { display: none; } }
   html.design-future #status.notice:not(:empty)::before { order: -2; width: 7px; height: 7px; }
   html.design-future .notice:not(:empty)::before { background: #2b8cff; box-shadow: 0 0 0 2px #2b8cff33, 0 0 8px #2b8cff; }
   html.design-future body:not(.phone) #status::after { content: '✓ Bereit'; order: -1; flex: none; padding: 3px 11px 3px 0; border-inline-end: 1px solid #2f4875; color: #8fc2ff; white-space: nowrap; }
@@ -43443,6 +43444,13 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
   html.design-future .future-foot button { display: inline-flex; align-items: center; justify-content: center; gap: 9px; height: 34px; padding: 0 18px; border: 1px solid #2f4875; border-radius: 11px; background: #15233b; color: #fff; font: 600 14px/1 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; white-space: nowrap; }
   html.design-future .future-foot button:hover:not(:disabled) { background: #21375c; }
   html.design-future .future-foot button.future-round { width: 28px; height: 28px; padding: 0; border-color: transparent; background: transparent; font-size: 20px; font-weight: 400; }
+  html.design-future .future-foot .future-view { display: flex; gap: 4px; padding-inline-end: 12px; border-inline-end: 1px solid #2f4875; }
+  html.design-future .future-foot .future-view button { width: 34px; padding: 0; border-color: transparent; background: transparent; }
+  html.design-future .future-foot .future-view button:hover { background: #21375c; border-color: #3f66a5; }
+  html.design-future .future-foot .future-view button[aria-pressed=true] { background: #1d4a8c; border-color: #3f93ff; box-shadow: 0 0 10px -3px #2b8cff; }
+  html.design-future .future-foot .future-view svg { display: block; width: 21px; height: 21px; overflow: visible; }
+  .future-view [aria-pressed=true] .lock-open, .future-view :not([aria-pressed=true]) > svg .lock-closed { display: none; }
+  .future-view [aria-pressed=true] .lock-closed { display: inline; }
   html.design-future .future-foot button.future-info { width: 22px; height: 22px; border-radius: 50%; background: #2b8cff; font: 700 13px/1 Georgia, serif; }
   @media (max-width: 1050px) { html.design-future .future-foot input[type=range] { display: none; } }
   html.design-future .future-foot input[type=range] { -webkit-appearance: none; appearance: none; width: 130px; height: 4px; margin: 0; border-radius: 2px; cursor: pointer; background: linear-gradient(90deg, #2b8cff var(--future-zoom, 30%), #33486c var(--future-zoom, 30%)); }
@@ -43480,6 +43488,7 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
   };
 
   const foot = make('<footer class="future-foot" aria-label="Zoom und Seite">' +
+    '<span class="future-view" role="group" aria-label="Ansicht"></span>' +
     '<button type="button" class="future-round future-info" data-foot="info" title="Hilfe: alle Funktionen" aria-label="Hilfe">i</button>' +
     '<output aria-label="Zoom"></output>' +
     '<button type="button" class="future-round" data-foot="out" title="Verkleinern" aria-label="Verkleinern">−</button>' +
@@ -43487,6 +43496,22 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
     '<button type="button" class="future-round" data-foot="in" title="Vergrößern" aria-label="Vergrößern">+</button>' +
     '<span class="future-page"></span></footer>');
   document.body.append(foot);
+  // Seitenbreite, Ganze Seite, Ansicht sperren: Abbilder der Knöpfe in der Leiste „Ansicht“, der Klick geht an das Original.
+  for (const source of ['viewFitWidth', 'viewFitPage', 'viewZoomLock'].map(byId).filter(Boolean)) {
+    const copy = document.createElement('button');
+    copy.type = 'button';
+    copy.dataset.view = source.id;
+    copy.innerHTML = source.innerHTML;
+    copy.onclick = () => source.click();
+    foot.querySelector('.future-view').append(copy);
+    const sync = () => {
+      copy.title = source.title;
+      copy.setAttribute('aria-label', source.getAttribute('aria-label') || source.title);
+      if (source.hasAttribute('aria-pressed')) copy.setAttribute('aria-pressed', source.getAttribute('aria-pressed'));
+    };
+    new MutationObserver(sync).observe(source, { attributes: true, attributeFilter: ['title', 'aria-label', 'aria-pressed'] });
+    sync();
+  }
   const slider = foot.querySelector('input'), percent = foot.querySelector('output'), sheet = foot.querySelector('.future-page');
   const zoomTo = value => window.origoSetZoomPercent?.(Math.max(20, Math.min(300, value)));
   const actions = {
