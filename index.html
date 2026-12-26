@@ -569,6 +569,10 @@ body.marquee-active .text { user-select: none; }
 #addShape { color: var(--ft-97431b, #97431b); }
 .layout-object-text table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
 .layout-object-text td { border: 0 var(--line-style, solid) var(--table-color, #000000); border-right-width: var(--table-stroke, 1px); border-bottom-width: var(--table-stroke, 1px); padding: 2px 4px; vertical-align: top; }
+/* Niedrige Tabellenzeile: Rand und Zeilenabstand werden enger (--room 1 = wie sonst, 0 = so eng wie möglich), die Schrift bleibt.
+   Leere Zellen brauchen dann nur so viel Höhe wie die kleinste Schrift (8 pt). */
+.layout-object-text tr[data-low] > td { padding-top: calc(2px * var(--room, 0)); padding-bottom: calc(2px * var(--room, 0)); line-height: calc(1.15 + .25 * var(--room, 0)); }
+.layout-object-text tr[data-low] > td[data-blank] { line-height: calc(9.2pt + (1.4em - 9.2pt) * var(--room, 0)); }
 .layout-object-text[data-frame] { box-sizing: border-box; padding: var(--frame-padding, 0); }
 .layout-object[data-frame]::before { content: ''; position: absolute; inset: 0; border: var(--frame-stroke) var(--line-style, solid) var(--frame-color); box-sizing: border-box; pointer-events: none; }
 .layout-object[data-dash-dot] td, .layout-object[data-dash-dot][data-frame]::before { border-image: var(--dash-dot-image) 2 / 1 / 0 repeat; }
@@ -5236,7 +5240,7 @@ function fitSmallTextBlocks(root) {
     while (walker.nextNode()) {
       const node = walker.currentNode;
       if (!node.data.trim() || node.parentElement.closest('.layout-object-text, div, p, td') !== block ||
-          node.parentElement.closest('[contenteditable="false"], .flow-badge')) continue;
+          node.parentElement.closest('[contenteditable="false"]:not(td), .flow-badge')) continue;
       largest = Math.max(largest, parseFloat(getComputedStyle(node.parentElement).fontSize) || own);
       if (largest >= own - 0.01) break;
     }
@@ -6821,6 +6825,10 @@ function renderLayerObjects() {
   });
   layerStage.replaceChildren(objects);
   refreshTextWidths(layerStage);
+  for (const table of layerStage.querySelectorAll('.layout-table > table')) {
+    const { layer, object } = table.parentElement.dataset;
+    fitLowTableRows(table, layers[layer].objects[object]);
+  }
   highlightObject();
   fitTrimmedFirstLines(layerStage);
 }
@@ -6911,8 +6919,9 @@ function tableTracks(object, table, columns) {
 
 // Am Griff gezogen, mit Einrasten: die inneren Spalten- bzw. Zeilenlinien springen aufs Rastermaß (gemessen vom
 // Tabellenrand, im gleichen Verhältnis wie vorher). Würde dabei eine Spalte/Zeile schmaler als 1 mm, bleibt es beim Verhältnis.
-// Höhe in mm, die jede Zeile bei diesen Spaltenbreiten für ihren Text mindestens braucht (gemessen an einer unsichtbaren Kopie).
-function tableRowsNeeded(table, widths, step = 0.1) {
+// Höhen in mm, die jede Zeile bei diesen Spaltenbreiten braucht (gemessen an einer unsichtbaren Kopie):
+// normal = mit üblichem Rand und Zeilenabstand, tight = so eng wie möglich bei gleicher Schrift.
+function measureTableRows(table, widths, step) {
   const box = table.parentElement.cloneNode(false);
   for (const name of [...box.getAttributeNames()]) if (name.startsWith('data-')) box.removeAttribute(name);
   box.classList.remove('selected');
@@ -6920,13 +6929,50 @@ function tableRowsNeeded(table, widths, step = 0.1) {
   Object.assign(box.style, { transform: 'none', visibility: 'hidden', width: total + 'mm', height: 'auto' });
   const copy = table.cloneNode(true);
   copy.querySelectorAll('col').forEach((column, index) => { column.style.width = widths[index] + 'mm'; });
-  for (const row of copy.rows) row.style.height = '';
+  for (const row of copy.rows) {
+    row.style.height = '';
+    setLowTableRow(row);
+  }
   box.append(copy);
   layerStage.append(box);
   const scale = total / box.getBoundingClientRect().width;
-  const needed = [...copy.rows].map(row => Math.max(1, Number((Math.ceil(row.getBoundingClientRect().height * scale / step - 1e-3) * step).toFixed(4))));
+  const heights = () => [...copy.rows].map(row =>
+    Math.max(1, Number((Math.ceil(row.getBoundingClientRect().height * scale / step - 1e-3) * step).toFixed(4))));
+  const normal = heights();
+  for (const row of copy.rows) setLowTableRow(row, 0);
+  const tight = heights();
   box.remove();
-  return needed;
+  return { normal, tight };
+}
+function setLowTableRow(row, room) {
+  if (room === undefined) {
+    row.removeAttribute('data-low');
+    row.style.removeProperty('--room');
+    return;
+  }
+  row.dataset.low = '';
+  origoSetVar(row, '--room', room);
+  for (const cell of row.cells) cell.toggleAttribute('data-blank', !cell.textContent.trim() && !cell.querySelector('.formula, img, svg'));
+}
+// Kleinste Höhe jeder Zeile. Mit „keep“ (Text wird länger, Spalte schmaler) behalten normale Zeilen ihren Zeilenabstand.
+function tableRowsNeeded(table, widths, step = 0.1, keep = false) {
+  const { normal, tight } = measureTableRows(table, widths, step);
+  return keep ? normal.map((size, index) => table.rows[index].hasAttribute('data-low') ? tight[index] : size) : tight;
+}
+// Zeilen, die niedriger sind als üblich, enger setzen, damit ihr Text hineinpasst.
+function fitLowTableRows(table, object) {
+  const box = table.parentElement;
+  const over = () => table.offsetHeight > box.offsetHeight;
+  if (!box.offsetHeight || (!table.querySelector('tr[data-low]') && !over())) return;
+  for (const row of table.rows) setLowTableRow(row);
+  fitTrimmedFirstLines(box);
+  if (!over()) return;
+  const { normal, tight } = measureTableRows(table, tableTracks(object, table, true), 0.01);
+  tableTracks(object, table, false).forEach((height, index) => {
+    if (height >= normal[index] - 0.02) return;
+    const room = (height - tight[index]) / Math.max(0.01, normal[index] - tight[index]);
+    setLowTableRow(table.rows[index], Number((Math.max(0, Math.min(1, room)) * 0.98).toFixed(3)));
+  });
 }
 // Verteilt die Gesamtgröße im Verhältnis der Gewichte; keine Spalte bzw. Zeile wird kleiner als ihr Mindestmaß.
 function shareTableTracks(weights, least, total) {
@@ -6947,10 +6993,13 @@ function growTableToText(table, object) {
   if (!box.offsetHeight || table.offsetHeight <= box.offsetHeight + 1) return;
   fitTrimmedFirstLines(box);
   if (table.offsetHeight <= box.offsetHeight + 1) return;
-  const needed = tableRowsNeeded(table, tableTracks(object, table, true), 0.01);
+  const needed = tableRowsNeeded(table, tableTracks(object, table, true), 0.01, true);
   const rowHeights = tableTracks(object, table, false).map((size, index) => Math.max(size, needed[index]));
   const next = { ...object, rowHeights, height: sumTableTracks(rowHeights) };
-  if (next.height <= object.height) return;
+  if (next.height <= object.height + 0.005) {
+    fitLowTableRows(table, object);
+    return;
+  }
   const corner = objectPointToPage(object, { x: 0, y: 0 }), moved = objectPointToPage(next, { x: 0, y: 0 });
   next.x = Number((next.x + corner.x - moved.x).toFixed(8));
   next.y = Number((next.y + corner.y - moved.y).toFixed(8));
@@ -6958,6 +7007,7 @@ function growTableToText(table, object) {
   Object.assign(object, next);
   setObjectBox(box, object);
   rowHeights.forEach((height, index) => { table.rows[index].style.height = height + 'mm'; });
+  fitLowTableRows(table, object);
   if (document.activeElement !== get('objectHeight')) get('objectHeight').value = Number(object.height.toFixed(4));
   if (document.activeElement !== get('objectY')) updateObjectCoordinates(object);
 }
@@ -7125,6 +7175,7 @@ function updateTableMeasures() {
     updateVerticalAlignment();
     return;
   }
+  fitLowTableRows(table, object);
   growTableToText(table, object);
   if (tableSelection?.object !== object) tableSelection = { object, row: 0, column: 0 };
   if (tableTrack && tableTrack.object !== object) hideTableTrackField();
@@ -7160,7 +7211,7 @@ function setTableTrack(object, table, columns, index, value) {
   if (columns) {
     tracks[index] = value;
     // Schmalere Spalte: bricht der Text um, wachsen die Zeilen mit.
-    const needed = tableRowsNeeded(table, tracks), heights = tableTracks(object, table, false);
+    const needed = tableRowsNeeded(table, tracks, 0.1, true), heights = tableTracks(object, table, false);
     if (needed.some((size, row) => size > heights[row] + 0.05)) {
       dimensions.rowHeights = heights.map((size, row) => Number(Math.max(size, needed[row]).toFixed(4)));
       dimensions.height = sumTableTracks(dimensions.rowHeights);
@@ -7725,6 +7776,7 @@ layerStage.addEventListener('input', event => {
   const object = layers[activeLayer].objects[activeObject], height = object.height;
   savePageTable(table, object);
   growTableToText(table, object);
+  fitLowTableRows(table, object);
   if (object.height !== height) highlightObject();
 });
 layerStage.addEventListener('paste', event => {
@@ -17116,7 +17168,7 @@ for (const [id, key] of Object.entries(objectFields)) {
       next[key] = sumTableTracks(shared);
       if (columns) {
         // Schmalere Spalten: bricht der Text um, wachsen die Zeilen mit.
-        const needed = tableRowsNeeded(table, shared), heights = tableTracks(object, table, false);
+        const needed = tableRowsNeeded(table, shared, 0.1, true), heights = tableTracks(object, table, false);
         if (needed.some((size, index) => size > heights[index] + 0.05)) {
           next.rowHeights = heights.map((size, index) => Math.max(size, needed[index]));
           next.height = sumTableTracks(next.rowHeights);
@@ -19958,6 +20010,8 @@ function applyToTableCells(property, cssValue) {
     if (property === 'textAlign') for (const element of cell.querySelectorAll('[style]')) element.style.textAlign = '';
   }
   savePageTable(table, tableSelection.object);
+  // Vor dem Neuzeichnen: Zeilen mit normaler Höhe wachsen, statt enger zu werden.
+  growTableToText(table, tableSelection.object);
   renderDesignLayers();
   fitTableRowsToText();
 }
