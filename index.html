@@ -6911,13 +6911,64 @@ function tableTracks(object, table, columns) {
 
 // Am Griff gezogen, mit Einrasten: die inneren Spalten- bzw. Zeilenlinien springen aufs Rastermaß (gemessen vom
 // Tabellenrand, im gleichen Verhältnis wie vorher). Würde dabei eine Spalte/Zeile schmaler als 1 mm, bleibt es beim Verhältnis.
-function gridTableTracks(tracks, total) {
+// Höhe in mm, die jede Zeile bei diesen Spaltenbreiten für ihren Text mindestens braucht (gemessen an einer unsichtbaren Kopie).
+function tableRowsNeeded(table, widths, step = 0.1) {
+  const box = table.parentElement.cloneNode(false);
+  for (const name of [...box.getAttributeNames()]) if (name.startsWith('data-')) box.removeAttribute(name);
+  box.classList.remove('selected');
+  const total = widths.reduce((sum, size) => sum + size, 0);
+  Object.assign(box.style, { transform: 'none', visibility: 'hidden', width: total + 'mm', height: 'auto' });
+  const copy = table.cloneNode(true);
+  copy.querySelectorAll('col').forEach((column, index) => { column.style.width = widths[index] + 'mm'; });
+  for (const row of copy.rows) row.style.height = '';
+  box.append(copy);
+  layerStage.append(box);
+  const scale = total / box.getBoundingClientRect().width;
+  const needed = [...copy.rows].map(row => Math.max(1, Number((Math.ceil(row.getBoundingClientRect().height * scale / step - 1e-3) * step).toFixed(4))));
+  box.remove();
+  return needed;
+}
+// Verteilt die Gesamtgröße im Verhältnis der Gewichte; keine Spalte bzw. Zeile wird kleiner als ihr Mindestmaß.
+function shareTableTracks(weights, least, total) {
+  if (total <= least.reduce((sum, size) => sum + size, 0)) return least.slice();
+  const held = weights.map(() => false);
+  for (;;) {
+    const rest = total - least.reduce((sum, size, index) => held[index] ? sum + size : sum, 0);
+    const factor = rest / weights.reduce((sum, size, index) => held[index] ? sum : sum + size, 0);
+    const small = weights.findIndex((size, index) => !held[index] && size * factor < least[index] - 1e-9);
+    if (small < 0) return weights.map((size, index) => held[index] ? least[index] : size * factor);
+    held[small] = true;
+  }
+}
+const sumTableTracks = tracks => Number(tracks.reduce((sum, size) => sum + size, 0).toFixed(4));
+// Braucht der Text mehr Höhe als gespeichert (z. B. beim Tippen), wächst der Rahmen sofort mit; die obere linke Ecke bleibt.
+function growTableToText(table, object) {
+  const box = table.parentElement;
+  if (!box.offsetHeight || table.offsetHeight <= box.offsetHeight + 1) return;
+  fitTrimmedFirstLines(box);
+  if (table.offsetHeight <= box.offsetHeight + 1) return;
+  const needed = tableRowsNeeded(table, tableTracks(object, table, true), 0.01);
+  const rowHeights = tableTracks(object, table, false).map((size, index) => Math.max(size, needed[index]));
+  const next = { ...object, rowHeights, height: sumTableTracks(rowHeights) };
+  if (next.height <= object.height) return;
+  const corner = objectPointToPage(object, { x: 0, y: 0 }), moved = objectPointToPage(next, { x: 0, y: 0 });
+  next.x = Number((next.x + corner.x - moved.x).toFixed(8));
+  next.y = Number((next.y + corner.y - moved.y).toFixed(8));
+  if (!fitsPaper(next)) return;
+  Object.assign(object, next);
+  setObjectBox(box, object);
+  rowHeights.forEach((height, index) => { table.rows[index].style.height = height + 'mm'; });
+  if (document.activeElement !== get('objectHeight')) get('objectHeight').value = Number(object.height.toFixed(4));
+  if (document.activeElement !== get('objectY')) updateObjectCoordinates(object);
+}
+
+function gridTableTracks(tracks, total, least) {
   if (!snapEnabled || gridType === 'iso' || tracks.length < 2) return tracks;
   let sum = 0;
   const lines = tracks.map((size, index) => index === tracks.length - 1 ? total :
     Math.round((sum += size) / snapStep) * snapStep);
   const snapped = lines.map((line, index) => Number((line - (index ? lines[index - 1] : 0)).toFixed(6)));
-  return snapped.every(size => size >= 1) ? snapped : tracks;
+  return snapped.every((size, index) => size >= (least?.[index] ?? 1) - 1e-9) ? snapped : tracks;
 }
 
 function sizePageTable(table, object) {
@@ -7074,6 +7125,7 @@ function updateTableMeasures() {
     updateVerticalAlignment();
     return;
   }
+  growTableToText(table, object);
   if (tableSelection?.object !== object) tableSelection = { object, row: 0, column: 0 };
   if (tableTrack && tableTrack.object !== object) hideTableTrackField();
   tableSelection.row = Math.min(tableSelection.row, table.rows.length - 1);
@@ -7104,10 +7156,20 @@ function setTableTrack(object, table, columns, index, value) {
   const tracks = tableTracks(object, table, columns);
   const dimension = columns ? 'width' : 'height';
   if (!Number.isFinite(value) || value < 1) return 'Das Maß muss mindestens 1 mm betragen.';
-  tracks[index] = value;
+  const dimensions = {};
+  if (columns) {
+    tracks[index] = value;
+    // Schmalere Spalte: bricht der Text um, wachsen die Zeilen mit.
+    const needed = tableRowsNeeded(table, tracks), heights = tableTracks(object, table, false);
+    if (needed.some((size, row) => size > heights[row] + 0.05)) {
+      dimensions.rowHeights = heights.map((size, row) => Number(Math.max(size, needed[row]).toFixed(4)));
+      dimensions.height = sumTableTracks(dimensions.rowHeights);
+    }
+  } else tracks[index] = Math.max(value, tableRowsNeeded(table, tableTracks(object, table, true))[index]);
   tracks.forEach((size, track) => { tracks[track] = Number(size.toFixed(4)); });
   const total = Number(tracks.reduce((sum, size) => sum + size, 0).toFixed(4));
-  if (!fitsPaper({ ...object, [dimension]: total })) return 'Die Tabelle muss ganz auf die Seite passen.';
+  if (!fitsPaper({ ...object, ...dimensions, [dimension]: total })) return 'Die Tabelle muss ganz auf die Seite passen.';
+  Object.assign(object, dimensions);
   object[columns ? 'columnWidths' : 'rowHeights'] = tracks;
   object[dimension] = total;
   return '';
@@ -7124,6 +7186,9 @@ get('tableTrackSize').onchange = () => {
     status.textContent = problem;
     return;
   }
+  const size = tableTracks(object, table, columns)[index];
+  if (size > input.valueAsNumber + 1e-6) status.textContent = `Zeile ${index + 1} braucht für ihren Text mindestens ${formatMillimeters.format(size)} mm.`;
+  input.value = Number(size.toFixed(2));
   renderDesignLayers();
 };
 get('tableTrackSize').onkeydown = event => {
@@ -7174,7 +7239,8 @@ for (const [id, columns] of [['tableColumnRuler', true], ['tableRowRuler', false
     ruler.append(guide);
     target.classList.add('dragging');
     tableTrackDrag = { pointer: event.pointerId, object, columns, index, before: tracks.slice(0, index).reduce((sum, size) => sum + size, 0),
-      start: tracks[index], clientX: event.clientX, clientY: event.clientY, guide, guard: { pointer: NaN } };
+      start: tracks[index], clientX: event.clientX, clientY: event.clientY, guide, guard: { pointer: NaN },
+      rows: { rowHeights: object.rowHeights?.slice(), height: object.height } };
     objectDrag = tableTrackDrag.guard;
     guide.style[columns ? 'left' : 'top'] = tableTrackDrag.before + tracks[index] + 'mm';
     showTableTrackField(object, columns, index, false);
@@ -7195,7 +7261,13 @@ for (const [id, columns] of [['tableColumnRuler', true], ['tableRowRuler', false
     line = snapEnabled && gridType !== 'iso' && !event.altKey ? Math.round(line / snapStep) * snapStep : Math.round(line * 10) / 10;
     const size = Math.max(1, Number((line - drag.before).toFixed(4)));
     if (Math.abs(size - tableTracks(drag.object, table, columns)[drag.index]) < 1e-6) return;
-    if (setTableTrack(drag.object, table, columns, drag.index, size)) return;
+    // Wird eine Spalte beim Ziehen wieder breiter, gehen mitgewachsene Zeilen auf ihre Höhe vom Anfang zurück.
+    const rows = { rowHeights: drag.object.rowHeights, height: drag.object.height };
+    if (columns) Object.assign(drag.object, drag.rows, drag.rows.rowHeights && { rowHeights: drag.rows.rowHeights.slice() });
+    if (setTableTrack(drag.object, table, columns, drag.index, size)) {
+      if (columns) Object.assign(drag.object, rows);
+      return;
+    }
     renderLayerObjects();
     drag.guide = get(id).querySelector('.table-ruler-guide') ?? drag.guide;
     if (!drag.guide.isConnected) get(id).append(drag.guide);
@@ -7649,7 +7721,11 @@ function finishTableChange(table, object) {
 
 layerStage.addEventListener('input', event => {
   const table = activePageTable();
-  if (table?.contains(event.target)) savePageTable(table, layers[activeLayer].objects[activeObject]);
+  if (!table?.contains(event.target)) return;
+  const object = layers[activeLayer].objects[activeObject], height = object.height;
+  savePageTable(table, object);
+  growTableToText(table, object);
+  if (object.height !== height) highlightObject();
 });
 layerStage.addEventListener('paste', event => {
   if (!event.target.closest('td[contenteditable=true]')) return;
@@ -17023,7 +17099,7 @@ for (const [id, key] of Object.entries(objectFields)) {
     if (table) {
       const columns = key === 'width';
       const count = columns ? table.rows[0].cells.length : table.rows.length;
-      if (value < count) {
+      if (!Number.isFinite(value) || (columns && value < count && !tableHandleDrag)) {
         event.target.value = object[key];
         status.textContent = columns ? 'Jede Spalte muss mindestens 1 mm breit sein.' :
           'Jede Zeile muss mindestens 1 mm hoch sein.';
@@ -17031,14 +17107,25 @@ for (const [id, key] of Object.entries(objectFields)) {
       }
       // Am Griff gezogen: alle Spalten bzw. Zeilen wachsen im gleichen Verhältnis mit.
       // Im Feld eingetippt: die Gesamtbreite/-höhe wird gleichmäßig verteilt (wie bisher).
+      // Keine Zeile wird kleiner als ihr Text, sonst ragte die Tabelle aus ihrem Rahmen.
       const tracks = tableTracks(object, table, columns);
-      if (tableHandleDrag && Math.min(...tracks) * value / object[key] >= 1) {
-        next[columns ? 'columnWidths' : 'rowHeights'] = gridTableTracks(tracks.map(size => size * value / object[key]), value);
+      const least = columns ? tracks.map(() => 1) : tableRowsNeeded(table, tableTracks(object, table, true));
+      let shared = shareTableTracks(tableHandleDrag ? tracks : tracks.map(() => 1), least, value);
+      if (tableHandleDrag) shared = gridTableTracks(shared, sumTableTracks(shared), least);
+      next[columns ? 'columnWidths' : 'rowHeights'] = shared;
+      next[key] = sumTableTracks(shared);
+      if (columns) {
+        // Schmalere Spalten: bricht der Text um, wachsen die Zeilen mit.
+        const needed = tableRowsNeeded(table, shared), heights = tableTracks(object, table, false);
+        if (needed.some((size, index) => size > heights[index] + 0.05)) {
+          next.rowHeights = heights.map((size, index) => Math.max(size, needed[index]));
+          next.height = sumTableTracks(next.rowHeights);
+        }
       }
-      else if (tableHandleDrag) {
-        event.target.value = object[key];
-        return;
-      } else next[columns ? 'columnWidths' : 'rowHeights'] = undefined;
+      event.target.value = Number(next[key].toFixed(4));
+      if (!tableHandleDrag && next[key] > value + 1e-6) {
+        status.textContent = `Die Tabelle braucht für ihren Text mindestens ${formatMillimeters.format(next[key])} mm Höhe.`;
+      }
     }
     if (supportsObjectAspect(object) && (object.type === 'image' ? object.lockAspect !== false : object.lockAspect)) {
       if (key === 'width') next.height = object.height * value / object.width;
@@ -17552,12 +17639,17 @@ for (const [id, measure] of [['groupWidth', 'width'], ['groupHeight', 'height']]
       status.textContent = 'Größe gesperrt – zum Ändern in den Eigenschaften unter „Weitere“ „Größe sperren“ abhaken.';
       return updateGroupDimensions();
     }
+    const placeLocked = group.some(object => object.lockPosition === true);
+    if (placeLocked && !group.every(object => object.lockPosition === true)) {
+      status.textContent = 'Ein Teil der Gruppe hat „Position sperren“ – zum Ändern der Größe in den Eigenschaften unter „Weitere“ abhaken.';
+      return updateGroupDimensions();
+    }
     const bounds = resizeGroupBounds(group);
     const size = measure === 'width' ? bounds.right - bounds.left : bounds.bottom - bounds.top;
     const factor = input.valueAsNumber / size;
     if (!Number.isFinite(factor) || factor <= 0) return updateGroupDimensions();
-    const centerX = (bounds.left + bounds.right) / 2;
-    const centerY = (bounds.top + bounds.bottom) / 2;
+    const centerX = placeLocked ? bounds.left : (bounds.left + bounds.right) / 2;
+    const centerY = placeLocked ? bounds.top : (bounds.top + bounds.bottom) / 2;
     const scaled = scaledGroupObjects(group, factor, centerX, centerY);
     const fitted = resizeGroupBounds(scaled);
     if (fitted.left < -1e-7 || fitted.top < -1e-7 || fitted.right > page.width + 1e-7 || fitted.bottom > page.height + 1e-7 ||
@@ -19874,15 +19966,8 @@ function applyToTableCells(property, cssValue) {
 function fitTableRowsToText() {
   const shown = activePageTable(), object = tableSelection?.object;
   if (!shown || !object) return;
-  const scale = page.height / paper.getBoundingClientRect().height;
-  const heights = tableTracks(object, shown, false);
-  const grown = heights.map((size, index) => Math.max(size, Math.ceil(shown.rows[index].getBoundingClientRect().height * scale * 10) / 10));
-  const total = Number(grown.reduce((sum, size) => sum + size, 0).toFixed(4));
-  if (total > object.height + 0.05 && fitsPaper({ ...object, height: total })) {
-    object.rowHeights = grown;
-    object.height = total;
-    renderDesignLayers();
-  }
+  growTableToText(shown, object);
+  highlightObject();
 }
 
 function updateTextProperties() {
@@ -25477,8 +25562,12 @@ const touchUi = (() => {
       showLock();
     }
     const sizeLocked = items.some(object => object.lockSize === true);
-    for (const handle of handles) handle.hidden = sizeLocked;
-    lock.hidden = sizeLocked;
+    // Position gesperrt: die ganze Gruppe wächst nur nach rechts und unten; ist nur ein Teil gesperrt, bleibt die Größe.
+    const placeLocked = items.some(object => object.lockPosition === true);
+    const partly = placeLocked && !items.every(object => object.lockPosition === true);
+    for (const handle of handles) handle.hidden = sizeLocked || partly ||
+      (placeLocked && (handle.dataset.fx === '0' || handle.dataset.fy === '0'));
+    lock.hidden = sizeLocked || partly;
     if (items.length) {
       const box = bounds(items);
       place(box);
@@ -25595,7 +25684,8 @@ const touchUi = (() => {
     const fx = Number(handle.dataset.fx), fy = Number(handle.dataset.fy);
     const width = box.right - box.left, height = box.bottom - box.top;
     // Fester Punkt: gegenüberliegende Ecke, bei Kanten die Mitte der gegenüberliegenden Kante.
-    const anchor = { x: box.left + (1 - fx) * width, y: box.top + (1 - fy) * height };
+    const anchor = items.some(object => object.lockPosition === true) ? { x: box.left, y: box.top } :
+      { x: box.left + (1 - fx) * width, y: box.top + (1 - fy) * height };
     const maxX = limit(box.left, box.right, anchor.x, page.width), maxY = limit(box.top, box.bottom, anchor.y, page.height);
     drag = { pointer: event.pointerId, items, bounds: box, fx, fy, width, height, anchor, maxX, maxY,
       maximum: Math.min(maxX, maxY), sx: 1, sy: 1, free: false,
@@ -25779,14 +25869,16 @@ const touchUi = (() => {
     frame.classList.toggle('table-handles', table);
     moveHandle.setAttribute('aria-label', table ? 'Tabelle verschieben' : 'Textfeld verschieben');
     moveHandle.title = table ? 'Ziehen verschiebt die Tabelle' : 'Ziehen verschiebt das Textfeld';
-    moveHandle.hidden = moveStem.hidden = !text || table || !document.body.classList.contains('touch-ui');
+    moveHandle.hidden = moveStem.hidden = !text || table || object.lockPosition === true || !document.body.classList.contains('touch-ui');
     if (!moveHandle.hidden) {
       const box = frame.getBoundingClientRect(), sheet = paper.getBoundingClientRect();
       frame.classList.toggle('move-below', box.top - sheet.top < 66);
     }
     for (const handle of handles) {
       const side = handle.dataset.fx === '0.5' || handle.dataset.fy === '0.5';
-      handle.hidden = object.lockSize === true || (side && !sizable && handle.dataset.fx === '0.5');
+      // Position gesperrt: Griffe, die den Bezugspunkt mitnehmen würden, gibt es dann nicht.
+      handle.hidden = object.lockSize === true || (side && !sizable && handle.dataset.fx === '0.5') ||
+        (object.lockPosition === true && movesReferencePoint(object, Number(handle.dataset.fx), Number(handle.dataset.fy)));
       // Resize cursor that follows the shape's rotation.
       const angle = Math.atan2(Number(handle.dataset.fy) - 0.5, Number(handle.dataset.fx) - 0.5) * 180 / Math.PI +
         (object.rotation ?? 0);
@@ -25848,6 +25940,18 @@ const touchUi = (() => {
       element.style.transform = object.rotation ? 'rotate(' + object.rotation + 'deg)' : '';
     }
     update();
+  }
+
+  function movesReferencePoint(object, fx, fy) {
+    const reference = object.reference ?? 0;
+    return (fx !== 0.5 && (reference % 3) / 2 === fx) || (fy !== 0.5 && Math.floor(reference / 3) / 2 === fy);
+  }
+  // Position gesperrt: nach dem Ändern von Radius, Bandbreite oder Winkel sitzt der Bezugspunkt wieder an seinem Platz.
+  function holdLockedPosition(before, next) {
+    if (before.lockPosition !== true) return;
+    const wanted = visibleReferencePoint(before), now = visibleReferencePoint(next);
+    next.x = Number((next.x + wanted.x - now.x).toFixed(8));
+    next.y = Number((next.y + wanted.y - now.y).toFixed(8));
   }
 
   // Der gewählte Bezugspunkt bleibt fest (Mitte: beide Seiten ändern sich gleich viel). Liegt er selbst auf dem Griff
@@ -25962,6 +26066,7 @@ const touchUi = (() => {
     const moved = objectPointToPage(next, { x: width / 2, y: height - outer });
     next.x = Number((next.x + center.x - moved.x).toFixed(4));
     next.y = Number((next.y + center.y - moved.y).toFixed(4));
+    holdLockedPosition(before, next);
     if (!fitsPaper(next)) return;
     Object.assign(object, next);
     renderLayerObjects();
@@ -25986,6 +26091,7 @@ const touchUi = (() => {
     const moved = objectPointToPage(next, { x: box.width / 2, y: box.height - outer });
     next.x = Number((next.x + center.x - moved.x).toFixed(4));
     next.y = Number((next.y + center.y - moved.y).toFixed(4));
+    holdLockedPosition(before, next);
     if (!fitsPaper(next)) return;
     if (next.bandAngle === undefined) delete object.bandAngle;
     Object.assign(object, next);
@@ -26008,6 +26114,7 @@ const touchUi = (() => {
     const moved = objectPointToPage(next, { x: next.width / 2, y: height - outer });
     next.x = Number((next.x + center.x - moved.x).toFixed(4));
     next.y = Number((next.y + center.y - moved.y).toFixed(4));
+    holdLockedPosition(before, next);
     if (!fitsPaper(next)) return;
     Object.assign(object, next);
     renderLayerObjects();
@@ -26090,7 +26197,7 @@ const touchUi = (() => {
     // Über die gegenüberliegende Kante gezogen: die Form wird entlang dieser Achse gespiegelt (wie in Word/PowerPoint),
     // zurückgezogen ist sie wieder wie vorher. Die Drehung bleibt.
     let flipH = false, flipV = false, base = before;
-    if (object.type === 'shape') {
+    if (object.type === 'shape' && before.lockPosition !== true) {
       if (proportional) flipH = flipV = lx * vx + ly * vy < 0;
       else {
         flipH = sx && reachX < 0;
@@ -33467,6 +33574,10 @@ window.handToolActive = () => handToolOn || handSpace;
       if (!object || (event.pointerType === 'mouse' && event.button !== 0)) return;
       event.preventDefault();
       event.stopPropagation();
+      if (object.lockPosition === true && handle.dataset.chordArc !== 's') {
+        status.textContent = 'Position gesperrt – zum Verschieben in den Eigenschaften unter „Weitere“ „Position sperren“ abhaken.';
+        return;
+      }
       recordDocumentHistory();
       const { a, b } = chordArcPoints(object);
       drag = { pointer: event.pointerId, object, key: handle.dataset.chordArc, a, b, rise: object.arcHeight };
@@ -36670,7 +36781,7 @@ dialog.about-dialog::backdrop { background: #18253a70; }
         <dt>Gruppieren / aufheben</dt><dd>Mehrere Objekte (Formen, Texte, Tabellen, Bilder) zu einer Gruppe verbinden. Eine gewählte Gruppe bekommt einen gestrichelten <strong>Gruppenrahmen</strong> mit 8 Griffen: daran wird die ganze Gruppe größer oder kleiner, die gegenüberliegende Ecke bzw. Kante bleibt stehen. Nach dem Gruppieren (und nach dem Aufheben) ist sofort der <strong>Mauszeiger</strong> aktiv; ein laufendes Werkzeug wird beendet.</dd>
         <dt>Gruppe greifen und verschieben</dt><dd>Die <strong>ganze Fläche</strong> im Gruppenrahmen greift die Gruppe – auch die leeren Stellen zwischen den Objekten. Irgendwo hineinklicken oder -tippen wählt die Gruppe, Ziehen verschiebt sie (Maus, Finger, Pencil). Die 8 Griffe am Rahmen bleiben fürs Skalieren. <kbd>Strg</kbd>/<kbd>⌘</kbd>-Klick nimmt die Gruppe in die Auswahl auf oder heraus; mit <kbd>⇧</kbd> zieht man dort weiter einen Auswahlrahmen.</dd>
         <dt>Schloss am Gruppenrahmen</dt><dd>Zu = Seitenverhältnis bleibt beim Ziehen gleich (Standard). Offen = Breite und Höhe frei. <kbd>⇧</kbd> beim Ziehen schaltet vorübergehend um.</dd>
-        <dt>Position sperren</dt><dd>In den Eigenschaften unter „Weitere“: Das Objekt bleibt fest an seinem Platz (Maus, Finger, Pencil, Pfeiltasten, auch in einer Mehrfachauswahl oder Gruppe), lässt sich aber weiter auswählen und bearbeiten. Haken entfernen = wieder frei. Kopien sind nicht gesperrt.</dd>
+        <dt>Position sperren</dt><dd>In den Eigenschaften unter „Weitere“: Das Objekt bleibt fest an seinem Platz (Maus, Finger, Pencil, Pfeiltasten, auch in einer Mehrfachauswahl oder Gruppe), lässt sich aber weiter auswählen und bearbeiten. Auch beim Ändern der Größe bleibt der <strong>Bezugspunkt</strong> stehen: Es gibt nur noch die Griffe, die ihn nicht mitnehmen (bei „Oben links“ rechts und unten). Haken entfernen = wieder frei. Kopien sind nicht gesperrt.</dd>
         <dt>Größe sperren</dt><dd>In den Eigenschaften unter „Weitere“: Die Größe bleibt fest. Die Anfasspunkte verschwinden, Breite und Höhe sind grau, auch eine Gruppe mit gesperrtem Teil lässt sich nicht skalieren. Verschieben, Drehen und Bearbeiten gehen weiter.</dd>
         <dt>Proportionen sperren</dt><dd>In den Eigenschaften unter „Weitere“: Breite und Höhe ändern sich immer zusammen.</dd>
         <dt>„Weitere“ bei einer Gruppe</dt><dd>Ist eine Gruppe gewählt, gelten <strong>Proportionen sperren</strong>, <strong>Position sperren</strong>, <strong>Größe sperren</strong> und <strong>Im Druck ausblenden</strong> für die ganze Gruppe. Proportionen sperren ist bei einer Gruppe standardmäßig an und gehört zur Gruppe selbst: es ist dasselbe wie das Schloss am Gruppenrahmen und wird mit der Datei gespeichert.</dd>
