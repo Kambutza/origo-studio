@@ -36600,6 +36600,7 @@ dialog.about-dialog::backdrop { background: #18253a70; }
         <dt>Schreibwerkzeuge</dt><dd>Beim Anwählen von „Freihand“ klappt links neben Farbe und Stärke die Auswahl <strong>Schreibwerkzeug</strong> auf, jedes mit einer kleinen Strichvorschau: <strong>Fineliner</strong> (gleichmäßig, wie bisher), <strong>Bleistift</strong> (mit <strong>Härtegrad</strong> von 9H bis 9B statt freier Farbe: H-Grade hell und fein, B-Grade dunkel, dicht und körnig bis fast schwarz; Minenstärke 0,2 / 0,3 / 0,5 / 0,7 / 0,9&nbsp;mm wie beim Druckbleistift), <strong>Kugelschreiber</strong> (fein, mit mehr Druck etwas kräftiger), <strong>Füller</strong> (Breite je nach Schreibrichtung, Druck und Tempo), <strong>Filzstift</strong> (satt mit weichem Rand), <strong>Textmarker</strong> (breit und durchscheinend), <strong>Kreide</strong> (rau und körnig), <strong>Pinselstift</strong> (schwillt mit dem Druck an, spitze Enden) und <strong>Naht</strong> (gestrichelt wie eine Steppnaht: kurze Striche mit runden Enden, die Linie wird ruhig geglättet; Strich- und Lückenlänge wachsen mit der Stärke). Jedes Werkzeug ist <strong>einzeln eingestellt</strong>: Es merkt sich seine eigene zuletzt gewählte Farbe, Stärke und <strong>Deckkraft</strong> (Knopf mit dem halben Kreis, 10 bis 100&nbsp;%; nachträglich in den Eigenschaften unter „Deckkraft gesamt“), und eine Änderung gilt nur für das gerade gewählte Werkzeug. Startwerte: Fineliner Schwarz 0,4&nbsp;mm, Bleistift HB 0,5&nbsp;mm, Kugelschreiber Kugelschreiber-Blau 0,35&nbsp;mm, Füller Tintenblau 0,6&nbsp;mm, Filzstift Schwarz 1&nbsp;mm, Textmarker Neongelb 5&nbsp;mm, Kreide Grau 1,4&nbsp;mm, Pinselstift Tintenschwarz 1&nbsp;mm, Naht Schwarz 0,7&nbsp;mm. Die runden Knöpfe neben dem Farbfeld stellen mit einem Tipp eine typische Schreibfarbe ein: <strong>Kugelschreiber-Blau</strong> (#0B2585), <strong>Bleistift-Grau</strong> (#5A5A5A), <strong>Tintenblau</strong> (#1F4FB5, Füller), <strong>Tintenschwarz</strong> (#14161C) und <strong>Neongelb</strong> (#EEF943, Textmarker). Der bunte Knopf daneben klappt die <strong>Fineliner-Farben</strong> auf: 15 Farben eines typischen Fineliner-Sets (Gelb, Orange, Rot, Pink, Violett, Lila, Hellblau, Blau, Grün, Schwarz, Hellgrün, Apricot, Lachs, Rosa, Mint). Auch sie ändern nur die Farbe. Mit Apple Pencil oder Grafiktablett zählt der echte Stiftdruck, mit Maus oder Finger das Tempo: langsam wird der Strich kräftiger, schnell feiner. Das Werkzeug wird mit jedem Strich in der .ori-Datei gespeichert; bei einem markierten Strich kannst du es in den Eigenschaften unter <strong>Schreibwerkzeug</strong> nachträglich ändern. „Freihandschrift in Text umwandeln“ liest alle Werkzeuge außer dem Textmarker.</dd>
         <dt>Freihandschrift in Text umwandeln</dt><dd>Der Knopf direkt unter „Freihand“ (Strich mit Pfeil zum T, am iPhone „In Text“ in der Leiste unten). Er nimmt die markierten Freihandstriche – ohne Markierung die zuletzt geschriebenen – und liest sie mit der eingebauten Texterkennung (offline, beim ersten Mal werden ca. 40&nbsp;MB Erkennungsdaten geladen). Den erkannten Text kannst du im Fenster <strong>korrigieren</strong> und die <strong>Schriftgröße</strong> ändern; dann kommt er als Textfeld an dieselbe Stelle, in der Farbe der Striche. Wähle, ob die Striche <strong>gelöscht</strong> oder <strong>behalten</strong> werden. Ordentliche Druckschrift wird am besten erkannt. Rückgängig mit <kbd>Strg</kbd>+<kbd>Z</kbd>.</dd>
         <dt>Linie</dt><dd>Am Startpunkt drücken, bis zum Endpunkt ziehen, loslassen. Mit <kbd>⇧</kbd> in 45°-Schritten, mit dem Snap-Schalter <strong>Winkel</strong> im dort eingestellten Winkel. Änderst du später den Winkel (Feld <strong>C (°)</strong> oder Drehgriff), dreht die Linie um ihren <strong>Nullpunkt</strong> (rosa Punkt, normalerweise der Startpunkt): der bleibt fest, die Länge bleibt gleich. Soll sie um die Mitte oder das Ende drehen, den Nullpunkt in den Eigenschaften umstellen.</dd>
+        <dt>Befehlszeile</dt><dd>Das Eingabefeld in der <strong>Statusleiste professionell</strong> (Layout → Leisten). <strong>Linie</strong> eintippen und <kbd>Enter</kbd>, dann den Startpunkt (z.&nbsp;B. <strong>20,30</strong>) und den Endpunkt oder die Länge, jeweils mit <kbd>Enter</kbd>. Nach einer Länge fragt das Feld den Winkel (0° nach rechts, 90° nach oben); <kbd>Enter</kbd> übernimmt die Richtung der Maus. In einem Schritt: <strong>50&lt;45</strong>. <strong>@50,0</strong> zählt ab dem letzten Punkt. X und Y zählen ab der linken oberen Blattecke in mm, auf Bauplan-Blättern in echten cm. Ein Komma trennt X und Y; Kommazahlen so schreiben: <strong>20,5;30</strong> oder <strong>20.5,30</strong>. Punkte gehen auch per Klick ins Blatt. Die nächste Linie beginnt am Endpunkt, <kbd>Enter</kbd> ohne Eingabe oder <kbd>Esc</kbd> beendet. Genauso gehen Rechteck, Kreis, Pfeil, Wand und mehr. <strong>Für alle Funktionen</strong> gibt es einen Befehl: Beim Tippen erscheinen Vorschläge, <strong>?</strong> öffnet die ganze Liste (Hilfe → Symbole &amp; Tasten → Befehle). <kbd>Enter</kbd> im leeren Feld wiederholt den letzten Befehl.</dd>
         <dt>Bézier-Linie</dt><dd>Das Symbol direkt neben „Linie“ (Welle mit zwei Endpunkten, mit Knoten-Zeichen; auch unter Form einfügen → Linien und Bögen). Mit Finger, Stift oder Maus frei zeichnen und loslassen: daraus wird eine glatte, offene Kurve mit wenigen Knoten, in Farbe und Stärke wie die Linie. Anfang und Ende rasten über den <strong>Snap</strong> an (Endpunkt, Kante, Kreis, Bogen …); an einem Linien- oder Bogenende läuft die Kurve <strong>tangential</strong> weiter, auf einer Linie oder einem Radius schmiegt sie sich an. Danach Doppelklick (iPad/iPhone: doppelt tippen) zum Bearbeiten der Punkte. Das Werkzeug bleibt aktiv, bis <kbd>Esc</kbd>, der Mauszeiger oder ein anderes Werkzeug es beendet.</dd>
         <dt>Bézier-Kurve (Anfang, Ende)</dt><dd>Das Symbol neben der Bézier-Linie (Bogen mit zwei Griffen; auch unter Form einfügen → Linien und Bögen). Zuerst den <strong>Anfangspunkt</strong> anklicken, dann den <strong>Endpunkt</strong> (oder vom Anfang zum Ende ziehen). Danach die Maus bewegen bzw. mit dem Finger ziehen: die Kurve läuft durch den Zeiger und wölbt sich mit; Klicken bzw. Loslassen übernimmt. Anfang und Ende rasten über den <strong>Snap</strong> an (auch Ortho und Winkel-Fang); an einem Linien- oder Bogenende läuft die Kurve <strong>tangential</strong> weiter (<kbd>Strg</kbd> hält die Richtung frei). Danach Doppelklick (iPad/iPhone: doppelt tippen) zum Bearbeiten der Punkte und Griffe. <kbd>Esc</kbd> verwirft die angefangene Kurve, ein zweites <kbd>Esc</kbd> beendet das Werkzeug.</dd>
         <dt>Farbe und Linienstärke</dt><dd>Bei Linie, Rechteck, Dreieck, Ellipse, Vieleck, Bogen und Kreisbogen klappen beim Anwählen Strichfarbe und Linienstärke daneben auf. Standard ist Schwarz mit 0,5&nbsp;mm. Die Wahl gilt für alle neu gezeichneten Linien und Formen und bleibt gespeichert, bis du sie änderst. Bereits gezeichnete Objekte änderst du in den Eigenschaften.</dd>
@@ -36889,13 +36890,25 @@ dialog.about-dialog::backdrop { background: #18253a70; }
   </section>
 
   <section id="helpLists" class="help-body" role="tabpanel" aria-labelledby="helpTabLists" hidden>
-    <p class="hl-screen-only">Drei Listen zum Nachschlagen. Jede lässt sich mit <strong>Drucken</strong> sauber auf DIN&nbsp;A4 ausdrucken oder als PDF sichern (im Druckfenster „Als PDF speichern“ wählen).</p>
+    <p class="hl-screen-only">Vier Listen zum Nachschlagen. Jede lässt sich mit <strong>Drucken</strong> sauber auf DIN&nbsp;A4 ausdrucken oder als PDF sichern (im Druckfenster „Als PDF speichern“ wählen).</p>
     <div class="hl-toolbar hl-screen-only">
+      <button type="button" class="secondary" data-help-jump="befehle">Befehle</button>
       <button type="button" class="secondary" data-help-jump="symbole">Symbole</button>
       <button type="button" class="secondary" data-help-jump="tasten">Tastenkürzel</button>
       <button type="button" class="secondary" data-help-jump="zeichen">Sonderzeichen</button>
-      <button type="button" data-help-print="alle">Alle drei drucken</button>
+      <button type="button" data-help-print="alle">Alle vier drucken</button>
     </div>
+
+    <article class="hl-list" data-list="befehle">
+      <div class="hl-head"><h3>Befehle der Befehlszeile</h3><span class="hl-count hl-screen-only" id="helpCommandCount"></span><button type="button" class="hl-print" data-help-print="befehle">Drucken</button></div>
+      <p class="hl-intro">Das Eingabefeld steht in der Statusleiste professionell (Layout → Leisten). Befehl eintippen und mit <kbd>Enter</kbd> bestätigen; Groß- und Kleinschreibung ist egal, die ersten Buchstaben genügen, wenn der gewünschte Vorschlag markiert ist (<kbd>↑</kbd> <kbd>↓</kbd>). <kbd>Esc</kbd> bricht ab.</p>
+      <div class="hl-note">
+        <p><strong>Punkt:</strong> 20,30 (X 20, Y 30 ab der linken oberen Blattecke) · mit Komma-Zahlen 20,5;30 oder 20.5,30 · @50,0 zählt ab dem letzten Punkt</p>
+        <p><strong>Länge:</strong> 100, danach fragt das Feld den Winkel · beides zusammen: 100&lt;45 · Winkel 0° nach rechts, 90° nach oben</p>
+        <p><strong>Einheit:</strong> mm, auf Bauplan-Blättern echte cm; „4,5 m“ geht auch · Punkte lassen sich überall auch anklicken</p>
+      </div>
+      <div id="helpCommandGroups"></div>
+    </article>
 
     <article class="hl-list" data-list="symbole">
       <div class="hl-head"><h3>Symbole der Werkzeugleisten</h3><span class="hl-count hl-screen-only" id="helpSymbolCount"></span><button type="button" class="hl-print" data-help-print="symbole">Drucken</button></div>
@@ -37427,7 +37440,7 @@ code { font: 8pt ui-monospace, Menlo, Consolas, monospace; }
       return copy.outerHTML;
     });
     const doc = '<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>ORIGO Studio – ' +
-      (lists.length === 1 ? (lists[0].querySelector('h3')?.textContent.trim() || 'Hilfe') : 'Symbole, Tastenkürzel und Sonderzeichen') +
+      (lists.length === 1 ? (lists[0].querySelector('h3')?.textContent.trim() || 'Hilfe') : 'Befehle, Symbole, Tastenkürzel und Sonderzeichen') +
       '</title><style>' + PRINT_CSS + '</style></head><body>' + (document.querySelector('.rh-defs')?.outerHTML ?? '') + parts.join('') + '</body></html>';
     frame.addEventListener('load', () => {
       const win = frame.contentWindow;
@@ -40107,6 +40120,8 @@ body.toolbar-groups-all-hidden:not(.phone) .app-toolbar { padding-bottom: 4px; }
     ['Hilfe', helpItems]
   ];
 
+  // Für die Befehlszeile: Menüpunkte über ihre Beschriftung ausführen.
+  window.origoMenus = () => menus;
   // ---- Aufbau ----
   const bar = document.createElement('nav');
   bar.className = 'menu-bar';
@@ -43384,6 +43399,7 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
     if (!button || button.disabled) return;
     const starts = button.matches(starters);
     if (!starts && button !== pointer) return;
+    window.origoCommand?.cancel();
     window.origoTextFlow?.cancelLink();
     // Noch einmal auf dasselbe Werkzeug (aus- oder umschalten): das regelt der Knopf selbst.
     if (!starts || (button.matches(tools) && pressed(button)) || (button.matches('[data-corner-kind]') && cornerToolEnabled)) return;
@@ -43794,5 +43810,929 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
     to { transform: rotate(0deg) translate(0, 0) scale(var(--zoom-to)); d: path("M 17 20 L 17 13 L 7 13 L 7 20"); fill: var(--save-paper); }
   }
 </style>
+<style id="origoCommandStyle">
+/* Befehlszeile in der „Statusleiste professionell“ (wie in CAD). Quelle: Projektdateien befehlszeile/. */
+.cmd-field, .cmd-pop { display: none; }
+@media screen {
+  html.status-pro { --cmd-width: clamp(210px, 25vw, 440px); }
+  html.status-pro body:not(.phone) .future-foot .cmd-field { position: relative; display: flex; align-items: center; gap: 7px; flex: none; width: var(--cmd-width); height: 34px; box-sizing: border-box; padding: 0 10px; border: 1px solid var(--foot-line); border-radius: 9px; background: var(--foot-button); color: var(--foot-strong); cursor: text; }
+  html.status-pro .cmd-field:focus-within { border-color: var(--foot-accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--foot-accent) 28%, transparent); }
+  .cmd-field .cmd-prompt { flex: none; max-width: 66%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--foot-accent); font-weight: 600; font-size: 13px; line-height: 1.3; }
+  html.status-pro .future-foot .cmd-field input[type=text] { flex: 1; min-width: 0; width: 0; height: 28px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; outline: 0; box-shadow: none; background: transparent; color: var(--foot-strong); font: 500 14px/1.3 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+  .cmd-field input::placeholder { color: var(--foot-text); opacity: .75; }
+  html.status-pro .cmd-pop:not([hidden]) { display: block; position: absolute; left: 0; bottom: calc(100% + 9px); min-width: 100%; box-sizing: border-box; padding: 5px; border: 1px solid var(--foot-line); border-radius: 10px; background: var(--foot-button); color: var(--foot-strong); box-shadow: 0 8px 26px rgb(8 20 45 / .28); font-size: 13px; line-height: 1.4; }
+  .cmd-pop > div { padding: 5px 9px; border-radius: 6px; white-space: nowrap; }
+  .cmd-pop > [role=option] { display: flex; justify-content: space-between; gap: 22px; cursor: pointer; }
+  .cmd-pop > [role=option] small { color: var(--foot-text); font-size: 12px; }
+  .cmd-pop > [aria-selected=true], .cmd-pop > [role=option]:hover { background: var(--foot-hover); }
+  .cmd-pop > .cmd-error { color: #c62828; font-weight: 600; }
+  html.design-future .cmd-pop > .cmd-error { color: #ff9a9a; }
+  html.status-pro body:not(.phone) #status { width: calc(100vw - 768px - var(--cmd-width)); }
+  @media (max-width: 1280px) { html.status-pro { --cmd-width: 210px; } html.status-pro body:not(.phone) #status { width: calc(100vw - 712px - var(--cmd-width)); } }
+  @media (max-width: 1050px) { html.status-pro body:not(.phone) #status { width: calc(100vw - 608px - var(--cmd-width)); } }
+  @media (max-width: 900px) { html.status-pro body:not(.phone) #status { width: calc(100vw - 378px - var(--cmd-width)); } }
+}
+</style>
+<script id="origoCommandScript">
+// ---- Befehlszeile in der „Statusleiste professionell“: Befehl eintippen, Enter, dann fragt das Feld die Werte ab. ----
+// Linie: Startpunkt, danach Endpunkt (X,Y) oder Länge und Winkel. Formen, Pfeile und Wände genauso; für alle
+// anderen Funktionen gibt es auch einen Befehl (Liste „catalog“, daraus entsteht auch die Befehlsliste der Hilfe). Punkte zählen wie X/Y in den Eigenschaften ab der linken oberen Blattecke, auf Bauplan-Blättern in echten cm.
+// Winkel wie beim Linien-Werkzeug: 0° nach rechts, gegen den Uhrzeigersinn. Punkte gehen auch per Klick ins Blatt.
+(() => {
+  const setup = () => {
+    const foot = document.querySelector('.future-foot');
+    if (!foot || foot.querySelector('.cmd-field')) return;
+    const ns = 'http://www.w3.org/2000/svg';
+    const field = document.createElement('div');
+    field.className = 'cmd-field';
+    field.innerHTML = '<span class="cmd-prompt" id="cmdPrompt">Befehl:</span>' +
+      '<input type="text" id="commandInput" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" ' +
+      'role="combobox" aria-expanded="false" aria-controls="cmdPop" aria-label="Befehlszeile" aria-describedby="cmdPrompt" ' +
+      'title="Befehl eintippen, z. B. Linie, und mit Enter bestätigen. Esc bricht ab.">' +
+      '<div class="cmd-pop" id="cmdPop" hidden></div>';
+    foot.prepend(field);
+    const input = field.querySelector('input'), promptText = field.querySelector('.cmd-prompt'), pop = field.querySelector('.cmd-pop');
+
+    // ---- Zahlen, Längen und Punkte lesen ----
+    const show = value => formatMillimeters.format(Math.round(value * 100) / 100);
+    const unitName = () => planScale > 0 ? 'cm' : 'mm';
+    const toShown = mm => planScale > 0 ? planCm(mm) : mm;
+    const pointText = point => 'X ' + show(toShown(point.x)) + ' · Y ' + show(toShown(point.y)) + ' ' + unitName();
+    const lengthText = mm => sheetLengthText(mm, show);
+    const plainNumber = text => /^[+-]?(\d+([.,]\d*)?|[.,]\d+)$/.test(text) ? Number(text.replace(',', '.')) : NaN;
+    // Länge in Blatt-mm. Ohne Einheit gelten mm, auf Bauplan-Blättern echte cm; „mm“, „cm“ und „m“ gehen auch.
+    function readLength(text) {
+      const match = /^(.*?)\s*(mm|cm|m)?$/i.exec(text.trim());
+      const value = plainNumber(match[1]);
+      if (!match[2]) return planScale > 0 ? planMm(value) : value;
+      const real = value * { mm: 1, cm: 10, m: 1000 }[match[2].toLowerCase()];
+      return planScale > 0 ? planMm(real / 10) : real;
+    }
+    const readAngle = text => plainNumber(text.trim().replace(/\s*°$/, ''));
+    const polar = (from, length, angle) => ({ x: from.x + length * Math.cos(angle * Math.PI / 180), y: from.y - length * Math.sin(angle * Math.PI / 180) });
+    // „20,30“ · „20;30“ · „20 30“ · „20,5;30“ · „20.5,30“. Ein einzelnes Komma trennt X und Y (wie in CAD).
+    function splitPair(text) {
+      let parts;
+      if (text.includes(';')) parts = text.split(';');
+      else if (/,\s/.test(text)) parts = text.split(/,\s+/);
+      else if (/\s/.test(text)) parts = text.split(/\s+/);
+      else {
+        parts = text.split(',');
+        if (parts.length === 4) parts = [parts[0] + ',' + parts[1], parts[2] + ',' + parts[3]];
+      }
+      return parts.length === 2 ? parts : null;
+    }
+    // Ergebnis: { point } oder { length } oder { error }.
+    function readPlace(text, from) {
+      text = text.trim();
+      const relative = text.startsWith('@');
+      if (relative) text = text.slice(1).trim();
+      if (relative && !from) return { error: '@ geht erst ab dem zweiten Punkt' };
+      if (text.includes('<')) {
+        const [a, b, more] = text.split('<');
+        const length = readLength(a), angle = readAngle(b);
+        if (!from || more !== undefined || !(length > 0) || !Number.isFinite(angle)) return { error: 'Länge<Winkel, z. B. 50<45' };
+        return { point: polar(from, length, angle) };
+      }
+      const single = readLength(text);
+      // „50,5“ ohne Einheit ist ein Punkt, „50,5 mm“ eine Länge.
+      if (Number.isFinite(single) && !/^[+-]?\d+,\d+$/.test(text)) return relative ? { error: 'Nach @ kommen zwei Werte, z. B. @50,0' } : { length: single };
+      const pair = splitPair(text.replace(/\s+(?=(mm|cm|m)\b)/gi, ''));
+      const [x, y] = pair ? pair.map(readLength) : [NaN, NaN];
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return { error: 'Punkt als X,Y eingeben, z. B. 20,30' };
+      return { point: relative ? { x: from.x + x, y: from.y + y } : { x, y } };
+    }
+    const outside = point => point.x < -1e-6 || point.y < -1e-6 || point.x > page.width + 1e-6 || point.y > page.height + 1e-6;
+    const outsideText = point => pointText(point) + ' liegt außerhalb des Blatts (' + show(toShown(page.width)) + ' × ' + show(toShown(page.height)) + ' ' + unitName() + ')';
+    const angleOf = (a, b) => {
+      const angle = -Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
+      return angle < -1e-9 ? angle + 360 : Math.abs(angle);
+    };
+    const distance = (a, b) => Math.hypot(b.x - a.x, b.y - a.y);
+
+    // ---- Befehle ----
+    // Neue Funktion = neue Zeile: [Name, weitere Namen mit | getrennt, Beschreibung, Ziel]. Ziel ist
+    //   'auswahl' (CSS) = diesen Knopf drücken, ['auswahl', 'auswahl2'] = erst Werkzeug oder Fenster, dann die Option darin,
+    //   '>Menü>Eintrag' = Menüpunkt ausführen, { … } = Werte nacheinander abfragen (Zeichnen oder ein Eingabefeld setzen).
+    const seg = (make, more) => ({ type: 'seg', make, ...more });
+    const box = (shape, more) => ({ type: 'box', shape, ...more });
+    const value = (prompt, apply, more) => ({ type: 'value', prompt, apply, ...more });
+    const control = (selector, prompt, more) => value(prompt, text => setControl(selector, text), { control: selector, ...more });
+    const palette = shape => '#shapePalette [data-shape="' + shape + '"]';
+    const rail = shape => '.rail-shapes [data-rail-shape="' + shape + '"]';
+    const dim = kind => '#normDim-' + kind;
+    const round = number => Math.round(number * 1000) / 1000;
+    const turn = (a, b) => normalizeRotation(Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI);
+    const bar = (a, b, height) => {
+      const size = round(distance(a, b));
+      return { width: size, height, x: (a.x + b.x - size) / 2, y: (a.y + b.y - height) / 2, rotation: turn(a, b) };
+    };
+    const line = (a, b) => ({ ...withDrawStyle(shapePreset('line')), ...bar(a, b, 4) });
+    const wall = (a, b) => {
+      const thickness = Number(planMm(planWallDefaults.thickness).toFixed(6));
+      return { ...shapePreset('line'), color: '#000000', stroke: planScaleValue() <= 50 ? 0.5 : 0.35, ...bar(a, b, thickness), wallThickness: thickness, wallFill: planWallDefaults.fill };
+    };
+    const smallDim = (a, b) => {
+      const object = bar(a, b, 4);
+      return { ...shapePreset('arrowBoth'), arrowsOutside: true, ...object, x: object.x - outsideArrowReach, width: object.width + 2 * outsideArrowReach };
+    };
+    const catalog = [
+      ['Zeichnen mit Werten', [
+        ['Linie', 'l|line', 'Startpunkt, Endpunkt oder Länge und Winkel', seg(line, { chain: true })],
+        ['Doppellinie', 'dl', 'Zwei parallele Linien: Start, Ende oder Länge', seg((a, b) => {
+          const size = round(distance(a, b));
+          return { ...withDrawStyle(shapePreset('doubleLine')), width: 8, height: size, x: (a.x + b.x) / 2 - 4, y: (a.y + b.y - size) / 2, rotation: normalizeRotation(turn(a, b) - 90) };
+        })],
+        ['Pfeil', 'pf', 'Pfeilspitze, Schaftende oder Länge', seg((a, b) => ({ ...shapePreset('arrowRight'), ...bar(b, a, 4) }), { start: 'Pfeilspitze X,Y:', minimum: () => arrowMinimumLength('arrowRight') })],
+        ['Doppelpfeil', 'dpf', 'Erste Spitze, zweite Spitze oder Länge', seg((a, b) => ({ ...shapePreset('arrowBoth'), ...bar(a, b, 4) }), { start: 'Erste Spitze X,Y:', minimum: () => arrowMinimumLength('arrowBoth') })],
+        ['Kleinmaß', 'kleinmass', 'Maß mit Pfeilen außen: zwei Punkte', seg(smallDim)],
+        ['Rechteck', 're|rec|rectangle', 'Ecke, Gegenecke oder Breite und Höhe', box('rect')],
+        ['Quadrat', 'square', 'Ecke, Seitenlänge', box('square', { square: true })],
+        ['Raute', '', 'Ecke, Gegenecke oder Breite und Höhe', box('diamond')],
+        ['Dreieck', '', 'Ecke, Gegenecke oder Breite und Höhe', box('triangle')],
+        ['Dreieck links', 'rechtwinkliges dreieck links', 'Rechter Winkel links unten', box('triangleLeft')],
+        ['Dreieck rechts', 'rechtwinkliges dreieck rechts', 'Rechter Winkel rechts unten', box('triangleRight')],
+        ['Vieleck', 'polygon', 'Ecke, Gegenecke oder Breite und Höhe', box('polygon', { more: { sidesHandle: true } })],
+        ['Ellipse', 'el', 'Ecke, Gegenecke oder Breite und Höhe', box('ellipse')],
+        ['Kreis', 'k|c|circle', 'Mittelpunkt, Radius (d30 = Durchmesser 30)', { type: 'circle' }],
+        ['Kreisbogen', 'b|arc', 'Startpunkt, Endpunkt, Wölbung', { type: 'arc' }],
+        ['Wand', '', 'Bauplan: Startpunkt, Endpunkt oder Länge', seg(wall, { chain: true, plan: true })],
+        ['Baumaß', 'baumass', 'Bauplan: von Punkt zu Punkt', seg((a, b) => ({ ...shapePreset('line'), color: '#000000', stroke: 0.25, ...bar(a, b, 4), planDim: true }), { plan: true })]
+      ]],
+      ['Zeichnen und Ändern mit der Maus', [
+        ['Bézierlinie', 'bezierlinie|bézier-linie|bezier-linie', 'Frei zeichnen, wird zur glatten Kurve', '#bezierLineTool'],
+        ['Bézierkurve', 'bezierkurve|bézier-kurve|bezier-kurve', 'Anfang, Ende, Krümmung', '#bezierPointsTool'],
+        ['Freihand', 'freihandstrich|fineliner', 'Frei zeichnen und schreiben', '#freehandQuick'],
+        ['Freihand in Text', 'in text umwandeln', 'Handschrift wird getippter Text', '#freehandToText'],
+        ['Pinsel', '', 'Malwerkzeug', '#brushTool'],
+        ['Radierer', 'radiergummi', 'Striche und Linien wegwischen', '#eraserTool'],
+        ['Kindermodus', '', 'Malen für Kinder', '>Malen>Kindermodus …'],
+        ['Bogen', '', 'Bogen aufziehen', rail('ellipseArc')],
+        ['Gebogenes Band', '', 'Gebogenen Streifen aufziehen', rail('curvedBand')],
+        ['Stutzen', 'su|trim|linie stutzen', 'Linie bis zum Schnittpunkt wegschneiden', '#trimTool'],
+        ['Schnell stutzen', 'ss', 'Linienstück direkt antippen', '#trimFixTool'],
+        ['Verlängern', 'verlaengern|dehnen|de|extend', 'Linie bis zur nächsten Kante', '#extendTool'],
+        ['Zerlegen', 'ursprung|explode', 'Form in Linien und Bögen teilen', '#explodeTool'],
+        ['Offset', 'versetzen|parallele', 'Parallele Kopie im Abstand', '#offsetTool'],
+        ['Kante brechen', '', 'Ecke mit Fase oder Radius', '#cornerTool'],
+        ['Fase', 'fa', 'Ecke schräg abschneiden', ['#cornerTool', '[data-corner-kind="chamfer"]']],
+        ['Abrunden', 'ab', 'Ecke nach außen runden', ['#cornerTool', '[data-corner-kind="radius"]']],
+        ['Innenradius', 'radius innen', 'Ecke nach innen runden', ['#cornerTool', '[data-corner-kind="inner"]']],
+        ['Farbeimer', 'füllen|fuellen', 'Fläche färben', ['#bucketTool', '[data-bucket-mode="fill"]']],
+        ['Schraffur', 'sch|schraffieren', 'Fläche schraffieren', ['#bucketTool', '[data-bucket-mode="hatch"]']],
+        ['Kontur färben', 'kontur faerben', 'Umrisslinie färben', ['#bucketTool', '[data-bucket-mode="stroke"]']]
+      ]],
+      ['Weitere Formen (werden in Standardgröße eingefügt)', [
+        ['Form', 'form einfügen', 'Auswahl aller Formen', '#addShape'],
+        ['Freiform', 'bézier-freiform', 'Freie Form, Punkte bearbeitbar', palette('freeform')],
+        ['Kreissektor', '', 'Tortenstück', palette('circleSector')],
+        ['Kreisabschnitt', '', 'Zwischen Bogen und Sehne', palette('circleSegment')],
+        ['Bolzen', 'bolzen mit kopf', 'Seitenansicht mit Kopf', palette('symmetricWeb')],
+        ['Scheibe', '', 'Scheibe im Schnitt', palette('splitRect')],
+        ['Gewinde', 'gewinde nach norm', 'Bohrung oder Bolzen M3 bis M30', palette('threadHole')],
+        ['Pfeil nach rechts', '', 'Pfeil in Standardgröße', palette('arrowRight')],
+        ['Pfeil nach links', '', 'Pfeil in Standardgröße', palette('arrowLeft')],
+        ['Gebogener Doppelpfeil', '', 'Bogen mit zwei Spitzen', palette('arrowArc')],
+        ['Beschriftungspfeil', '', 'Hinweislinie mit Spitze', palette('leaderArrow')],
+        ['Positionsballon', '', 'Kreis mit Nummer', palette('positionBalloon')]
+      ]],
+      ['Bemaßung (Kante oder Punkte im Blatt antippen)', [
+        ['Maß Länge', 'mass länge|bem', 'Waagerecht oder senkrecht', dim('linear')],
+        ['Maß parallel', 'mass parallel', 'Parallel zur Kante', dim('aligned')],
+        ['Maß Abstand', 'mass abstand', 'Zwischen zwei parallelen Linien', dim('distance')],
+        ['Maß Winkel', 'mass winkel', 'Zwischen zwei Linien', dim('angle')],
+        ['Maß Durchmesser', 'mass durchmesser|durchmesser', 'Kreis oder Bogen', dim('diameter')],
+        ['Maß Radius', 'mass radius', 'Kreis oder Bogen', dim('radius')],
+        ['Maß Bogen', 'mass bogen|bogenlänge', 'Bogenlänge', dim('arc')],
+        ['Pfeil mit Knick', 'hinweislinie', 'Spitze, Knick, Ende', '#leaderTool'],
+        ['Positionsnummer', 'pos', 'Kreis mit fortlaufender Nummer', '#balloonTool'],
+        ['Maßstab', 'massstab', 'Maßstab der Maßzahlen', '#normDimScale']
+      ]],
+      ['Bauplan', [
+        ['Bauplan-Modus', 'bauplan', 'Ein- und ausschalten', '#planModeToggle'],
+        ['Tür', 'tuer', 'Auf eine Wand tippen', '#planDoorTool', true],
+        ['Fenster', '', 'Auf eine Wand tippen', '#planWindowTool', true],
+        ['Öffnung', 'oeffnung|durchgang', 'Auf eine Wand tippen', '#planOpeningTool', true],
+        ['Träger', 'traeger|sturz', 'Öffnung mit Träger', '#planBeamTool', true],
+        ['Wände verbinden', 'waende verbinden|verbinden', 'Zwei Wände antippen', '#planJoinTool', true]
+      ]],
+      ['Auswählen und Anordnen', [
+        ['Mauszeiger', 'auswahl', 'Markieren und verschieben', '#pointerTool'],
+        ['Hand', 'pan', 'Blatt verschieben', '#handTool'],
+        ['Alles auswählen', 'alles|alle formen auswählen', 'Alle Formen der Ebene', '#selectAllShapes'],
+        ['Gruppieren', 'gruppe', 'Auswahl verbinden', '#groupShapes'],
+        ['Gruppe aufheben', 'gruppierung aufheben', 'Gruppe wieder teilen', '#ungroupShapes'],
+        ['Drehen', 'dr|rotate', 'Fragt den Winkel (+ = nach rechts)', value('Drehwinkel (+ = rechts):', text => {
+          const angle = readAngle(text);
+          if (!Number.isFinite(angle)) return 'Winkel in Grad eingeben, z. B. 90 oder -45';
+          rotateSelection(angle);
+        }, { needs: '#rotateShapes' })],
+        ['90° rechts', 'drehen rechts', 'Auswahl drehen', '>Bild>Drehen>90° nach rechts'],
+        ['90° links', 'drehen links', 'Auswahl drehen', '>Bild>Drehen>90° nach links'],
+        ['180°', '180 grad', 'Auswahl drehen', '>Bild>Drehen>180° drehen'],
+        ['Spiegeln horizontal', 'spiegeln|sp|horizontal spiegeln', 'Links und rechts tauschen', '#mirrorShapesH'],
+        ['Spiegeln vertikal', 'vertikal spiegeln', 'Oben und unten tauschen', '#mirrorShapesV'],
+        ['Vordergrund', 'in den vordergrund', 'Ganz nach vorne', '#arrangeFront'],
+        ['Nach vorne', '', 'Eine Stufe nach vorne', '#arrangeForward'],
+        ['Nach hinten', '', 'Eine Stufe nach hinten', '#arrangeBackward'],
+        ['Hintergrund', 'in den hintergrund', 'Ganz nach hinten', '#arrangeBack'],
+        ['Löschen', 'loeschen|lö|erase', 'Auswahl löschen', '#railDeleteSelected']
+      ]],
+      ['Gewähltes Objekt ändern', [
+        ['Position X', 'x', 'Neuer Wert für X', control('#objectX', 'X:')],
+        ['Position Y', 'y', 'Neuer Wert für Y', control('#objectY', 'Y:')],
+        ['Breite', 'länge', 'Breite, bei Linien die Länge', control('#objectWidth', 'Breite / Länge:')],
+        ['Höhe', 'hoehe', 'Neue Höhe', control('#objectHeight', 'Höhe:')],
+        ['Winkel', 'drehung', 'Drehung C (°) festlegen', control('#objectRotation', 'Winkel C (°):')],
+        ['Ecken', 'eckenzahl', 'Eckenzahl eines Vielecks', control('#polygonSides', 'Anzahl Ecken:')],
+        ['Linienstärke', 'linienstaerke|stärke', 'Stärke in mm, z. B. 0,5', control('#objectStroke', 'Linienstärke (mm):')],
+        ['Linie durchgezogen', 'durchgezogen', 'Linienart', '[data-line-style="solid"]'],
+        ['Linie gestrichelt', 'gestrichelt', 'Linienart', '[data-line-style="dashed"]'],
+        ['Linie gepunktet', 'gepunktet', 'Linienart', '[data-line-style="dotted"]'],
+        ['Strich-Punkt-Linie', 'strichpunkt', 'Linienart', '[data-line-style="dashdot"]'],
+        ['Punkte bearbeiten', '', 'Knoten einer Freiform', '#pathEditOpen'],
+        ['Objekt umbenennen', '', 'Neuer Name', '#objectRename']
+      ]],
+      ['Datei und Bearbeiten', [
+        ['Neu', '', 'Leeres Dokument', '#new'],
+        ['Vorlagen', 'vorlage', 'Fertige Blätter', '#templates'],
+        ['Öffnen', 'oeffnen', 'Datei öffnen', '#open'],
+        ['Speichern', 'sichern', 'Dokument speichern', '#save'],
+        ['Speichern unter', 'exportieren|export', 'Auch PDF, PNG, SVG, DXF, Word', '#saveAs'],
+        ['Drucken', 'plot', 'Drucken oder als PDF sichern', '#print'],
+        ['Autospeichern', 'auto', 'Ein- und ausschalten', '#autosaveToggle'],
+        ['Importieren', 'import', 'Alle unterstützten Dateien', '>Datei>Importieren>Alle unterstützten Dateien …'],
+        ['Import DXF', 'dxf', 'CAD-Zeichnung', '>Datei>Importieren>CAD-Zeichnung (.dxf) …'],
+        ['Import PDF', 'pdf', 'PDF-Datei', '>Datei>Importieren>PDF (.pdf) …'],
+        ['Import Illustrator', '', '.ai-Datei', '>Datei>Importieren>Illustrator (.ai) …'],
+        ['Import SVG', 'svg', 'Vektorgrafik', '>Datei>Importieren>Vektorgrafik (.svg) …'],
+        ['Import Bild', '', 'PNG, JPG, WEBP, GIF, BMP', '>Datei>Importieren>Bild (.png, .jpg, .webp, .gif, .bmp) …'],
+        ['Import Foto als SVG', '', 'Foto in Vektorgrafik umwandeln', '>Datei>Importieren>Foto in Vektorgrafik umwandeln (SVG) …'],
+        ['Import Word', 'word', '.docx-Datei', '>Datei>Importieren>Word (.docx) …'],
+        ['Import PowerPoint', 'powerpoint', '.pptx-Datei', '>Datei>Importieren>PowerPoint (.pptx) …'],
+        ['Import RTF', 'rtf', 'Rich Text', '>Datei>Importieren>Rich Text (.rtf) …'],
+        ['Import Text', '', '.txt-Datei', '>Datei>Importieren>Text (.txt) …'],
+        ['Import Markdown', 'markdown', '.md-Datei', '>Datei>Importieren>Markdown (.md) …'],
+        ['Import CSV', 'csv', 'Tabelle .csv, .tsv', '>Datei>Importieren>Tabelle (.csv, .tsv) …'],
+        ['Zurück', 'zurueck|z|undo|rückgängig|rueckgaengig', 'Letzten Schritt rückgängig', '#undo'],
+        ['Wiederholen', 'redo', 'Schritt wiederholen', '#redo'],
+        ['Kopieren', 'ko', 'Auswahl kopieren', '[data-clipboard="copy"]'],
+        ['Einfügen', 'einfuegen', 'Kopiertes einfügen', '[data-clipboard="paste"]'],
+        ['Ausschneiden', '', 'Markierten Text ausschneiden', '[data-clipboard="cut"]']
+      ]],
+      ['Einfügen', [
+        ['Textfeld', 't|text', 'Neues Textfeld', '#addTextBox'],
+        ['Tabelle', '', 'Zeilen und Spalten wählen', '#addTable'],
+        ['Bild', 'foto', 'Rahmen ziehen, Bild wählen', '#addImage'],
+        ['Link', '', 'Webseite, E-Mail, Telefon …', '#addLink'],
+        ['Formel', '', 'Brüche, Wurzeln …', '>Einfügen>Formel einfügen …'],
+        ['Sonderzeichen', 'symbol', 'Zeichen wie ⌀ ° ±', '>Einfügen>Sonderzeichen/Symbol einfügen …'],
+        ['Text erkennen', 'ocr', 'Aus Foto, Scan oder PDF', '#ocrOpen'],
+        ['Mit KI zeichnen', 'ki zeichnen', 'Motiv beschreiben', '#aiDrawingOpen'],
+        ['Mit KI schreiben', 'ki schreiben', 'Text schreiben lassen', '#aiWritingOpen']
+      ]],
+      ['Text und Absatz (Textfeld anklicken, dann den Befehl)', [
+        ['Schriftart', 'schrift', 'Name eintippen, z. B. Arial', control('#font', 'Schriftart:', { text: true })],
+        ['Schriftgröße', 'schriftgroesse', 'Größe in pt', control('#size', 'Schriftgröße (pt):')],
+        ['Fett', '', '', '[data-command="bold"]'],
+        ['Kursiv', '', '', '[data-command="italic"]'],
+        ['Unterstrichen', 'unterstreichen', '', '[data-command="underline"]'],
+        ['Schriftfarbe', '', 'Gewählte Farbe anwenden', '#fontColorApply'],
+        ['Zeichenabstand', '', 'Enger oder weiter', '#textWidthOpen'],
+        ['Linksbündig', 'linksbuendig', '', '[data-command="justifyLeft"]'],
+        ['Zentriert', '', '', '[data-command="justifyCenter"]'],
+        ['Rechtsbündig', 'rechtsbuendig', '', '[data-command="justifyRight"]'],
+        ['Blocksatz', '', '', '[data-command="justifyFull"]'],
+        ['Text oben', '', 'Vertikal im Textfeld', '#textAlignTop'],
+        ['Text mittig', '', 'Vertikal im Textfeld', '#textAlignMiddle'],
+        ['Text unten', '', 'Vertikal im Textfeld', '#textAlignBottom'],
+        ['Text vertikal', 'vertikal ausrichten', 'Auswahl oben, mittig, unten', '#textAlignOpen'],
+        ['Schriften aktualisieren', '', 'Installierte Schriften neu laden', '#refreshFonts']
+      ]],
+      ['Bild bearbeiten (zuerst ein Bild wählen)', [
+        ['Zuschneiden', '', 'Ränder nach innen ziehen', '#cropImageTool'],
+        ['Begradigen', 'entzerren', 'Drehen und Perspektive', '#straightenImageTool'],
+        ...[['Bild drehen', 'rotate', 'Fein drehen, ±45°'], ['Perspektive vertikal', 'vertical', 'Stürzende Linien'], ['Perspektive horizontal', 'horizontal', 'Waagerechte Perspektive'], ['4 Ecken', 'corners', 'Dokument entzerren']]
+          .map(([name, key, info]) => [name, '', info, ['#straightenImageTool', '[data-straighten="' + key + '"]']]),
+        ['Foto anpassen', '', 'Licht und Farbe', '#adjustImageTool'],
+        ...[['Belichtung', 'exposure'], ['Brillanz', 'brilliance'], ['Glanzlichter', 'highlights'], ['Schatten', 'shadows'], ['Kontrast', 'contrast'], ['Helligkeit', 'brightness'],
+          ['Schwarzpunkt', 'blackPoint'], ['Sättigung', 'saturation'], ['Lebendigkeit', 'vibrance'], ['Wärme', 'warmth'], ['Farbton', 'tint'], ['Schärfe', 'sharpness'],
+          ['Definition', 'definition'], ['Rauschreduzierung', 'noise'], ['Vignette', 'vignette']]
+          .map(([name, key]) => [name, '', 'Regler in „Foto anpassen“', ['#adjustImageTool', '[data-adjust="' + key + '"]']]),
+        ['Transparenz', '', 'Regler in den Eigenschaften', '>Bild>Transparenz …'],
+        ['Vektorisieren', 'in vektorgrafik umwandeln', 'Foto als Flächen nachbauen', '#vectorizeImageTool'],
+        ['Zauberstab', '', 'Hintergrund oder Farben entfernen', '#openImageWand']
+      ]],
+      ['Snap (ein- und ausschalten)', [
+        ['Fang', 'objektfang|ofang', 'Alle Fangpunkte', '#snapMaster'],
+        ['Fang Endpunkt', '', 'Ecken und Enden', '#snap-end'],
+        ['Fang Mittelpunkt', 'fang mitte', 'Mitte einer Linie', '#snap-mid'],
+        ['Fang Zentrum', '', 'Mitte von Kreis und Bogen', '#snap-center'],
+        ['Fang Quadrant', '', '0°, 90°, 180°, 270°', '#snap-quad'],
+        ['Fang Schnittpunkt', '', 'Kreuzungen', '#snap-cross'],
+        ['Fang Lot', 'lot', 'Senkrecht auf die Linie', '#snap-perp'],
+        ['Fang Tangente', 'tangente', 'Berührt Kreis oder Bogen', '#snap-tan'],
+        ['Fang Raster', 'rasterfang', 'Rasterpunkte', '#snapGrid'],
+        ['Fang Winkel', 'winkelfang', 'Feste Winkelschritte', '#snapAngle'],
+        ['Ortho', '', 'Nur waagerecht und senkrecht', '#snapOrtho']
+      ]],
+      ['Seiten und Seitenformat', [
+        ['Seite', 'gehe zu seite', 'Zu einer Seite springen', value('Seite Nr.:', text => {
+          const target = document.querySelector('[data-page-index="' + (Number(text) - 1) + '"]');
+          if (!target) return 'Diese Seite gibt es nicht';
+          target.click();
+        })],
+        ...[['Seite einfügen', 'insert', 'neue seite'], ['Seite duplizieren', 'duplicate', ''], ['Seite löschen', 'delete', ''], ['Seite verschieben', 'move', ''], ['Seite umbenennen', 'rename', '']]
+          .map(([name, key, more]) => [name, more, 'Aktuelle Seite', '#pageActions [data-page-action="' + key + '"]']),
+        ...['A4 Hoch', 'A4 Quer', 'A3 Hoch', 'A3 Quer', 'A5 Hoch', 'A5 Quer'].map(name => [name, '', 'Seitenformat', '>Layout>Seitenformat>' + name]),
+        ['Unendliches Blatt', '', 'Blatt ohne feste Größe', '>Layout>Seitenformat>Unendliches Blatt'],
+        ['Seite & Raster', 'seite und raster', 'Eigenschaften des Blatts', '#showPageProperties'],
+        ['Nullpunkt', '', 'Ab wo X und Y zählen', '#showOriginProperties']
+      ]],
+      ['Raster', [
+        ['Raster', '', 'Ein- und ausblenden', '>Layout>Rastermuster>Raster anzeigen'],
+        ...[['Linienraster', 'lines'], ['Punktraster', 'dots'], ['Kreuzraster', 'crosses'], ['Technisches Raster', 'technical'], ['Liniert', 'ruled'], ['Schreiblern-Lineatur', 'school'], ['Isometrisch', 'iso'], ['Millimeterpapier', 'mm']]
+          .map(([name, key]) => [name, '', 'Rastermuster', '[data-grid-type="' + key + '"]'])
+      ]],
+      ['Ebenen', [
+        ['Ebenen', '', 'Ebenen anzeigen', '#showLayerProperties'],
+        ['Neue Ebene', 'ebene neu', '', '#layerAdd'],
+        ['Ebene umbenennen', '', '', '#layerRename'],
+        ['Ebene nach vorne', '', '', '#layerForward'],
+        ['Ebene nach hinten', '', '', '#layerBackward'],
+        ['Ebene ganz nach vorne', '', '', '#layerToFront'],
+        ['Ebene ganz nach hinten', '', '', '#layerToBack'],
+        ['Ebene löschen', '', 'Mit ihrem Inhalt', '#layerRemove']
+      ]],
+      ['Ansicht, Leisten und Hilfe', [
+        ['Zoom', 'zo', 'Fragt den Wert in Prozent', value('Zoom in %:', text => {
+          const percent = plainNumber(text.replace(/\s*%$/, ''));
+          if (zoomLocked) return 'Die Ansicht ist gesperrt';
+          if (!(percent >= 20 && percent <= 300)) return 'Wert von 20 bis 300 eingeben';
+          window.origoSetZoomPercent(Math.round(percent));
+        })],
+        ['Seitenbreite', '', 'Blatt füllt die Breite', '#viewFitWidth'],
+        ['Ganze Seite', 'zoom alles', 'Komplettes Blatt', '#viewFitPage'],
+        ['Ansicht sperren', '', 'Kein Zoomen und Verschieben', '#viewZoomLock'],
+        ['Future Design', 'dunkel', 'Dunkles Aussehen', '>Ansicht>Design>Future Design'],
+        ['Old Design', 'hell', 'Helles Aussehen', '>Ansicht>Design>Old Design'],
+        ['Eigenschaften', 'ei', 'Eigenschaften des Objekts', '#showObjectProperties'],
+        ...[['Seiten', 'pages'], ['Zeichnen', 'draw'], ['Snap', 'snap'], ['Bemaßung', 'normdim'], ['Eigenschaften', 'properties']]
+          .map(([name, key]) => ['Leiste ' + name, '', 'Ein- und ausblenden', '.panel-tools [data-panel="' + key + '"]']),
+        ...['Datei und Zwischenablage', 'Rückgängig / Wiederholen', 'Ansicht', 'Einfügen', 'Mauszeiger und Hand', 'Auswählen und Gruppieren', 'Drehen und Spiegeln', 'Reihenfolge', 'Bild', 'Schrift', 'Absatz', 'Leisten-Schalter']
+          .map(name => ['Leiste ' + name.replace(' / ', ' und '), '', 'Obere Leiste ein- und ausblenden', '>Layout>Leisten>' + name]),
+        ['Leisten einblenden', '', 'Alle Leisten zeigen', '>Layout>Leisten>Alle einblenden'],
+        ['Leisten ausblenden', '', 'Alle Leisten verstecken', '>Layout>Leisten>Alle ausblenden'],
+        ['Leisten zurücksetzen', 'leisten zuruecksetzen', 'Wie am Anfang', '>Layout>Leisten>Leisten zurücksetzen'],
+        ['Leisten anpassen', '', 'Knöpfe wählen, eigene Leisten', '>Layout>Leisten>Leisten anpassen …'],
+        ['Statusleiste einfach', '', 'Ohne Befehlszeile', '>Layout>Leisten>Statusleiste einfach'],
+        ['Statusleiste professionell', '', 'Mit Befehlszeile; blendet sie hier aus', '>Layout>Leisten>Statusleiste professionell'],
+        ['Befehle', '?|befehlsliste', 'Diese Liste in der Hilfe öffnen', () => showCommandHelp()],
+        ['Hilfe', '', 'Alle Funktionen erklärt', '#helpMenu [data-help-tab="funktionen"]'],
+        ['Symbole und Tasten', 'tastenkürzel', 'Listen zum Nachschlagen', '#helpMenu [data-help-tab="listen"]'],
+        ['KI-Hilfe', 'mit ki dokumente erstellen', 'Mit KI Dokumente erstellen', '#helpMenu [data-help-tab="ki"]'],
+        ['Über ORIGO', 'über|info', 'Version und Lizenz', '>Hilfe>Über ORIGO Studio']
+      ]]
+    ];
+    const find = selector => document.querySelector(selector);
+    // Menüpunkt über seine Beschriftung suchen: '>Layout>Seitenformat>A4 Hoch'.
+    function menuItem(path) {
+      const [, top, ...rest] = path.split('>');
+      let items = window.origoMenus?.().find(([label]) => label === top)?.[1]();
+      let item = null;
+      for (const label of rest) {
+        item = items?.find(entry => entry.label === label);
+        items = item?.sub?.();
+      }
+      return item;
+    }
+    // In dieser Ausgabe fehlende Knöpfe (z. B. KI) fallen weg.
+    const present = target => typeof target !== 'string' || target.startsWith('>') || !!find(target);
+    const groups = catalog.map(([title, rows]) => [title, rows.filter(row => present(row[3])).map(([name, more, info, target, plan]) =>
+      ({ name, key: name.toLowerCase(), short: more.split('|').filter(Boolean), info, target, plan: plan || target.plan }))]);
+    const commands = groups.flatMap(([, rows]) => rows);
+    const matching = text => {
+      const key = text.trim().toLowerCase();
+      if (!key) return [];
+      const exact = commands.filter(command => command.key === key || command.short.includes(key));
+      return [...exact, ...commands.filter(command => !exact.includes(command) && (command.key.startsWith(key) || command.short.some(short => short.startsWith(key))))];
+    };
+
+    let job = null;      // { name, spec, step, points, length, width, angle }
+    let cursor = null;   // gefangener Punkt unter der Maus
+    let last = null, chosen = 0, error = '', ghost = null, press = null;
+
+    const from = () => job?.points?.at(-1) ?? null;
+    // Vorschlag für den Winkel: Richtung der Maus, sonst zuletzt benutzter Winkel, sonst 0°.
+    const defaultAngle = () => cursor && distance(from(), cursor) > 0.1 ? angleOf(from(), cursor) : job.angle ?? 0;
+
+    // Was die Eingabe bedeutet: { place } fertiger Punkt, { next } Zwischenschritt, { error }, dazu text für die Anzeige.
+    function interpret(text) {
+      const { spec, step } = job, base = from(), type = spec.type;
+      const placed = (point, note) => outside(point) ? { error: outsideText(point) } : { place: point, text: note };
+      if (type === 'value') return { value: text.trim() };
+      if (step === 'start') {
+        const result = readPlace(text, null);
+        if (result.point) return placed(result.point, pointText(result.point));
+        return { error: result.error || 'Es fehlt noch Y, z. B. ' + text.trim() + ';30' };
+      }
+      if (step === 'angle') {
+        const angle = text.trim() ? readAngle(text) : defaultAngle();
+        if (!Number.isFinite(angle)) return { error: 'Winkel in Grad eingeben, z. B. 45' };
+        const end = polar(base, job.length, angle);
+        return placed(end, lengthText(job.length) + ' · ' + show(angle) + '° → ' + pointText(end));
+      }
+      if (step === 'height') {
+        const height = readLength(text);
+        if (!Number.isFinite(height) || Math.abs(height) < 0.1) return { error: 'Höhe eingeben, z. B. 30' };
+        return placed({ x: base.x + job.width, y: base.y + height }, lengthText(Math.abs(job.width)) + ' × ' + lengthText(Math.abs(height)));
+      }
+      if (step === 'rise') {
+        const rise = readLength(text);
+        if (!Number.isFinite(rise) || Math.abs(rise) < 0.1) return { error: 'Wölbung (Höhe des Bogens) eingeben, z. B. 10 oder -10' };
+        return { rise, text: 'Wölbung ' + lengthText(Math.abs(rise)) + (rise < 0 ? ' zur anderen Seite' : '') };
+      }
+      if (type === 'circle') {
+        const match = /^\s*([dø])?\s*(.*)$/i.exec(text);
+        const radius = readLength(match[2]) / (match[1] ? 2 : 1);
+        if (!(radius >= 0.1)) return { error: 'Radius eingeben, z. B. 15, oder d30 für den Durchmesser' };
+        if (outside({ x: base.x - radius, y: base.y - radius }) || outside({ x: base.x + radius, y: base.y + radius })) return { error: 'Der Kreis ragt über das Blatt hinaus' };
+        return { place: { x: base.x + radius, y: base.y }, text: 'R ' + lengthText(radius) + ' · Ø ' + lengthText(2 * radius) };
+      }
+      const result = readPlace(text, base);
+      if (result.error) return result;
+      if (result.point) {
+        const comma = /^\d+,\d+$/.test(text.trim()) ? ' (Länge ' + text.trim() + '? Dann mit Punkt: ' + text.trim().replace(',', '.') + ')' : '';
+        return placed(result.point, 'Punkt ' + pointText(result.point) + comma);
+      }
+      if (type !== 'box') return result.length >= 0.1 ? { next: { step: 'angle', length: result.length }, text: 'Länge ' + lengthText(result.length) + ', Enter fragt den Winkel' } : { error: 'Die Länge muss größer als 0 sein' };
+      if (spec.square) return Math.abs(result.length) >= 0.1 ? placed({ x: base.x + result.length, y: base.y + Math.abs(result.length) }, 'Seite ' + lengthText(Math.abs(result.length))) : { error: 'Die Seite darf nicht 0 sein' };
+      return Math.abs(result.length) >= 0.1 ? { next: { step: 'height', width: result.length }, text: 'Breite ' + lengthText(Math.abs(result.length)) + ', Enter fragt die Höhe' } : { error: 'Die Breite darf nicht 0 sein' };
+    }
+
+    // ---- Vorschau auf dem Blatt ----
+    const squareCorner = (a, b) => {
+      const side = Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y));
+      return { x: a.x + (b.x < a.x ? -side : side), y: a.y + (b.y < a.y ? -side : side) };
+    };
+    const svg = (name, attributes) => {
+      const element = document.createElementNS(ns, name);
+      for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
+      return element;
+    };
+    function clearGhost() {
+      ghost?.remove();
+      ghost = null;
+    }
+    function drawGhost() {
+      clearGhost();
+      const base = from(), type = job.spec.type;
+      if (!base) return;
+      const text = input.value.trim();
+      const typed = text || job.step === 'angle' ? interpret(text) : null;
+      let target = typed?.place ?? null, note = typed?.text;
+      if (!target && !text && cursor && job.step === 'end') target = cursor;
+      if (!target && job.step === 'height' && cursor && !text) target = { x: base.x + job.width, y: cursor.y };
+      if (job.step === 'rise') target = job.points[0];
+      if (typed?.next?.length) target = polar(base, typed.next.length, defaultAngle());
+      const { color, stroke } = withDrawStyle(shapePreset('line'));
+      ghost = svg('svg', { viewBox: `0 0 ${page.width} ${page.height}`, preserveAspectRatio: 'none', class: 'line-ghost cmd-ghost' });
+      const paint = { stroke: color, 'stroke-width': stroke, fill: 'none', 'stroke-linecap': 'round' };
+      ghost.append(svg('path', { d: `M${base.x - 2} ${base.y}h4M${base.x} ${base.y - 2}v4`, stroke: '#1d5fd1', 'stroke-width': 0.4, fill: 'none' }));
+      const arc = job.step === 'rise' && (typed?.rise ?? (!text && cursor ? chordArcRise(job.points[0], base, cursor) : 0));
+      if (arc && Math.abs(arc) >= 0.1) {
+        const [a, b] = job.points, middle = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, chord = distance(a, b);
+        const top = { x: middle.x + (b.y - a.y) / chord * arc, y: middle.y - (b.x - a.x) / chord * arc };
+        const radius = chordArcRadius(chord, arc);
+        ghost.append(svg('path', { d: `M${a.x} ${a.y}A${radius} ${radius} 0 0 ${arc > 0 ? 1 : 0} ${top.x} ${top.y}A${radius} ${radius} 0 0 ${arc > 0 ? 1 : 0} ${b.x} ${b.y}`, ...paint }));
+      } else if (target) {
+        if (job.spec.square && !typed) target = squareCorner(base, target);
+        const size = distance(base, target);
+        if (type === 'seg' || type === 'arc') ghost.append(svg('line', { x1: base.x, y1: base.y, x2: target.x, y2: target.y, ...paint }));
+        else if (type === 'circle') ghost.append(svg('circle', { cx: base.x, cy: base.y, r: size, ...paint }));
+        else ghost.append(svg('rect', { x: Math.min(base.x, target.x), y: Math.min(base.y, target.y), width: Math.abs(target.x - base.x), height: Math.abs(target.y - base.y), ...paint }));
+        if (!note) note = type === 'seg' || type === 'arc' ? lengthText(size) + ' · ' + show(angleOf(base, target)) + '°' : type === 'circle' ? 'R ' + lengthText(size) :
+          lengthText(Math.abs(target.x - base.x)) + ' × ' + lengthText(Math.abs(target.y - base.y));
+        const label = svg('text', { x: target.x + 3, y: target.y - 3, class: 'line-len' });
+        label.textContent = size > 0.05 && job.step !== 'rise' ? note : '';
+        ghost.append(label);
+      }
+      paper.append(ghost);
+    }
+
+    // ---- Anzeige über dem Feld: Vorschläge, Deutung der Eingabe oder Fehler ----
+    function promptOf() {
+      const { spec, step } = job;
+      if (spec.type === 'value') return spec.prompt.replace(/:$/, spec.control ? ' ' + currentValue(spec.control) + ':' : ':');
+      if (step === 'start') return spec.start || { box: 'Erste Ecke X,Y:', circle: 'Mittelpunkt X,Y:' }[spec.type] || 'Startpunkt X,Y:';
+      if (step === 'angle') return 'Winkel <' + show(defaultAngle()) + '°>:';
+      if (step === 'height') return 'Höhe:';
+      if (step === 'rise') return 'Wölbung (Höhe):';
+      return spec.type === 'circle' ? 'Radius (d = Ø):' : spec.type !== 'box' ? 'Endpunkt X,Y oder Länge:' : spec.square ? 'Gegenecke X,Y oder Seite:' : 'Gegenecke X,Y oder Breite:';
+    }
+    function refresh() {
+      const prompt = !job ? 'Befehl:' : promptOf();
+      if (promptText.textContent !== prompt) promptText.textContent = promptText.title = prompt;
+      input.placeholder = job ? '' : 'z. B. Linie, ? = Liste';
+      pop.replaceChildren();
+      const row = (text, className) => {
+        const line = document.createElement('div');
+        line.textContent = text;
+        if (className) line.className = className;
+        pop.append(line);
+        return line;
+      };
+      const text = input.value.trim();
+      pop.removeAttribute('role');
+      if (error) row(error, 'cmd-error').setAttribute('role', 'alert');
+      else if (job && job.spec.type !== 'value' && (text || job.step === 'angle')) {
+        const result = interpret(text);
+        row(result.error || result.text);
+      } else if (!job && document.activeElement === input) {
+        const found = matching(text).slice(0, 7);
+        chosen = Math.min(chosen, Math.max(0, found.length - 1));
+        if (found.length) pop.setAttribute('role', 'listbox');
+        found.forEach((command, index) => {
+          const line = row(command.name);
+          line.setAttribute('role', 'option');
+          line.setAttribute('aria-selected', String(index === chosen));
+          const info = document.createElement('small');
+          info.textContent = command.info;
+          line.append(info);
+          line.onpointerdown = event => { event.preventDefault(); run(command); };
+        });
+      }
+      pop.hidden = !pop.childElementCount;
+      input.setAttribute('aria-expanded', String(!pop.hidden));
+      if (job) drawGhost(); else clearGhost();
+    }
+    function fail(message) {
+      error = message;
+      refresh();
+      input.select();
+    }
+    function step(name, values = {}) {
+      Object.assign(job, values, { step: name });
+      input.value = '';
+      error = '';
+      refresh();
+    }
+    const focusField = () => { if (document.activeElement !== input) input.focus({ preventScroll: true }); };
+
+    function stop(message) {
+      if (!job) return;
+      const paperJob = job.spec.type !== 'value';
+      job = null;
+      press = null;
+      cursor = null;
+      input.value = '';
+      error = '';
+      if (paperJob) {
+        paper.classList.remove('line-tool-active');
+        window.origoSnapMarker?.(null);
+        window.origoAngleGuide?.(null);
+      }
+      refresh();
+      if (message) status.textContent = message;
+    }
+    // Der Cursor im Text geht beim Klick in die Befehlszeile verloren: Stelle merken und vor dem Befehl wiederherstellen.
+    let textPlace = null;
+    const editable = node => (node?.nodeType === 1 ? node : node?.parentElement)?.closest?.('[contenteditable="true"]');
+    document.addEventListener('selectionchange', () => {
+      if (foot.contains(document.activeElement)) return;
+      const selection = getSelection(), range = selection.rangeCount && selection.getRangeAt(0);
+      const host = range && editable(range.commonAncestorContainer);
+      if (!host) return;
+      // Als Zeichenzahl merken: Formatieren baut den Text um, die Zeichen bleiben.
+      const before = document.createRange();
+      before.selectNodeContents(host);
+      before.setEnd(range.startContainer, range.startOffset);
+      const start = before.toString().length;
+      textPlace = { host, start, end: start + range.toString().length };
+    });
+    document.addEventListener('pointerdown', event => { if (!foot.contains(event.target) && !editable(event.target)) textPlace = null; }, true);
+    function backToText() {
+      input.blur();
+      const { host, start, end } = textPlace ?? {};
+      if (!host?.isConnected) return false;
+      host.focus({ preventScroll: true });
+      const range = document.createRange(), walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT);
+      range.selectNodeContents(host);
+      let position = 0, begun = false;
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const next = position + node.length;
+        if (!begun && (start < next || (start === end && start === next))) { range.setStart(node, start - position); begun = true; }
+        if (begun && end <= next) { range.setEnd(node, end - position); break; }
+        position = next;
+      }
+      const selection = getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      return true;
+    }
+    const frames = action => requestAnimationFrame(() => requestAnimationFrame(action));
+
+    // Eingabefeld oder Auswahlliste der Eigenschaften setzen; gezeigt und eingegeben wird, was dort steht (im Plan also echte cm).
+    const currentValue = selector => {
+      const target = find(selector);
+      const text = target?.selectedOptions ? target.selectedOptions[0]?.textContent : target && Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').get.call(target);
+      return text ? '<' + String(text).trim().replace('.', ',') + '>' : '';
+    };
+    const usableControl = target => target && !target.disabled && !target.closest('[hidden]');
+    function setControl(selector, text) {
+      const target = find(selector);
+      if (!usableControl(target)) return 'Das geht beim gewählten Objekt nicht';
+      if (target.tagName === 'SELECT') {
+        const number = plainNumber(text);
+        const option = [...target.options].find(entry => !entry.disabled && (Number.isFinite(number) ? plainNumber(entry.value) === number : entry.textContent.trim().toLowerCase() === text.toLowerCase()));
+        if (!option) return '„' + text + '“ steht nicht zur Auswahl';
+        target.value = option.value;
+      } else {
+        const number = plainNumber(text);
+        if (!Number.isFinite(number)) return 'Bitte eine Zahl eingeben';
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(target, String(number));
+        target.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      target.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
+    const notNow = command => fail(command.name + ' ist gerade nicht möglich' + (['#undo', '#redo'].includes(command.target) ? '' : ' – zuerst das Objekt, Bild oder Textfeld wählen'));
+    const visible = element => !!element && !element.disabled && element.getClientRects().length > 0;
+    // Knopf drücken. Ein schon aktives Werkzeug bleibt an (sonst würde der zweite Klick es ausschalten).
+    const drawTool = '.draw-rail button, #normDimRail button[id^="normDim-"], #handTool, #pointerTool, #addImage';
+    function press1(selector) {
+      const button = find(selector);
+      if (!button || button.disabled) return false;
+      if (!(button.matches(drawTool) && button.getAttribute('aria-pressed') === 'true')) button.click();
+      return true;
+    }
+    function run(command) {
+      input.value = '';
+      error = '';
+      chosen = 0;
+      const target = command.target;
+      if (command.plan && !(planScale > 0)) { fail(command.name + ' geht nur auf Bauplan-Blättern, vorher „Bauplan-Modus“ eingeben'); return; }
+      last = command;
+      if (target.type) { startJob(command); return; }
+      // Ab hier gehört die Tastatur dem Werkzeug, dem Fenster oder dem Text (z. B. Wandlänge eintippen).
+      const inText = backToText();
+      refresh();
+      const go = () => {
+        if (typeof target === 'function') target();
+        else if (Array.isArray(target)) {
+          if (!press1(target[0])) { notNow(command); return; }
+          // Fenster und Werkzeug-Optionen brauchen einen Moment (Bild laden).
+          let tries = 0;
+          const second = () => {
+            const option = find(target[1]);
+            if (visible(option)) option.click(); else if (++tries < 40) setTimeout(second, 50);
+          };
+          second();
+        } else if (target.startsWith('>')) {
+          const item = menuItem(target);
+          if (!item || item.disabled?.()) notNow(command); else item.run();
+        } else if (!press1(target)) notNow(command);
+      };
+      if (inText) frames(go); else go();
+    }
+    function startJob(command) {
+      const spec = command.target;
+      if (spec.type === 'value') {
+        const inText = spec.control && ['#font', '#size'].includes(spec.control) && backToText();
+        const begin = () => {
+          const target = spec.control ? usableControl(find(spec.control)) : !spec.needs || !find(spec.needs)?.disabled;
+          if (!target) { notNow(command); focusField(); return; }
+          job = { name: command.name, spec, step: 'value', points: [] };
+          focusField();
+          refresh();
+        };
+        if (inText) frames(begin); else begin();
+        return;
+      }
+      get('pointerTool')?.click();
+      leavePageForDrawing();
+      const layer = layers[activeLayer];
+      if (gridSelected || !layer?.visible) { fail('Zuerst eine sichtbare Ebene wählen'); return; }
+      cursor = null;
+      job = { name: command.name, spec, step: 'start', points: [] };
+      paper.classList.add('line-tool-active');
+      status.textContent = job.name + ': Werte eintippen und mit Enter bestätigen oder Punkte im Blatt anklicken. Esc bricht ab.';
+      focusField();
+      refresh();
+    }
+
+    // ---- Zeichnen ----
+    function insert(a, b, rise) {
+      const { spec, name } = job, size = distance(a, b);
+      let object, text = name + ' ' + lengthText(size);
+      if (spec.type === 'seg') object = spec.make(a, b);
+      else if (spec.type === 'arc') object = setChordArc(withDrawStyle(shapePreset('chordArc')), a, b, rise);
+      else if (spec.type === 'circle') {
+        object = { ...withDrawStyle(shapePreset('ellipse')), x: round(a.x - size), y: round(a.y - size), width: round(2 * size), height: round(2 * size) };
+        text = name + ' R ' + lengthText(size);
+      } else {
+        const width = round(Math.abs(b.x - a.x)), height = round(Math.abs(b.y - a.y));
+        object = { ...withDrawStyle(shapePreset(spec.shape)), ...spec.more, x: round(Math.min(a.x, b.x)), y: round(Math.min(a.y, b.y)), width, height };
+        text = name + ' ' + lengthText(width) + ' × ' + lengthText(height);
+      }
+      recordDocumentHistory();
+      insertLayoutObject(layers[activeLayer], object);
+      recordDocumentHistory();
+      renderLayerSettings();
+      return text + ' eingefügt.';
+    }
+    function place(point) {
+      const layer = layers[activeLayer], { spec } = job;
+      if (gridSelected || !layer?.visible) { stop('Befehl beendet: Die Ebene ist nicht sichtbar.'); return; }
+      const base = from();
+      if (!base) { job.points.push(point); step('end'); return; }
+      if (spec.square) {
+        point = squareCorner(base, point);
+        if (outside(point)) { fail(outsideText(point)); return; }
+      }
+      const small = spec.type === 'box' ? Math.min(Math.abs(point.x - base.x), Math.abs(point.y - base.y)) : distance(base, point);
+      if (small < 0.1) { fail(spec.type === 'box' || spec.type === 'circle' ? 'Das ist zu klein' : 'Endpunkt und Startpunkt sind gleich'); return; }
+      const minimum = spec.minimum?.() ?? 0;
+      if (small < minimum) { fail(job.name + ' muss mindestens ' + lengthText(minimum) + ' lang sein'); return; }
+      if (spec.type === 'arc') { job.points.push(point); cursor = null; step('rise'); return; }
+      const text = insert(base, point);
+      if (spec.chain) {
+        // Wie in CAD: Der Endpunkt ist gleich der Startpunkt der nächsten Linie.
+        job.angle = angleOf(base, point);
+        job.points.push(point);
+        cursor = null;
+        step('end');
+        status.textContent = text + ' Die nächste beginnt am Endpunkt; Enter ohne Eingabe beendet.';
+      } else stop(text);
+      focusField();
+    }
+    function bend(rise) {
+      if (!(Math.abs(rise) >= 0.1)) { fail('Der Bogen ist zu flach'); return; }
+      stop(insert(job.points[0], job.points[1], rise));
+    }
+    function enter() {
+      const text = input.value;
+      if (!job) {
+        const command = text.trim() ? matching(text)[chosen] : last;
+        if (command) run(command);
+        else if (text.trim()) fail('Unbekannter Befehl „' + text.trim() + '“');
+        return;
+      }
+      if (!text.trim() && job.step !== 'angle') {
+        if (['height', 'rise'].includes(job.step)) fail(job.step === 'rise' ? 'Wölbung eingeben, z. B. 10' : 'Höhe eingeben, z. B. 30');
+        else stop(job.name + ' beendet.');
+        return;
+      }
+      const result = interpret(text);
+      if (result.error) fail(result.error);
+      else if (result.value !== undefined) {
+        const { spec, name } = job;
+        const message = spec.apply(result.value);
+        if (message) fail(message); else { stop(name + ': ' + result.value); focusField(); }
+      } else if (result.rise !== undefined) bend(result.rise);
+      else if (result.place) place(result.place);
+      else step(result.next.step, result.next);
+    }
+
+    input.addEventListener('input', () => { error = ''; chosen = 0; refresh(); });
+    input.addEventListener('focus', refresh);
+    input.addEventListener('blur', () => { if (!job) { error = ''; refresh(); } });
+    field.addEventListener('pointerdown', event => { if (event.target !== input) { event.preventDefault(); focusField(); } });
+    input.addEventListener('keydown', event => {
+      const command = event.ctrlKey || event.metaKey;
+      if (event.isComposing) return;
+      if (event.key === 'Enter') { event.preventDefault(); event.stopPropagation(); enter(); return; }
+      if (event.key === 'Escape' && !job) { event.preventDefault(); event.stopPropagation(); input.value = ''; error = ''; input.blur(); return; }
+      if (command && event.key.toLowerCase() === 'z' && !event.shiftKey && !input.value) {
+        // Leeres Feld: letzte Linie zurücknehmen und am vorigen Punkt weitermachen.
+        event.preventDefault();
+        event.stopPropagation();
+        if (job && (!job.spec.chain || job.points.length < 2) && job.spec.type !== 'value') { if (job.points.length) { job.points.pop(); step('start'); } return; }
+        get('undo').click();
+        if (job) { job.points.pop(); step('end'); }
+        focusField();
+        return;
+      }
+      if (!job && ['ArrowDown', 'ArrowUp'].includes(event.key)) {
+        event.preventDefault();
+        const count = pop.querySelectorAll('[role=option]').length;
+        if (count) { chosen = (chosen + (event.key === 'ArrowDown' ? 1 : count - 1)) % count; refresh(); }
+      }
+      if (!command && !event.altKey && !/^F\d/.test(event.key) && event.key !== 'Tab') event.stopPropagation();
+    });
+    window.addEventListener('keydown', event => {
+      if (!job || event.key !== 'Escape' || document.querySelector('dialog[open]')) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      // Aus der Zwischenfrage (Winkel, Höhe, Wölbung) geht es erst einen Schritt zurück.
+      if (['angle', 'height', 'rise'].includes(job.step)) {
+        if (job.step === 'rise') job.points.pop();
+        step('end');
+      } else stop(job.name + ' beendet.');
+    }, true);
+
+    // ---- Punkte mit der Maus (oder Finger/Stift), mit demselben Fang wie das Linien-Werkzeug ----
+    const usable = event => job && job.spec.type !== 'value' && paper.contains(event.target) && !document.body.classList.contains('hand-tool-active') &&
+      !document.body.classList.contains('middle-panning') && !document.querySelector('dialog[open]');
+    function pick(event) {
+      const box = paper.getBoundingClientRect();
+      const raw = { x: (event.clientX - box.left) * page.width / box.width, y: (event.clientY - box.top) * page.height / box.height };
+      const base = from();
+      const point = !base ? gridSnapPoint(raw) : !['seg', 'arc'].includes(job.spec.type) || job.step === 'rise' ? window.origoObjectSnap?.(raw, base, { tangent: false }) || gridSnapPoint(raw) :
+        window.origoOrthoSnap?.(raw, base) || window.origoObjectSnap?.(raw, base) || angleSnapPoint(raw, base, event);
+      return { x: Math.min(page.width, Math.max(0, point.x)), y: Math.min(page.height, Math.max(0, point.y)) };
+    }
+    function pickPlace(event) {
+      cursor = pick(event);
+      const base = from();
+      let point = cursor;
+      if (job.step === 'rise') { bend(chordArcRise(job.points[0], base, cursor)); return; }
+      if (job.step === 'angle') point = polar(base, job.length, defaultAngle());
+      if (job.step === 'height') point = { x: base.x + job.width, y: cursor.y };
+      if (job.spec.type === 'circle' && base) {
+        const r = distance(base, cursor);
+        if (outside({ x: base.x - r, y: base.y - r }) || outside({ x: base.x + r, y: base.y + r })) { fail('Der Kreis ragt über das Blatt hinaus'); return; }
+      }
+      if (outside(point)) fail(outsideText(point)); else place(point);
+    }
+    window.addEventListener('pointerdown', event => {
+      if (!usable(event) || event.button === 1) return;
+      if (event.pointerType === 'touch') {
+        // Zwei Finger verschieben oder zoomen das Blatt: dann keinen Punkt setzen.
+        if (!event.isPrimary) { press = null; return; }
+      }
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (event.button !== 0) return;
+      press = { id: event.pointerId, x: event.clientX, y: event.clientY, touch: event.pointerType === 'touch' };
+      if (!press.touch) pickPlace(event);
+    }, true);
+    window.addEventListener('pointermove', event => {
+      if (!usable(event) || (event.pointerType === 'touch' && !press)) return;
+      cursor = pick(event);
+      refresh();
+    }, true);
+    window.addEventListener('pointerup', event => {
+      if (!press || press.id !== event.pointerId) return;
+      const { x, y, touch } = press;
+      press = null;
+      if (!job) return;
+      const moved = Math.hypot(event.clientX - x, event.clientY - y) > (touch ? 12 : 6);
+      // Maus und Stift: Tippen, Tippen oder in einem Zug vom Start zum Ende ziehen.
+      if (usable(event) && (touch ? !moved : moved)) pickPlace(event);
+      if (job) setTimeout(focusField, 0);
+    }, true);
+    window.addEventListener('pointercancel', () => { press = null; }, true);
+    // Rechtsklick wirkt wie Enter.
+    window.addEventListener('contextmenu', event => {
+      if (!usable(event)) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (event.pointerType !== 'touch') enter();
+      if (job) focusField();
+    }, true);
+
+    // Ausgeblendete Statusleiste beendet den Befehl; ein anderes Werkzeug auch (Skript „Neues Werkzeug beendet das alte“).
+    new MutationObserver(() => { if (!document.documentElement.classList.contains('status-pro')) stop(); })
+      .observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+
+    // ---- Befehlsliste in der Hilfe (Reiter „Symbole & Tasten“), aus derselben Liste gebaut ----
+    function buildCommandHelp() {
+      const target = document.getElementById('helpCommandGroups');
+      if (!target || target.childElementCount) return;
+      const element = (tag, text, className) => {
+        const node = document.createElement(tag);
+        if (text) node.textContent = text;
+        if (className) node.className = className;
+        return node;
+      };
+      for (const [title, rows] of groups) {
+        const block = element('section', '', 'hl-group'), table = element('table', '', 'hl-table hl-commands'), body = element('tbody');
+        table.innerHTML = '<colgroup><col style="width:32%"><col style="width:30%"><col></colgroup><thead><tr><th scope="col">Befehl</th><th scope="col">Geht auch</th><th scope="col">Was er macht</th></tr></thead>';
+        for (const command of rows) {
+          const line = element('tr'), name = element('th', command.name);
+          name.scope = 'row';
+          line.append(name, element('td', command.short.join(', ')), element('td', command.info || command.name));
+          body.append(line);
+        }
+        table.append(body);
+        block.append(element('h4', title), table);
+        target.append(block);
+      }
+      const count = document.getElementById('helpCommandCount');
+      if (count) count.textContent = commands.length + ' Befehle';
+    }
+    const listsInit = window.origoHelpListsInit;
+    window.origoHelpListsInit = () => { buildCommandHelp(); listsInit?.(); };
+    function showCommandHelp() {
+      find('#helpMenu [data-help-tab="listen"]')?.click();
+      frames(() => document.querySelector('.hl-list[data-list="befehle"]')?.scrollIntoView({ block: 'start' }));
+    }
+    window.origoCommand = { list: () => groups, run: name => { const command = commands.find(entry => entry.name === name); if (command) run(command); }, cancel: () => stop(), active: () => !!job };
+    refresh();
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setup); else setup();
+})();
+</script>
 </body>
 </html>
