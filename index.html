@@ -43259,6 +43259,15 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
    Quelle: Projektdateien design-future/ (farben.py, future.css, future.js, einbauen.py).
    Feste Farben im übrigen CSS stehen als var(--fb-…, alter Wert): b = Fläche, t = Text/Linie, l = Rahmen. */
 .future-foot, .future-switch { display: none; }
+/* Sonne/Mond oben rechts: in beiden Designs an derselben Stelle (links neben „Auto“), ein Klick wechselt. */
+@media screen {
+  body:not(.phone) .app-toolbar > .future-switch { grid-column: 3; grid-row: 1; justify-self: end; align-self: center; box-sizing: border-box; display: inline-flex; align-items: center; gap: 2px; height: 32px; padding: 3px; margin: 0 92px 0 0; border: 1px solid #c3cddb; border-radius: 17px; background: #edf1f7; }
+  .future-switch button { display: grid; place-items: center; width: 34px; min-width: 0; height: 24px; padding: 0; border: 0; border-radius: 12px; background: transparent; color: #5d6b7f; }
+  .future-switch button:hover { background: #dbe5f5; }
+  .future-switch button[aria-pressed=true], .future-switch button[aria-pressed=true]:hover { background: #fff; color: #d97706; box-shadow: 0 1px 3px #17223440; }
+  .future-switch svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  body:not(.phone) .app-toolbar > #autosaveToggle { justify-self: end; }
+}
 @media screen {
   html.design-future {
     --fb-c9ced6: #2a4470; --fb-d3e2fb: #1e3050; --fb-dbe7fb: #1b2d4a; --fb-dbeafe: #1b2c48; --fb-dce4ee: #1f3253; --fb-dce9fa: #1b2d4a; --fb-e1ebf7: #1b2c49; --fb-e3e9f2: #1c2d4b; --fb-e3f5ea: #1a452b; --fb-e6eefb: #192843; --fb-e6efff: #182740; --fb-e7effb: #182842; --fb-e8edf4: #1a2a46; --fb-e8eef7: #192944; --fb-e9f0fb: #182741; --fb-e9f2fd: #17263f; --fb-edf2f8: #182740; --fb-eef3f9: #17263e; --fb-eef3fa: #17253e; --fb-eef3fb: #17253d; --fb-f0f4f8: #17253e; --fb-f0f5fb: #16243c; --fb-f1f3f6: #17263e; --fb-f1f5fa: #16243c; --fb-f2a7b4: #5c232d; --fb-f2f5fa: #16243b; --fb-f2f6fb: #16233a; --fb-f2f6fc: #15233a; --fb-f3f6fa: #16233a; --fb-f3f7ff: #142137; --fb-f6f8fb: #152138; --fb-f6f9fd: #142136; --fb-f8fafd: #142035; --fb-fdecec: #3f1818; --fb-fdecee: #3f181d; --fb-fff: #111c2f; --fb-fff1a6: #584f21; --fb-fff3bf: #4f461e; --fb-fff7e6: #413418; --fb-fff7f8: #131f34; --fb-fff8e6: #413518; --fb-ffffff40: #111c2f40; --fb-ffffffb3: #111c2fb3; --fb-ffffffe6: #111c2fe6; --fb-ffffffeb: #111c2feb; --fb-white: #111c2f; --fl-12a150: #31e880; --fl-173b6b: #4282d6; --fl-1d5fd1: #3575e3; --fl-1f5fae: #3c84dc; --fl-1f5fbf: #3a7cdf; --fl-244c87: #4a7fcf; --fl-2764ad: #4486d5; --fl-2864bc: #427ed7; --fl-2b5ea8: #4880d0; --fl-4f2a86: #8150c8; --fl-8b470e: #ea842f; --fl-9fb0c6: #334e7d; --fl-9fb0c8: #334e7c; --fl-a9c3ef: #2c446d; --fl-aab8cb: #314b78; --fl-aebbd0: #304975; --fl-b4bcc7: #304a76; --fl-b6cbef: #2b4268; --fl-b9c5d6: #2e4670; --fl-b9c6d6: #2e4670; --fl-bccde0: #2c436b; --fl-becddd: #2c446c; --fl-c3cfdd: #2b436a; --fl-c3d0e2: #2b4268; --fl-c4d0df: #2b4269; --fl-c62828: #d84040; --fl-c9d3e2: #2a4067; --fl-c9d4e3: #2a4066; --fl-c9d5e3: #2a4066; --fl-cbd7e5: #293f65; --fl-cdd7e4: #293f65; --fl-ced9e7: #293e63; --fl-cfd8e5: #293f64; --fl-d3dce8: #283d61; --fl-d3dcea: #283d61; --fl-d4def0: #273b5f; --fl-d6e2f5: #263a5c; --fl-d99aa3: #7e303b; --fl-dce4ee: #263a5d; --fl-dde5ef: #263a5c; --fl-e1e8f1: #25395a; --fl-e3b65c: #7e6430; --fl-e3e9f2: #243859; --fl-e7a3a3: #7e3030; --fl-e7c2c7: #7e303a; --fl-edf1f7: #223554; --fl-eef2f7: #223554; --fl-f0a500: #ffb71a; --fl-f5a623: #f5a623; --fl-fff: #1f304c; --fl-white: #1f304c; --ft-0b7a3b: #69f2a4; --ft-0f1c30: #cad8ed; --ft-10203a: #c6d5ec; --ft-133f86: #709feb; --ft-136a77: #72d9e9; --ft-15803d: #73e89f; --ft-167451: #76e5bc; --ft-173e72: #77a6e4; --ft-17417c: #75a4e5; --ft-18253a: #c2d3eb; --ft-1a5fb4: #70a7ea; --ft-1b2330: #c5d5ec; --ft-1c6a43: #7eddad; --ft-1d2433: #c3d3eb; --ft-1d2733: #c3d3eb; --ft-1d2a3d: #bfd0ea; --ft-1d2b3d: #bfd0ea; --ft-1d5fd1: #709deb; --ft-1d6fb8: #72b1e9; --ft-1d7a55: #7be0b8; --ft-1e2a3a: #c0d1ea; --ft-1f5fae: #74a7e6; --ft-1f5fbf: #73a2e8; --ft-22324a: #b8cbe7; --ft-23406b: #84a5d7; --ft-235b9b: #7aaae1; --ft-236d64: #83d7cd; --ft-2563ad: #79a9e2; --ft-2864bc: #78a3e2; --ft-2a3646: #b6c9e7; --ft-2a3950: #b2c6e5; --ft-2b3a50: #b1c6e5; --ft-2b5ea8: #7da5de; --ft-34465c: #a9c0e2; --ft-375775: #90aecb; --ft-39475a: #a8bfe2; --ft-3d2400: #fbbb60; --ft-40536c: #9db7de; --ft-43506a: #9db7de; --ft-44526a: #9cb7de; --ft-46505f: #a0b9df; --ft-475a74: #97b3dc; --ft-566174: #91aeda; --ft-5a6b80: #8aa9d8; --ft-5b6578: #8dacd9; --ft-5b6676: #8eacd9; --ft-5b6779: #8dabd9; --ft-5b6b80: #8aa9d8; --ft-5b6b82: #89a9d8; --ft-684499: #a98ecd; --ft-69489e: #a68fcc; --ft-6a778a: #80a2d5; --ft-6b778c: #7ea1d4; --ft-6d3fb5: #a586d5; --ft-7342a1: #ae8bd0; --ft-7a4600: #fbb960; --ft-7a8799: #7398d0; --ft-8a94a3: #6890cd; --ft-8a97a8: #668fcc; --ft-97431b: #e69975; --ft-996100: #fbc260; --ft-9a6b00: #fbcc60; --ft-a83c4d: #d48793; --ft-b3261e: #e87973; --ft-b42318: #ec786f; --ft-b5650d: #f4b167; --ft-b7791f: #e7b873; --ft-c2410c: #f58f65; --ft-c2414f: #d7838d; --ft-c62828: #e47777; --ft-d32020: #ea7171; --ft-e3262b: #ec6e72; --ft-f08c00: #fbba60; --ft-f59e0b: #f9c162;
@@ -43297,10 +43306,10 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
   html.design-future .app-toolbar > .brand img { width: 34px; height: 44px; margin: -6px 5px -6px -3px; object-fit: cover; object-position: 0 50%; filter: drop-shadow(0 0 7px #2b8cff80); transform: none; }
   html.design-future .app-toolbar > .brand::before { content: 'Origo'; order: 1; }
   html.design-future .app-toolbar > .brand::after { content: 'Studio'; order: 2; margin-left: 5px; font-weight: 400; font-size: 16px; color: #dbe7fa; }
-  html.design-future .future-switch { grid-column: 3; grid-row: 1; justify-self: end; display: inline-flex; align-items: center; gap: 2px; height: 32px; padding: 3px; margin-right: 92px; border: 1px solid var(--future-line); border-radius: 17px; background: #0d182a; }
-  html.design-future .future-switch button { display: grid; place-items: center; width: 34px; height: 24px; padding: 0; border: 0; border-radius: 12px; background: transparent; color: #dce8fb; }
+  html.design-future body:not(.phone) .app-toolbar > .future-switch { border-color: var(--future-line); background: #0d182a; }
+  html.design-future .future-switch button { color: #dce8fb; }
+  html.design-future .future-switch button:hover { background: #21375c; }
   html.design-future .future-switch button[aria-pressed=true] { background: linear-gradient(180deg, #2f6fc4, #1b4a90); color: #fff; box-shadow: 0 0 10px -2px #2b8cff; }
-  html.design-future .future-switch svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   html.design-future .app-toolbar > #autosaveToggle { grid-column: 3; justify-self: end; right: 0; top: 0; color: #dce8fb; }
   html.design-future .autosave-toggle .raster-switch { background: #33486c; }
   html.design-future :is(.autosave-toggle .raster-switch:checked) { background: #2b8cff; box-shadow: 0 0 9px -1px #2b8cff; }
@@ -43457,10 +43466,15 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
   const sun = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3 7 7M17 17l1.7 1.7M18.7 5.3 17 7M7 17l-1.7 1.7"/></svg>';
   const moon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.2A8 8 0 0 1 9.8 4.5a8 8 0 1 0 9.7 9.7z"/></svg>';
   const switcher = make('<div class="future-switch" role="group" aria-label="Design">' +
-    '<button type="button" data-design="old" aria-pressed="false" title="Old Design (hell)" aria-label="Old Design">' + sun + '</button>' +
-    '<button type="button" data-design="future" aria-pressed="true" title="Future Design (dunkel)" aria-label="Future Design">' + moon + '</button></div>');
+    '<button type="button" data-design="old" aria-pressed="false" aria-label="Old Design">' + sun + '</button>' +
+    '<button type="button" data-design="future" aria-pressed="true" aria-label="Future Design">' + moon + '</button></div>');
   document.querySelector('header.app-toolbar')?.append(switcher);
-  for (const button of switcher.children) button.onclick = () => set(button.dataset.design);
+  // Ein Klick auf den Schalter wechselt immer zum anderen Design, egal ob auf Sonne oder Mond.
+  switcher.onclick = event => { if (event.target.closest('button')) set(wanted === 'future' ? 'old' : 'future'); };
+  const showSwitch = () => {
+    for (const button of switcher.children) button.setAttribute('aria-pressed', String(button.dataset.design === wanted));
+    switcher.title = wanted === 'future' ? 'Zu Old Design wechseln (hell)' : 'Zu Future Design wechseln (dunkel)';
+  };
 
   const foot = make('<footer class="future-foot" aria-label="Zoom, Seite, Drucken und Exportieren">' +
     '<button type="button" class="future-round future-info" data-foot="info" title="Hilfe: alle Funktionen" aria-label="Hilfe">i</button>' +
@@ -43505,6 +43519,7 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
 
   const themeColor = document.querySelector('meta[name="theme-color"]');
   function apply() {
+    showSwitch();
     const on = wanted === 'future' && !phone();
     if (themeColor) themeColor.content = on ? '#0a1120' : '#ffffff';
     if (on === active()) { refresh(); return; }
