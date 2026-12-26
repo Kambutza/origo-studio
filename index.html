@@ -43303,7 +43303,9 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
   html.design-future .menu-bar > button { border-radius: 8px; }
   html.design-future .menu-bar > button:is(:hover, [aria-expanded="true"]) { background: #1d3965; color: #fff; }
   html.design-future .app-toolbar > .brand { grid-column: 1; display: flex; align-items: center; padding: 0; color: #fff; font: 700 18px/1 "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; letter-spacing: .01em; }
-  html.design-future .app-toolbar > .brand img { width: 34px; height: 44px; margin: -6px 5px -6px -3px; object-fit: cover; object-position: 0 50%; filter: drop-shadow(0 0 7px #2b8cff80); transform: none; }
+  /* Nur der Schriftzug, ohne Markensymbol (Leo, 26.12.2026). Das Bild bleibt im Dokument, „Über ORIGO Studio“ nutzt es. */
+  html.design-future .app-toolbar > .brand img { display: none; }
+  html:not(.design-future) body:not(.phone) .app-toolbar > .brand img { margin-left: -23px; clip-path: inset(0 0 0 25.7%); }
   html.design-future .app-toolbar > .brand::before { content: 'Origo'; order: 1; }
   html.design-future .app-toolbar > .brand::after { content: 'Studio'; order: 2; margin-left: 5px; font-weight: 400; font-size: 16px; color: #dbe7fa; }
   html.design-future body:not(.phone) .app-toolbar > .future-switch { border-color: var(--future-line); background: #0d182a; }
@@ -43471,7 +43473,7 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
     '<button type="button" data-design="future" aria-pressed="true" aria-label="Future Design">' + moon + '</button></div>');
   document.querySelector('header.app-toolbar')?.append(switcher);
   // Ein Klick auf den Schalter wechselt immer zum anderen Design, egal ob auf Sonne oder Mond.
-  switcher.onclick = event => { if (event.target.closest('button')) set(wanted === 'future' ? 'old' : 'future'); };
+  switcher.onclick = () => set(wanted === 'future' ? 'old' : 'future');
   const showSwitch = () => {
     for (const button of switcher.children) button.setAttribute('aria-pressed', String(button.dataset.design === wanted));
     switcher.title = wanted === 'future' ? 'Zu Old Design wechseln (hell)' : 'Zu Future Design wechseln (dunkel)';
