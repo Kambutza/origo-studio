@@ -43403,7 +43403,7 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
   html.design-future .app-toolbar > .brand { grid-column: 1; display: flex; align-items: center; padding: 0; color: #fff; font: 700 18px/1 "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; letter-spacing: .01em; }
   /* Nur der Schriftzug, ohne Markensymbol (Leo, 26.12.2026). Das Bild bleibt im Dokument, „Über ORIGO Studio“ nutzt es. */
   html.design-future .app-toolbar > .brand img { display: none; }
-  html:not(.design-future) body:not(.phone) .app-toolbar > .brand img { margin-left: -23px; clip-path: inset(0 0 0 25.7%); }
+  html:not(.design-future) body:not(.phone) .app-toolbar > .brand { display: none; }
   html.design-future .app-toolbar > .brand::before { content: 'Origo'; order: 1; }
   html.design-future .app-toolbar > .brand::after { content: 'Studio'; order: 2; margin-left: 5px; font-weight: 400; font-size: 16px; color: #dbe7fa; }
   html.design-future body:not(.phone) .app-toolbar > .future-switch { border-color: var(--future-line); background: #0d182a; }
