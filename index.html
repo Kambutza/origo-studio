@@ -1532,6 +1532,11 @@ body.phone .brush-options .brush-part { flex-wrap: wrap; }
 @media print { .arc-frame { display: none !important; } }
 .paper.line-tool-active, .paper.line-tool-active * { cursor: crosshair; touch-action: none; }
 .paper.chord-arc-tool-active, .paper.chord-arc-tool-active * { cursor: crosshair; touch-action: none; }
+/* Zeichenwerkzeug aktiv: Der Zeiger bleibt das Werkzeug, auch über Objekten (sonst Verschiebekreuz) und Griffen. Nicht beim Blatt-Verschieben. */
+:root:not(.bar-lift-active) body:not(.middle-panning, .hand-tool-active) .paper:is(.line-tool-active, .chord-arc-tool-active, .freehand-active, .point-tool-active):not(.bucket-tool-active, .eraser-tool-active),
+:root:not(.bar-lift-active) body:not(.middle-panning, .hand-tool-active) .paper:is(.line-tool-active, .chord-arc-tool-active, .freehand-active, .point-tool-active):not(.bucket-tool-active, .eraser-tool-active) :not(input, select, textarea) { cursor: crosshair !important; }
+:root:not(.bar-lift-active) body:not(.middle-panning, .hand-tool-active) .paper.eraser-tool-active,
+:root:not(.bar-lift-active) body:not(.middle-panning, .hand-tool-active) .paper.eraser-tool-active :not(input, select, textarea) { cursor: var(--eraser-cursor, crosshair) !important; }
 .chord-arc-ghost .chord { stroke: #2b5ea8; stroke-width: .25; stroke-dasharray: 1.2 1; fill: none; }
 .chord-arc-ghost .dot { fill: #fff; stroke: #2b5ea8; stroke-width: .3; }
 .arc-handle.chord-arc-apex { background: #2b5ea8; border-color: #173a6e; }
@@ -38154,11 +38159,13 @@ body.touch-ui #format > .panel-tools { order: 5; }
     armed = true;
     points = [];
     button.setAttribute('aria-pressed', 'true');
+    paper.classList.add('point-tool-active');
     prompt();
   }
   function disarm() {
     if (!armed && !ghost) return;
     armed = false;
+    paper.classList.remove('point-tool-active');
     points = [];
     downPointer = null;
     clearGhost();
@@ -38369,11 +38376,13 @@ body.touch-ui #format > .panel-tools { order: 5; }
     armed = true;
     points = [];
     button.setAttribute('aria-pressed', 'true');
+    paper.classList.add('point-tool-active');
     prompt();
   }
   function disarm() {
     if (!armed && !ghost) return;
     armed = false;
+    paper.classList.remove('point-tool-active');
     points = [];
     downPointer = null;
     clearGhost();
