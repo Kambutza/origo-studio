@@ -6962,7 +6962,9 @@ function drawShapeBase(object) {
   const preview = object.width === undefined;
   // Keep tiny details visible even when the stored stroke is wider than their box.
   const shortestSide = Math.min(object.width, object.height);
-  if (shortestSide < 1 && (object.stroke ?? 0.7) > shortestSide / 2) {
+  // An open polyline that runs almost level or upright has a flat box that says nothing about its stroke.
+  const flatLine = object.shape === 'freeform' && object.outline && !object.pathClosed && Math.max(object.width, object.height) >= 1;
+  if (!flatLine && shortestSide < 1 && (object.stroke ?? 0.7) > shortestSide / 2) {
     object = { ...object, stroke: shortestSide / 2 };
   }
   svg.setAttribute('viewBox', preview ? '-8 -8 116 116' : '0 0 100 100');
