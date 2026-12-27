@@ -1299,7 +1299,7 @@ body:not(.phone) .file-tools > #autosaveToggle { position: absolute; top: 54px; 
   #rotateShapes { order: 5; } #mirrorShapesH { order: 5; } #mirrorShapesV { order: 6; } #mirrorShapesV + .tb-sep { order: 7; }
   #arrangeFront { order: 8; } #arrangeForward { order: 9; } #arrangeBackward { order: 10; } #arrangeBack { order: 11; }
   .object-tools > #addTextBox { order: 1; } .object-tools > #addLink { order: 1; } .object-tools > #addTable { order: 2; } .object-tools > #addImage { order: 3; } .object-tools > #ocrOpen { order: 3; }
-  .object-tools > #addShape { order: 4; } .object-tools > #formulaOpen { order: 5; } .object-tools > #symbolOpen { order: 5; } .object-tools > .freehand-toolbar { order: 6; }
+  .object-tools > #addMap { order: 3; } .object-tools > #addShape { order: 4; } .object-tools > #formulaOpen { order: 5; } .object-tools > #symbolOpen { order: 5; } .object-tools > .freehand-toolbar { order: 6; }
 
   .tb-sep { flex: none; align-self: center; width: 1px; height: 22px; margin: 0 5px; background: var(--o-border-strong); opacity: .7; }
 
@@ -1997,6 +1997,7 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
     <button id="addTable" type="button" title="Tabelle einfügen" aria-label="Tabelle einfügen"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><g class="rh"><rect class="P" x="2.5" y="4" width="19" height="16.5"/><rect class="B" x="2.5" y="4" width="19" height="5"/><path class="T" d="M2.5 14.7H21.5M8.8 4V20.5M15.2 4V20.5"/></g></svg></button>
     <button id="addImage" type="button" aria-pressed="false" title="Bild einfügen: Rahmen auf dem Blatt ziehen, dann Bild wählen. Die längste Seite bestimmt die Größe." aria-label="Bild einfügen"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><g class="rh"><rect class="P" x="2.5" y="4" width="19" height="16.5"/><path class="B" d="M2.5 18 8.5 10.5 13 16 16 13 21.5 18.5V20.5H2.5Z"/><circle class="Y" cx="16.6" cy="8.4" r="1.9"/></g></svg></button>
     <button id="ocrOpen" type="button" title="Text erkennen: Foto, Scan oder PDF als bearbeitbares ORIGO-Dokument (offline)" aria-label="Text aus Bild oder PDF erkennen" aria-haspopup="dialog" aria-controls="ocrDialog"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><g class="rh"><path class="L" d="M2.5 7V2.5H7M17 2.5H21.5V7M21.5 17V21.5H17M7 21.5H2.5V17"/><path class="BS" d="M5.6 8.2C7.3 8.2 8.2 9.7 8.2 12S7.3 15.8 5.6 15.8 3 14.3 3 12 3.9 8.2 5.6 8.2ZM14.3 9.7C13.9 8.7 13.2 8.2 12.4 8.2 10.8 8.2 10 9.7 10 12S10.8 15.8 12.4 15.8C13.2 15.8 13.9 15.3 14.3 14.3M16.5 16.5V8.2H18.5C20 8.2 20.7 9.1 20.7 10.2S20 12.3 18.5 12.3H16.5M18.5 12.3 21 16.3" style="stroke-width:1.7!important"/></g></svg></button>
+    <button id="addMap" type="button" title="Karte einfügen: Ausschnitt aus OpenStreetMap mit Schienen, als bearbeitbare Formen (braucht Internet)" aria-label="Karte einfügen" aria-haspopup="dialog" aria-controls="mapDialog"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><g class="rh"><path class="P" d="M2.5 5 9 2.5 15 5 21.5 2.5V19L15 21.5 9 19 2.5 21.5Z"/><path class="B" d="M9 2.5 15 5V21.5L9 19Z"/><path class="L" d="M4.5 17.5C8 15 14 13 19.5 6.5"/><path class="BS" d="M5.6 14.6 7.4 17.4M9.2 12.6 11 15.4M12.8 10 14.8 12.6M16.2 7 18.4 9.2"/></g></svg></button>
     <button id="addShape" type="button" title="Form einfügen" aria-label="Form einfügen" aria-expanded="false" aria-controls="shapePalette"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><g class="rh"><rect class="P" x="2.5" y="2.5" width="10" height="10"/><circle class="B" cx="16.5" cy="8.2" r="5"/><path class="B" d="M9.5 12.5 16.5 21.5H2.5Z"/></g></svg></button>
     <button id="planModeToggle" type="button" title="Bauplan-Modus: Wand, Baumaß, Tür und Fenster in der Zeichenleiste, Maßstab 1:50/1:100 (gilt für das aktuelle Blatt)" aria-label="Bauplan-Modus" aria-pressed="false"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><g class="rh"><path class="B" d="M2.5 3H21.5V21H13.5V18.6H19V13.5H15V11H19V5.5H10.5V9.5H8V5.5H5V18.6H9V21H2.5Z"/></g></svg></button>
     <div class="freehand-toolbar" role="group" aria-label="Freihandzeichnen">
@@ -2735,6 +2736,64 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
       <p id="ocrInfo" class="ocr-info" role="status" aria-live="polite"></p>
       <footer><button id="ocrCancel" type="button">Schließen</button><button id="ocrStart" type="submit" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9" r="1.5"/><path d="M4 18l5.5-5.5 3.5 3.5 2.5-2.5L20 18"/></svg>Bild oder PDF wählen …</button></footer>
     </div>
+  </form>
+</dialog>
+<dialog id="mapDialog" class="page-dialog map-dialog" aria-labelledby="mapTitle">
+  <form id="mapForm" novalidate>
+    <header class="map-head">
+      <h2 id="mapTitle">Karte einfügen</h2>
+      <button id="mapClose" class="map-close" type="button" title="Schließen" aria-label="Schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </header>
+    <div class="map-body">
+      <div class="map-left">
+        <div class="map-search">
+          <input id="mapQuery" type="search" placeholder="Ort, Adresse, Bahnhof oder 49.600, 6.134" aria-label="Ort suchen" autocomplete="off" enterkeyhint="search">
+          <button id="mapFind" type="button">Suchen</button>
+          <div id="mapResults" class="map-results" role="listbox" aria-label="Gefundene Orte" hidden></div>
+        </div>
+        <div id="mapView" class="map-view" tabindex="0" role="application" aria-label="Karte: ziehen zum Verschieben, Mausrad oder zwei Finger zum Zoomen, Ecken des Rahmens ziehen für den Ausschnitt">
+          <div class="map-tiles" aria-hidden="true"></div>
+          <svg class="map-preview" aria-hidden="true" hidden></svg>
+          <div class="map-frame"><i data-corner="-1 -1"></i><i data-corner="1 -1"></i><i data-corner="1 1"></i><i data-corner="-1 1"></i><output id="mapFrameSize"></output></div>
+          <div class="map-zoom"><button id="mapZoomIn" type="button" aria-label="Näher" title="Näher">+</button><button id="mapZoomOut" type="button" aria-label="Weiter weg" title="Weiter weg">−</button></div>
+          <p id="mapNotice" class="map-notice" hidden></p>
+          <a class="map-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap-Mitwirkende</a>
+        </div>
+      </div>
+      <div class="map-options">
+        <fieldset><legend>Schienen</legend>
+          <label><input type="checkbox" name="mapLayer" value="rail" checked><span>Gleise</span></label>
+          <label><input type="checkbox" name="mapLayer" value="siding" checked><span>Neben- und Abstellgleise</span></label>
+          <label><input type="checkbox" name="mapLayer" value="tram" checked><span>Straßenbahn und U-Bahn</span></label>
+          <label><input type="checkbox" name="mapLayer" value="oldrail"><span>Stillgelegt oder im Bau</span></label>
+          <label><input type="checkbox" name="mapLayer" value="platform" checked><span>Bahnsteige</span></label>
+          <label><input type="checkbox" name="mapLayer" value="station" checked><span>Namen der Bahnhöfe</span></label>
+          <label class="map-row"><span>Darstellung</span><select id="mapRailStyle"><option value="classic">Schwarz-weiß</option><option value="line">Einfache Linie</option></select></label>
+          <label class="map-row"><span>Breite (mm)</span><input id="mapRailWidth" type="text" inputmode="decimal" placeholder="automatisch" autocomplete="off"></label>
+          <label class="map-row"><span>Farbe</span><input id="mapRailColor" type="color" value="#222222"></label>
+        </fieldset>
+        <fieldset><legend>Karte</legend>
+          <label><input type="checkbox" name="mapLayer" value="road" checked><span>Straßen</span></label>
+          <label><input type="checkbox" name="mapLayer" value="path"><span>Wege und Zufahrten</span></label>
+          <label><input type="checkbox" name="mapLayer" value="building" checked><span>Gebäude</span></label>
+          <label><input type="checkbox" name="mapLayer" value="water" checked><span>Wasser</span></label>
+          <label><input type="checkbox" name="mapLayer" value="green" checked><span>Wald und Grünflächen</span></label>
+          <label class="map-row"><span>Farben</span><select id="mapColors"><option value="color">Farbig</option><option value="gray">Graustufen</option></select></label>
+        </fieldset>
+        <fieldset><legend>Größe auf dem Blatt</legend>
+          <label class="map-row"><span>Breite (mm)</span><input id="mapWidth" type="text" inputmode="decimal" autocomplete="off"></label>
+          <label class="map-row"><span>Höhe (mm)</span><input id="mapHeight" type="text" inputmode="decimal" autocomplete="off"></label>
+          <label class="map-row"><span>Maßstab 1 :</span><input id="mapScale" type="text" inputmode="numeric" autocomplete="off"></label>
+          <button id="mapWholePage" type="button">Ganzes Blatt</button>
+          <label class="map-row"><span>Ebenen</span><select id="mapSheetLayers" title="Eigene Ebenen: Schienen, Straßen, Gebäude … einzeln ein- und ausblenden. Alles zusammen: die Karte lässt sich als Ganzes verschieben."><option value="separate">Je Art eine</option><option value="one">Alles zusammen</option></select></label>
+          <label><input id="mapBorder" type="checkbox" checked><span>Rahmen um die Karte</span></label>
+        </fieldset>
+      </div>
+    </div>
+    <footer class="map-bottom">
+      <p id="mapInfo" role="status" aria-live="polite"></p>
+      <button id="mapCancel" type="button">Abbrechen</button><button id="mapPreview" type="button">Vorschau</button><button id="mapInsert" type="submit">Einfügen</button>
+    </footer>
   </form>
 </dialog>
 <dialog id="handTextDialog" class="page-dialog ocr-dialog hand-text-dialog" aria-labelledby="handTextTitle">
@@ -37469,7 +37528,7 @@ dialog.about-dialog::backdrop { background: #18253a70; }
       <dl>
         <dt>Datei</dt><dd>Neu, Öffnen, Vorlage öffnen, Speichern, Speichern unter und Drucken. <strong>Importieren</strong> holt eine Datei ins aktuelle Dokument (wie „Bild einfügen“): DXF, PDF, Illustrator (.ai), SVG, Bilder, Word (.docx), PowerPoint (.pptx), RTF, Text, Markdown und CSV/TSV. Die Dateiauswahl zeigt dann nur das gewählte Format.</dd>
         <dt>Bearbeiten</dt><dd>Rückgängig, Wiederholen, Ausschneiden, Kopieren, Einfügen, Duplizieren, Löschen, <strong>Format übernehmen</strong> und Alle Formen auswählen. Tastatur: <kbd>Alt+R</kbd>.</dd>
-        <dt>Einfügen</dt><dd>Textfeld, Link, Tabelle, Bild, Text aus Bild/PDF und Form, dazu Formel und Sonderzeichen/Symbol (⌀ ° ± …) – an der Cursorstelle im Text; steht der Cursor in keinem Text, legt ORIGO dafür ein neues Textfeld an.</dd>
+        <dt>Einfügen</dt><dd>Textfeld, Link, Tabelle, Bild, Text aus Bild/PDF, Karte und Form, dazu Formel und Sonderzeichen/Symbol (⌀ ° ± …) – an der Cursorstelle im Text; steht der Cursor in keinem Text, legt ORIGO dafür ein neues Textfeld an.</dd>
         <dt>Bild</dt><dd>Erst ein Bild anklicken, dann: Zuschneiden, Begradigen und entzerren, Drehen (90° rechts/links, 180°, freier Winkel), Helligkeit/Kontrast/Farbe (Foto anpassen), Transparenz (Regler in den Eigenschaften) und Zauberstab (Farbe transparent machen oder ersetzen). Graue Einträge gehen erst mit ausgewähltem Bild. „Bild einfügen …“ steht ganz oben.</dd>
         <dt>Zeichnen</dt><dd>Linie, Bézierlinie, Bézierkurve (Anfang, Ende), Dreieck, Rechteck, Vieleck, Kreis/Ellipse, Kreis vom Mittelpunkt, Gebogenes Band, Bogen und Kreisbogen.</dd>
         <dt>Malen</dt><dd>Pinsel (Malwerkzeug), Freihandstrich (Fineliner), Radiergummi, „Freihandschrift in Text umwandeln“ und der <strong>Kindermodus</strong>. Tastatur: <kbd>Alt+N</kbd>.</dd>
@@ -37510,6 +37569,7 @@ dialog.about-dialog::backdrop { background: #18253a70; }
         <dt>Drucken</dt><dd>Druckt alle Seiten. Das Raster wird nur gedruckt, wenn „Raster mitdrucken“ an ist. Am iPhone notfalls „Speichern unter → PDF“ und dann über „Teilen → Drucken“.</dd>
         <dt>Kopieren, Einfügen, Ausschneiden</dt><dd>Für Objekte und Text, auch mit <kbd>Strg</kbd>+<kbd>C</kbd> / <kbd>V</kbd> / <kbd>X</kbd>. Die eingefügte Kopie ist eine <strong>genaue Kopie</strong> des Originals: gleiche Größe, Drehung, Farben, Linienstärke, Linienart, Füllung, Schraffur, Schrift und alle Formwerte, Gruppen bleiben Gruppen (nur eine Sperre von Position oder Größe kommt nicht mit). Sie bleibt eine echte Form und wird nicht zum Bild. Sie liegt genau 5&nbsp;mm tiefer an derselben X-Position. Fügst du dieselbe Kopie noch einmal ein, liegt jede weitere nochmals 5&nbsp;mm tiefer. <strong>Duplizieren</strong> im Kontextmenü macht dasselbe in einem Schritt. Einfügen klappt auch auf einer anderen Seite oder in einem neuen Dokument. Ist die Kopie größer als das Blatt (z. B. eine Zeichnung von A4 quer in ein neues Blatt hochkant), stellt ORIGO ein leeres Blatt selbst auf Querformat; liegt schon etwas darauf, fragt ORIGO, ob die Kopie passend verkleinert werden soll.</dd>
         <dt>Format übernehmen</dt><dd>Überträgt <strong>Schriftart, Schriftgröße, Farben, Liniendicke, Linienart und Füllung</strong> von einem Element auf andere, auch auf Tabellen. Element wählen, dann den Pinsel oben neben „Ausschneiden“ drücken (auch <strong>Bearbeiten → Format übernehmen</strong>, im Kontextmenü und am iPhone „Format“ in der Leiste unten), danach ein Element nach dem anderen anklicken. <kbd>Esc</kbd> oder „Fertig“ beendet. Jedes Element übernimmt, was es kennt: Eine Linie hat keine Schrift, ein Textfeld bekommt Linienfarbe und -dicke als Rahmen. Text, Größe und Lage bleiben. Bei Tabellen wählst du, ob die ganze Tabelle oder nur die angeklickte Zelle die Schrift bekommt.</dd>
+        <dt>Karte einfügen</dt><dd><strong>Einfügen → Karte einfügen …</strong> holt einen Ausschnitt aus OpenStreetMap als bearbeitbare Formen aufs Blatt, auf Wunsch mit Gleisen, Bahnsteigen und Bahnhofsnamen. Ort suchen, Karte ziehen und zoomen: Nur was im blauen Rahmen liegt, wird eingefügt. Die Ecken des Rahmens ändern den Ausschnitt; Breite, Höhe und Maßstab lassen sich auch eintippen. „Vorschau“ zeigt im Rahmen genau das Ergebnis. Bei „Ebenen“ wählst du: <strong>Je Art eine</strong> legt Schienen, Straßen, Gebäude, Wasser usw. auf eigene Ebenen zum Ein- und Ausblenden, <strong>Alles zusammen</strong> macht eine einzige Gruppe, die sich als Ganzes verschieben lässt. Braucht Internet: Suchwort und Ausschnitt gehen an die Server von OpenStreetMap, dein Dokument nicht. Die Quellenangabe „© OpenStreetMap-Mitwirkende“ muss auf der Karte bleiben. Meeresflächen werden nicht gefüllt.</dd>
         <dt>Rückgängig / Wiederholen</dt><dd><kbd>Strg</kbd>+<kbd>Z</kbd> / <kbd>Strg</kbd>+<kbd>Y</kbd> (Mac: <kbd>⌘</kbd>).</dd>
       </dl>
     </div></details>
@@ -38171,6 +38231,7 @@ window.origoHelpListsInit = () => {
       ['#addImage', 'Bild', 'Rahmen auf dem Blatt ziehen, dann Foto oder Grafik wählen. Die längste Seite des Rahmens wird die längste Seite des Fotos.'],
       ['#formulaOpen', 'Formel', 'Formel mit Brüchen, Wurzeln, Hoch- und Tiefzahlen.'],
       ['#symbolOpen', 'Sonderzeichen', 'Zeichen wie ⌀ ° ± ⌖ einfügen (Liste siehe „Sonderzeichen“).'],
+      ['#addMap', 'Karte', 'Ausschnitt aus OpenStreetMap mit Schienen, Straßen und Gebäuden als bearbeitbare Formen (braucht Internet).'],
       ['#ocrOpen', 'Text erkennen', 'Foto, Scan oder PDF in ein bearbeitbares Dokument umwandeln (offline), auf Wunsch mit Linien, Formen und Bildern auf eigenen Ebenen.'],
       ['#aiDrawingOpen', 'Mit KI zeichnen', 'Motiv beschreiben, die KI zeichnet es als Formen.'],
       ['#aiWritingOpen', 'Mit KI schreiben', 'Text schreiben oder umformulieren lassen.']
@@ -41031,6 +41092,7 @@ body.toolbar-groups-all-hidden:not(.phone) .app-toolbar { padding-bottom: 4px; }
       tool('Tabelle einfügen', '#addTable', { check: () => false }),
       tool('Bild einfügen …', '#addImage', { check: () => false }),
       tool('Text aus Bild/PDF einfügen …', '#ocrOpen', { check: () => false }),
+      tool('Karte einfügen …', '#addMap', { check: () => false }),
       tool('Form einfügen …', '#addShape', { check: () => false }),
       '-',
       tool('Formel einfügen …', '#formulaOpen', { check: () => false, disabled: () => false, run: () => intoText('#formulaOpen') }),
@@ -45124,6 +45186,7 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
         ['Textfeld', 't|text', 'Neues Textfeld', '#addTextBox'],
         ['Tabelle', '', 'Zeilen und Spalten wählen', '#addTable'],
         ['Bild', 'foto', 'Rahmen ziehen, Bild wählen', '#addImage'],
+        ['Karte', 'map|landkarte|schienen', 'OpenStreetMap-Ausschnitt mit Schienen', '#addMap'],
         ['Link', '', 'Webseite, E-Mail, Telefon …', '#addLink'],
         ['Formel', '', 'Brüche, Wurzeln …', '>Einfügen>Formel einfügen …'],
         ['Sonderzeichen', 'symbol', 'Zeichen wie ⌀ ° ±', '>Einfügen>Sonderzeichen/Symbol einfügen …'],
@@ -46346,6 +46409,852 @@ body.phone .format-options :is(select, button) { height: 38px; }
     }
   }, true);
   document.addEventListener('pointercancel', event => { if (press?.pointer === event.pointerId) press = null; }, true);
+})();
+</script>
+<style id="origoMapStyle">
+/* Fenster „Karte einfügen“: links die Karte mit dem Ausschnitt, rechts die Auswahl; am iPhone untereinander.
+   Quelle: Projektdateien karte/ */
+@media screen {
+  #mapDialog { --map-line: #cfd8f0; --map-card: #f5f8ff; width: min(1180px, calc(100vw - 24px)); max-width: none; height: min(820px, calc(100dvh - 24px)); max-height: none; padding: 0; overflow: hidden; }
+  html.design-future #mapDialog { --map-line: #2c4470; --map-card: #1a2a46a6; }
+  #mapDialog form { display: flex; flex-direction: column; height: 100%; }
+  #mapDialog .map-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px 10px 20px; border-bottom: 1px solid var(--map-line); }
+  #mapDialog h2 { margin: 0; font-size: 1.15rem; }
+  #mapDialog .map-close { display: grid; place-items: center; width: 34px; min-width: 0; height: 34px; padding: 0; border-radius: 50%; }
+  #mapDialog .map-close svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+  #mapDialog .map-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 270px; }
+  #mapDialog .map-left { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  #mapDialog .map-search { position: relative; z-index: 3; display: flex; gap: 8px; padding: 10px 12px; }
+  #mapDialog .map-search input { flex: 1; min-width: 0; margin: 0; min-height: 36px; padding: 4px 10px; border: 1px solid var(--map-line); border-radius: 8px; font-size: 1rem; }
+  #mapDialog .map-results { position: absolute; top: calc(100% - 6px); left: 12px; right: 12px; max-height: 260px; overflow: auto; border: 1px solid var(--map-line); border-radius: 8px; background: var(--o-surface); box-shadow: 0 8px 24px #0003; }
+  #mapDialog .map-results[hidden] { display: none; }
+  #mapDialog .map-results button { display: block; width: 100%; min-height: 0; padding: 8px 12px; border: 0; border-radius: 0; background: none; color: var(--o-text); text-align: left; white-space: normal; line-height: 1.35; }
+  #mapDialog .map-results button:is(:hover, :focus-visible) { background: var(--o-accent-soft); }
+  #mapDialog .map-view { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #e8e8e4; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+  #mapDialog .map-view.is-dragging { cursor: grabbing; }
+  #mapDialog .map-view:focus-visible { outline: 2px solid var(--o-accent); outline-offset: -2px; }
+  #mapDialog .map-tiles, #mapDialog .map-tiles img { position: absolute; left: 0; top: 0; max-width: none; pointer-events: none; }
+  #mapDialog .map-tiles { z-index: 0; isolation: isolate; }
+  #mapDialog .map-preview { z-index: 1; position: absolute; pointer-events: none; background: #fff; overflow: hidden; }
+  #mapDialog .map-preview[hidden] { display: none; }
+  /* Alles außerhalb des Ausschnitts ist abgedunkelt. */
+  #mapDialog .map-frame { z-index: 1; position: absolute; box-sizing: border-box; border: 2px solid #1d5fd1; box-shadow: 0 0 0 4000px #14203a66; pointer-events: none; }
+  #mapDialog .map-frame i { position: absolute; width: 16px; height: 16px; border: 2px solid #1d5fd1; border-radius: 3px; background: #fff; pointer-events: auto; touch-action: none; transform: translate(-50%, -50%); }
+  #mapDialog .map-frame i::after { content: ""; position: absolute; inset: -12px; }
+  #mapDialog .map-frame i:nth-of-type(1) { left: 0; top: 0; cursor: nwse-resize; } #mapDialog .map-frame i:nth-of-type(2) { left: 100%; top: 0; cursor: nesw-resize; }
+  #mapDialog .map-frame i:nth-of-type(3) { left: 100%; top: 100%; cursor: nwse-resize; } #mapDialog .map-frame i:nth-of-type(4) { left: 0; top: 100%; cursor: nesw-resize; }
+  #mapDialog .map-frame output { position: absolute; left: 50%; bottom: 6px; max-width: calc(100% - 24px); padding: 3px 9px; border-radius: 6px; background: #14203ad9; color: #fff; font-size: .8rem; line-height: 1.35; text-align: center; transform: translateX(-50%); width: max-content; }
+  #mapDialog .map-zoom { position: absolute; z-index: 2; top: 10px; right: 10px; display: grid; gap: 4px; }
+  #mapDialog .map-zoom button { width: 36px; min-width: 0; height: 36px; padding: 0; font-size: 1.3rem; line-height: 1; background: var(--o-surface); color: var(--o-text); }
+  #mapDialog .map-notice { position: absolute; z-index: 2; top: 10px; left: 10px; right: 56px; margin: 0; padding: 8px 12px; border-radius: 8px; background: #fff6dc; color: #5b4300; font-size: .86rem; line-height: 1.4; }
+  #mapDialog .map-notice[hidden] { display: none; }
+  #mapDialog .map-credit { position: absolute; z-index: 2; right: 0; bottom: 0; padding: 1px 6px; background: #ffffffd9; color: #174fb0; font-size: 11px; }
+  #mapDialog .map-options { min-height: 0; padding: 10px 14px 14px; overflow: auto; overscroll-behavior: contain; border-left: 1px solid var(--map-line); }
+  #mapDialog fieldset { display: grid; gap: 7px; margin: 0 0 10px; padding: 8px 12px 11px; border: 1px solid var(--map-line); border-radius: 10px; background: var(--map-card); }
+  #mapDialog legend { padding: 0 4px; font-size: .92rem; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--o-text); }
+  #mapDialog fieldset label { display: flex; align-items: center; gap: 9px; margin: 0; font-size: .92rem; line-height: 1.3; }
+  #mapDialog fieldset input[type=checkbox] { flex: none; width: 17px; height: 17px; margin: 0; }
+  #mapDialog .map-row > span { flex: 1; }
+  #mapDialog .map-row :is(input, select) { box-sizing: border-box; flex: none; width: 128px; min-width: 0; min-height: 32px; margin: 0; padding: 3px 7px; border: 1px solid var(--map-line); border-radius: 7px; }
+  #mapDialog .map-row input[type=color] { padding: 2px; }
+  #mapDialog .map-bottom { display: flex; align-items: center; gap: 10px; margin: 0; padding: 11px 16px; border-top: 1px solid var(--map-line); }
+  #mapDialog .map-bottom p { flex: 1; min-width: 0; margin: 0; font-size: .9rem; line-height: 1.35; color: var(--o-muted); }
+  #mapDialog .map-bottom p[data-error] { color: #b3261e; }
+  html.design-future #mapDialog .map-bottom p[data-error] { color: #ff9d94; }
+  #mapDialog .map-bottom button { flex: none; min-height: 38px; padding: 6px 18px; }
+}
+@media screen and (max-width: 760px) {
+  #mapDialog { width: 100vw; height: 100dvh; border: 0; border-radius: 0 !important; }
+  #mapDialog .map-head { padding: calc(6px + env(safe-area-inset-top)) 10px 6px 16px; }
+  #mapDialog .map-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 55%) minmax(0, 45%); }
+  #mapDialog .map-search { padding: 8px 10px; }
+  #mapDialog .map-options { border: 0; border-top: 1px solid var(--map-line); }
+  #mapDialog .map-row :is(input, select) { width: 140px; min-height: 38px; font-size: 16px; }
+  #mapDialog .map-search input { font-size: 16px; }
+  #mapDialog .map-frame output { font-size: .7rem; }
+  #mapDialog .map-bottom { flex-wrap: wrap; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); }
+  #mapDialog .map-bottom p { flex: 1 0 100%; }
+  #mapDialog .map-bottom p:empty { display: none; }
+  #mapDialog .map-bottom button { flex: 1; padding: 6px 8px; }
+}
+</style>
+<script id="origoMapScript">
+// „Karte einfügen“: Ausschnitt aus OpenStreetMap als bearbeitbare ORIGO-Formen, mit Schienen.
+// Kartenbild: tile.openstreetmap.org, Ortssuche: Nominatim, Kartendaten: Overpass. Nichts davon wird geladen, bevor das Fenster offen ist.
+// Quelle: Projektdateien karte/ (einbauen.py setzt alles ein).
+(() => {
+  const $ = id => document.getElementById(id);
+  const dialog = $('mapDialog'), view = $('mapView'), tileLayer = view.querySelector('.map-tiles');
+  const preview = view.querySelector('.map-preview'), frameBox = view.querySelector('.map-frame');
+  const storeKey = 'origo.map.v1';
+  const dataServers = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
+  const tileUrl = (z, x, y) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
+  const searchUrl = query => 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&accept-language=de&q=' + encodeURIComponent(query);
+  const credit = '© OpenStreetMap-Mitwirkende';
+  const minZoom = 3, maxZoom = 20, margin = 10, minPaper = 40;
+
+  let center = { lat: 49.6, lon: 6.1342 }, zoom = 14.5;   // Bahnhof Luxemburg
+  let paper = { width: 160, height: 120 };                // Größe auf dem Blatt in mm
+  let frame = { width: 400, height: 300 };                // Ausschnitt auf dem Bildschirm in px
+  let loaded = null;        // { bounds, layers, elements }
+  let shown = null;         // { bounds, objects } der Vorschau
+  let busy = null;          // AbortController
+  let wantPreview = false, tileErrors = 0, tileSuccess = 0, drawPending = false, composeTimer;
+  let sheetKey = '';
+
+  /* ---------- Projektion (Web-Mercator) ---------- */
+  const worldX = lon => (lon + 180) / 360;
+  const worldY = lat => { const s = Math.sin(lat * Math.PI / 180); return 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI); };
+  const lonOf = x => x * 360 - 180;
+  const latOf = y => Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180 / Math.PI;
+  const worldSize = () => 256 * 2 ** zoom;
+  const metersPerWorld = lat => 40075016.686 * Math.cos(lat * Math.PI / 180);
+  const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
+  const setCenter = (x, y) => { center = { lon: lonOf(((x % 1) + 1) % 1), lat: latOf(clamp(y, 0.03, 0.97)) }; };
+  // Ausschnitt in Weltkoordinaten (0–1), y nach unten.
+  function frameBounds() {
+    const size = worldSize(), x = worldX(center.lon), y = worldY(center.lat);
+    const w = frame.width / size / 2, h = frame.height / size / 2;
+    return { left: x - w, right: x + w, top: y - h, bottom: y + h };
+  }
+  const contains = (outer, inner) => outer.left <= inner.left + 1e-12 && outer.right >= inner.right - 1e-12 && outer.top <= inner.top + 1e-12 && outer.bottom >= inner.bottom - 1e-12;
+  const groundWidth = () => frame.width / worldSize() * metersPerWorld(center.lat);
+  const scaleNumber = () => groundWidth() * 1000 / paper.width;
+  function setScale(number) {
+    zoom = clamp(Math.log2(frame.width * metersPerWorld(center.lat) / (number / 1000 * paper.width) / 256), minZoom, maxZoom);
+  }
+  const areaKm2 = () => groundWidth() * groundWidth() * frame.height / frame.width / 1e6;
+
+  /* ---------- Blatt und Rahmen ---------- */
+  const paperLimit = () => ({ width: Math.max(minPaper, Math.min(2000, page.width)), height: Math.max(minPaper, Math.min(2000, page.height)) });
+  function setPaper(width, height) {
+    const limit = paperLimit();
+    const number = scaleNumber();
+    paper = { width: clamp(width, minPaper, limit.width), height: clamp(height, minPaper, limit.height) };
+    fitFrame(number);
+  }
+  // Rahmen mit den Proportionen des Blattes in die Karte einpassen; der Maßstab bleibt.
+  function fitFrame(number = scaleNumber()) {
+    const width = view.clientWidth, height = view.clientHeight;
+    if (!width || !height) return;
+    const fit = Math.min(Math.min(width * 0.86, width - 108) / paper.width, height * 0.8 / paper.height);
+    frame = { width: paper.width * fit, height: paper.height * fit };
+    setScale(number);
+    changed();
+  }
+  const show = value => Number(value.toFixed(1)).toLocaleString('de-DE', { useGrouping: false });
+  const readNumber = text => Number(String(text).trim().replace(/\s/g, '').replace(',', '.'));
+  function writeFields(except) {
+    const fields = { mapWidth: show(paper.width), mapHeight: show(paper.height), mapScale: String(Math.round(scaleNumber())) };
+    for (const [id, value] of Object.entries(fields)) if ($(id) !== except) $(id).value = value;
+    const meters = groundWidth(), tall = meters * frame.height / frame.width;
+    const distance = value => value >= 1000 ? show(value / 1000) + ' km' : Math.round(value) + ' m';
+    $('mapFrameSize').textContent = `${distance(meters)} × ${distance(tall)} → ${show(paper.width)} × ${show(paper.height)} mm, 1 : ${Math.round(scaleNumber()).toLocaleString('de-DE')}`;
+  }
+
+  /* ---------- Kartenbild ---------- */
+  const tiles = new Map();
+  function draw() {
+    drawPending = false;
+    if (!dialog.open) return;
+    const width = view.clientWidth, height = view.clientHeight, size = worldSize();
+    const originX = worldX(center.lon) * size - width / 2, originY = worldY(center.lat) * size - height / 2;
+    const level = clamp(Math.round(zoom), 0, 19), count = 2 ** level, step = size / count;
+    const needed = new Set();
+    for (let ty = Math.max(0, Math.floor(originY / step)); ty <= Math.min(count - 1, Math.floor((originY + height) / step)); ty++) {
+      for (let tx = Math.floor(originX / step); tx <= Math.floor((originX + width) / step); tx++) {
+        const key = level + '/' + tx + '/' + ty;
+        needed.add(key);
+        let image = tiles.get(key);
+        if (!image) {
+          image = document.createElement('img');
+          image.alt = '';
+          image.draggable = false;
+          image.referrerPolicy = 'strict-origin-when-cross-origin';
+          image.onload = () => { tileSuccess++; $('mapNotice').hidden = true; prune(); };
+          image.onerror = () => {
+            image.style.visibility = 'hidden';
+            if (++tileErrors > 3 && !tileSuccess) notice(navigator.onLine
+              ? 'Das Kartenbild lässt sich hier nicht laden. Suche und „Vorschau“ können trotzdem gehen: Ort suchen, dann „Vorschau“ drücken.'
+              : 'Kein Internet: Karten brauchen eine Verbindung.');
+          };
+          image.src = tileUrl(level, ((tx % count) + count) % count, ty);
+          tiles.set(key, image);
+          tileLayer.append(image);
+        }
+      }
+    }
+    for (const [key, image] of tiles) {
+      const [z, x, y] = key.split('/').map(Number), own = size / 2 ** z;
+      image.style.transform = `translate(${x * own - originX}px, ${y * own - originY}px)`;
+      image.style.width = image.style.height = own + 0.5 + 'px';
+      image.style.zIndex = z === level ? 1 : 0;
+      image.dataset.old = needed.has(key) ? '' : '1';
+    }
+    prune();
+    Object.assign(frameBox.style, { left: (width - frame.width) / 2 + 'px', top: (height - frame.height) / 2 + 'px', width: frame.width + 'px', height: frame.height + 'px' });
+    if (shown) {
+      const b = shown.bounds;
+      Object.assign(preview.style, { left: b.left * size - originX + 'px', top: b.top * size - originY + 'px', width: (b.right - b.left) * size + 'px', height: (b.bottom - b.top) * size + 'px' });
+    }
+    writeFields(document.activeElement);
+  }
+  // Alte Kacheln erst wegnehmen, wenn die neuen da sind (kein Flackern beim Zoomen).
+  function prune() {
+    const waiting = [...tiles.values()].some(image => !image.dataset.old && !image.complete);
+    for (const [key, image] of tiles) if (image.dataset.old && (!waiting || tiles.size > 160)) { image.remove(); tiles.delete(key); }
+  }
+  function redraw() {
+    if (!drawPending) { drawPending = true; requestAnimationFrame(draw); }
+  }
+  function notice(text) { $('mapNotice').textContent = text; $('mapNotice').hidden = !text; }
+  function info(text, error) { $('mapInfo').textContent = text; $('mapInfo').toggleAttribute('data-error', Boolean(error)); }
+
+  /* ---------- Was geladen wird ---------- */
+  const railTypes = 'rail|light_rail|narrow_gauge|funicular|monorail';
+  const roadTypes = 'motorway|trunk|primary|secondary|tertiary|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link|unclassified|residential|living_street|pedestrian|road';
+  const pathTypes = 'service|track|path|footway|cycleway|steps|bridleway';
+  const queries = {
+    rail: [`way["railway"~"^(${railTypes})$"]`],
+    siding: [`way["railway"~"^(${railTypes})$"]["service"]`],
+    tram: ['way["railway"~"^(tram|subway)$"]'],
+    oldrail: ['way["railway"~"^(disused|abandoned|construction)$"]'],
+    platform: ['way["railway"="platform"]', 'rel["railway"="platform"]["type"="multipolygon"]'],
+    station: ['node["railway"~"^(station|halt)$"]["name"]'],
+    road: [`way["highway"~"^(${roadTypes})$"]`],
+    path: [`way["highway"~"^(${pathTypes})$"]`],
+    building: ['way["building"]', 'rel["building"]["type"="multipolygon"]'],
+    water: ['way["natural"="water"]', 'rel["natural"="water"]', 'way["landuse"~"^(reservoir|basin)$"]', 'way["waterway"~"^(river|stream|canal|riverbank)$"]', 'rel["waterway"="riverbank"]'],
+    green: ['way["landuse"~"^(forest|grass|meadow|recreation_ground|village_green|cemetery|allotments|orchard|vineyard)$"]',
+      'rel["landuse"~"^(forest|grass|meadow|recreation_ground|village_green|cemetery|allotments|orchard|vineyard)$"]["type"="multipolygon"]',
+      'way["leisure"~"^(park|garden|pitch|golf_course)$"]', 'rel["leisure"~"^(park|garden|golf_course)$"]["type"="multipolygon"]',
+      'way["natural"~"^(wood|scrub|grassland|heath)$"]', 'rel["natural"~"^(wood|scrub|grassland|heath)$"]["type"="multipolygon"]']
+  };
+  // Größter Ausschnitt je Art in km²: darüber wird es für den Kartendienst und für ORIGO zu viel.
+  const areaLimits = { building: 30, path: 60, green: 500, road: 400, water: 1500, platform: 3000, siding: 3000, tram: 3000, rail: 8000, oldrail: 8000, station: 8000 };
+  const layerNames = { building: 'Gebäude', path: 'Wege', green: 'Grünflächen', road: 'Straßen', water: 'Wasser', platform: 'Bahnsteige', siding: 'Nebengleise', tram: 'Straßenbahn', rail: 'Gleise', oldrail: 'Stillgelegtes', station: 'Bahnhöfe' };
+  const chosenLayers = () => [...dialog.querySelectorAll('[name=mapLayer]:checked')].map(box => box.value);
+
+  function problem() {
+    const layers = chosenLayers();
+    if (!layers.length) return 'Bitte mindestens eine Art ankreuzen, z. B. Gleise.';
+    const tooBig = layers.filter(layer => areaKm2() > areaLimits[layer]);
+    return tooBig.length ? `Der Ausschnitt ist zu groß für: ${tooBig.map(layer => layerNames[layer]).join(', ')}. Näher heranzoomen oder das Häkchen wegnehmen.` : '';
+  }
+
+  const usable = () => loaded && contains(loaded.bounds, frameBounds()) && chosenLayers().every(layer => loaded.layers.has(layer));
+
+  async function load() {
+    if (usable()) return true;
+    const trouble = problem();
+    if (trouble) { info(trouble, true); return false; }
+    busy?.abort();
+    const control = busy = new AbortController();
+    const b = frameBounds(), dx = (b.right - b.left) * 0.08, dy = (b.bottom - b.top) * 0.08;
+    const bounds = { left: b.left - dx, right: b.right + dx, top: b.top - dy, bottom: b.bottom + dy };
+    const box = [latOf(bounds.bottom), lonOf(bounds.left), latOf(bounds.top), lonOf(bounds.right)].map(value => value.toFixed(6)).join(',');
+    const layers = new Set(chosenLayers());
+    // Nebengleise stecken schon in den Gleisen.
+    const parts = [...layers].filter(layer => layer !== 'siding' || !layers.has('rail')).flatMap(layer => queries[layer]);
+    const query = `[out:json][timeout:60][maxsize:268435456];(${parts.map(part => part + `(${box});`).join('')});out geom qt;`;
+    info('Kartendaten werden geladen …');
+    setBusy(true);
+    let failure;
+    try {
+      // Die freien Server sind oft kurz überlastet: beide versuchen, dann nach kurzen Pausen noch zweimal.
+      const attempts = [0, 0, 3000, 0, 6000, 0].map((pause, index) => [dataServers[index % dataServers.length], pause]);
+      for (const [server, pause] of attempts) {
+        if (pause) {
+          info('Der Kartendienst ist gerade überlastet, neuer Versuch …');
+          await new Promise(done => setTimeout(done, pause));
+          if (control.signal.aborted) break;
+        }
+        const timer = setTimeout(() => control.abort('zeit'), 75000);
+        try {
+          const answer = await fetch(server, { method: 'POST', body: new URLSearchParams({ data: query }), signal: control.signal });
+          if (!answer.ok) throw new Error(answer.status === 429 || answer.status === 504 ? 'Der Kartendienst ist gerade überlastet.' : 'Der Kartendienst antwortet nicht (Fehler ' + answer.status + ').');
+          const data = await answer.json();
+          if (data.remark && /error|timed out/i.test(data.remark)) throw new Error('Der Ausschnitt ist für den Kartendienst zu groß.');
+          if (layers.has('rail')) layers.add('siding');
+          loaded = { bounds, layers, elements: data.elements ?? [] };
+          return true;
+        } catch (error) {
+          failure = error;
+          if (/zu groß/.test(error.message)) break;
+          if (control.signal.aborted) break;
+        } finally { clearTimeout(timer); }
+      }
+      if (control.signal.aborted && control.signal.reason !== 'zeit') return false;
+      info((navigator.onLine === false ? 'Kein Internet.' : failure?.message && !/fetch|abort|load failed|network/i.test(failure.message) ? failure.message : 'Der Kartendienst ist nicht erreichbar.') + ' Bitte in einer Minute noch einmal versuchen.', true);
+      return false;
+    } finally {
+      if (busy === control) { busy = null; setBusy(false); }
+    }
+  }
+  function setBusy(on) {
+    $('mapPreview').disabled = $('mapInsert').disabled = on;
+    dialog.toggleAttribute('data-busy', on);
+  }
+
+  /* ---------- Geometrie in mm auf dem Kartenfeld ---------- */
+  const near = (a, b) => Math.abs(a[0] - b[0]) < 1e-9 && Math.abs(a[1] - b[1]) < 1e-9;
+  const signedArea = ring => ring.reduce((sum, p, i) => { const q = ring[(i + 1) % ring.length]; return sum + p[0] * q[1] - q[0] * p[1]; }, 0) / 2;
+  // Ein Ring, an den vier Kanten des Kartenfelds abgeschnitten (Sutherland-Hodgman).
+  function clipRing(ring, width, height) {
+    for (const [axis, limit, sign] of [[0, 0, 1], [0, width, -1], [1, 0, 1], [1, height, -1]]) {
+      if (!ring.length) break;
+      const inside = p => (p[axis] - limit) * sign >= 0, next = [];
+      ring.forEach((p, i) => {
+        const before = ring[(i + ring.length - 1) % ring.length];
+        if (inside(p) !== inside(before)) {
+          const t = (limit - before[axis]) / (p[axis] - before[axis]);
+          const cut = [before[0] + (p[0] - before[0]) * t, before[1] + (p[1] - before[1]) * t];
+          cut[axis] = limit;
+          next.push(cut);
+        }
+        if (inside(p)) next.push(p);
+      });
+      ring = next;
+    }
+    return ring;
+  }
+  // Eine Linie, am Kartenfeld abgeschnitten: null, ein oder mehrere Stücke.
+  function clipLine(points, width, height) {
+    const pieces = [];
+    let piece = [];
+    const end = () => { if (piece.length > 1) pieces.push(piece); piece = []; };
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1], b = points[i], dx = b[0] - a[0], dy = b[1] - a[1];
+      let from = 0, to = 1, visible = true;
+      for (const [p, q] of [[-dx, a[0]], [dx, width - a[0]], [-dy, a[1]], [dy, height - a[1]]]) {
+        if (p === 0) { if (q < 0) visible = false; continue; }
+        const t = q / p;
+        if (p < 0) from = Math.max(from, t); else to = Math.min(to, t);
+      }
+      if (!visible || from >= to) { end(); continue; }
+      const at = t => t === 0 ? a : t === 1 ? b : [clamp(a[0] + dx * t, 0, width), clamp(a[1] + dy * t, 0, height)];
+      if (from > 0) end();
+      if (!piece.length) piece.push(at(from));
+      piece.push(at(to));
+      if (to < 1) end();
+    }
+    end();
+    return pieces;
+  }
+  // Überflüssige Punkte weglassen (Douglas-Peucker, ohne Rekursion).
+  function simplify(points, tolerance) {
+    if (points.length < 3) return points;
+    const keep = new Uint8Array(points.length), stack = [[0, points.length - 1]];
+    keep[0] = keep[points.length - 1] = 1;
+    while (stack.length) {
+      const [first, last] = stack.pop(), a = points[first], b = points[last];
+      const dx = b[0] - a[0], dy = b[1] - a[1], square = dx * dx + dy * dy;
+      let far = 0, index = -1;
+      for (let i = first + 1; i < last; i++) {
+        const p = points[i], t = square ? clamp(((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / square, 0, 1) : 0;
+        const distance = Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
+        if (distance > far) { far = distance; index = i; }
+      }
+      if (far > tolerance) { keep[index] = 1; stack.push([first, index], [index, last]); }
+    }
+    return points.filter((_, i) => keep[i]);
+  }
+  // Aneinanderstoßende Wege zu langen Linien verbinden, wo sich genau zwei Enden treffen. An Weichen bleibt es getrennt.
+  function joinLines(lines) {
+    const key = p => p[0].toFixed(6) + ' ' + p[1].toFixed(6), ends = new Map();
+    const add = (p, line) => { const k = key(p); if (!ends.has(k)) ends.set(k, []); ends.get(k).push(line); };
+    for (const line of lines) { add(line[0], line); add(line.at(-1), line); }
+    const used = new Set(), result = [];
+    const extend = chain => {
+      for (;;) {
+        const meeting = ends.get(key(chain.at(-1)));
+        if (meeting.length !== 2) return;
+        const next = meeting.find(line => !used.has(line));
+        if (!next) return;
+        used.add(next);
+        chain.push(...(key(next[0]) === key(chain.at(-1)) ? next : [...next].reverse()).slice(1));
+      }
+    };
+    for (const line of lines) {
+      if (used.has(line)) continue;
+      used.add(line);
+      const chain = [...line];
+      extend(chain);
+      chain.reverse();
+      extend(chain);
+      result.push(chain);
+    }
+    return result;
+  }
+  // Außen- und Innenringe einer Fläche aus ihren Wegstücken zusammensetzen.
+  function assembleRings(pieces) {
+    const rings = [], open = pieces.filter(piece => piece.length > 1).map(piece => [...piece]);
+    while (open.length) {
+      const ring = open.pop();
+      while (!near(ring[0], ring.at(-1))) {
+        const index = open.findIndex(piece => near(piece[0], ring.at(-1)) || near(piece.at(-1), ring.at(-1)));
+        if (index < 0) break;
+        const [piece] = open.splice(index, 1);
+        ring.push(...(near(piece[0], ring.at(-1)) ? piece : piece.reverse()).slice(1));
+      }
+      if (ring.length > 3 && near(ring[0], ring.at(-1))) rings.push(ring.slice(0, -1));
+    }
+    return rings;
+  }
+
+  /* ---------- Karte zeichnen: Kartendaten → ORIGO-Formen ---------- */
+  const palettes = {
+    color: { green: '#cfe5b4', water: '#a9d3ec', building: '#d8c9bb', platform: '#c3c3d6', casing: '#9a9a9a', path: '#b39a7d', tunnel: '#8d8d8d', stream: '#7fbbe0',
+      road: { 4: '#f3a56f', 3: '#f9d58a', 2: '#fbf0b0', 1: '#ffffff' } },
+    gray: { green: '#eeeeee', water: '#d2d7db', building: '#c4c4c4', platform: '#b0b0b0', casing: '#8c8c8c', path: '#a8a8a8', tunnel: '#8d8d8d', stream: '#b3bbc1',
+      road: { 4: '#ffffff', 3: '#ffffff', 2: '#ffffff', 1: '#ffffff' } }
+  };
+  // Straßenklasse: [Rang, Breite in Metern in der Natur]
+  function roadClass(type) {
+    const link = type.endsWith('_link'), base = type.replace('_link', '');
+    const [rank, meters] = { motorway: [4, 22], trunk: [4, 16], primary: [3, 12], secondary: [3, 10], tertiary: [2, 9] }[base] ?? [1, 7];
+    return [rank, link ? 7 : meters];
+  }
+  const roadNames = { 4: 'Schnellstraßen', 3: 'Hauptstraßen', 2: 'Nebenstraßen', 1: 'Ortsstraßen' };
+
+  // Ebenen in der Reihenfolge von unten nach oben.
+  const sheetLayers = ['Karte Hintergrund', 'Grünflächen', 'Wasser', 'Gebäude', 'Straßen', 'Schienen', 'Bahnhöfe', 'Kartenrahmen'];
+  const layerOf = { 'Grünflächen': 'Grünflächen', Wasser: 'Wasser', 'Flüsse': 'Wasser', 'Bäche': 'Wasser', 'Gebäude': 'Gebäude',
+    Bahnsteige: 'Schienen', Bahnsteigkanten: 'Schienen', 'Stillgelegt oder im Bau': 'Schienen', Bahntunnel: 'Schienen',
+    'Straßenbahn und U-Bahn': 'Schienen', Nebengleise: 'Schienen', Gleise: 'Schienen', 'Gleise (weiße Striche)': 'Schienen' };
+
+  function compose(bounds) {
+    const layers = new Set(chosenLayers()), width = paper.width, height = paper.height, number = scaleNumber();
+    const factorX = width / (bounds.right - bounds.left), factorY = height / (bounds.bottom - bounds.top);
+    const place = points => points.filter(Boolean).map(p => [(worldX(p.lon) - bounds.left) * factorX, (worldY(p.lat) - bounds.top) * factorY]);
+    const areas = { green: [], water: [], building: [], platform: [], plaza: [] };
+    const lines = { rail: [], siding: [], tram: [], oldrail: [], railTunnel: [], stream: [], river: [], path: [], roadTunnel: [], 1: [], 2: [], 3: [], 4: [] };
+    const roadWidths = { 1: 0, 2: 0, 3: 0, 4: 0 };
+    const stations = [];
+    for (const element of loaded.elements) {
+      const tags = element.tags ?? {};
+      if (element.type === 'node') {
+        if (layers.has('station') && /^(station|halt)$/.test(tags.railway ?? '') && tags.name) stations.push({ name: tags.name, at: place([element])[0], big: tags.railway === 'station' });
+        continue;
+      }
+      const railway = tags.railway ?? '', highway = tags.highway ?? '';
+      const area = tags.building && tags.building !== 'no' ? 'building' : railway === 'platform' ? 'platform'
+        : tags.natural === 'water' || /^(reservoir|basin)$/.test(tags.landuse ?? '') || tags.waterway === 'riverbank' ? 'water'
+        : /^(forest|grass|meadow|recreation_ground|village_green|cemetery|allotments|orchard|vineyard)$/.test(tags.landuse ?? '') ||
+          /^(park|garden|pitch|golf_course)$/.test(tags.leisure ?? '') || /^(wood|scrub|grassland|heath)$/.test(tags.natural ?? '') ? 'green' : '';
+      if (element.type === 'relation') {
+        if (!area || !layers.has(area)) continue;
+        const pick = inner => assembleRings((element.members ?? []).filter(m => m.type === 'way' && m.geometry && (m.role === 'inner') === inner).map(m => place(m.geometry)));
+        areas[area].push({ outer: pick(false), inner: pick(true) });
+        continue;
+      }
+      const points = place(element.geometry ?? []);
+      if (points.length < 2) continue;
+      const closed = points.length > 3 && near(points[0], points.at(-1)), tunnel = tags.tunnel && tags.tunnel !== 'no';
+      const isRail = new RegExp(`^(${railTypes})$`).test(railway);
+      if (isRail || /^(tram|subway)$/.test(railway)) {
+        const kind = !isRail ? 'tram' : tags.service ? 'siding' : 'rail';
+        if (layers.has(kind)) lines[tunnel ? 'railTunnel' : kind].push(points);
+      } else if (/^(disused|abandoned|construction)$/.test(railway)) {
+        if (layers.has('oldrail')) lines.oldrail.push(points);
+      } else if (highway) {
+        const isPath = new RegExp(`^(${pathTypes})$`).test(highway);
+        if (!layers.has(isPath ? 'path' : 'road')) continue;
+        if (tags.area === 'yes' && closed) { if (!isPath) areas.plaza.push({ outer: [points.slice(0, -1)], inner: [] }); continue; }
+        if (tunnel) { if (!isPath) lines.roadTunnel.push(points); continue; }
+        if (isPath) { lines.path.push(points); continue; }
+        const [rank, meters] = roadClass(highway);
+        lines[rank].push(points);
+        roadWidths[rank] = Math.max(roadWidths[rank], meters);
+      } else if (area && closed) {
+        if (layers.has(area)) areas[area].push({ outer: [points.slice(0, -1)], inner: [] });
+      } else if (railway === 'platform') {
+        if (layers.has('platform')) lines.siding.platform = [...(lines.siding.platform ?? []), points];
+      } else if (/^(river|canal|stream)$/.test(tags.waterway ?? '') && !tunnel && layers.has('water')) {
+        lines[tags.waterway === 'stream' ? 'stream' : 'river'].push(points);
+      }
+    }
+
+    const colors = palettes[$('mapColors').value] ?? palettes.color;
+    const joined = {};
+    for (const [kind, list] of Object.entries(lines)) joined[kind] = joinLines(list).flatMap(line => clipLine(line, width, height));
+    const platformLines = (lines.siding.platform ?? []).flatMap(line => clipLine(line, width, height));
+    const mm = (meters, low, high) => Number(clamp(meters * 1000 / number, low, high).toFixed(2));
+    const wanted = readNumber($('mapRailWidth').value);
+    const railWidth = wanted > 0 ? clamp(wanted, 0.05, 5) : mm(5, 0.35, 1.2);
+    const railColor = $('mapRailColor').value;
+
+    // So fein wie nötig, aber höchstens so viele Punkte, dass ORIGO flüssig bleibt.
+    for (let tolerance = 0.03; ; tolerance *= 1.7) {
+      const objects = [];
+      let nodes = 0;
+      const push = (name, paths, style) => {
+        // Freiformen fassen höchstens 6000 Knoten und 1500 Teilpfade: große Mengen auf mehrere Formen verteilen.
+        let batch = [], size = 0;
+        const flush = () => {
+          if (batch.length) objects.push({ name, parts: batch, ...style });
+          batch = []; size = 0;
+        };
+        for (const group of paths) {
+          const count = group.reduce((sum, part) => sum + part.nodes.length, 0);
+          if (!count || count > freeformNodeLimit || group.length >= freeformSubpathLimit) continue;
+          if (size + count > freeformNodeLimit || batch.length + group.length >= freeformSubpathLimit) flush();
+          batch.push(...group);
+          size += count;
+          nodes += count;
+        }
+        flush();
+      };
+      const surface = (name, list, color, smallest) => push(name, list.map(({ outer, inner }) => {
+        const make = (rings, direction) => rings.flatMap(ring => {
+          let cut = clipRing(ring, width, height);
+          if (cut.length < 3) return [];
+          let fine = tolerance;
+          do { cut = simplify([...cut, cut[0]], fine).slice(0, -1); fine *= 2; } while (cut.length > 4000 && fine < 2);
+          const size = signedArea(cut);
+          if (cut.length < 3 || Math.abs(size) < smallest) return [];
+          // Außen im Uhrzeigersinn, Löcher dagegen: so dürfen sich Flächen überlappen, ohne sich auszulöschen.
+          return [{ closed: true, nodes: size * direction > 0 ? cut : cut.reverse() }];
+        });
+        const outside = make(outer, 1);
+        return outside.length ? [...outside, ...make(inner, -1)] : [];
+      }), { fill: color });
+      const stroke = (name, list, color, lineWidth, dash) => push(name, list.map(line => {
+        const points = simplify(line, tolerance);
+        return Array.from({ length: Math.ceil((points.length - 1) / 3000) }, (_, i) => ({ closed: false, nodes: points.slice(i * 3000, i * 3000 + 3001) }));
+      }).flatMap(parts => parts.map(part => [part])), { color, width: lineWidth, dash });
+
+      const crumbs = 0.04 * (tolerance / 0.03);
+      surface('Grünflächen', areas.green, colors.green, crumbs * 4);
+      surface('Wasser', areas.water, colors.water, crumbs * 2);
+      stroke('Flüsse', joined.river, colors.stream, mm(8, 0.35, 1.4));
+      stroke('Bäche', joined.stream, colors.stream, mm(2, 0.15, 0.6));
+      surface('Plätze', areas.plaza, colors.road[1], crumbs);
+      surface('Gebäude', areas.building, colors.building, crumbs);
+      stroke('Wege', joined.path, colors.path, mm(2.5, 0.15, 0.7), true);
+      stroke('Straßentunnel', joined.roadTunnel, colors.tunnel, mm(4, 0.2, 0.6), true);
+      const roads = [1, 2, 3, 4].map(rank => [rank, mm(roadWidths[rank], [0, 0.35, 0.6, 0.8, 1.1][rank], 6)]);
+      for (const [rank, lineWidth] of roads) stroke(roadNames[rank] + ' (Rand)', joined[rank], colors.casing, Number((lineWidth + 0.24).toFixed(2)));
+      for (const [rank, lineWidth] of roads) stroke(roadNames[rank], joined[rank], colors.road[rank], lineWidth);
+      surface('Bahnsteige', areas.platform, colors.platform, 0);
+      stroke('Bahnsteigkanten', platformLines, colors.platform, mm(3, 0.25, 1.5));
+      stroke('Stillgelegt oder im Bau', joined.oldrail, colors.tunnel, Number((railWidth * 0.6).toFixed(2)), true);
+      stroke('Bahntunnel', joined.railTunnel, railColor, Number((railWidth * 0.5).toFixed(2)), true);
+      stroke('Straßenbahn und U-Bahn', joined.tram, railColor, Number((railWidth * 0.55).toFixed(2)));
+      stroke('Nebengleise', joined.siding, railColor, Number((railWidth * 0.5).toFixed(2)));
+      stroke('Gleise', joined.rail, railColor, railWidth);
+      if ($('mapRailStyle').value === 'classic') stroke('Gleise (weiße Striche)', joined.rail, '#ffffff', Number((railWidth * 0.55).toFixed(2)), true);
+      if (nodes <= 40000 || tolerance > 0.35) {
+        return { objects, nodes, stations: stations.filter(s => s.at[0] > 1 && s.at[1] > 1 && s.at[0] < width - 1 && s.at[1] < height - 1), width, height,
+          border: $('mapBorder').checked, railColor };
+      }
+    }
+  }
+
+  // Namen: weißes, halb durchsichtiges Feld unter dem Punkt des Bahnhofs. Überlappende werden weggelassen, Bahnhöfe gehen vor Haltepunkten.
+  function placeLabels(map) {
+    const placed = [];
+    for (const station of [...map.stations].sort((a, b) => b.big - a.big)) {
+      const size = station.big ? 9 : 8;
+      const width = Math.min(map.width, textMillimeters(station.name, size, true) + 4.5), height = size * 0.3528 * 1.4 + 1.8;
+      const box = { x: clamp(station.at[0] - width / 2, 0, map.width - width), y: station.at[1] + 1, width, height };
+      if (box.y + height > map.height - 4) box.y = station.at[1] - 1.4 - height;
+      if (box.y < 0 || placed.some(other => other.name === station.name || box.x < other.x + other.width && other.x < box.x + width && box.y < other.y + other.height && other.y < box.y + height)) continue;
+      placed.push({ ...box, name: station.name, size, at: station.at });
+    }
+    return placed;
+  }
+  const measure = document.createElement('canvas').getContext('2d');
+  function textMillimeters(text, points, bold) {
+    measure.font = (bold ? 'bold ' : '') + '100px Arial';
+    return measure.measureText(text).width / 100 * points * 25.4 / 72;
+  }
+  const creditFor = map => map.width >= 90 ? credit + ', openstreetmap.org/copyright' : credit;
+
+  // Dasselbe Ergebnis als ORIGO-Objekte, je mit dem Namen seiner Ebene. offset = linke obere Ecke auf dem Blatt.
+  function toObjects(map, offset) {
+    // Drei Nachkommastellen reichen (Tausendstel Prozent der Form) und halten die Datei klein.
+    const short = nodes => nodes.map(node => node.map(value => Number(value.toFixed(3))));
+    const trim = box => ({ ...box, pathNodes: short(box.pathNodes), pathSubpaths: box.pathSubpaths?.map(part => ({ ...part, nodes: short(part.nodes) })) });
+    const shape = (parts, extra) => ({ type: 'shape', ...trim(freeformFromParts(parts.map(({ closed, nodes }) => ({ closed,
+      nodes: nodes.map(([x, y]) => [x + offset.x, y + offset.y, x + offset.x, y + offset.y, x + offset.x, y + offset.y]) })))), ...extra });
+    const field = (customName, extra) => ({ type: 'shape', shape: 'rect', x: offset.x, y: offset.y, width: map.width, height: map.height, rotation: 0, customName, ...extra });
+    const text = (content, box, size, extra) => {
+      const line = document.createElement('div'), span = document.createElement('span');
+      line.style.textAlign = extra.align;
+      line.style.fontSize = size + 'pt';
+      Object.assign(span.style, { fontSize: size + 'pt', fontFamily: 'Arial', color: extra.color, fontWeight: extra.bold ? 'bold' : '' });
+      span.textContent = content;
+      line.append(span);
+      return { type: 'text', text: content, markup: cleanMarkup(line.outerHTML).innerHTML, x: box.x + offset.x, y: box.y + offset.y, width: box.width, height: box.height,
+        rotation: 0, stroke: 0, fillColor: '#ffffff', fillOpacity: 75, customName: extra.name };
+    };
+    const entries = [], add = (layer, object) => { if (object.width > 0) entries.push({ layer, object }); };
+    add('Karte Hintergrund', field('Kartenhintergrund', { color: '#ffffff', fillColor: '#ffffff', stroke: 0, noContour: true, outline: false }));
+    for (const item of map.objects) {
+      const object = shape(item.parts, item.fill
+        ? { customName: item.name, color: item.fill, fillColor: item.fill, outline: false, stroke: 0, noContour: true }
+        : { customName: item.name, color: item.color, outline: true, stroke: item.width, lineStyle: item.dash ? 'dashed' : undefined });
+      // Linien am Kartenrand haben runde Enden: am Rand glatt abschneiden.
+      if (!item.fill) object.clipPaths = [{ d: [[0, 0], [map.width, 0], [map.width, map.height], [0, map.height]].map(([x, y], i) => (i ? 'L' : 'M') +
+        ((x + offset.x - object.x) / object.width * 100).toFixed(3) + ' ' + ((y + offset.y - object.y) / object.height * 100).toFixed(3)).join('') + 'Z' }];
+      add(layerOf[item.name] ?? 'Straßen', object);
+    }
+    for (const label of placeLabels(map)) {
+      add('Bahnhöfe', { type: 'shape', shape: 'ellipse', x: offset.x + label.at[0] - 0.9, y: offset.y + label.at[1] - 0.9, width: 1.8, height: 1.8, rotation: 0,
+        color: map.railColor, fillColor: '#ffffff', outline: false, stroke: 0.35, customName: 'Bahnhof ' + label.name.slice(0, 40) });
+      add('Bahnhöfe', text(label.name, label, label.size, { color: '#1b1b1b', bold: true, align: 'center', name: 'Name ' + label.name.slice(0, 40) }));
+    }
+    const note = creditFor(map), size = 5, width = Math.min(map.width, textMillimeters(note, size) + 4.5), height = 4;
+    add('Kartenrahmen', text(note, { x: Math.max(0, map.width - width - 0.6), y: map.height - height - 0.4, width, height }, size, { color: '#333333', align: 'right', name: 'Quelle der Karte' }));
+    if (map.border) add('Kartenrahmen', field('Kartenrahmen', { color: '#333333', outline: true, stroke: 0.35 }));
+    return entries;
+  }
+
+  // Dasselbe Ergebnis als Bild im Rahmen der Vorschau.
+  function drawPreview(map, bounds) {
+    const number = value => Number(value.toFixed(2));
+    const path = parts => parts.map(({ closed, nodes }) => 'M' + nodes.map(p => number(p[0]) + ' ' + number(p[1])).join('L') + (closed ? 'Z' : '')).join('');
+    const escape = value => value.replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');
+    preview.setAttribute('viewBox', `0 0 ${map.width} ${map.height}`);
+    preview.setAttribute('preserveAspectRatio', 'none');
+    preview.innerHTML = map.objects.map(item => item.fill ? `<path d="${path(item.parts)}" fill="${item.fill}"/>`
+      : `<path d="${path(item.parts)}" fill="none" stroke="${item.color}" stroke-width="${item.width}" stroke-linejoin="round"${item.dash ? ` stroke-dasharray="${item.width * 3} ${item.width * 3}"` : ''}/>`).join('') +
+      placeLabels(map).map(label => `<circle cx="${label.at[0]}" cy="${label.at[1]}" r=".73" fill="#fff" stroke="${map.railColor}" stroke-width=".35"/><rect x="${label.x}" y="${label.y}" width="${label.width}" height="${label.height}" fill="#fff" fill-opacity=".75"/>` +
+        `<text x="${label.x + label.width / 2}" y="${label.y + label.height * 0.72}" text-anchor="middle" font-family="Arial" font-weight="bold" font-size="${label.size * 0.3528}">${escape(label.name)}</text>`).join('') +
+      `<text x="${map.width - 1.5}" y="${map.height - 1}" text-anchor="end" font-family="Arial" font-size="1.76" fill="#333">${creditFor(map)}</text>` +
+      (map.border ? `<rect x=".17" y=".17" width="${map.width - 0.35}" height="${map.height - 0.35}" fill="none" stroke="#333" stroke-width=".35"/>` : '');
+    shown = { bounds, map };
+    preview.removeAttribute('hidden');
+  }
+  function hidePreview() { shown = null; preview.setAttribute('hidden', ''); preview.replaceChildren(); }
+
+  // Nach jeder Änderung: Vorschau aus den geladenen Daten neu zeichnen, oder ausblenden, wenn der Ausschnitt daneben liegt.
+  function changed() {
+    redraw();
+    clearTimeout(composeTimer);
+    if (!wantPreview || busy) return;
+    composeTimer = setTimeout(() => {
+      if (!dialog.open) return;
+      if (usable()) refreshPreview();
+      else { hidePreview(); info('Ausschnitt geändert. „Vorschau“ lädt die Karte dafür neu, „Einfügen“ geht auch direkt.'); }
+    }, 160);
+  }
+  function refreshPreview() {
+    const bounds = frameBounds(), map = compose(bounds);
+    drawPreview(map, bounds);
+    redraw();
+    info(map.objects.length ? describe(map) : 'In diesem Ausschnitt gibt es davon nichts.', !map.objects.length);
+  }
+  const describe = map => `Vorschau: ${map.objects.length} Formen, ${map.nodes.toLocaleString('de-DE')} Punkte` + (map.nodes > 30000 ? ' (viel, ORIGO kann etwas langsamer werden).' : '.');
+
+  async function insert() {
+    if (!await load() || !dialog.open) return;
+    const map = compose(frameBounds());
+    if (!map.objects.length && !map.stations.length) { info('In diesem Ausschnitt gibt es davon nichts. Bitte anderen Ausschnitt oder andere Häkchen wählen.', true); return; }
+    try {
+      const offset = { x: (page.width - map.width) / 2, y: (page.height - map.height) / 2 };
+      const entries = toObjects(map, offset), separate = $('mapSheetLayers').value === 'separate';
+      const names = separate ? sheetLayers.filter(name => entries.some(entry => entry.layer === name)) : [''];
+      // Vor dem Einsetzen prüfen: dabei entstehen dieselben Objekte wie beim Öffnen einer Datei.
+      const sets = names.map(name => readDesignLayers([{ name: standardLayerName, visible: true,
+        objects: entries.filter(entry => !name || entry.layer === name).map(entry => entry.object) }])[0].objects);
+      recordDocumentHistory();
+      for (const objects of sets) assignShapeGroup(objects, 'karte-');
+      if (separate) {
+        const used = new Set([gridLayerName, ...layers.map(layer => layer.name)].map(layerNameKey)), first = layers.length;
+        names.forEach((name, index) => {
+          const unique = uniqueLayerName(name, used);
+          used.add(layerNameKey(unique));
+          layers.push({ name: unique, visible: true, objects: sets[index] });
+        });
+        activeLayer = first + Math.max(0, names.indexOf('Schienen'));
+        gridSelected = false;
+        selectOnlyObject(-1);
+      } else {
+        const layer = layers[activeLayer], start = layer.objects.length;
+        layer.objects.push(...sets[0]);
+        selectOnlyObject(start);
+      }
+      dialog.close();
+      renderDesignLayers();
+      recordDocumentHistory();
+      status.textContent = `Karte eingefügt, 1 : ${Math.round(scaleNumber()).toLocaleString('de-DE')}, ${show(map.width)} × ${show(map.height)} mm` + (separate ? `, auf ${names.length} Ebenen (Schienen, Straßen, Gebäude …). Ein- und ausblenden unter „Ebenen“.` : ', alles zusammen auf einer Ebene und gruppiert.');
+    } catch (error) {
+      info('Die Karte konnte nicht eingefügt werden' + (error?.message ? ': ' + error.message : '.'), true);
+    }
+  }
+
+  /* ---------- Suche ---------- */
+  async function search() {
+    const query = $('mapQuery').value.trim(), list = $('mapResults');
+    list.hidden = true;
+    if (!query) return;
+    const pair = /^(-?\d{1,2}(?:\.\d+)?)\s*[,; ]\s*(-?\d{1,3}(?:\.\d+)?)$/.exec(query);
+    if (pair && Math.abs(pair[1]) <= 85 && Math.abs(pair[2]) <= 180) { center = { lat: Number(pair[1]), lon: Number(pair[2]) }; changed(); return; }
+    info('Suche …');
+    try {
+      const answer = await fetch(searchUrl(query));
+      if (!answer.ok) throw new Error();
+      const found = await answer.json();
+      info(found.length ? '' : `„${query}“ wurde nicht gefunden.`, !found.length);
+      list.replaceChildren(...found.map(place => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.setAttribute('role', 'option');
+        button.textContent = place.display_name;
+        button.onclick = () => { list.hidden = true; goTo(place); };
+        return button;
+      }));
+      if (found.length === 1) goTo(found[0]); else list.hidden = !found.length;
+    } catch {
+      info(navigator.onLine === false ? 'Kein Internet: Die Suche braucht eine Verbindung.' : 'Die Ortssuche ist gerade nicht erreichbar.', true);
+    }
+  }
+  function goTo(place) {
+    center = { lat: Number(place.lat), lon: Number(place.lon) };
+    const [south, north, west, east] = (place.boundingbox ?? []).map(Number);
+    if ([south, north, west, east].every(Number.isFinite)) {
+      const fit = Math.min(frame.width / Math.max(1e-9, worldX(east) - worldX(west)), frame.height / Math.max(1e-9, worldY(south) - worldY(north)));
+      zoom = clamp(Math.log2(fit / 256), 11, 16.5);
+    }
+    changed();
+  }
+
+  /* ---------- Bedienung ---------- */
+  function zoomAt(delta, clientX, clientY) {
+    const box = view.getBoundingClientRect(), dx = (clientX ?? box.left + box.width / 2) - box.left - box.width / 2, dy = (clientY ?? box.top + box.height / 2) - box.top - box.height / 2;
+    const x = worldX(center.lon) + dx / worldSize(), y = worldY(center.lat) + dy / worldSize();
+    zoom = clamp(zoom + delta, minZoom, maxZoom);
+    setCenter(x - dx / worldSize(), y - dy / worldSize());
+    changed();
+  }
+  const pointers = new Map();
+  let corner = null;
+  view.addEventListener('pointerdown', event => {
+    if (event.target.closest('button, a') || event.button > 0) return;
+    event.preventDefault();
+    view.focus({ preventScroll: true });
+    $('mapResults').hidden = true;
+    view.setPointerCapture(event.pointerId);
+    if (event.target.dataset.corner && !pointers.size) corner = event.pointerId;
+    else view.classList.add('is-dragging');
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  });
+  view.addEventListener('pointermove', event => {
+    const last = pointers.get(event.pointerId);
+    if (!last) return;
+    const now = { x: event.clientX, y: event.clientY };
+    if (corner === event.pointerId) { dragCorner(now); pointers.set(event.pointerId, now); return; }
+    if (corner !== null) return;
+    if (pointers.size === 2) {
+      const other = [...pointers].find(([id]) => id !== event.pointerId)[1];
+      const before = Math.hypot(last.x - other.x, last.y - other.y), after = Math.hypot(now.x - other.x, now.y - other.y);
+      if (before > 8 && after > 8) zoomAt(Math.log2(after / before), other.x, other.y);
+    } else if (pointers.size === 1) {
+      setCenter(worldX(center.lon) - (now.x - last.x) / worldSize(), worldY(center.lat) - (now.y - last.y) / worldSize());
+      changed();
+    }
+    pointers.set(event.pointerId, now);
+  });
+  const release = event => {
+    if (!pointers.delete(event.pointerId)) return;
+    if (corner === event.pointerId) { corner = null; fitFrame(); }
+    if (!pointers.size) view.classList.remove('is-dragging');
+  };
+  view.addEventListener('pointerup', release);
+  view.addEventListener('pointercancel', release);
+  // Ecke ziehen: der Ausschnitt ändert sich um die Mitte, die Karte bleibt stehen, die Höhe auf dem Blatt folgt der Breite.
+  function dragCorner(at) {
+    const box = view.getBoundingClientRect(), limit = paperLimit();
+    frame.width = clamp(Math.abs(at.x - box.left - box.width / 2) * 2, 70, box.width - 20);
+    frame.height = clamp(Math.abs(at.y - box.top - box.height / 2) * 2, 70, box.height - 20);
+    const ratio = frame.height / frame.width;
+    let width = paper.width;
+    width = clamp(width, Math.max(minPaper, minPaper / ratio), Math.max(minPaper, Math.min(limit.width, limit.height / ratio)));
+    paper = { width, height: clamp(width * ratio, minPaper, limit.height) };
+    frame.height = frame.width * paper.height / paper.width;
+    changed();
+  }
+  view.addEventListener('wheel', event => { event.preventDefault(); zoomAt(clamp(-event.deltaY * (event.deltaMode ? 30 : 1) / 300, -0.6, 0.6), event.clientX, event.clientY); }, { passive: false });
+  view.addEventListener('dblclick', event => { if (!event.target.closest('button, a, i')) zoomAt(1, event.clientX, event.clientY); });
+  view.addEventListener('keydown', event => {
+    const move = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
+    if (move) setCenter(worldX(center.lon) + move[0] * 60 / worldSize(), worldY(center.lat) + move[1] * 60 / worldSize());
+    else if (event.key === '+') zoom = clamp(zoom + 0.5, minZoom, maxZoom);
+    else if (event.key === '-') zoom = clamp(zoom - 0.5, minZoom, maxZoom);
+    else return;
+    event.preventDefault();
+    event.stopPropagation();
+    changed();
+  });
+  $('mapZoomIn').onclick = () => zoomAt(0.5);
+  $('mapZoomOut').onclick = () => zoomAt(-0.5);
+  $('mapFind').onclick = search;
+  $('mapQuery').onkeydown = event => { if (event.key === 'Enter') { event.preventDefault(); search(); } };
+  const field = (id, apply) => {
+    $(id).onchange = () => { const value = readNumber($(id).value); if (value > 0) apply(value); writeFields(); };
+    $(id).onkeydown = event => { if (event.key === 'Enter') { event.preventDefault(); $(id).onchange(); } };
+  };
+  field('mapWidth', value => setPaper(value, paper.height));
+  field('mapHeight', value => setPaper(paper.width, value));
+  field('mapScale', value => { setScale(clamp(value, 100, 5e6)); changed(); });
+  $('mapWholePage').onclick = () => setPaper(page.width - 2 * margin, page.height - 2 * margin);
+  for (const control of dialog.querySelectorAll('[name=mapLayer], #mapRailStyle, #mapRailColor, #mapColors, #mapBorder, #mapRailWidth')) control.addEventListener('change', changed);
+  $('mapRailWidth').addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); changed(); } });
+  $('mapPreview').onclick = async () => {
+    wantPreview = true;
+    if (await load() && dialog.open) refreshPreview();
+  };
+  $('mapForm').onsubmit = event => { event.preventDefault(); if (!busy) insert(); };
+  $('mapClose').onclick = $('mapCancel').onclick = () => dialog.close();
+  dialog.addEventListener('close', () => {
+    busy?.abort();
+    clearTimeout(composeTimer);
+    pointers.clear();
+    corner = null;
+    try {
+      localStorage.setItem(storeKey, JSON.stringify({ lat: center.lat, lon: center.lon, scale: scaleNumber(), layers: chosenLayers(),
+        railStyle: $('mapRailStyle').value, railWidth: $('mapRailWidth').value, railColor: $('mapRailColor').value, colors: $('mapColors').value, border: $('mapBorder').checked, sheetLayers: $('mapSheetLayers').value }));
+    } catch { /* Speicher gesperrt: beim nächsten Mal Standardwerte */ }
+  });
+  new ResizeObserver(() => { if (dialog.open && corner === null) fitFrame(); }).observe(view);
+
+  let restored = false;
+  function restore() {
+    restored = true;
+    let saved;
+    try { saved = JSON.parse(localStorage.getItem(storeKey)); } catch { /* unlesbar */ }
+    if (!saved || !Number.isFinite(saved.lat) || !Number.isFinite(saved.lon)) return 10000;
+    center = { lat: clamp(saved.lat, -85, 85), lon: clamp(saved.lon, -180, 180) };
+    if (Array.isArray(saved.layers) && saved.layers.length) for (const box of dialog.querySelectorAll('[name=mapLayer]')) box.checked = saved.layers.includes(box.value);
+    for (const [id, value] of [['mapRailStyle', saved.railStyle], ['mapColors', saved.colors], ['mapSheetLayers', saved.sheetLayers]]) if ([...$(id).options].some(option => option.value === value)) $(id).value = value;
+    if (/^#[0-9a-f]{6}$/i.test(saved.railColor)) $('mapRailColor').value = saved.railColor;
+    if (typeof saved.railWidth === 'string') $('mapRailWidth').value = saved.railWidth.slice(0, 8);
+    $('mapBorder').checked = saved.border !== false;
+    return saved.scale > 0 ? clamp(saved.scale, 100, 5e6) : 10000;
+  }
+  $('addMap').onclick = () => {
+    if (dialog.open) return;
+    tileErrors = tileSuccess = 0;
+    notice('');
+    info('Karte ziehen, bis der Ausschnitt passt. Nur was im Rahmen liegt, kommt nach ORIGO.');
+    wantPreview = false;
+    hidePreview();
+    for (const image of tiles.values()) image.remove();
+    tiles.clear();
+    dialog.showModal();
+    const first = !restored, number = first ? restore() : scaleNumber();
+    // Neues Blattformat: Karte über die Blattbreite, im Querformat 4:3.
+    const key = page.width + 'x' + page.height;
+    if (key !== sheetKey) {
+      sheetKey = key;
+      const limit = paperLimit(), width = clamp(page.width - 2 * margin, minPaper, limit.width);
+      paper = { width, height: clamp(Math.min(width * 0.75, page.height - 2 * margin), minPaper, limit.height) };
+    }
+    fitFrame(number);
+    if (!matchMedia('(pointer: coarse)').matches) $('mapQuery').focus();
+  };
 })();
 </script>
 </body>
