@@ -2754,13 +2754,19 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
         <div id="mapView" class="map-view" tabindex="0" role="application" aria-label="Karte: ziehen zum Verschieben, Mausrad oder zwei Finger zum Zoomen, Ecken des Rahmens ziehen für den Ausschnitt">
           <div class="map-tiles" aria-hidden="true"></div>
           <svg class="map-preview" aria-hidden="true" hidden></svg>
-          <div class="map-frame"><i data-corner="-1 -1"></i><i data-corner="1 -1"></i><i data-corner="1 1"></i><i data-corner="-1 1"></i><output id="mapFrameSize"></output></div>
-          <div class="map-zoom"><button id="mapZoomIn" type="button" aria-label="Näher" title="Näher">+</button><button id="mapZoomOut" type="button" aria-label="Weiter weg" title="Weiter weg">−</button></div>
+          <div class="map-frame"><i data-corner="-1 -1"></i><i data-corner="1 -1"></i><i data-corner="1 1"></i><i data-corner="-1 1"></i><b data-spin="1" title="Ziehen: Karte drehen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.2-5.1M17.5 2.5v5h-5"/></svg></b><output id="mapFrameSize"></output></div>
+          <div class="map-zoom"><button id="mapZoomIn" type="button" aria-label="Näher" title="Näher">+</button><button id="mapZoomOut" type="button" aria-label="Weiter weg" title="Weiter weg">−</button><button id="mapNorth" type="button" title="Norden nach oben" aria-label="Norden nach oben"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l4.5 10h-9z" fill="#d6322a"/><path d="M12 22l4.5-10h-9z" fill="#8a96a8"/></svg></button></div>
           <p id="mapNotice" class="map-notice" hidden></p>
           <a class="map-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap-Mitwirkende</a>
         </div>
       </div>
       <div class="map-options">
+        <fieldset><legend>Ausrichtung</legend>
+          <label class="map-row"><span>Drehen (°)</span><input id="mapAngle" type="text" inputmode="text" autocomplete="off"></label>
+          <input id="mapAngleSlider" type="range" min="-180" max="180" step="1" value="0" aria-label="Karte drehen">
+          <button id="mapFormat" type="button">Hoch-/Querformat tauschen</button>
+          <label><input id="mapNorthArrow" type="checkbox"><span>Nordpfeil auf der Karte</span></label>
+        </fieldset>
         <fieldset><legend>Schienen</legend>
           <label><input type="checkbox" name="mapLayer" value="rail" checked><span>Gleise</span></label>
           <label><input type="checkbox" name="mapLayer" value="siding" checked><span>Neben- und Abstellgleise</span></label>
@@ -37569,7 +37575,7 @@ dialog.about-dialog::backdrop { background: #18253a70; }
         <dt>Drucken</dt><dd>Druckt alle Seiten. Das Raster wird nur gedruckt, wenn „Raster mitdrucken“ an ist. Am iPhone notfalls „Speichern unter → PDF“ und dann über „Teilen → Drucken“.</dd>
         <dt>Kopieren, Einfügen, Ausschneiden</dt><dd>Für Objekte und Text, auch mit <kbd>Strg</kbd>+<kbd>C</kbd> / <kbd>V</kbd> / <kbd>X</kbd>. Die eingefügte Kopie ist eine <strong>genaue Kopie</strong> des Originals: gleiche Größe, Drehung, Farben, Linienstärke, Linienart, Füllung, Schraffur, Schrift und alle Formwerte, Gruppen bleiben Gruppen (nur eine Sperre von Position oder Größe kommt nicht mit). Sie bleibt eine echte Form und wird nicht zum Bild. Sie liegt genau 5&nbsp;mm tiefer an derselben X-Position. Fügst du dieselbe Kopie noch einmal ein, liegt jede weitere nochmals 5&nbsp;mm tiefer. <strong>Duplizieren</strong> im Kontextmenü macht dasselbe in einem Schritt. Einfügen klappt auch auf einer anderen Seite oder in einem neuen Dokument. Ist die Kopie größer als das Blatt (z. B. eine Zeichnung von A4 quer in ein neues Blatt hochkant), stellt ORIGO ein leeres Blatt selbst auf Querformat; liegt schon etwas darauf, fragt ORIGO, ob die Kopie passend verkleinert werden soll.</dd>
         <dt>Format übernehmen</dt><dd>Überträgt <strong>Schriftart, Schriftgröße, Farben, Liniendicke, Linienart und Füllung</strong> von einem Element auf andere, auch auf Tabellen. Element wählen, dann den Pinsel oben neben „Ausschneiden“ drücken (auch <strong>Bearbeiten → Format übernehmen</strong>, im Kontextmenü und am iPhone „Format“ in der Leiste unten), danach ein Element nach dem anderen anklicken. <kbd>Esc</kbd> oder „Fertig“ beendet. Jedes Element übernimmt, was es kennt: Eine Linie hat keine Schrift, ein Textfeld bekommt Linienfarbe und -dicke als Rahmen. Text, Größe und Lage bleiben. Bei Tabellen wählst du, ob die ganze Tabelle oder nur die angeklickte Zelle die Schrift bekommt.</dd>
-        <dt>Karte einfügen</dt><dd><strong>Einfügen → Karte einfügen …</strong> holt einen Ausschnitt aus OpenStreetMap als bearbeitbare Formen aufs Blatt, auf Wunsch mit Gleisen, Bahnsteigen und Bahnhofsnamen. Ort suchen, Karte ziehen und zoomen: Nur was im blauen Rahmen liegt, wird eingefügt. Die Ecken des Rahmens ändern den Ausschnitt; Breite, Höhe und Maßstab lassen sich auch eintippen. „Vorschau“ zeigt im Rahmen genau das Ergebnis. Bei „Ebenen“ wählst du: <strong>Je Art eine</strong> legt Schienen, Straßen, Gebäude, Wasser usw. auf eigene Ebenen zum Ein- und Ausblenden, <strong>Alles zusammen</strong> macht eine einzige Gruppe, die sich als Ganzes verschieben lässt. Braucht Internet: Suchwort und Ausschnitt gehen an die Server von OpenStreetMap, dein Dokument nicht. Die Quellenangabe „© OpenStreetMap-Mitwirkende“ muss auf der Karte bleiben. Meeresflächen werden nicht gefüllt.</dd>
+        <dt>Karte einfügen</dt><dd><strong>Einfügen → Karte einfügen …</strong> holt einen Ausschnitt aus OpenStreetMap als bearbeitbare Formen aufs Blatt, auf Wunsch mit Gleisen, Bahnsteigen und Bahnhofsnamen. Ort suchen, Karte ziehen und zoomen: Nur was im blauen Rahmen liegt, wird eingefügt. Die Ecken des Rahmens ändern den Ausschnitt; Breite, Höhe und Maßstab lassen sich auch eintippen. Der runde Griff über dem Rahmen (oder „Drehen“) dreht die Karte darunter, z.&nbsp;B. bis die Gleise waagerecht liegen; „Hoch-/Querformat tauschen“ dreht den Rahmen. „Vorschau“ zeigt im Rahmen genau das Ergebnis. Bei „Ebenen“ wählst du: <strong>Je Art eine</strong> legt Schienen, Straßen, Gebäude, Wasser usw. auf eigene Ebenen zum Ein- und Ausblenden, <strong>Alles zusammen</strong> macht eine einzige Gruppe, die sich als Ganzes verschieben lässt. Braucht Internet: Suchwort und Ausschnitt gehen an die Server von OpenStreetMap, dein Dokument nicht. Die Quellenangabe „© OpenStreetMap-Mitwirkende“ muss auf der Karte bleiben. Meeresflächen werden nicht gefüllt.</dd>
         <dt>Rückgängig / Wiederholen</dt><dd><kbd>Strg</kbd>+<kbd>Z</kbd> / <kbd>Strg</kbd>+<kbd>Y</kbd> (Mac: <kbd>⌘</kbd>).</dd>
       </dl>
     </div></details>
@@ -46434,7 +46440,7 @@ body.phone .format-options :is(select, button) { height: 38px; }
   #mapDialog .map-view.is-dragging { cursor: grabbing; }
   #mapDialog .map-view:focus-visible { outline: 2px solid var(--o-accent); outline-offset: -2px; }
   #mapDialog .map-tiles, #mapDialog .map-tiles img { position: absolute; left: 0; top: 0; max-width: none; pointer-events: none; }
-  #mapDialog .map-tiles { z-index: 0; isolation: isolate; }
+  #mapDialog .map-tiles { width: 100%; height: 100%; z-index: 0; isolation: isolate; }
   #mapDialog .map-preview { z-index: 1; position: absolute; pointer-events: none; background: #fff; overflow: hidden; }
   #mapDialog .map-preview[hidden] { display: none; }
   /* Alles außerhalb des Ausschnitts ist abgedunkelt. */
@@ -46443,9 +46449,16 @@ body.phone .format-options :is(select, button) { height: 38px; }
   #mapDialog .map-frame i::after { content: ""; position: absolute; inset: -12px; }
   #mapDialog .map-frame i:nth-of-type(1) { left: 0; top: 0; cursor: nwse-resize; } #mapDialog .map-frame i:nth-of-type(2) { left: 100%; top: 0; cursor: nesw-resize; }
   #mapDialog .map-frame i:nth-of-type(3) { left: 100%; top: 100%; cursor: nwse-resize; } #mapDialog .map-frame i:nth-of-type(4) { left: 0; top: 100%; cursor: nesw-resize; }
+  #mapDialog .map-frame b { position: absolute; left: 50%; top: -34px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #1d5fd1; pointer-events: auto; touch-action: none; cursor: grab; transform: translateX(-50%); }
+  #mapDialog .map-frame b::before { content: ""; position: absolute; inset: -9px; }
+  #mapDialog .map-frame b::after { content: ""; position: absolute; top: 100%; width: 2px; height: 7px; background: #1d5fd1; }
+  #mapDialog .map-frame b svg { width: 17px; height: 17px; fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
   #mapDialog .map-frame output { position: absolute; left: 50%; bottom: 6px; max-width: calc(100% - 24px); padding: 3px 9px; border-radius: 6px; background: #14203ad9; color: #fff; font-size: .8rem; line-height: 1.35; text-align: center; transform: translateX(-50%); width: max-content; }
   #mapDialog .map-zoom { position: absolute; z-index: 2; top: 10px; right: 10px; display: grid; gap: 4px; }
   #mapDialog .map-zoom button { width: 36px; min-width: 0; height: 36px; padding: 0; font-size: 1.3rem; line-height: 1; background: var(--o-surface); color: var(--o-text); }
+  #mapDialog #mapNorth svg { width: 24px; height: 24px; transform: rotate(var(--turn, 0deg)); }
+  #mapDialog #mapNorth { display: grid; place-items: center; }
+  #mapDialog #mapAngleSlider { width: 100%; margin: 2px 0; accent-color: var(--o-accent); }
   #mapDialog .map-notice { position: absolute; z-index: 2; top: 10px; left: 10px; right: 56px; margin: 0; padding: 8px 12px; border-radius: 8px; background: #fff6dc; color: #5b4300; font-size: .86rem; line-height: 1.4; }
   #mapDialog .map-notice[hidden] { display: none; }
   #mapDialog .map-credit { position: absolute; z-index: 2; right: 0; bottom: 0; padding: 1px 6px; background: #ffffffd9; color: #174fb0; font-size: 11px; }
@@ -46493,11 +46506,12 @@ body.phone .format-options :is(select, button) { height: 38px; }
   const credit = '© OpenStreetMap-Mitwirkende';
   const minZoom = 3, maxZoom = 20, margin = 10, minPaper = 40;
 
+  let angle = 0;                                          // Drehung der Karte im Rahmen in Grad, im Uhrzeigersinn
   let center = { lat: 49.6, lon: 6.1342 }, zoom = 14.5;   // Bahnhof Luxemburg
   let paper = { width: 160, height: 120 };                // Größe auf dem Blatt in mm
   let frame = { width: 400, height: 300 };                // Ausschnitt auf dem Bildschirm in px
   let loaded = null;        // { bounds, layers, elements }
-  let shown = null;         // { bounds, objects } der Vorschau
+  let shown = null;         // { area } der Vorschau
   let busy = null;          // AbortController
   let wantPreview = false, tileErrors = 0, tileSuccess = 0, drawPending = false, composeTimer;
   let sheetKey = '';
@@ -46511,11 +46525,27 @@ body.phone .format-options :is(select, button) { height: 38px; }
   const metersPerWorld = lat => 40075016.686 * Math.cos(lat * Math.PI / 180);
   const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
   const setCenter = (x, y) => { center = { lon: lonOf(((x % 1) + 1) % 1), lat: latOf(clamp(y, 0.03, 0.97)) }; };
-  // Ausschnitt in Weltkoordinaten (0–1), y nach unten.
+  const turn = (x, y, degrees) => { const a = degrees * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return [x * c - y * s, x * s + y * c]; };
+  // Ausschnitt in Weltkoordinaten (0–1), y nach unten: Mitte, Größe und Drehung …
+  function frameArea() {
+    const size = worldSize();
+    return { x: worldX(center.lon), y: worldY(center.lat), width: frame.width / size, height: frame.height / size, angle };
+  }
+  // … und das nach Norden ausgerichtete Rechteck darum herum, für den Kartendienst.
   function frameBounds() {
-    const size = worldSize(), x = worldX(center.lon), y = worldY(center.lat);
-    const w = frame.width / size / 2, h = frame.height / size / 2;
+    const { x, y, width, height } = frameArea(), a = angle * Math.PI / 180, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a));
+    const w = (width * c + height * s) / 2, h = (width * s + height * c) / 2;
     return { left: x - w, right: x + w, top: y - h, bottom: y + h };
+  }
+  // Karte um einen Weg auf dem Bildschirm verschieben (px).
+  function pan(dx, dy) {
+    const [x, y] = turn(dx, dy, -angle);
+    setCenter(worldX(center.lon) + x / worldSize(), worldY(center.lat) + y / worldSize());
+  }
+  function setAngle(degrees) {
+    angle = Number((((degrees % 360) + 540) % 360 - 180).toFixed(1)) || 0;
+    if (angle === -180) angle = 180;
+    changed();
   }
   const contains = (outer, inner) => outer.left <= inner.left + 1e-12 && outer.right >= inner.right - 1e-12 && outer.top <= inner.top + 1e-12 && outer.bottom >= inner.bottom - 1e-12;
   const groundWidth = () => frame.width / worldSize() * metersPerWorld(center.lat);
@@ -46545,8 +46575,11 @@ body.phone .format-options :is(select, button) { height: 38px; }
   const show = value => Number(value.toFixed(1)).toLocaleString('de-DE', { useGrouping: false });
   const readNumber = text => Number(String(text).trim().replace(/\s/g, '').replace(',', '.'));
   function writeFields(except) {
-    const fields = { mapWidth: show(paper.width), mapHeight: show(paper.height), mapScale: String(Math.round(scaleNumber())) };
+    const fields = { mapWidth: show(paper.width), mapHeight: show(paper.height), mapScale: String(Math.round(scaleNumber())), mapAngle: show(angle) };
     for (const [id, value] of Object.entries(fields)) if ($(id) !== except) $(id).value = value;
+    $('mapAngleSlider').value = angle;
+    $('mapNorth').style.setProperty('--turn', angle + 'deg');
+    $('mapNorth').setAttribute('aria-label', angle ? 'Norden wieder nach oben, jetzt um ' + show(angle) + '° gedreht' : 'Norden ist oben');
     const meters = groundWidth(), tall = meters * frame.height / frame.width;
     const distance = value => value >= 1000 ? show(value / 1000) + ' km' : Math.round(value) + ' m';
     $('mapFrameSize').textContent = `${distance(meters)} × ${distance(tall)} → ${show(paper.width)} × ${show(paper.height)} mm, 1 : ${Math.round(scaleNumber()).toLocaleString('de-DE')}`;
@@ -46561,8 +46594,11 @@ body.phone .format-options :is(select, button) { height: 38px; }
     const originX = worldX(center.lon) * size - width / 2, originY = worldY(center.lat) * size - height / 2;
     const level = clamp(Math.round(zoom), 0, 19), count = 2 ** level, step = size / count;
     const needed = new Set();
-    for (let ty = Math.max(0, Math.floor(originY / step)); ty <= Math.min(count - 1, Math.floor((originY + height) / step)); ty++) {
-      for (let tx = Math.floor(originX / step); tx <= Math.floor((originX + width) / step); tx++) {
+    // Gedreht braucht es Kacheln für das größere Rechteck um die Ansicht.
+    const a = angle * Math.PI / 180, spareX = (Math.abs(Math.cos(a)) * width + Math.abs(Math.sin(a)) * height - width) / 2, spareY = (Math.abs(Math.sin(a)) * width + Math.abs(Math.cos(a)) * height - height) / 2;
+    tileLayer.style.transform = angle ? `rotate(${angle}deg)` : '';
+    for (let ty = Math.max(0, Math.floor((originY - spareY) / step)); ty <= Math.min(count - 1, Math.floor((originY + height + spareY) / step)); ty++) {
+      for (let tx = Math.floor((originX - spareX) / step); tx <= Math.floor((originX + width + spareX) / step); tx++) {
         const key = level + '/' + tx + '/' + ty;
         needed.add(key);
         let image = tiles.get(key);
@@ -46594,8 +46630,9 @@ body.phone .format-options :is(select, button) { height: 38px; }
     prune();
     Object.assign(frameBox.style, { left: (width - frame.width) / 2 + 'px', top: (height - frame.height) / 2 + 'px', width: frame.width + 'px', height: frame.height + 'px' });
     if (shown) {
-      const b = shown.bounds;
-      Object.assign(preview.style, { left: b.left * size - originX + 'px', top: b.top * size - originY + 'px', width: (b.right - b.left) * size + 'px', height: (b.bottom - b.top) * size + 'px' });
+      const b = shown.area, [x, y] = turn((b.x - worldX(center.lon)) * size, (b.y - worldY(center.lat)) * size, angle);
+      Object.assign(preview.style, { left: width / 2 + x - b.width * size / 2 + 'px', top: height / 2 + y - b.height * size / 2 + 'px', width: b.width * size + 'px', height: b.height * size + 'px',
+        transform: angle === b.angle ? '' : `rotate(${angle - b.angle}deg)` });
     }
     writeFields(document.activeElement);
   }
@@ -46821,12 +46858,16 @@ body.phone .format-options :is(select, button) { height: 38px; }
   const sheetLayers = ['Karte Hintergrund', 'Grünflächen', 'Wasser', 'Gebäude', 'Straßen', 'Schienen', 'Bahnhöfe', 'Kartenrahmen'];
   const layerOf = { 'Grünflächen': 'Grünflächen', Wasser: 'Wasser', 'Flüsse': 'Wasser', 'Bäche': 'Wasser', 'Gebäude': 'Gebäude',
     Bahnsteige: 'Schienen', Bahnsteigkanten: 'Schienen', 'Stillgelegt oder im Bau': 'Schienen', Bahntunnel: 'Schienen',
-    'Straßenbahn und U-Bahn': 'Schienen', Nebengleise: 'Schienen', Gleise: 'Schienen', 'Gleise (weiße Striche)': 'Schienen' };
+    'Straßenbahn und U-Bahn': 'Schienen', Nebengleise: 'Schienen', Gleise: 'Schienen', 'Gleise (weiße Striche)': 'Schienen',
+    'Nordpfeil (Grund)': 'Kartenrahmen', Nordpfeil: 'Kartenrahmen', 'Nordpfeil (N)': 'Kartenrahmen' };
 
-  function compose(bounds) {
+  function compose(area) {
     const layers = new Set(chosenLayers()), width = paper.width, height = paper.height, number = scaleNumber();
-    const factorX = width / (bounds.right - bounds.left), factorY = height / (bounds.bottom - bounds.top);
-    const place = points => points.filter(Boolean).map(p => [(worldX(p.lon) - bounds.left) * factorX, (worldY(p.lat) - bounds.top) * factorY]);
+    const factorX = width / area.width, factorY = height / area.height;
+    const place = points => points.filter(Boolean).map(p => {
+      const [x, y] = turn(worldX(p.lon) - area.x, worldY(p.lat) - area.y, area.angle);
+      return [x * factorX + width / 2, y * factorY + height / 2];
+    });
     const areas = { green: [], water: [], building: [], platform: [], plaza: [] };
     const lines = { rail: [], siding: [], tram: [], oldrail: [], railTunnel: [], stream: [], river: [], path: [], roadTunnel: [], 1: [], 2: [], 3: [], 4: [] };
     const roadWidths = { 1: 0, 2: 0, 3: 0, 4: 0 };
@@ -46945,6 +46986,13 @@ body.phone .format-options :is(select, button) { height: 38px; }
       stroke('Gleise', joined.rail, railColor, railWidth);
       if ($('mapRailStyle').value === 'classic') stroke('Gleise (weiße Striche)', joined.rail, '#ffffff', Number((railWidth * 0.55).toFixed(2)), true);
       if (nodes <= 40000 || tolerance > 0.35) {
+        // Eine Karte nur aus dem Nordpfeil gibt es nicht.
+        if ($('mapNorthArrow').checked && (objects.length || stations.length)) {
+          const at = points => points.map(([x, y]) => { const [px, py] = turn(x, y, area.angle); return [width - 8 + px, 8 + py]; });
+          push('Nordpfeil (Grund)', [[{ closed: true, nodes: at(Array.from({ length: 40 }, (_, i) => turn(0, -5.5, i * 9))) }]], { fill: '#ffffff' });
+          push('Nordpfeil', [[{ closed: true, nodes: at([[0, -4.6], [2, 1], [0, 0], [-2, 1]]) }]], { fill: '#222222' });
+          push('Nordpfeil (N)', [[{ closed: false, nodes: at([[-0.9, 4.2], [-0.9, 1.8], [0.9, 4.2], [0.9, 1.8]]) }]], { color: '#222222', width: 0.4 });
+        }
         return { objects, nodes, stations: stations.filter(s => s.at[0] > 1 && s.at[1] > 1 && s.at[0] < width - 1 && s.at[1] < height - 1), width, height,
           border: $('mapBorder').checked, railColor };
       }
@@ -47012,7 +47060,7 @@ body.phone .format-options :is(select, button) { height: 38px; }
   }
 
   // Dasselbe Ergebnis als Bild im Rahmen der Vorschau.
-  function drawPreview(map, bounds) {
+  function drawPreview(map, area) {
     const number = value => Number(value.toFixed(2));
     const path = parts => parts.map(({ closed, nodes }) => 'M' + nodes.map(p => number(p[0]) + ' ' + number(p[1])).join('L') + (closed ? 'Z' : '')).join('');
     const escape = value => value.replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -47024,7 +47072,7 @@ body.phone .format-options :is(select, button) { height: 38px; }
         `<text x="${label.x + label.width / 2}" y="${label.y + label.height * 0.72}" text-anchor="middle" font-family="Arial" font-weight="bold" font-size="${label.size * 0.3528}">${escape(label.name)}</text>`).join('') +
       `<text x="${map.width - 1.5}" y="${map.height - 1}" text-anchor="end" font-family="Arial" font-size="1.76" fill="#333">${creditFor(map)}</text>` +
       (map.border ? `<rect x=".17" y=".17" width="${map.width - 0.35}" height="${map.height - 0.35}" fill="none" stroke="#333" stroke-width=".35"/>` : '');
-    shown = { bounds, map };
+    shown = { area };
     preview.removeAttribute('hidden');
   }
   function hidePreview() { shown = null; preview.setAttribute('hidden', ''); preview.replaceChildren(); }
@@ -47037,12 +47085,12 @@ body.phone .format-options :is(select, button) { height: 38px; }
     composeTimer = setTimeout(() => {
       if (!dialog.open) return;
       if (usable()) refreshPreview();
-      else { hidePreview(); info('Ausschnitt geändert. „Vorschau“ lädt die Karte dafür neu, „Einfügen“ geht auch direkt.'); }
+      else if (shown) { hidePreview(); info('Ausschnitt geändert. „Vorschau“ lädt die Karte dafür neu, „Einfügen“ geht auch direkt.'); }
     }, 160);
   }
   function refreshPreview() {
-    const bounds = frameBounds(), map = compose(bounds);
-    drawPreview(map, bounds);
+    const area = frameArea(), map = compose(area);
+    drawPreview(map, area);
     redraw();
     info(map.objects.length ? describe(map) : 'In diesem Ausschnitt gibt es davon nichts.', !map.objects.length);
   }
@@ -47050,7 +47098,7 @@ body.phone .format-options :is(select, button) { height: 38px; }
 
   async function insert() {
     if (!await load() || !dialog.open) return;
-    const map = compose(frameBounds());
+    const map = compose(frameArea());
     if (!map.objects.length && !map.stations.length) { info('In diesem Ausschnitt gibt es davon nichts. Bitte anderen Ausschnitt oder andere Häkchen wählen.', true); return; }
     try {
       const offset = { x: (page.width - map.width) / 2, y: (page.height - map.height) / 2 };
@@ -47124,13 +47172,13 @@ body.phone .format-options :is(select, button) { height: 38px; }
   /* ---------- Bedienung ---------- */
   function zoomAt(delta, clientX, clientY) {
     const box = view.getBoundingClientRect(), dx = (clientX ?? box.left + box.width / 2) - box.left - box.width / 2, dy = (clientY ?? box.top + box.height / 2) - box.top - box.height / 2;
-    const x = worldX(center.lon) + dx / worldSize(), y = worldY(center.lat) + dy / worldSize();
+    pan(dx, dy);
     zoom = clamp(zoom + delta, minZoom, maxZoom);
-    setCenter(x - dx / worldSize(), y - dy / worldSize());
+    pan(-dx, -dy);
     changed();
   }
   const pointers = new Map();
-  let corner = null;
+  let corner = null, spin = null;   // laufendes Ziehen: Ecke des Rahmens, Drehgriff
   view.addEventListener('pointerdown', event => {
     if (event.target.closest('button, a') || event.button > 0) return;
     event.preventDefault();
@@ -47138,6 +47186,7 @@ body.phone .format-options :is(select, button) { height: 38px; }
     $('mapResults').hidden = true;
     view.setPointerCapture(event.pointerId);
     if (event.target.dataset.corner && !pointers.size) corner = event.pointerId;
+    else if (event.target.dataset.spin && !pointers.size) spin = { id: event.pointerId, from: direction(event), angle };
     else view.classList.add('is-dragging');
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
   });
@@ -47146,20 +47195,33 @@ body.phone .format-options :is(select, button) { height: 38px; }
     if (!last) return;
     const now = { x: event.clientX, y: event.clientY };
     if (corner === event.pointerId) { dragCorner(now); pointers.set(event.pointerId, now); return; }
-    if (corner !== null) return;
+    if (spin?.id === event.pointerId) {
+      let next = spin.angle + direction(event) - spin.from;
+      const straight = Math.round(next / 45) * 45;
+      if (Math.abs(next - straight) < 2.5) next = straight;
+      setAngle(next);
+      return;
+    }
+    if (corner !== null || spin) return;
     if (pointers.size === 2) {
       const other = [...pointers].find(([id]) => id !== event.pointerId)[1];
       const before = Math.hypot(last.x - other.x, last.y - other.y), after = Math.hypot(now.x - other.x, now.y - other.y);
       if (before > 8 && after > 8) zoomAt(Math.log2(after / before), other.x, other.y);
     } else if (pointers.size === 1) {
-      setCenter(worldX(center.lon) - (now.x - last.x) / worldSize(), worldY(center.lat) - (now.y - last.y) / worldSize());
+      pan(last.x - now.x, last.y - now.y);
       changed();
     }
     pointers.set(event.pointerId, now);
   });
+  // Richtung vom Mittelpunkt der Karte zum Zeiger in Grad.
+  function direction(event) {
+    const box = view.getBoundingClientRect();
+    return Math.atan2(event.clientY - box.top - box.height / 2, event.clientX - box.left - box.width / 2) * 180 / Math.PI;
+  }
   const release = event => {
     if (!pointers.delete(event.pointerId)) return;
     if (corner === event.pointerId) { corner = null; fitFrame(); }
+    if (spin?.id === event.pointerId) spin = null;
     if (!pointers.size) view.classList.remove('is-dragging');
   };
   view.addEventListener('pointerup', release);
@@ -47180,7 +47242,7 @@ body.phone .format-options :is(select, button) { height: 38px; }
   view.addEventListener('dblclick', event => { if (!event.target.closest('button, a, i')) zoomAt(1, event.clientX, event.clientY); });
   view.addEventListener('keydown', event => {
     const move = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
-    if (move) setCenter(worldX(center.lon) + move[0] * 60 / worldSize(), worldY(center.lat) + move[1] * 60 / worldSize());
+    if (move) pan(move[0] * 60, move[1] * 60);
     else if (event.key === '+') zoom = clamp(zoom + 0.5, minZoom, maxZoom);
     else if (event.key === '-') zoom = clamp(zoom - 0.5, minZoom, maxZoom);
     else return;
@@ -47199,8 +47261,13 @@ body.phone .format-options :is(select, button) { height: 38px; }
   field('mapWidth', value => setPaper(value, paper.height));
   field('mapHeight', value => setPaper(paper.width, value));
   field('mapScale', value => { setScale(clamp(value, 100, 5e6)); changed(); });
+  $('mapAngle').onchange = () => { const value = readNumber($('mapAngle').value); if (Number.isFinite(value)) setAngle(value); writeFields(); };
+  $('mapAngle').onkeydown = event => { if (event.key === 'Enter') { event.preventDefault(); $('mapAngle').onchange(); } };
+  $('mapAngleSlider').oninput = () => setAngle(Number($('mapAngleSlider').value));
+  $('mapNorth').onclick = () => setAngle(0);
+  $('mapFormat').onclick = () => setPaper(paper.height, paper.width);
   $('mapWholePage').onclick = () => setPaper(page.width - 2 * margin, page.height - 2 * margin);
-  for (const control of dialog.querySelectorAll('[name=mapLayer], #mapRailStyle, #mapRailColor, #mapColors, #mapBorder, #mapRailWidth')) control.addEventListener('change', changed);
+  for (const control of dialog.querySelectorAll('[name=mapLayer], #mapRailStyle, #mapRailColor, #mapColors, #mapBorder, #mapNorthArrow, #mapRailWidth')) control.addEventListener('change', changed);
   $('mapRailWidth').addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); changed(); } });
   $('mapPreview').onclick = async () => {
     wantPreview = true;
@@ -47212,9 +47279,9 @@ body.phone .format-options :is(select, button) { height: 38px; }
     busy?.abort();
     clearTimeout(composeTimer);
     pointers.clear();
-    corner = null;
+    corner = spin = null;
     try {
-      localStorage.setItem(storeKey, JSON.stringify({ lat: center.lat, lon: center.lon, scale: scaleNumber(), layers: chosenLayers(),
+      localStorage.setItem(storeKey, JSON.stringify({ lat: center.lat, lon: center.lon, angle, northArrow: $('mapNorthArrow').checked, scale: scaleNumber(), layers: chosenLayers(),
         railStyle: $('mapRailStyle').value, railWidth: $('mapRailWidth').value, railColor: $('mapRailColor').value, colors: $('mapColors').value, border: $('mapBorder').checked, sheetLayers: $('mapSheetLayers').value }));
     } catch { /* Speicher gesperrt: beim nächsten Mal Standardwerte */ }
   });
@@ -47232,6 +47299,8 @@ body.phone .format-options :is(select, button) { height: 38px; }
     if (/^#[0-9a-f]{6}$/i.test(saved.railColor)) $('mapRailColor').value = saved.railColor;
     if (typeof saved.railWidth === 'string') $('mapRailWidth').value = saved.railWidth.slice(0, 8);
     $('mapBorder').checked = saved.border !== false;
+    $('mapNorthArrow').checked = saved.northArrow === true;
+    if (Number.isFinite(saved.angle)) angle = clamp(saved.angle, -180, 180);
     return saved.scale > 0 ? clamp(saved.scale, 100, 5e6) : 10000;
   }
   $('addMap').onclick = () => {
