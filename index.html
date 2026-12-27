@@ -1562,6 +1562,20 @@ body.phone .brush-options .brush-part { flex-wrap: wrap; }
 @media print { .arc-frame { display: none !important; } }
 .paper.line-tool-active, .paper.line-tool-active * { cursor: crosshair; touch-action: none; }
 .paper.chord-arc-tool-active, .paper.chord-arc-tool-active * { cursor: crosshair; touch-action: none; }
+/* Größe ändern: Zeiger als weißer Doppelpfeil */
+:root {
+  --zeiger-ew: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2732%27 height=%2732%27 viewBox=%27-16 -16 32 32%27%3E%3Cpath transform=%27rotate(0)%27 d=%27M-14 0-7.3-6.7V-2H7.3V-6.7L14 0 7.3 6.7V2H-7.3V6.7Z%27 fill=%27%23fff%27 stroke=%27%23000%27 stroke-width=%271.5%27/%3E%3C/svg%3E") 16 16, ew-resize;
+  --zeiger-nwse: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2732%27 height=%2732%27 viewBox=%27-16 -16 32 32%27%3E%3Cpath transform=%27rotate(45)%27 d=%27M-14 0-7.3-6.7V-2H7.3V-6.7L14 0 7.3 6.7V2H-7.3V6.7Z%27 fill=%27%23fff%27 stroke=%27%23000%27 stroke-width=%271.5%27/%3E%3C/svg%3E") 16 16, nwse-resize;
+  --zeiger-ns: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2732%27 height=%2732%27 viewBox=%27-16 -16 32 32%27%3E%3Cpath transform=%27rotate(90)%27 d=%27M-14 0-7.3-6.7V-2H7.3V-6.7L14 0 7.3 6.7V2H-7.3V6.7Z%27 fill=%27%23fff%27 stroke=%27%23000%27 stroke-width=%271.5%27/%3E%3C/svg%3E") 16 16, ns-resize;
+  --zeiger-nesw: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2732%27 height=%2732%27 viewBox=%27-16 -16 32 32%27%3E%3Cpath transform=%27rotate(135)%27 d=%27M-14 0-7.3-6.7V-2H7.3V-6.7L14 0 7.3 6.7V2H-7.3V6.7Z%27 fill=%27%23fff%27 stroke=%27%23000%27 stroke-width=%271.5%27/%3E%3C/svg%3E") 16 16, nesw-resize;
+}
+.touch-handle[style*="ew-resize"] { cursor: var(--zeiger-ew) !important; }
+.touch-handle[style*="nwse-resize"] { cursor: var(--zeiger-nwse) !important; }
+.touch-handle[style*="ns-resize"] { cursor: var(--zeiger-ns) !important; }
+.touch-handle[style*="nesw-resize"] { cursor: var(--zeiger-nesw) !important; }
+.table-ruler-columns .table-ruler-line { cursor: var(--zeiger-ew); }
+.table-ruler-rows .table-ruler-line { cursor: var(--zeiger-ns); }
+/* Ende Größe ändern: Zeiger */
 /* Zeichenwerkzeug aktiv: Der Zeiger bleibt das Werkzeug, auch über Objekten (sonst Verschiebekreuz) und Griffen. Nicht beim Blatt-Verschieben. */
 :root:not(.bar-lift-active) body:not(.middle-panning, .hand-tool-active) .paper:is(.line-tool-active, .chord-arc-tool-active, .freehand-active, .point-tool-active):not(.bucket-tool-active, .eraser-tool-active),
 :root:not(.bar-lift-active) body:not(.middle-panning, .hand-tool-active) .paper:is(.line-tool-active, .chord-arc-tool-active, .freehand-active, .point-tool-active):not(.bucket-tool-active, .eraser-tool-active) :not(input, select, textarea) { cursor: crosshair !important; }
