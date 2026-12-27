@@ -45493,36 +45493,36 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
   #ocrDialog .ocr-close svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
   #ocrDialog .ocr-head { position: relative; display: flex; gap: 22px; align-items: center; padding: 20px 26px; overflow: hidden; background: var(--ocr-head); }
   #ocrDialog .ocr-wave { position: absolute; top: 0; right: 0; width: 300px; height: 100%; }
-  #ocrDialog .ocr-intro { position: relative; max-width: 800px; padding-left: 22px; border-left: 1px solid color-mix(in srgb, var(--o-muted) 45%, transparent); }
+  #ocrDialog .ocr-intro { position: relative; max-width: 860px; padding-left: 22px; border-left: 1px solid color-mix(in srgb, var(--o-muted) 45%, transparent); }
   #ocrDialog .ocr-logo { position: relative; flex: none; width: 76px; height: 76px; }
-  #ocrDialog h2 { margin: 0 44px 5px 0; font-size: 1.45rem; font-weight: 700; line-height: 1.25; }
-  #ocrDialog .ocr-note { margin: 0; font-size: .86rem; line-height: 1.4; color: var(--o-muted); }
+  #ocrDialog h2 { margin: 0 44px 5px 0; font-size: 1.3rem; font-weight: 700; line-height: 1.25; }
+  #ocrDialog .ocr-note { margin: 0; font-size: .95rem; line-height: 1.4; color: var(--o-muted); }
   #ocrDialog .ocr-intro .ocr-note { color: color-mix(in srgb, var(--o-text) 78%, transparent); }
   #ocrDialog .ocr-settings { display: grid; grid-template-columns: 1fr 1.08fr 1fr 1.4fr; gap: 12px; padding: 16px 22px; }
   #ocrDialog .ocr-settings:disabled { opacity: .6; }
   #ocrDialog .ocr-card { display: grid; align-content: start; gap: 12px; min-width: 0; margin: 0; padding: 0 14px 14px; overflow: hidden; border: 1px solid var(--ocr-line); border-radius: 12px; background: var(--ocr-card); }
   /* float: Die Überschrift steht in der Karte statt auf ihrem Rahmen. */
-  #ocrDialog .ocr-card legend { float: left; box-sizing: border-box; display: flex; align-items: center; gap: 12px; width: auto; min-height: 60px; margin: 0 -14px; padding: 8px 14px; font-size: 1.05rem; font-weight: 700; line-height: 1.25; letter-spacing: 0; text-transform: none; color: var(--o-text); background: var(--ocr-strip); }
+  #ocrDialog .ocr-card legend { float: left; box-sizing: border-box; display: flex; align-items: center; gap: 12px; width: auto; min-height: 60px; margin: 0 -14px; padding: 8px 14px; font-size: 1rem; font-weight: 700; line-height: 1.25; letter-spacing: 0; text-transform: none; color: var(--o-text); background: var(--ocr-strip); }
   #ocrDialog .ocr-card legend small { font-size: .8rem; font-weight: 500; color: inherit; }
   #ocrDialog .ocr-icon { flex: none; width: 36px; height: 36px; }
-  #ocrDialog .ocr-card label { display: flex; align-items: flex-start; gap: 10px; line-height: 1.35; cursor: pointer; }
+  #ocrDialog .ocr-card label { display: flex; align-items: flex-start; gap: 10px; font-size: .98rem; line-height: 1.35; cursor: pointer; }
   #ocrDialog .ocr-card :is(input[type=radio], input[type=checkbox]) { flex: none; width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--ocr-blue); }
-  #ocrDialog .ocr-card small { display: block; font-size: .82rem; color: var(--o-muted); }
+  #ocrDialog .ocr-card small { display: block; margin-top: 1px; font-size: .92rem; color: var(--o-muted); }
   #ocrDialog .ocr-extra { padding-top: 12px; border-top: 1px solid var(--ocr-line); }
-  #ocrDialog .ocr-hint { display: flex; gap: 12px; margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--ocr-hint); font-size: .82rem; line-height: 1.4; color: var(--o-text); }
+  #ocrDialog .ocr-hint { display: flex; gap: 12px; margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--ocr-hint); font-size: .92rem; line-height: 1.4; color: var(--o-text); }
   #ocrDialog .ocr-hint svg { flex: none; width: 24px; height: 24px; color: var(--ocr-blue); }
   /* „Nur bei PDF“ über die ganze Breite: Symbol links, Seiten und Häkchen in einer Zeile. */
   #ocrDialog .ocr-pdf { grid-column: 1 / -1; grid-template-columns: auto 1fr; align-items: center; gap: 8px 26px; padding: 12px 16px 12px 72px; }
   #ocrDialog .ocr-pdf legend { grid-column: 1 / -1; position: relative; min-height: 0; margin: 0; padding: 0; background: none; }
   #ocrDialog .ocr-pdf .ocr-icon { position: absolute; top: 2px; left: -58px; width: 46px; height: 46px; }
   #ocrDialog .ocr-card .ocr-pages { align-items: center; }
-  #ocrDialog input[name=ocrPdfPages] { flex: 0 1 13em; min-width: 0; margin: 0; }
+  #ocrDialog input[name=ocrPdfPages] { flex: 0 1 13em; min-width: 0; margin: 0; font-size: inherit; }
   #ocrDialog .ocr-first { grid-column: 1 / -1; display: flex; gap: 10px; align-items: flex-start; }
   #ocrDialog .ocr-first svg { flex: none; width: 18px; height: 18px; color: #7f8cab; }
   #ocrDialog .ocr-bottom { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 18px; margin: 0 22px; padding: 12px 0 16px; border-top: 1px solid var(--ocr-line); }
   #ocrDialog progress { grid-column: 1 / -1; display: block; margin: 0 0 4px; accent-color: var(--ocr-blue); }
   #ocrDialog progress[hidden] { display: none; }
-  #ocrDialog .ocr-info { display: flex; align-items: center; gap: 8px; min-height: 0; margin: 0; }
+  #ocrDialog .ocr-info { font-size: .92rem; display: flex; align-items: center; gap: 8px; min-height: 0; margin: 0; }
   #ocrDialog progress:not([hidden]) + .ocr-info::before { content: ""; flex: none; width: 14px; height: 14px; border: 2.5px solid var(--ocr-line); border-top-color: var(--ocr-blue); border-radius: 50%; animation: ocrSpin .9s linear infinite; }
   #ocrDialog footer { grid-column: 2; gap: 10px; margin: 0; }
   #ocrDialog footer button { min-height: 40px; padding: 8px 20px; border-radius: 10px; }
@@ -45539,7 +45539,8 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
   #ocrDialog .ocr-head { gap: 12px; align-items: flex-start; padding: 14px; }
   #ocrDialog .ocr-logo { width: 46px; height: 46px; }
   #ocrDialog .ocr-intro { padding: 0; border: 0; }
-  #ocrDialog h2 { font-size: 1.12rem; }
+  #ocrDialog h2 { margin-bottom: 12px; font-size: 1.08rem; }
+  #ocrDialog .ocr-close { top: 9px; right: 10px; }
   #ocrDialog .ocr-settings { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px 14px; }
   #ocrDialog .ocr-card legend { min-height: 50px; }
   #ocrDialog .ocr-icon { width: 30px; height: 30px; }
