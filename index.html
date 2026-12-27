@@ -1950,6 +1950,7 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
     <button type="button" data-clipboard="copy" aria-label="Kopieren" title="Kopieren"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><g class="rh"><path class="P" d="M3 2.5h7.6l3.4 3.4v10.6h-11Z"/><path d="M10.6 2.5v3.4h3.4"/><path class="P" d="M10 7.5h7.6l3.4 3.4v10.6h-11Z"/><path d="M17.6 7.5v3.4h3.4"/></g></svg></button>
     <button type="button" data-clipboard="paste" aria-label="Einfügen" title="Einfügen"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><g class="rh"><rect class="Y" x="4" y="4" width="16" height="18"/><rect class="P" x="8.2" y="2" width="7.6" height="4.4"/><path class="T" d="M8 11h8M8 14.5h8M8 18h5"/></g></svg></button>
     <button type="button" data-clipboard="cut" aria-label="Ausschneiden" title="Ausschneiden"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><g class="rh"><path class="P" d="M7.2 2.2C6.4 5 9.6 11.6 14.6 16L16 14.4Z"/><path class="P" d="M16.8 2.2C17.6 5 14.4 11.6 9.4 16L8 14.4Z"/><circle class="K" cx="12" cy="11.6" r="0.7"/><circle class="BR" cx="7" cy="18.2" r="3.1"/><circle class="BR" cx="17" cy="18.2" r="3.1"/></g></svg></button>
+    <button id="formatTool" type="button" aria-label="Format übernehmen" title="Format übernehmen: Schrift, Farben, Liniendicke und Linienart auf andere Elemente übertragen" aria-pressed="false"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><g class="rh"><path class="B" d="M12.6 9.2 18.4 2.6Q19.8 1.4 21.2 2.8T21.4 5.6L14.8 11.4Z"/><path class="Y" d="M6.4 10.2C5 12.8 4.6 15 2.4 17.2L5.4 17 3.8 20 7.4 18.8 6.2 21.6C9.6 21.6 12 20 13.8 17.6Z"/><path class="P" d="M8.8 7.8 16.2 15.2 13.8 17.6 6.4 10.2Z"/></g></svg></button>
     <button id="print" type="button" aria-label="Drucken" title="Drucken"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><g class="rh"><path class="P" d="M6.4 9 8 2.5H18.4L17.4 9Z"/><path class="T" d="M10 5h5.6M9.6 7.2h5.6"/><path class="G" d="M2.5 12 5.5 8.8H18.8L21.5 12V18.5H2.5Z"/><path class="T" d="M2.5 12H21.5"/><path class="P" d="M6 15.6H18V21.5H6Z"/><path class="T" d="M8 18.5h8"/></g></svg></button><span class="tb-sep" aria-hidden="true"></span>
     <input id="file" type="file" hidden>
   </div>
@@ -2513,6 +2514,7 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
   <button type="button" role="menuitem" data-arrange="back">In den Hintergrund</button>
   <hr class="context-sep">
   <button id="contextDuplicate" type="button" role="menuitem">Duplizieren</button>
+  <button id="contextFormat" type="button" role="menuitem">Format übernehmen</button>
   <button id="contextMultiSelect" type="button" role="menuitem">Mehrfach auswählen</button>
   <button id="contextProperties" type="button" role="menuitem">Eigenschaften …</button>
   <button id="contextRotateRight" type="button" role="menuitem" hidden>90° nach rechts drehen</button>
@@ -2589,6 +2591,7 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
   <button id="tableCut" type="button">Tabelle ausschneiden</button>
   <button id="tableCopy" type="button">Tabelle kopieren</button>
   <button id="tableDuplicate" type="button">Tabelle duplizieren</button>
+  <button id="tableFormat" type="button">Format übernehmen</button>
   <button id="tableObjectDelete" type="button">Objekt löschen</button>
 </div>
 <div id="pathLiveBar" class="path-live-bar" role="toolbar" aria-label="Punkte bearbeiten" hidden>
@@ -7177,6 +7180,7 @@ function renderLayerObjects() {
         if (table?.tagName === 'TABLE') {
           element.classList.add('layout-table');
           sizePageTable(table, object);
+          if (object.fillColor) table.style.backgroundColor = object.fillColor;
         }
         else {
           if (object.verticalAlign) element.dataset.verticalAlign = object.verticalAlign;
@@ -35517,7 +35521,7 @@ window.addEventListener('error', event => {
       run: () => { if (!removeSelectedObjects()) status.textContent = 'Kein Objekt ausgewählt.'; }, pressed: () => false }];
   for (const [key, name] of [['eraserTool', 'Radierer'], ['freehandQuick', 'Freihand'], ['freehandToText', 'In Text'], ['lineTool', 'Linie'], ['arrowTool', 'Pfeil'], ['doubleArrowTool', 'Doppelpfeil'], ['smallDimTool', 'Kleinmaß'],
     ['triangle', 'Dreieck'], ['rect', 'Rechteck'], ['polygon', 'Vieleck'], ['ellipse', 'Ellipse'], ['ellipseArc', 'Bogen'],
-    ['chordArc', 'Kreisbogen'], ['trimTool', 'Stutzen'], ['trimFixTool', 'Schnell stutzen'], ['extendTool', 'Verlängern'], ['offsetTool', 'Offset'], ['explodeTool', 'Zerlegen'], ['cornerTool', 'Kante brechen'], ['bucketTool', 'Farbeimer'], ['snapPhoneToggle', 'Snap'], ['normDimPhoneToggle', 'Maß']]) {
+    ['chordArc', 'Kreisbogen'], ['trimTool', 'Stutzen'], ['trimFixTool', 'Schnell stutzen'], ['extendTool', 'Verlängern'], ['offsetTool', 'Offset'], ['explodeTool', 'Zerlegen'], ['cornerTool', 'Kante brechen'], ['bucketTool', 'Farbeimer'], ['formatTool', 'Format'], ['snapPhoneToggle', 'Snap'], ['normDimPhoneToggle', 'Maß']]) {
     const source = railTool(key);
     if (!source) continue;
     tools.push({ name, title: source.title, icon: source.querySelector('svg')?.cloneNode(true), source, tool: true,
@@ -37464,6 +37468,7 @@ dialog.about-dialog::backdrop { background: #18253a70; }
       <p>Ganz oben steht eine Menüleiste wie in klassischen Programmen (Computer und iPad; am iPhone gibt es das <strong>☰ Menü</strong>). Klicken öffnet ein Menü, mit der Maus wechselst du durch Darüberfahren zum nächsten. Jeder Eintrag macht genau dasselbe wie der Knopf in der Leiste, ein Häkchen zeigt, was gerade an ist.</p>
       <dl>
         <dt>Datei</dt><dd>Neu, Öffnen, Vorlage öffnen, Speichern, Speichern unter und Drucken. <strong>Importieren</strong> holt eine Datei ins aktuelle Dokument (wie „Bild einfügen“): DXF, PDF, Illustrator (.ai), SVG, Bilder, Word (.docx), PowerPoint (.pptx), RTF, Text, Markdown und CSV/TSV. Die Dateiauswahl zeigt dann nur das gewählte Format.</dd>
+        <dt>Bearbeiten</dt><dd>Rückgängig, Wiederholen, Ausschneiden, Kopieren, Einfügen, Duplizieren, Löschen, <strong>Format übernehmen</strong> und Alle Formen auswählen. Tastatur: <kbd>Alt+R</kbd>.</dd>
         <dt>Einfügen</dt><dd>Textfeld, Link, Tabelle, Bild, Text aus Bild/PDF und Form, dazu Formel und Sonderzeichen/Symbol (⌀ ° ± …) – an der Cursorstelle im Text; steht der Cursor in keinem Text, legt ORIGO dafür ein neues Textfeld an.</dd>
         <dt>Bild</dt><dd>Erst ein Bild anklicken, dann: Zuschneiden, Begradigen und entzerren, Drehen (90° rechts/links, 180°, freier Winkel), Helligkeit/Kontrast/Farbe (Foto anpassen), Transparenz (Regler in den Eigenschaften) und Zauberstab (Farbe transparent machen oder ersetzen). Graue Einträge gehen erst mit ausgewähltem Bild. „Bild einfügen …“ steht ganz oben.</dd>
         <dt>Zeichnen</dt><dd>Linie, Bézierlinie, Bézierkurve (Anfang, Ende), Dreieck, Rechteck, Vieleck, Kreis/Ellipse, Kreis vom Mittelpunkt, Gebogenes Band, Bogen und Kreisbogen.</dd>
@@ -37473,7 +37478,7 @@ dialog.about-dialog::backdrop { background: #18253a70; }
         <dt>Layout</dt><dd><strong>Seitenformat</strong>: A4, A3 und A5 jeweils hoch oder quer sowie das unendliche Blatt (vom unendlichen Blatt zurück wird das Zeichenblatt geladen, die Objekte bleiben). <strong>Rastermuster</strong>: Raster an/aus und alle Rasterarten. <strong>Leisten</strong>: ganz oben „Alle einblenden“ und „Alle ausblenden“; darunter die <em>Seitenleisten</em> (Seiten, Zeichnen, Snap, Bemaßung, Eigenschaften – dieselben Schalter wie rechts in der Werkzeugleiste) und die Gruppen der <em>oberen Leiste</em> (Datei, Rückgängig/Wiederholen, Ansicht, Einfügen, Mauszeiger und Hand, Auswählen und Gruppieren, Drehen und Spiegeln, Reihenfolge, Bild, Schrift, Absatz, Leisten-Schalter), jeweils einzeln. Häkchen = sichtbar. Dazu die <em>Statusleiste</em>: <strong>einfach</strong> (schmale Meldungszeile unter der Kopfzeile) oder <strong>professionell</strong> (Leiste unten mit Meldungen, Ansicht, Zoom und Blatt), in beiden Designs wählbar; ein Klick auf die eingeschaltete blendet sie aus. Von Anfang an aus sind Ansicht (Menü <em>Ansicht</em>), Mauszeiger und Hand (in der Leiste <em>Zeichnen</em>) und Leisten-Schalter. Logo und Schalter „Auto“ stehen oben in der Zeile der Menüleiste, so haben die Symbolleisten die ganze Breite. Sind Gruppen aus, wird die Kopfzeile schmaler; sind alle aus, bleibt nur die dünne Zeile mit Menüleiste, Logo und „Auto“.</dd>
         <dt>Ansicht</dt><dd>Seitenbreite, Ganze Seite, <strong>Zoom in %</strong> (25, 50, 75, 100, 200, 300 % oder ein eigener Wert) und Ansicht gesperrt.</dd>
         <dt>Hilfe</dt><dd>Mit KI Dokumente erstellen, Alle Funktionen erklärt (<kbd>F1</kbd>), Symbole/Tastenkürzel/Sonderzeichen und Über ORIGO Studio. Am iPhone über das <strong>?</strong> oben.</dd>
-        <dt>Mit der Tastatur</dt><dd><strong>Alt</strong> + unterstrichener Buchstabe öffnet ein Menü: <kbd>Alt+D</kbd> Datei, <kbd>Alt+E</kbd> Einfügen, <kbd>Alt+B</kbd> Bild, <kbd>Alt+Z</kbd> Zeichnen, <kbd>Alt+S</kbd> Snap, <kbd>Alt+M</kbd> Bemaßung, <kbd>Alt+L</kbd> Layout, <kbd>Alt+A</kbd> Ansicht, <kbd>Alt+H</kbd> Hilfe. Im offenen Menü hat jeder Eintrag einen unterstrichenen Buchstaben: drücken, und der Eintrag wird ausgeführt bzw. sein Untermenü geöffnet (z.&nbsp;B. <kbd>Alt+D</kbd> <kbd>S</kbd> = Speichern, <kbd>Alt+L</kbd> <kbd>S</kbd> <kbd>Q</kbd> = Seitenformat A4 Quer). Oder mit <kbd>↑</kbd> <kbd>↓</kbd> wählen, <kbd>→</kbd> öffnet ein Untermenü (sonst das nächste Menü), <kbd>←</kbd> geht zurück, <kbd>Enter</kbd> führt aus, <kbd>Esc</kbd> schließt. Am Mac mit der Option-Taste, solange du nicht gerade Text schreibst.</dd>
+        <dt>Mit der Tastatur</dt><dd><strong>Alt</strong> + unterstrichener Buchstabe öffnet ein Menü: <kbd>Alt+D</kbd> Datei, <kbd>Alt+R</kbd> Bearbeiten, <kbd>Alt+E</kbd> Einfügen, <kbd>Alt+B</kbd> Bild, <kbd>Alt+Z</kbd> Zeichnen, <kbd>Alt+S</kbd> Snap, <kbd>Alt+M</kbd> Bemaßung, <kbd>Alt+L</kbd> Layout, <kbd>Alt+A</kbd> Ansicht, <kbd>Alt+H</kbd> Hilfe. Im offenen Menü hat jeder Eintrag einen unterstrichenen Buchstaben: drücken, und der Eintrag wird ausgeführt bzw. sein Untermenü geöffnet (z.&nbsp;B. <kbd>Alt+D</kbd> <kbd>S</kbd> = Speichern, <kbd>Alt+L</kbd> <kbd>S</kbd> <kbd>Q</kbd> = Seitenformat A4 Quer). Oder mit <kbd>↑</kbd> <kbd>↓</kbd> wählen, <kbd>→</kbd> öffnet ein Untermenü (sonst das nächste Menü), <kbd>←</kbd> geht zurück, <kbd>Enter</kbd> führt aus, <kbd>Esc</kbd> schließt. Am Mac mit der Option-Taste, solange du nicht gerade Text schreibst.</dd>
       </dl>
     </div></details>
 
@@ -37504,6 +37509,7 @@ dialog.about-dialog::backdrop { background: #18253a70; }
         <dt>Blattgröße A3, A4, A5</dt><dd>In <strong>Seite &amp; Raster → Seitenformat</strong> DIN A3, A4 oder A5, jeweils hoch oder quer. Jedes Blatt hat seine eigene Größe; gedruckt wird in dieser Größe. <strong>A3 auf einem A4-Drucker:</strong> bei einem A3-Blatt den Haken <strong>A3 auf A4 verkleinert drucken</strong> setzen. Das Blatt wird dann auf 71&nbsp;% verkleinert, ein Plan in 1:50 ist auf dem Papier etwa 1:71 (nicht mehr maßhaltig). Maßhaltig in A3: im Copyshop drucken oder als PDF speichern und dort drucken lassen.</dd>
         <dt>Drucken</dt><dd>Druckt alle Seiten. Das Raster wird nur gedruckt, wenn „Raster mitdrucken“ an ist. Am iPhone notfalls „Speichern unter → PDF“ und dann über „Teilen → Drucken“.</dd>
         <dt>Kopieren, Einfügen, Ausschneiden</dt><dd>Für Objekte und Text, auch mit <kbd>Strg</kbd>+<kbd>C</kbd> / <kbd>V</kbd> / <kbd>X</kbd>. Die eingefügte Kopie ist eine <strong>genaue Kopie</strong> des Originals: gleiche Größe, Drehung, Farben, Linienstärke, Linienart, Füllung, Schraffur, Schrift und alle Formwerte, Gruppen bleiben Gruppen (nur eine Sperre von Position oder Größe kommt nicht mit). Sie bleibt eine echte Form und wird nicht zum Bild. Sie liegt genau 5&nbsp;mm tiefer an derselben X-Position. Fügst du dieselbe Kopie noch einmal ein, liegt jede weitere nochmals 5&nbsp;mm tiefer. <strong>Duplizieren</strong> im Kontextmenü macht dasselbe in einem Schritt. Einfügen klappt auch auf einer anderen Seite oder in einem neuen Dokument. Ist die Kopie größer als das Blatt (z. B. eine Zeichnung von A4 quer in ein neues Blatt hochkant), stellt ORIGO ein leeres Blatt selbst auf Querformat; liegt schon etwas darauf, fragt ORIGO, ob die Kopie passend verkleinert werden soll.</dd>
+        <dt>Format übernehmen</dt><dd>Überträgt <strong>Schriftart, Schriftgröße, Farben, Liniendicke, Linienart und Füllung</strong> von einem Element auf andere, auch auf Tabellen. Element wählen, dann den Pinsel oben neben „Ausschneiden“ drücken (auch <strong>Bearbeiten → Format übernehmen</strong>, im Kontextmenü und am iPhone „Format“ in der Leiste unten), danach ein Element nach dem anderen anklicken. <kbd>Esc</kbd> oder „Fertig“ beendet. Jedes Element übernimmt, was es kennt: Eine Linie hat keine Schrift, ein Textfeld bekommt Linienfarbe und -dicke als Rahmen. Text, Größe und Lage bleiben. Bei Tabellen wählst du, ob die ganze Tabelle oder nur die angeklickte Zelle die Schrift bekommt.</dd>
         <dt>Rückgängig / Wiederholen</dt><dd><kbd>Strg</kbd>+<kbd>Z</kbd> / <kbd>Strg</kbd>+<kbd>Y</kbd> (Mac: <kbd>⌘</kbd>).</dd>
       </dl>
     </div></details>
@@ -37556,7 +37562,7 @@ dialog.about-dialog::backdrop { background: #18253a70; }
         <dt>Spiegeln</dt><dd>Horizontal (links ↔ rechts) oder vertikal (oben ↔ unten). Eine <strong>Gruppe</strong> oder Mehrfachauswahl wird als Ganzes an ihrer Mitte gespiegelt: Formen, Linien und Bögen werden gespiegelt, Texte, Tabellen und Bilder wandern an den gespiegelten Platz und bleiben lesbar (Schrift wird nicht spiegelverkehrt).</dd>
         <dt>Vordergrund / Hintergrund</dt><dd>Reihenfolge der Objekte ändern (<kbd>Alt</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd>, mit <kbd>⇧</kbd> ganz nach vorne/hinten).</dd>
         <dt>Löschen</dt><dd>Rotes ✕ in der Zeichenleiste oder <kbd>Entf</kbd>.</dd>
-        <dt>Kontextmenü</dt><dd>Rechtsklick bzw. lange drücken: Ausschneiden, Kopieren, Einfügen, Duplizieren, Ebenen-Reihenfolge, Drehen, Spiegeln, Punkte bearbeiten, Gruppieren, Eigenschaften …</dd>
+        <dt>Kontextmenü</dt><dd>Rechtsklick bzw. lange drücken: Ausschneiden, Kopieren, Einfügen, Duplizieren, Format übernehmen, Ebenen-Reihenfolge, Drehen, Spiegeln, Punkte bearbeiten, Gruppieren, Eigenschaften …</dd>
       </dl>
     </div></details>
 
@@ -37825,7 +37831,7 @@ dialog.about-dialog::backdrop { background: #18253a70; }
     <details data-keys="tasten tastatur shortcut kürzel menü menüleiste strg alt entf esc pfeiltasten f1 f3 f8 pdf spickzettel drucken sonderzeichen unicode alt-code symbol durchmesser grad plusminus"><summary>⌨️ Tastenkürzel</summary><div>
       <dl>
         <dt><kbd>F1</kbd></dt><dd>Diese Hilfe öffnen</dd>
-        <dt><kbd>Alt</kbd> + Buchstabe</dt><dd>Menü öffnen (unterstrichener Buchstabe: <kbd>D</kbd> Datei, <kbd>E</kbd> Einfügen, <kbd>B</kbd> Bild, <kbd>Z</kbd> Zeichnen, <kbd>S</kbd> Snap, <kbd>M</kbd> Bemaßung, <kbd>L</kbd> Layout, <kbd>A</kbd> Ansicht, <kbd>H</kbd> Hilfe). Dann Buchstabe des Eintrags oder <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd>, <kbd>Enter</kbd>, <kbd>Esc</kbd>.</dd>
+        <dt><kbd>Alt</kbd> + Buchstabe</dt><dd>Menü öffnen (unterstrichener Buchstabe: <kbd>D</kbd> Datei, <kbd>R</kbd> Bearbeiten, <kbd>E</kbd> Einfügen, <kbd>B</kbd> Bild, <kbd>Z</kbd> Zeichnen, <kbd>S</kbd> Snap, <kbd>M</kbd> Bemaßung, <kbd>L</kbd> Layout, <kbd>A</kbd> Ansicht, <kbd>H</kbd> Hilfe). Dann Buchstabe des Eintrags oder <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd>, <kbd>Enter</kbd>, <kbd>Esc</kbd>.</dd>
         <dt><kbd>Strg</kbd>+<kbd>Z</kbd> / <kbd>Y</kbd></dt><dd>Rückgängig / Wiederholen</dd>
         <dt><kbd>Strg</kbd>+<kbd>C</kbd> / <kbd>V</kbd> / <kbd>X</kbd></dt><dd>Kopieren / Einfügen / Ausschneiden</dd>
         <dt><kbd>Strg</kbd>+<kbd>A</kbd></dt><dd>Alles auswählen</dd>
@@ -37893,7 +37899,7 @@ dialog.about-dialog::backdrop { background: #18253a70; }
       <section class="hl-group"><h4>Allgemein</h4>
         <table class="hl-table hl-keys"><colgroup><col class="c-key"><col></colgroup><thead><tr><th scope="col">Taste</th><th scope="col">Was passiert</th></tr></thead><tbody>
           <tr><th scope="row"><kbd>F1</kbd></th><td>Hilfe öffnen („Alle Funktionen“, gleich mit Suchfeld)</td></tr>
-          <tr><th scope="row"><kbd>Alt</kbd> + <kbd>D</kbd> / <kbd>E</kbd> / <kbd>B</kbd> / <kbd>Z</kbd> / <kbd>S</kbd> / <kbd>M</kbd> / <kbd>L</kbd> / <kbd>A</kbd> / <kbd>H</kbd></th><td>Menüleiste öffnen: Datei, Einfügen, Bild, Zeichnen, Snap, Bemaßung, Layout, Ansicht, Hilfe (der unterstrichene Buchstabe)</td></tr>
+          <tr><th scope="row"><kbd>Alt</kbd> + <kbd>D</kbd> / <kbd>R</kbd> / <kbd>E</kbd> / <kbd>B</kbd> / <kbd>Z</kbd> / <kbd>S</kbd> / <kbd>M</kbd> / <kbd>L</kbd> / <kbd>A</kbd> / <kbd>H</kbd></th><td>Menüleiste öffnen: Datei, Bearbeiten, Einfügen, Bild, Zeichnen, Snap, Bemaßung, Layout, Ansicht, Hilfe (der unterstrichene Buchstabe)</td></tr>
           <tr><th scope="row"><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd>, <kbd>Enter</kbd>, <kbd>Esc</kbd></th><td>Im offenen Menü: Eintrag wählen, Untermenü bzw. nächstes Menü, ausführen, schließen</td></tr>
           <tr><th scope="row">Unterstrichener Buchstabe</th><td>Im offenen Menü: diesen Eintrag ausführen bzw. sein Untermenü öffnen (z.&nbsp;B. <kbd>Alt</kbd> + <kbd>D</kbd>, dann <kbd>S</kbd> = Speichern)</td></tr>
           <tr><th scope="row"><kbd>Strg</kbd> + <kbd>Z</kbd></th><td>Rückgängig</td></tr>
@@ -38039,6 +38045,7 @@ window.origoHelpListsInit = () => {
       ['[data-clipboard="copy"]', 'Kopieren', 'Ausgewählte Objekte oder markierten Text kopieren (Strg+C).'],
       ['[data-clipboard="paste"]', 'Einfügen', 'Kopierte Objekte, Bilder oder Text einfügen (Strg+V).'],
       ['[data-clipboard="cut"]', 'Ausschneiden', 'Markierten Text ausschneiden (Strg+X).'],
+      ['#formatTool', 'Format übernehmen', 'Schrift, Farben, Liniendicke und Linienart auf andere Elemente übertragen.'],
       ['#print', 'Drucken', 'Alle Seiten drucken oder als PDF sichern.'],
       ['#undo', 'Rückgängig', 'Letzten Schritt zurücknehmen (Strg+Z).'],
       ['#redo', 'Wiederholen', 'Zurückgenommenen Schritt wiederholen (Strg+Y).']
@@ -40997,6 +41004,27 @@ body.toolbar-groups-all-hidden:not(.phone) .app-toolbar { padding-bottom: 4px; }
       '-',
       { label: 'Importieren', icon: importIcon, sub: importItems }
     ]],
+    ['Bearbeiten', () => {
+      // Markierter Text geht über die Zwischenablage, sonst gilt das gewählte Objekt.
+      const chosen = () => arrangeSelection().length > 0 && !gridSelected;
+      const edit = (label, command, object) => tool(label, '[data-clipboard="' + command + '"]', { check: () => false,
+        disabled: () => !textMarked() && !chosen(), run: () => textMarked() ? press('[data-clipboard="' + command + '"]') : get(object).click() });
+      return [
+        tool('Rückgängig', '#undo', { check: () => false }),
+        tool('Wiederholen', '#redo', { check: () => false }),
+        '-',
+        edit('Ausschneiden', 'cut', 'contextCut'),
+        edit('Kopieren', 'copy', 'contextCopy'),
+        tool('Einfügen', '[data-clipboard="paste"]', { check: () => false, disabled: () => false,
+          run: () => copiedShapes.length ? get('contextPaste').click() : press('[data-clipboard="paste"]') }),
+        { label: 'Duplizieren', icon: () => icon('[data-clipboard="copy"]'), disabled: () => !chosen(), run: () => duplicateSelection() },
+        { label: 'Löschen', icon: () => icon('#railDeleteSelected'), disabled: () => !chosen(), run: () => removeSelectedObjects() },
+        '-',
+        tool('Format übernehmen', '#formatTool'),
+        '-',
+        tool('Alle Formen auswählen', '#selectAllShapes', { check: () => false })
+      ];
+    }],
     ['Einfügen', () => [
       tool('Textfeld', '#addTextBox', { check: () => false }),
       tool('Link einfügen …', '#addLink', { check: () => false }),
@@ -41228,9 +41256,9 @@ body.toolbar-groups-all-hidden:not(.phone) .app-toolbar { padding-bottom: 4px; }
     place(drop, box.left, box.bottom + 3);
   }
   // Tastatur wie in Windows-Programmen: Alt + unterstrichener Buchstabe öffnet das Menü, Pfeiltasten wählen,
-  // Enter führt aus, Esc schließt. Buchstaben: Datei D, Einfügen E, Bild B, Zeichnen Z, Snap S, Bemaßung M,
+  // Enter führt aus, Esc schließt. Buchstaben: Datei D, Bearbeiten R, Einfügen E, Bild B, Zeichnen Z, Snap S, Bemaßung M,
   // Layout L, Ansicht A, Hilfe H.
-  const accessKeys = { Datei: 'D', Einfügen: 'E', Bild: 'B', Zeichnen: 'Z', Malen: 'N', Snap: 'S', Bemaßung: 'M', Layout: 'L', Ansicht: 'A', Hilfe: 'H' };
+  const accessKeys = { Datei: 'D', Bearbeiten: 'R', Einfügen: 'E', Bild: 'B', Zeichnen: 'Z', Malen: 'N', Snap: 'S', Bemaßung: 'M', Layout: 'L', Ansicht: 'A', Hilfe: 'H' };
   const topButtons = [];
   for (const [label, items] of menus) {
     const button = document.createElement('button');
@@ -44371,7 +44399,7 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
 (() => {
   const pointer = document.getElementById('pointerTool');
   if (!pointer) return;
-  const tools = '#handTool, #railHandTool, #brushTool, #eraserTool, #freehandQuick, #bucketTool, #lineTool, #arrowTool, ' +
+  const tools = '#handTool, #formatTool, #railHandTool, #brushTool, #eraserTool, #freehandQuick, #bucketTool, #lineTool, #arrowTool, ' +
     '#doubleArrowTool, #smallDimTool, #bezierLineTool, #bezierPointsTool, #trimTool, #trimFixTool, #extendTool, #offsetTool, ' +
     '#cornerTool, #leaderTool, #balloonTool, #planWallTool, #planDimTool, #planDoorTool, #planWindowTool, #planOpeningTool, ' +
     '#planBeamTool, #planJoinTool, #addImage, [id^="normDim-"], .draw-rail [data-rail-shape]';
@@ -45050,6 +45078,7 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
         ['Löschen', 'loeschen|lö|erase', 'Auswahl löschen', '#railDeleteSelected']
       ]],
       ['Gewähltes Objekt ändern', [
+        ['Format übernehmen', 'format|formatpinsel|format uebernehmen', 'Schrift, Farben, Linie übertragen', '#formatTool'],
         ['Position X', 'x', 'Neuer Wert für X', control('#objectX', 'X:')],
         ['Position Y', 'y', 'Neuer Wert für Y', control('#objectY', 'Y:')],
         ['Breite', 'länge', 'Breite, bei Linien die Länge', control('#objectWidth', 'Breite / Länge:')],
@@ -45859,5 +45888,465 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
 }
 @media (prefers-reduced-motion: reduce) { #ocrDialog .ocr-info::before { animation: none !important; } }
 </style>
+<style id="origoFormatStyle">
+/* „Format übernehmen“: Pinsel-Knopf, Leiste mit der Vorlage */
+@media screen { .file-tools > #formatTool { order: 10; } }
+#formatTool[aria-pressed=true] { background: var(--o-accent-soft, #e3edfd); box-shadow: inset 0 0 0 1px var(--o-accent, #1d5fd1); }
+.format-options { gap: 8px !important; font-size: 13px; color: var(--o-text, #172234); }
+.format-options strong { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.format-options small { max-width: 300px; color: var(--o-muted, #5d6b7f); font-size: 12px; }
+.format-options select, .format-options button { height: 32px; padding: 0 9px; border: 1px solid var(--o-border-strong, #b9c6d6); border-radius: 6px; background: var(--o-surface, #fff); color: inherit; font-size: 13px; white-space: nowrap; }
+body.phone .format-options :is(select, button) { height: 38px; }
+</style>
+<script id="origoFormatScript">
+// „Format übernehmen“: Schrift, Farben, Liniendicke und Linienart eines Elements auf andere übertragen, auch auf Tabellen.
+// Das Ziel übernimmt, was es kennt. Alles andere an ihm (Text, Größe, Lage, Links) bleibt, wie es ist.
+// Quelle: Projektdateien format-uebernehmen/. In der Rust-Fassung macht src/format.rs dasselbe.
+(() => {
+  const button = get('formatTool');
+  if (!button) return;
+  const defaults = { family: 'Calibri', size: 11 };
+  // Höhe der Großbuchstaben (mm) je Punkt Schriftgröße
+  const capPerPoint = 25.4 / 72 * 0.7;
+  const lineNames = { dashed: 'gestrichelt', dotted: 'gepunktet', dashdot: 'Strich-Punkt' };
+  const openShapes = ['ellipseArc', 'chordArc', 'doubleLine', 'freehand', 'verticalLine', 'arrowArc', 'leaderArrow', 'cornerJoint'];
+  const isTable = object => object.type === 'text' && Boolean(object.markup?.startsWith('<table'));
+  const kindOf = object => {
+    if (isTable(object)) return 'table';
+    if (object.type !== 'shape') return object.type;
+    if (object.bucketFill) return 'area';
+    if (isNormDim(object)) return 'dim';
+    if (openShapes.includes(object.shape) || !shapes.get(object.shape)?.closed) return 'open';
+    if (object.shape === 'freeform' && !object.pathClosed && object.pathFillOpen !== true &&
+      !(object.pathSubpaths ?? []).some(part => part.closed)) return 'open';
+    return 'closed';
+  };
+  const boxed = kind => ['text', 'table', 'image'].includes(kind);
+
+  // ---- Schrift lesen ----
+  // place: Tabellenzelle { row, column } oder Schreibmarke (Textknoten); sonst zählt der erste Text im Element.
+  function fontOf(object, cell, caret) {
+    if (object.type !== 'text') return null;
+    const probe = document.createElement('div');
+    probe.className = 'layout-object-text';
+    probe.style.cssText = 'position: absolute; left: 0; top: 0; visibility: hidden;';
+    if (object.markup === undefined) probe.textContent = object.text; else probe.innerHTML = object.markup;
+    let root = probe, node = null;
+    if (caret) { root = caret.root; node = caret.node; }
+    else {
+      paper.append(probe);
+      root = (cell && probe.querySelector('table')?.rows[cell.row]?.cells[cell.column]) || probe;
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      let first = null;
+      while (walker.nextNode()) {
+        const text = walker.currentNode;
+        if (!text.data.trim() || text.parentElement.closest('.formula')) continue;
+        first ??= text;
+        if (!text.parentElement.closest('a')) { node = text; break; }
+      }
+      node ??= first;
+      // Leere Zelle: ihre Schrift steckt im innersten Element.
+      if (!node) for (node = root; node.firstElementChild && node.firstElementChild.tagName !== 'BR';) node = node.firstElementChild;
+    }
+    const element = node.nodeType === Node.TEXT_NODE ? node.parentElement : node;
+    const style = getComputedStyle(element);
+    const family = style.fontFamily.split(',')[0].replace(/["']/g, '').trim();
+    const color = /^rgb\(\d+, \d+, \d+\)$/.test(style.color) && !element.closest('a') ? style.color : 'rgb(0, 0, 0)';
+    let underline = false;
+    for (let item = element; item && item !== root.parentElement; item = item.parentElement) {
+      if (item.tagName !== 'A' && getComputedStyle(item).textDecorationLine.includes('underline')) underline = true;
+    }
+    const font = { family: validFontFamily(family) ? family : defaults.family,
+      size: Math.max(4, Math.min(200, Math.round(parseFloat(style.fontSize) * 0.75) || defaults.size)),
+      color, bold: Number(style.fontWeight) >= 600, italic: style.fontStyle === 'italic', underline };
+    probe.remove();
+    return font;
+  }
+  const colorOf = object => object.color ?? '#000000';
+  const strokeOf = (object, kind) => object.noContour || kind === 'area' ? 0 :
+    object.stroke ?? (kind === 'table' ? defaultTableStroke : boxed(kind) ? (object.color ? 0.25 : 0) : 0.7);
+
+  function readFormat(object, name, font) {
+    const kind = kindOf(object), stroke = strokeOf(object, kind);
+    const filled = kind === 'area' || (kind === 'closed' ? !object.outline : ['text', 'table'].includes(kind) && Boolean(object.fillColor));
+    return { name, kind, font,
+      height: kind === 'dim' ? object.dimTextHeight ?? 3.5 : null,
+      line: stroke > 0 ? { color: colorOf(object), stroke, style: object.lineStyle === 'solid' ? undefined : object.lineStyle, alpha: object.strokeOpacity } : null,
+      fill: filled ? { color: object.fillColor ?? colorOf(object), gradient: object.fillGradient, hatch: object.fillHatch, alpha: object.fillOpacity } : null };
+  }
+  const number = value => String(value).replace('.', ',');
+  const summary = format => [
+    format.font && format.font.family + ' ' + format.font.size + ' pt',
+    format.height && 'Schrifthöhe ' + number(format.height) + ' mm',
+    format.line && 'Linie ' + number(format.line.stroke) + ' mm ' + (lineNames[format.line.style] ?? 'durchgezogen'),
+    format.fill && (format.fill.hatch ? 'Schraffur' : format.fill.gradient ? 'Verlauf' : 'Füllung')
+  ].filter(Boolean).join(' · ');
+
+  // ---- Schrift setzen ----
+  const blocks = ['DIV', 'P', 'TABLE', 'TBODY', 'TR', 'TD'];
+  // Alle Schriftmerkmale entfernen (only: nur die Schriftgröße), dann jeden Lauf neu auszeichnen.
+  function setFont(root, font, only) {
+    for (const element of [...root.querySelectorAll('*')]) {
+      if (element.closest('[data-formula]')) continue;
+      const properties = only ? ['font-size'] : ['font-family', 'font-size', 'color', 'font-weight', 'font-style', 'text-decoration', 'text-decoration-line'];
+      for (const property of properties) element.style?.removeProperty(property);
+      if (element.getAttribute('style') === '') element.removeAttribute('style');
+      if (only) continue;
+      for (const name of ['face', 'color', 'size']) element.removeAttribute(name);
+      if (['B', 'STRONG', 'I', 'EM', 'U', 'FONT'].includes(element.tagName) || (element.tagName === 'SPAN' && !element.attributes.length)) {
+        element.replaceWith(...element.childNodes);
+      }
+    }
+    const wrap = run => {
+      const span = document.createElement('span');
+      span.style.fontSize = font.size + 'pt';
+      let inner = span;
+      if (!only) {
+        span.style.fontFamily = JSON.stringify(font.family);
+        span.style.color = font.color;
+        for (const [on, tag] of [[font.bold, 'b'], [font.italic, 'i'], [font.underline, 'u']]) {
+          if (on) inner = inner.appendChild(document.createElement(tag));
+        }
+      }
+      run[0].before(span);
+      inner.append(...run);
+    };
+    const visit = parent => {
+      let run = [];
+      const flush = () => {
+        if (run.some(node => node.nodeType === Node.ELEMENT_NODE || node.data?.trim())) wrap(run);
+        run = [];
+      };
+      const nodes = [...parent.childNodes];
+      for (const node of nodes) {
+        if (blocks.includes(node.tagName) || node.querySelector?.('div, p, table')) { flush(); visit(node); }
+        else run.push(node);
+      }
+      flush();
+      if (!parent.childNodes.length && parent.tagName === 'TD') { parent.append(document.createElement('br')); wrap([parent.firstChild]); }
+    };
+    visit(root);
+  }
+  function setObjectFont(object, format, cell) {
+    if (object.type !== 'text') return;
+    const font = format.font ?? (format.height ? { size: Math.max(4, Math.round(format.height / capPerPoint)) } : null);
+    if (!font) return;
+    const change = markup => {
+      const template = document.createElement('template');
+      template.innerHTML = markup;
+      const target = cell ? template.content.querySelector('table')?.rows[cell.row]?.cells[cell.column] : template.content;
+      if (!target) return markup;
+      setFont(target, font, !format.font);
+      return cleanMarkup(template.innerHTML).innerHTML;
+    };
+    if (object.markup === undefined) {
+      const holder = document.createElement('div');
+      for (const line of String(object.text ?? '').split('\n')) {
+        const row = holder.appendChild(document.createElement('div'));
+        if (line) row.textContent = line; else row.append(document.createElement('br'));
+      }
+      object.markup = holder.innerHTML;
+    }
+    // Text, der durch mehrere Felder läuft: die ganze Kette bekommt die Schrift und verteilt sich neu.
+    const chain = object.flowId && !cell ? (window.origoTextFlow?.chains().get(object.flowId) ?? []).map(item => item.object) : [];
+    for (const item of new Set([object, ...chain])) if (typeof item.markup === 'string') item.markup = change(item.markup);
+  }
+
+  // ---- Linie und Füllung setzen ----
+  const put = (object, key, value) => { if (value === undefined || value === null) delete object[key]; else object[key] = structuredClone(value); };
+  const nearest = (values, value) => values.reduce((best, item) => Math.abs(item - value) < Math.abs(best - value) ? item : best);
+  function paint(object, format) {
+    const kind = kindOf(object);
+    // Eine einzige Farbe, wenn das Ziel nur eine kennt
+    const single = format.line?.color ?? format.fill?.color ?? (format.font && cssColorToHex(format.font.color)?.hex);
+    if (kind === 'area') {
+      if (format.fill) {
+        object.fillColor = format.fill.color;
+        put(object, 'fillGradient', format.fill.gradient);
+        put(object, 'fillHatch', format.fill.hatch);
+      } else if (single) object.fillColor = single;
+      object.color = object.fillColor ?? object.color;
+      return;
+    }
+    // Die Gitterlinien einer Tabelle sind kein Rahmen eines Textfelds.
+    const line = format.kind === 'table' && kind === 'text' ? null : format.line;
+    // Ohne eigene Füllfarbe malt eine gefüllte Form mit der Linienfarbe: vor dem Umfärben festhalten.
+    if (kind === 'closed' && !object.outline && !object.fillColor) object.fillColor = colorOf(object);
+    if (line) {
+      object.color = line.color;
+      // Textfelder, Tabellen und Bilder kennen nur die Stärken aus der Liste.
+      object.stroke = boxed(kind) ? nearest(shapeStrokeWidths.slice(1), line.stroke) : line.stroke;
+      delete object.noContour;
+      // Eine eigene Farbe der Pfeilspitze geht in der neuen Linienfarbe auf.
+      if (kind === 'open') delete object.fillColor;
+      // Maße, Türen und Fenster behalten ihre genormte Linienart.
+      if (kind !== 'dim' && !isPlanOpening(object) && !isPlanDim(object)) put(object, 'lineStyle', line.style);
+      if (!boxed(kind)) put(object, 'strokeOpacity', line.alpha);
+    } else if (format.kind === kind && ['text', 'table', 'image', 'closed'].includes(kind)) object.noContour = true;
+    else if (!boxed(kind) && single && format.kind !== kind) {
+      object.color = single;
+      if (kind === 'open') delete object.fillColor;
+    }
+    if (kind === 'dim') {
+      if (format.font) object.dimTextHeight = nearest(normDimTextHeights, format.font.size * capPerPoint);
+      else if (format.height) object.dimTextHeight = format.height;
+    }
+    if (['text', 'table', 'closed'].includes(kind)) {
+      const { fill } = format;
+      if (fill) {
+        object.fillColor = fill.color;
+        if (kind === 'closed') {
+          object.outline = false;
+          put(object, 'fillGradient', fill.gradient);
+          put(object, 'fillHatch', fill.hatch);
+          put(object, 'fillOpacity', fill.alpha);
+        }
+      } else if (format.kind === kind) {
+        if (kind === 'closed') { object.outline = true; delete object.fillGradient; delete object.fillHatch; }
+        else delete object.fillColor;
+      }
+    }
+    if (object.shape === 'symmetricWeb') Object.assign(object, fitShapeBox(object));
+  }
+
+  // ---- Leiste: Vorlage, Tabelle ganz oder nur eine Zelle ----
+  const options = document.createElement('div');
+  options.id = 'formatOptions';
+  options.className = 'draw-pop format-options';
+  options.setAttribute('role', 'group');
+  options.setAttribute('aria-label', 'Format übernehmen');
+  options.hidden = true;
+  const title = document.createElement('strong'), info = document.createElement('small');
+  const scope = document.createElement('select');
+  scope.setAttribute('aria-label', 'Schrift bei Tabellen');
+  scope.title = 'Schrift bei Tabellen: für die ganze Tabelle oder nur für die angeklickte Zelle';
+  scope.append(new Option('Ganze Tabelle', 'table'), new Option('Nur Zelle', 'cell'));
+  const action = (label, tip, run) => Object.assign(document.createElement('button'), { type: 'button', textContent: label, title: tip, onclick: run });
+  const again = action('Andere Vorlage', 'Ein anderes Element als Vorlage anklicken', () => { source = null; sync(); prompt(); });
+  options.append(title, info, scope, again, action('Fertig', 'Format übernehmen beenden (Esc)', () => stop()));
+  document.body.append(options);
+  const place = () => {
+    if (options.hidden) return;
+    if (document.body.classList.contains('phone')) {
+      const bars = [...document.querySelectorAll('.phone-dock, .phone-pager, .phone-props')].map(bar => bar.getBoundingClientRect())
+        .filter(box => box.height > 0 && box.bottom >= innerHeight - 120);
+      const top = bars.length ? Math.min(...bars.map(box => box.top)) : innerHeight - 80;
+      options.style.setProperty('bottom', Math.max(8, innerHeight - top + 8) + 'px', 'important');
+      return;
+    }
+    options.style.removeProperty('bottom');
+    let box = button.getBoundingClientRect();
+    // Knopf ausgeblendet (Leiste aus): oben über dem Blatt
+    if (!box.width) box = { left: innerWidth / 2 - options.offsetWidth / 2, bottom: 90 };
+    options.style.left = Math.max(4, Math.min(box.left, innerWidth - options.offsetWidth - 4)) + 'px';
+    options.style.top = Math.min(box.bottom + 8, innerHeight - options.offsetHeight - 4) + 'px';
+  };
+  addEventListener('resize', place);
+  new ResizeObserver(place).observe(document.body);
+
+  // ---- Werkzeug ----
+  let armed = false, source = null, press = null;
+  const touchUi = () => document.body.classList.contains('touch-ui');
+  const prompt = () => {
+    const end = touchUi() ? '' : ' Esc beendet.';
+    status.textContent = source ? 'Format von „' + source.name + '“ aufgenommen. Jetzt die Elemente anklicken, die es bekommen.' + end :
+      'Format übernehmen: zuerst das Element anklicken, dessen Format du willst.' + end;
+  };
+  function sync() {
+    title.textContent = source ? 'Format von „' + source.name + '“' : 'Vorlage anklicken';
+    info.textContent = source ? summary(source) : '';
+    info.hidden = !source;
+    scope.hidden = again.hidden = !source;
+    if (source && !source.font && !source.height) scope.hidden = true;
+    place();
+  }
+  function disarm() {
+    press = null;
+    if (!armed) return;
+    armed = false;
+    source = null;
+    button.setAttribute('aria-pressed', 'false');
+    options.hidden = true;
+    paper.classList.remove('format-tool-active', 'line-tool-active');
+  }
+  function stop() {
+    if (!armed) return;
+    disarm();
+    status.textContent = 'Format übernehmen beendet.';
+  }
+  // Schrift an der Schreibmarke bzw. am Anfang der Markierung im geöffneten Text
+  function caretIn(object) {
+    if (object !== shownTextObject || !objectTextBox.isConnected) return null;
+    const selection = getSelection();
+    if (!selection.rangeCount || !objectTextBox.contains(selection.anchorNode)) return null;
+    let { startContainer: node, startOffset: offset, collapsed } = selection.getRangeAt(0);
+    if (node.nodeType !== Node.TEXT_NODE) node = node.childNodes[offset] ?? node;
+    else if (!collapsed && offset === node.length) {
+      const walker = document.createTreeWalker(objectTextBox, NodeFilter.SHOW_TEXT);
+      walker.currentNode = node;
+      node = walker.nextNode() ?? node;
+    }
+    return node === objectTextBox || !objectTextBox.contains(node) || (node.nodeType === Node.TEXT_NODE && !node.data.trim()) ? null : { root: objectTextBox, node };
+  }
+  function arm() {
+    leavePageForDrawing();
+    const layer = layers[activeLayer];
+    if (gridSelected || !layer?.visible) {
+      status.textContent = 'Format übernehmen: zuerst eine sichtbare Ebene wählen.';
+      return;
+    }
+    const object = arrangeSelection().length === 1 ? layer.objects[activeObject] : null;
+    source = null;
+    if (object) {
+      const cell = tableSelection?.object === object ? tableSelection : null;
+      source = readFormat(object, objectName(object, activeObject), fontOf(object, cell, isTable(object) ? null : caretIn(object)));
+    }
+    window.stopLineDraw?.();
+    window.stopChordArcDraw?.();
+    window.stopShapeDraw?.();
+    window.stopBucketTool?.();
+    if (freehandArmed) stopFreehandTool();
+    setCornerTool(false);
+    showShapePalette(false);
+    document.activeElement?.blur?.();
+    selectOnlyObject(-1);
+    renderDesignLayers();
+    armed = true;
+    button.setAttribute('aria-pressed', 'true');
+    options.hidden = false;
+    paper.classList.add('format-tool-active', 'line-tool-active');
+    sync();
+    prompt();
+  }
+  const lineArmed = window.lineDrawArmed;
+  window.lineDrawArmed = () => armed || Boolean(lineArmed?.());
+  window.stopFormatTool = disarm;
+  button.addEventListener('mousedown', event => event.preventDefault());
+  button.addEventListener('click', () => { if (armed) stop(); else arm(); });
+  get('contextFormat')?.addEventListener('click', () => { disarm(); button.click(); });
+  get('tableFormat')?.addEventListener('click', () => { disarm(); button.click(); });
+  // Ein anderes Werkzeug beendet „Format übernehmen“.
+  document.querySelector('.draw-rail')?.addEventListener('click', event => {
+    const target = event.target.closest('button');
+    if (target && !target.closest('.sidebar-toggle')) disarm();
+  }, true);
+  for (const id of ['addShape', 'addTextBox', 'addTable', 'addImage', 'pointerTool']) get(id)?.addEventListener('click', () => disarm(), true);
+  for (const name of ['startLineDraw', 'startChordArcDraw', 'startFreehandTool', 'startShapeDraw']) {
+    const original = window[name];
+    if (typeof original !== 'function') continue;
+    window[name] = function (...args) {
+      disarm();
+      return original.apply(this, args);
+    };
+  }
+  window.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !armed || document.querySelector('dialog[open]')) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    stop();
+  }, true);
+
+  // ---- Element unter dem Zeiger ----
+  // Zuerst zählt, was sichtbar getroffen ist (Linie, Füllung, Text, Bild); der leere Rahmen einer Form erst danach.
+  function hit(x, y) {
+    const near = touchUi() ? 16 : 8;
+    const elements = [...layerStage.querySelectorAll('.layout-object')].filter(item => Number(item.dataset.layer) === activeLayer).reverse();
+    const inBox = (box, grow) => x >= box.left - grow && x <= box.right + grow && y >= box.top - grow && y <= box.bottom + grow;
+    const under = new Set(document.elementsFromPoint(x, y).map(item => item.closest('.layout-object')).filter(Boolean));
+    let loose = null, looseSize = Infinity;
+    for (const element of elements) {
+      if (!element.classList.contains('layout-shape')) {
+        if (under.has(element) || (getComputedStyle(element).pointerEvents === 'none' && inBox(element.getBoundingClientRect(), 0))) return element;
+        continue;
+      }
+      for (const geometry of element.querySelectorAll('path, line, polyline, polygon, rect, circle, ellipse, text')) {
+        if (geometry.closest('defs, clipPath, mask, marker, pattern, symbol')) continue;
+        const box = geometry.getBoundingClientRect(), matrix = geometry.getScreenCTM();
+        if (!matrix || !inBox(box, near)) continue;
+        if (geometry.localName === 'text') return element;
+        const style = getComputedStyle(geometry), local = new DOMPoint(x, y).matrixTransform(matrix.inverse());
+        let inside = false, length = 0;
+        try { inside = geometry.isPointInFill(local); length = geometry.getTotalLength(); } catch {}
+        if (inside && style.fill !== 'none' && style.fillOpacity !== '0') return element;
+        if (style.stroke !== 'none' && length > 0) {
+          const count = Math.max(12, Math.min(600, Math.ceil((box.width + box.height) / 4)));
+          for (let index = 0; index <= count; index++) {
+            const point = geometry.getPointAtLength(length * index / count);
+            const seen = new DOMPoint(point.x, point.y).matrixTransform(matrix);
+            if (Math.hypot(seen.x - x, seen.y - y) <= near) return element;
+          }
+        }
+        const size = box.width * box.height;
+        if (inside && size < looseSize) { loose = element; looseSize = size; }
+      }
+      const box = element.getBoundingClientRect(), size = box.width * box.height;
+      if (inBox(box, 2) && size < looseSize) { loose = element; looseSize = size; }
+    }
+    return loose;
+  }
+  function cellAt(element, x, y) {
+    const inside = [...element.querySelectorAll('td')].find(cell => {
+      const box = cell.getBoundingClientRect();
+      return x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
+    });
+    return inside ? { row: inside.parentElement.rowIndex, column: inside.cellIndex } : null;
+  }
+
+  function applyAt(x, y) {
+    const layer = layers[activeLayer];
+    if (gridSelected || !layer?.visible) { status.textContent = 'Format übernehmen: zuerst eine sichtbare Ebene wählen.'; return; }
+    const element = hit(x, y);
+    if (!element) { status.textContent = 'Hier ist kein Element auf der aktiven Ebene.'; return; }
+    const index = Number(element.dataset.object), object = layer.objects[index];
+    const cell = isTable(object) ? cellAt(element, x, y) : null;
+    if (!source) {
+      source = readFormat(object, objectName(object, index), fontOf(object, cell));
+      sync();
+      prompt();
+      return;
+    }
+    const before = JSON.stringify(object);
+    const only = scope.value === 'cell' && !scope.hidden ? cell : null;
+    recordDocumentHistory();
+    setObjectFont(object, source, only);
+    if (!only) paint(object, source);
+    if (JSON.stringify(object) === before) {
+      status.textContent = 'Dieses Element hat schon dieses Format oder kennt nichts davon.';
+      return;
+    }
+    selectOnlyObject(-1);
+    renderDesignLayers();
+    if (isTable(object)) {
+      const table = layerStage.querySelector('.layout-object[data-layer="' + activeLayer + '"][data-object="' + index + '"] > table');
+      if (table) { growTableToText(table, object); renderDesignLayers(); }
+    }
+    recordDocumentHistory();
+    status.textContent = 'Format übertragen. Nächstes Element anklicken' + (touchUi() ? ' oder „Fertig“.' : ', Esc beendet.');
+  }
+
+  const onSheet = target => target instanceof Element && target.closest('.paper') && !target.closest('.draw-pop, button, dialog');
+  document.addEventListener('pointerdown', event => {
+    if (!armed || event.button !== 0 || !onSheet(event.target)) return;
+    if (document.body.matches('.middle-panning, .hand-tool-active')) return;
+    if (press && press.pointer !== event.pointerId) { press = null; return; } // zweiter Finger: Zoomen
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    press = { pointer: event.pointerId, x: event.clientX, y: event.clientY };
+  }, true);
+  document.addEventListener('pointerup', event => {
+    if (!armed || press?.pointer !== event.pointerId) return;
+    const { x, y } = press;
+    press = null;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (Math.hypot(event.clientX - x, event.clientY - y) > 12) return;
+    try { applyAt(x, y); } catch (error) {
+      console.warn('Format übernehmen', error);
+      status.textContent = 'Das Format konnte hier nicht übertragen werden.';
+    }
+  }, true);
+  document.addEventListener('pointercancel', event => { if (press?.pointer === event.pointerId) press = null; }, true);
+})();
+</script>
 </body>
 </html>
