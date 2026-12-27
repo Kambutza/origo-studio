@@ -3776,7 +3776,7 @@ for (const [label, entries] of shapeGroups) {
         return;
       }
       stopFreehandTool();
-      // Linie und Doppellinie: wie das Linien-Werkzeug – am Startpunkt drücken, ziehen, am Endpunkt loslassen.
+      // Linie und Doppellinie (zwei einzelne Linien): wie das Linien-Werkzeug – am Startpunkt drücken, ziehen, am Endpunkt loslassen.
       if ((key === 'line' || key === 'doubleLine') && typeof window.startLineDraw === 'function') {
         showShapePalette(false);
         window.startLineDraw(key);
@@ -29217,8 +29217,12 @@ get('pageTextFrame').onchange = event => {
     return { x: (event.clientX - box.left) * page.width / box.width, y: (event.clientY - box.top) * page.height / box.height };
   };
   const snapPoint = point => gridSnapPoint(point);
+  // Doppellinie: am Ende einer vorhandenen Doppellinie anknüpfen.
+  const doublePoint = (raw, start) => mode === 'doubleLine' ? window.origoDoubleLine.snap(raw, start, doubleGap) : null;
   const endPoint = (event, start) => {
     const raw = pagePoint(event);
+    const doubleEnd = doublePoint(raw, start);
+    if (doubleEnd) return doubleEnd;
     // Snap-Leiste: Fangpunkt einer Form (auch Lot und Tangente vom Startpunkt aus) geht vor.
     // Ortho (Snap-Leiste): nur 0°/90°, Ende an der nächsten Kante – geht vor allen anderen Fangarten.
     const orthoPoint = window.origoOrthoSnap?.(raw, start);
@@ -29267,13 +29271,13 @@ get('pageTextFrame').onchange = event => {
       line.setAttribute('y2', shaftEnd.y);
       return;
     }
-    const shift = mode === 'doubleLine' && length > 0 ?
-      { x: -(end.y - start.y) / length * doubleGap / 2, y: (end.x - start.x) / length * doubleGap / 2 } : { x: 0, y: 0 };
-    [[line, 1], [twin, -1]].forEach(([element, sign]) => {
-      element.setAttribute('x1', start.x + sign * shift.x);
-      element.setAttribute('y1', start.y + sign * shift.y);
-      element.setAttribute('x2', end.x + sign * shift.x);
-      element.setAttribute('y2', end.y + sign * shift.y);
+    const pair = mode === 'doubleLine' && length > 0 ? window.origoDoubleLine.lines(start, end, doubleGap) : [[start, end], [start, end]];
+    [line, twin].forEach((element, index) => {
+      const [from, to] = pair[index];
+      element.setAttribute('x1', from.x);
+      element.setAttribute('y1', from.y);
+      element.setAttribute('x2', to.x);
+      element.setAttribute('y2', to.y);
     });
   }
 
@@ -29306,7 +29310,7 @@ get('pageTextFrame').onchange = event => {
     if (arrowMode()) ghost.append(tip);
     if (mode === 'arrowBoth' || mode === 'arrowOut') ghost.append(tip2);
     paper.append(ghost);
-    const start = snapPoint(pagePoint(event));
+    const start = doublePoint(pagePoint(event)) ?? snapPoint(pagePoint(event));
     stroke = { pointer: event.pointerId, layer, start, end: start, ghost, line, twin, tip, tip2, label };
     drawGhost(stroke);
     try { paper.setPointerCapture(event.pointerId); } catch {}
@@ -29338,6 +29342,15 @@ get('pageTextFrame').onchange = event => {
         'Keine ' + toolName() + ' eingefügt – am Startpunkt drücken und zum Endpunkt ziehen.';
       return;
     }
+    if (mode === 'doubleLine') {
+      const done = window.origoDoubleLine.insert(layer, start, end, doubleGap);
+      window.origoSnapMarker?.(null);
+      renderLayerSettings();
+      status.textContent = !done ? window.origoDoubleLine.off :
+        'Doppellinie ' + sheetLengthText(length, format) + (done === 'joined' ? ' angeknüpft. ' : ' eingefügt. ') + nextName() +
+        ' ziehen – der Mauszeiger beendet das Werkzeug' + (touchUi() ? '.' : ' (oder Esc).');
+      return;
+    }
     const rounded = Math.round(length * 1000) / 1000;
     // Pfeil: Form „Pfeil nach rechts“, so gedreht, dass die Spitze (rechts) am Startpunkt liegt.
     const line = mode === 'arrowOut' ?
@@ -29348,10 +29361,6 @@ get('pageTextFrame').onchange = event => {
       { ...shapePreset(mode === 'arrowBoth' ? 'arrowBoth' : 'arrowRight'), width: rounded, height: 4,
         x: (start.x + end.x - length) / 2, y: (start.y + end.y) / 2 - 2,
         rotation: normalizeRotation(Math.atan2(start.y - end.y, start.x - end.x) * 180 / Math.PI) } :
-      mode === 'doubleLine' ?
-      { ...withDrawStyle(shapePreset('doubleLine')), width: doubleGap, height: rounded,
-        x: (start.x + end.x) / 2 - doubleGap / 2, y: (start.y + end.y - rounded) / 2,
-        rotation: Math.round(normalizeRotation(Math.atan2(-(end.x - start.x), end.y - start.y) * 180 / Math.PI) * 1000) / 1000 % 360 } :
       { ...withDrawStyle(shapePreset('line')), width: rounded, height: 4,
         x: (start.x + end.x - length) / 2, y: (start.y + end.y) / 2 - 2,
         rotation: normalizeRotation(Math.atan2(end.y - start.y, end.x - start.x) * 180 / Math.PI) };
@@ -29399,6 +29408,100 @@ get('pageTextFrame').onchange = event => {
   new MutationObserver(() => { if (rail.classList.contains('sidebar-collapsed')) { box.inert = false; button.inert = false; arrowButton.inert = false; doubleArrowButton.inert = false; } })
     .observe(rail, { attributes: true, attributeFilter: ['class'] });
 })();
+
+// <origoDoubleLine>
+// Doppellinie: zwei einzelne Linien. Setzt man am Ende einer vorhandenen Doppellinie an, laufen beide Linien
+// bis zur gemeinsamen Ecke (innen gekürzt, außen verlängert). Die alten Linien werden dabei mit angepasst.
+window.origoDoubleLine = (() => {
+  const sideOf = v => ({ x: -v.y, y: v.x });
+  const minus = (a, b) => ({ x: a.x - b.x, y: a.y - b.y });
+  const dot = (a, b) => a.x * b.x + a.y * b.y;
+  const cross = (a, b) => a.x * b.y - a.y * b.x;
+  const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const along = (p, u, t) => ({ x: p.x + u.x * t, y: p.y + u.y * t });
+  const list = () => layers[activeLayer]?.objects ?? [];
+  // Freie Enden im Umkreis reach um point: Mitte zwischen den Linien, Richtung in sie hinein, die beiden Enden.
+  function tails(point, reach, gap) {
+    const near = [];
+    for (const object of list()) {
+      if (object.type !== 'shape' || object.shape !== 'line' || isPlanObject(object) || isNormDim(object) ||
+          object.lockPosition === true || object.lockSize === true) continue;
+      const { start, end, axis } = lineGeometry(object);
+      for (const [p, first, dir] of [[start, true, axis], [end, false, { x: -axis.x, y: -axis.y }]])
+        if (far(p, point) <= reach + gap / 2 + 0.05) near.push({ object, first, p, dir });
+    }
+    const found = [];
+    near.forEach((a, index) => near.slice(index + 1).forEach(b => {
+      const d = minus(b.p, a.p);
+      // Gleich gerichtet, Enden genau nebeneinander: sonst ist es keine Doppellinie oder die Ecke ist schon fertig.
+      if (a.object === b.object || far(a.dir, b.dir) > 1e-3 || Math.abs(dot(d, a.dir)) > 0.02 || Math.abs(Math.hypot(d.x, d.y) - gap) > 0.05) return;
+      const at = { x: (a.p.x + b.p.x) / 2, y: (a.p.y + b.p.y) / 2 };
+      if (far(at, point) <= reach) found.push({ at, dir: a.dir, sides: [a, b] });
+    }));
+    return found;
+  }
+  const inside = p => Boolean(infiniteSheet) || (p.x >= 5e-4 && p.y >= 5e-4 && p.x <= page.width - 5e-4 && p.y <= page.height - 5e-4);
+  function plan(a, b, gap) {
+    const length = far(a, b) || 1, d = { x: (b.x - a.x) / length, y: (b.y - a.y) / length }, n = sideOf(d);
+    let lines = [gap / 2, -gap / 2].map(shift => [along(a, n, shift), along(b, n, shift)]);
+    const moves = [];
+    let joined = false;
+    for (const [end, p, out] of [[0, a, d], [1, b, { x: -d.x, y: -d.y }]]) {
+      const found = tails(p, 0.02, gap);
+      if (found.length !== 1) continue; // Treffen sich hier schon mehrere, bleibt die vorhandene Ecke, wie sie ist.
+      const [tail] = found, turn = cross(out, tail.dir), same = dot(out, tail.dir);
+      if (Math.abs(turn) < 1e-3) { joined ||= same < 0; continue; }
+      if (same > 0.97) continue; // Sehr spitze Winkel gäben eine endlos lange Ecke.
+      const next = lines.map(line => [...line]), changes = [];
+      let ok = true;
+      for (const { object, first, p: q } of tail.sides) {
+        const left = dot(minus(q, tail.at), sideOf(tail.dir)) < 0;
+        const k = (dot(minus(lines[0][end], p), sideOf(out)) > 0) === left ? 0 : 1;
+        const x = along(q, tail.dir, cross(minus(lines[k][end], q), out) / cross(tail.dir, out));
+        const { start, end: finish } = lineGeometry(object);
+        ok &&= inside(x) && dot(minus(first ? finish : start, x), tail.dir) > 0.05 && dot(minus(lines[k][1 - end], x), out) > 0.05;
+        next[k][end] = x;
+        changes.push({ object, first, x });
+      }
+      if (ok) { lines = next; moves.push(...changes); joined = true; }
+    }
+    return { lines, moves, joined };
+  }
+  const place = (a, b, height) => {
+    const width = Math.round(far(a, b) * 1000) / 1000;
+    return { width, height, x: (a.x + b.x - width) / 2, y: (a.y + b.y - height) / 2,
+      rotation: normalizeRotation(Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI) };
+  };
+  return {
+    lines: (a, b, gap) => plan(a, b, gap).lines,
+    // Mitte am Ende einer Doppellinie; es reicht, eine der beiden Linien zu treffen.
+    snap(point, from, gap) {
+      const reach = gap / 2 + Math.min(2, 9 * page.width / (paper.getBoundingClientRect().width || 1));
+      const hit = tails(point, reach, gap).map(tail => tail.at).filter(at => !from || far(at, from) > 0.05)
+        .sort((a, b) => far(a, point) - far(b, point))[0];
+      if (!hit) return null;
+      window.origoAngleGuide?.(null);
+      window.origoSnapMarker?.({ ...hit, kind: 'end' });
+      return hit;
+    },
+    // Fügt die beiden Linien als einen Schritt für „Rückgängig“ ein: 'joined', 'single' oder null (ragt über das Blatt).
+    insert(layer, a, b, gap) {
+      const { lines, moves, joined } = plan(a, b, gap);
+      const objects = lines.map(([p, q]) => ({ ...withDrawStyle(shapePreset('line')), ...place(p, q, 4) }));
+      if (!infiniteSheet && !objects.every(fitsPaper)) return null;
+      recordDocumentHistory();
+      for (const { object, first, x } of moves) {
+        const { start, end } = lineGeometry(object);
+        Object.assign(object, first ? place(x, end, object.height) : place(start, x, object.height));
+      }
+      objects.forEach(object => insertLayoutObject(layer, object));
+      recordDocumentHistory();
+      return joined ? 'joined' : 'single';
+    },
+    off: 'Hier ragt eine der beiden Linien über den Blattrand. Etwas weiter innen ansetzen.'
+  };
+})();
+// </origoDoubleLine>
 
 // Bézier-Linie: mit Finger, Stift oder Maus frei zeichnen; beim Loslassen wird daraus eine geglättete, offene
 // Bézier-Kurve mit wenigen Knoten (eine Freiform ohne Fläche, Punkte bearbeitbar). Anfang und Ende rasten über den
@@ -37773,7 +37876,7 @@ dialog.about-dialog::backdrop { background: #18253a70; }
         <p><strong>Länge:</strong> 100, danach fragt das Feld den Winkel · beides zusammen: 100&lt;45 · Winkel 0° nach rechts, 90° nach oben</p>
         <p><strong>Einheit:</strong> mm, auf Bauplan-Blättern echte cm; „4,5 m“ geht auch · Punkte lassen sich überall auch anklicken</p>
         <p><strong>Vorgeschlagene Werte:</strong> Vieleck fragt zuerst die Anzahl der Ecken, Doppellinie den Abstand, Wand die Dicke, Fase und Abrunden das Maß. Der letzte Wert steht schon im Feld, <kbd>Enter</kbd> übernimmt ihn.</p>
-        <p><strong>Nächste Linie oder Wand:</strong> Der letzte Endpunkt steht schon als Startpunkt im Feld, <kbd>Enter</kbd> übernimmt ihn. <kbd>Esc</kbd> beendet.</p>
+        <p><strong>Nächste Linie, Doppellinie oder Wand:</strong> Der letzte Endpunkt steht schon als Startpunkt im Feld, <kbd>Enter</kbd> übernimmt ihn. <kbd>Esc</kbd> beendet.</p>
       </div>
       <div id="helpCommandGroups"></div>
     </article>
@@ -38020,7 +38123,7 @@ window.origoHelpListsInit = () => {
       ['#shapePalette [data-shape="leaderArrow"]', 'Beschriftungspfeil', 'Hinweislinie mit Pfeilspitze.'],
       ['#shapePalette [data-shape="positionBalloon"]', 'Positionsballon', 'Kreis mit Nummer und Hinweislinie.'],
       ['#shapePalette [data-shape="line"]', 'Gerade Linie', 'Einzelne Linie.'],
-      ['#shapePalette [data-shape="doubleLine"]', 'Doppellinie', 'Zwei parallele Linien.'],
+      ['#shapePalette [data-shape="doubleLine"]', 'Doppellinie', 'Zwei einzelne parallele Linien. Am Ende einer Doppellinie angesetzt, schließen sich die Ecken.'],
       ['#shapePalette [data-shape="circleSegment"]', 'Kreisabschnitt', 'Kreisstück zwischen Bogen und Sehne.'],
       ['#shapePalette [data-shape="freehand"]', 'Freihandstrich', 'Freier Strich.'],
       ['#shapePalette [data-shape="ellipseArc"]', 'Bogen', 'Offener Ellipsen- oder Kreisbogen.'],
@@ -44850,10 +44953,7 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
     const catalog = [
       ['Zeichnen mit Werten', [
         ['Linie', 'l|line', 'Startpunkt, Endpunkt oder Länge und Winkel', seg(line, { chain: true })],
-        ['Doppellinie', 'dl', 'Zwei parallele Linien: Abstand, Start, Ende oder Länge', seg((a, b) => {
-          const size = round(distance(a, b));
-          return { ...withDrawStyle(shapePreset('doubleLine')), width: gap, height: size, x: (a.x + b.x - gap) / 2, y: (a.y + b.y - size) / 2, rotation: normalizeRotation(turn(a, b) - 90) };
-        }, { ask: askGap })],
+        ['Doppellinie', 'dl', 'Zwei einzelne parallele Linien: Abstand, Start, Ende oder Länge', seg(null, { ask: askGap, chain: true, double: () => gap })],
         ['Pfeil', 'pf', 'Pfeilspitze, Schaftende oder Länge', seg((a, b) => ({ ...shapePreset('arrowRight'), ...bar(b, a, 4) }), { start: 'Pfeilspitze X,Y:', minimum: () => arrowMinimumLength('arrowRight') })],
         ['Doppelpfeil', 'dpf', 'Erste Spitze, zweite Spitze oder Länge', seg((a, b) => ({ ...shapePreset('arrowBoth'), ...bar(a, b, 4) }), { start: 'Erste Spitze X,Y:', minimum: () => arrowMinimumLength('arrowBoth') })],
         ['Kleinmaß', 'kleinmass', 'Maß mit Pfeilen außen: zwei Punkte', seg(smallDim)],
@@ -45223,7 +45323,8 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
       } else if (target) {
         if (job.spec.square && !typed) target = squareCorner(base, target);
         const size = distance(base, target);
-        if (type === 'seg' || type === 'arc') ghost.append(svg('line', { x1: base.x, y1: base.y, x2: target.x, y2: target.y, ...paint }));
+        const strokes = job.spec.double && size > 0 ? window.origoDoubleLine.lines(base, target, job.spec.double()) : [[base, target]];
+        if (type === 'seg' || type === 'arc') strokes.forEach(([a, b]) => ghost.append(svg('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, ...paint })));
         else if (type === 'circle') ghost.append(svg('circle', { cx: base.x, cy: base.y, r: size, ...paint }));
         else ghost.append(svg('rect', { x: Math.min(base.x, target.x), y: Math.min(base.y, target.y), width: Math.abs(target.x - base.x), height: Math.abs(target.y - base.y), ...paint }));
         if (!note) note = type === 'seg' || type === 'arc' ? lengthText(size) + ' · ' + show(angleOf(base, target)) + '°' : type === 'circle' ? 'R ' + lengthText(size) :
@@ -45457,6 +45558,12 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
     function insert(a, b, rise) {
       const { spec, name } = job, size = distance(a, b);
       let object, text = name + ' ' + lengthText(size);
+      if (spec.double) {
+        const done = window.origoDoubleLine.insert(layers[activeLayer], a, b, spec.double());
+        if (!done) return null;
+        renderLayerSettings();
+        return text + (done === 'joined' ? ' angeknüpft.' : ' eingefügt.');
+      }
       if (spec.type === 'seg') object = spec.make(a, b);
       else if (spec.type === 'arc') object = setChordArc(withDrawStyle(shapePreset('chordArc')), a, b, rise);
       else if (spec.type === 'circle') {
@@ -45488,6 +45595,7 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
       if (small < minimum) { fail(job.name + ' muss mindestens ' + lengthText(minimum) + ' lang sein'); return; }
       if (spec.type === 'arc') { job.points.push(point); cursor = null; step('rise'); return; }
       const text = insert(base, point);
+      if (!text) { fail(window.origoDoubleLine.off); return; }
       if (spec.chain) {
         // Der Endpunkt wird als nächster Startpunkt vorgeschlagen.
         job.angle = angleOf(base, point);
@@ -45576,6 +45684,8 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
       const box = paper.getBoundingClientRect();
       const raw = { x: (event.clientX - box.left) * page.width / box.width, y: (event.clientY - box.top) * page.height / box.height };
       const base = from();
+      const double = job.spec.double && window.origoDoubleLine.snap(raw, base, job.spec.double());
+      if (double) return double;
       const point = !base ? gridSnapPoint(raw) : !['seg', 'arc'].includes(job.spec.type) || job.step === 'rise' ? window.origoObjectSnap?.(raw, base, { tangent: false }) || gridSnapPoint(raw) :
         window.origoOrthoSnap?.(raw, base) || window.origoObjectSnap?.(raw, base) || angleSnapPoint(raw, base, event);
       return { x: Math.min(page.width, Math.max(0, point.x)), y: Math.min(page.height, Math.max(0, point.y)) };
