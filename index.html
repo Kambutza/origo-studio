@@ -2690,37 +2690,47 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
 </dialog>
 <dialog id="ocrDialog" class="page-dialog ocr-dialog" aria-labelledby="ocrTitle">
   <form id="ocrForm">
-    <h2 id="ocrTitle">Text erkennen (Bild oder PDF)</h2>
-    <p class="ocr-note">Macht aus einem Foto, Scan oder PDF ein bearbeitbares ORIGO-Dokument: Jede erkannte Zeile wird ein Textfeld an derselben Stelle, auf Wunsch werden auch Linien, Formen und Bilder einzelne Objekte. Die Erkennung (PaddleOCR) läuft nur auf diesem Gerät – nichts wird hochgeladen.</p>
-    <fieldset name="ocrSettings" class="ocr-settings">
-      <fieldset><legend>Genauigkeit</legend>
-        <label><input type="radio" name="ocrQuality" value="precise" checked> Genau (empfohlen)</label>
-        <label><input type="radio" name="ocrQuality" value="fast"> Schnell (kleiner, für ältere Geräte)</label>
+    <button id="ocrClose" class="ocr-close" type="button" title="Schließen" aria-label="Schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="ocr-scroll">
+      <header class="ocr-head">
+        <svg class="ocr-logo" viewBox="0 0 56 56" aria-hidden="true"><defs><linearGradient id="ocrLogoFill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b62f0"/><stop offset="1" stop-color="#5b34e6"/></linearGradient></defs><rect width="56" height="56" rx="12" fill="url(#ocrLogoFill)"/><path d="M12 20v-5a3 3 0 0 1 3-3h5M36 12h5a3 3 0 0 1 3 3v5M44 36v5a3 3 0 0 1-3 3h-5M20 44h-5a3 3 0 0 1-3-3v-5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><text x="28" y="33" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="13.5" font-weight="700" fill="#fff">OCR</text></svg>
+        <div>
+          <h2 id="ocrTitle">Text erkennen (Bild oder PDF)</h2>
+          <p class="ocr-note">Macht aus einem Foto, Scan oder PDF ein bearbeitbares ORIGO-Dokument: Jede erkannte Zeile wird ein Textfeld an derselben Stelle, auf Wunsch werden auch Linien, Formen und Bilder einzelne Objekte. Die Erkennung (PaddleOCR) läuft nur auf diesem Gerät – nichts wird hochgeladen.</p>
+        </div>
+      </header>
+      <fieldset name="ocrSettings" class="ocr-settings">
+        <fieldset class="ocr-card"><legend><svg class="ocr-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3" fill="none" stroke="#1d5ff0" stroke-width="2.4" stroke-linecap="round"/></svg>Genauigkeit</legend>
+          <label><input type="radio" name="ocrQuality" value="precise" checked><span>Genau (empfohlen)<small>Beste Erkennung, größere Erkennungsdaten</small></span></label>
+          <label><input type="radio" name="ocrQuality" value="fast"><span>Schnell (kleiner, für ältere Geräte)<small>Schneller fertig, erkennt etwas weniger genau</small></span></label>
+        </fieldset>
+        <fieldset class="ocr-card"><legend title="Eigene Ebene „Original“ ganz hinten, jederzeit löschbar"><svg class="ocr-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 1h10l6 6v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2z" fill="#8b5cf6"/><path d="M15 1l6 6h-4a2 2 0 0 1-2-2z" fill="#c4b0fb"/><path d="M7.5 11h9M7.5 14.5h9M7.5 18h6" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/></svg>Original (eigene Ebene, löschbar)</legend>
+          <label><input type="radio" name="ocrOriginal" value="faint" checked><span>Blass als Vorlage darunter<small>Zum Vergleichen, wird nicht gedruckt</small></span></label>
+          <label><input type="radio" name="ocrOriginal" value="full"><span>Normal darunter<small>Wird mitgedruckt, z. B. wegen Bildern</small></span></label>
+          <label><input type="radio" name="ocrOriginal" value="none"><span>Weglassen, nur Text<small>Das Original wird nicht eingefügt</small></span></label>
+        </fieldset>
+        <fieldset class="ocr-card"><legend><svg class="ocr-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="6" fill="#17b26a"/><path d="M7 12.5l3.5 3.5L17.5 8.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Ergebnis</legend>
+          <label><input type="radio" name="ocrTarget" value="new" checked><span>Als neues Dokument öffnen</span></label>
+          <label><input type="radio" name="ocrTarget" value="append"><span>Als neue Seiten nach der aktuellen Seite einfügen</span></label>
+          <label class="ocr-extra"><input type="checkbox" name="ocrParagraphs"><span>Zeilen zu Absätzen zusammenfassen</span></label>
+        </fieldset>
+        <fieldset class="ocr-card"><legend><svg class="ocr-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="4" fill="#f59e0b22" stroke="#f59e0b" stroke-width="2.2"/><circle cx="8" cy="8" r="1.9" fill="#f59e0b"/><path d="M3 18l6-6 4 4 3-3 5 5" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Linien, Formen und Bilder</legend>
+          <label><input type="checkbox" name="ocrShapes" checked><span>Linien und Formen erkennen (Linien, Rechtecke, Kreise, Bögen)</span></label>
+          <label><input type="checkbox" name="ocrPictures" checked><span>Bilder (Fotos, Grafiken) als eigene Bilder herauslösen</span></label>
+          <p class="ocr-hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M8.5 15c-.3-1.5-2.5-2.8-2.5-6a6 6 0 0 1 12 0c0 3.2-2.2 4.5-2.5 6z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Jede Art kommt auf eine eigene Ebene: „Text“, „Bilder“ sowie „Linien und Formen“. Bei Scans und Fotos sind Linien und Formen eine Vorlage zum Nachbearbeiten, nicht maßgenau; bei PDFs aus CAD- und Zeichenprogrammen werden sie exakt aus der PDF übernommen.</span></p>
+        </fieldset>
+        <fieldset class="ocr-card"><legend><svg class="ocr-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 1h10l6 6v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2z" fill="#8b5cf6"/><path d="M15 1l6 6h-4a2 2 0 0 1-2-2z" fill="#c4b0fb"/><text x="12" y="18" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="7.5" font-weight="700" fill="#fff">PDF</text></svg>Nur bei PDF</legend>
+          <label class="ocr-pages">Seiten<input name="ocrPdfPages" type="text" value="alle" placeholder="alle oder z. B. 1-3, 5" autocomplete="off"></label>
+          <label><input type="checkbox" name="ocrPdfText" checked><span>Vorhandenen PDF-Text direkt übernehmen (genauer)</span></label>
+        </fieldset>
       </fieldset>
-      <fieldset><legend title="Eigene Ebene „Original“ ganz hinten, jederzeit löschbar">Original (eigene Ebene, löschbar)</legend>
-        <label><input type="radio" name="ocrOriginal" value="faint" checked> Blass als Vorlage darunter (wird nicht gedruckt)</label>
-        <label><input type="radio" name="ocrOriginal" value="full"> Normal darunter (wird mitgedruckt, z. B. wegen Bildern)</label>
-        <label><input type="radio" name="ocrOriginal" value="none"> Weglassen, nur Text</label>
-      </fieldset>
-      <fieldset><legend>Ergebnis</legend>
-        <label><input type="radio" name="ocrTarget" value="new" checked> Als neues Dokument öffnen</label>
-        <label><input type="radio" name="ocrTarget" value="append"> Als neue Seiten nach der aktuellen Seite einfügen</label>
-        <label><input type="checkbox" name="ocrParagraphs"> Zeilen zu Absätzen zusammenfassen</label>
-      </fieldset>
-      <fieldset><legend>Linien, Formen und Bilder</legend>
-        <label><input type="checkbox" name="ocrShapes" checked> Linien und Formen erkennen (Linien, Rechtecke, Kreise, Bögen)</label>
-        <label><input type="checkbox" name="ocrPictures" checked> Bilder (Fotos, Grafiken) als eigene Bilder herauslösen</label>
-        <p class="ocr-note">Jede Art kommt auf eine eigene Ebene: „Text“, „Bilder“ sowie „Linien und Formen“. Bei Scans und Fotos sind Linien und Formen eine Vorlage zum Nachbearbeiten, nicht maßgenau; bei PDFs aus CAD- und Zeichenprogrammen werden sie exakt aus der PDF übernommen.</p>
-      </fieldset>
-      <fieldset><legend>Nur bei PDF</legend>
-        <label>Seiten<input name="ocrPdfPages" type="text" value="alle" placeholder="alle oder z. B. 1-3, 5" autocomplete="off"></label>
-        <label><input type="checkbox" name="ocrPdfText" checked> Vorhandenen PDF-Text direkt übernehmen (genauer)</label>
-      </fieldset>
-    </fieldset>
-    <p id="ocrSizeNote" class="ocr-note"></p>
-    <progress id="ocrProgress" max="1" hidden></progress>
-    <p id="ocrInfo" class="ocr-info" role="status" aria-live="polite"></p>
-    <footer><button id="ocrCancel" type="button">Schließen</button><button id="ocrStart" type="submit">Bild oder PDF wählen …</button></footer>
+      <div class="ocr-first"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M12 11v6M12 7v.1" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg><p id="ocrSizeNote" class="ocr-note"></p></div>
+    </div>
+    <div class="ocr-bottom">
+      <progress id="ocrProgress" max="1" hidden></progress>
+      <p id="ocrInfo" class="ocr-info" role="status" aria-live="polite"></p>
+      <footer><button id="ocrCancel" type="button">Schließen</button><button id="ocrStart" type="submit" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9" r="1.5"/><path d="M4 18l5.5-5.5 3.5 3.5 2.5-2.5L20 18"/></svg>Bild oder PDF wählen …</button></footer>
+    </div>
   </form>
 </dialog>
 <dialog id="handTextDialog" class="page-dialog ocr-dialog hand-text-dialog" aria-labelledby="handTextTitle">
@@ -24314,6 +24324,7 @@ function fitTextObjectsToContent(objects, sheet = page) {
     fileInput.value = '';
     fileInput.click();
   };
+  get('ocrClose').onclick = () => cancelButton.click();
   cancelButton.onclick = () => {
     if (running) { cancelled = true; setInfo('Wird abgebrochen …'); return; }
     dialog.close();
@@ -45467,5 +45478,63 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setup); else setup();
 })();
 </script>
+<style id="origoOcrDialog">
+/* Fenster „Text erkennen“: Karten mit Symbolen, Meldung und Knöpfe bleiben unten stehen. Quelle: Projektdateien ocr-fenster/ */
+@media screen {
+  #ocrDialog { --ocr-bg: linear-gradient(160deg, #f8f7ff, #eaf0ff); --ocr-card: #ffffffb8; --ocr-line: #cfd8f0; --ocr-hint: #e1eaff; --ocr-blue: #1d5ff0;
+    width: min(600px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; overflow: hidden; border-radius: 18px !important; background: var(--ocr-bg); }
+  html.design-future #ocrDialog { --ocr-bg: linear-gradient(160deg, #15223a, #0e1829); --ocr-card: #1a2a46a6; --ocr-line: #2c4470; --ocr-hint: #1c3560; --ocr-blue: #4a9bff; }
+  #ocrDialog form { position: relative; display: flex; flex-direction: column; max-height: calc(100dvh - 26px); }
+  #ocrDialog .ocr-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 22px 24px 12px; }
+  #ocrDialog .ocr-close { position: absolute; z-index: 1; top: 14px; right: 16px; display: grid; place-items: center; width: 36px; min-width: 0; height: 36px; padding: 0; border: 1px solid var(--ocr-line); border-radius: 50%; background: var(--o-surface); color: var(--o-text); }
+  #ocrDialog .ocr-close:hover { background: var(--o-surface-3); }
+  #ocrDialog .ocr-close svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+  #ocrDialog .ocr-head { display: flex; gap: 16px; align-items: flex-start; margin-bottom: 14px; }
+  #ocrDialog .ocr-logo { flex: none; width: 64px; height: 64px; }
+  #ocrDialog h2 { margin: 0 44px 4px 0; font-size: 1.3rem; font-weight: 700; line-height: 1.25; }
+  #ocrDialog .ocr-note { margin: 0; font-size: .84rem; line-height: 1.4; color: var(--o-muted); }
+  #ocrDialog .ocr-settings { display: grid; gap: 10px; }
+  #ocrDialog .ocr-settings:disabled { opacity: .6; }
+  #ocrDialog .ocr-card { display: grid; gap: 7px; min-width: 0; margin: 0; padding: 12px 16px 13px 56px; border: 1px solid var(--ocr-line); border-radius: 12px; background: var(--ocr-card); }
+  /* float: Die Überschrift steht in der Karte statt auf ihrem Rahmen. */
+  #ocrDialog .ocr-card legend { float: left; display: flex; align-items: center; gap: 12px; margin: 0 0 1px -42px; padding: 0; font-size: 1.02rem; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--o-text); }
+  #ocrDialog .ocr-icon { flex: none; width: 30px; height: 30px; }
+  #ocrDialog .ocr-card label { display: flex; align-items: flex-start; gap: 10px; line-height: 1.35; cursor: pointer; }
+  #ocrDialog .ocr-card :is(input[type=radio], input[type=checkbox]) { flex: none; width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--ocr-blue); }
+  #ocrDialog .ocr-card small { display: block; font-size: .82rem; color: var(--o-muted); }
+  #ocrDialog .ocr-extra { margin-top: 2px; padding-top: 8px; border-top: 1px solid var(--ocr-line); }
+  #ocrDialog .ocr-hint { display: flex; gap: 12px; margin: 3px 0 0 -42px; padding: 10px 12px; border-radius: 10px; background: var(--ocr-hint); font-size: .82rem; line-height: 1.4; color: var(--o-text); }
+  #ocrDialog .ocr-hint svg { flex: none; width: 24px; height: 24px; color: var(--ocr-blue); }
+  #ocrDialog .ocr-card .ocr-pages { align-items: center; }
+  #ocrDialog input[name=ocrPdfPages] { flex: 0 1 13em; min-width: 0; margin: 0; }
+  #ocrDialog .ocr-first { display: flex; gap: 10px; align-items: flex-start; margin: 12px 4px 0; }
+  #ocrDialog .ocr-first svg { flex: none; width: 18px; height: 18px; color: #7f8cab; }
+  #ocrDialog .ocr-bottom { flex: none; padding: 10px 24px 16px; border-top: 1px solid var(--ocr-line); }
+  #ocrDialog progress { display: block; margin: 2px 0 8px; accent-color: var(--ocr-blue); }
+  #ocrDialog progress[hidden] { display: none; }
+  #ocrDialog .ocr-info { display: flex; align-items: center; gap: 8px; min-height: 0; margin: 0 0 8px; }
+  #ocrDialog .ocr-info:empty { display: none; }
+  #ocrDialog progress:not([hidden]) + .ocr-info::before { content: ""; flex: none; width: 14px; height: 14px; border: 2.5px solid var(--ocr-line); border-top-color: var(--ocr-blue); border-radius: 50%; animation: ocrSpin .9s linear infinite; }
+  #ocrDialog footer { flex-wrap: wrap; gap: 10px; margin: 0; }
+  #ocrDialog footer button { min-height: 40px; padding: 8px 20px; border-radius: 10px; }
+  #ocrDialog #ocrStart { display: inline-flex; align-items: center; justify-content: center; gap: 9px; border: 0; background: linear-gradient(100deg, #1b62f0, #4a35e0); color: #fff; }
+  #ocrDialog #ocrStart:hover:not(:disabled) { filter: brightness(1.1); }
+  #ocrDialog #ocrStart svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  @keyframes ocrSpin { to { transform: rotate(1turn); } }
+}
+@media screen and (max-width: 560px) {
+  #ocrDialog .ocr-scroll { padding: 16px 14px 10px; }
+  #ocrDialog .ocr-head { gap: 12px; }
+  #ocrDialog .ocr-logo { width: 46px; height: 46px; }
+  #ocrDialog h2 { font-size: 1.12rem; }
+  #ocrDialog .ocr-card { padding: 12px 12px 12px 50px; }
+  #ocrDialog .ocr-card legend, #ocrDialog .ocr-hint { margin-left: -38px; }
+  #ocrDialog .ocr-card label { padding: 3px 0; }
+  #ocrDialog .ocr-card .ocr-extra { padding-top: 10px; }
+  #ocrDialog .ocr-bottom { padding: 10px 14px calc(12px + env(safe-area-inset-bottom)); }
+  #ocrDialog footer button { flex: 1 1 auto; padding: 8px 12px; }
+}
+@media (prefers-reduced-motion: reduce) { #ocrDialog .ocr-info::before { animation: none !important; } }
+</style>
 </body>
 </html>
