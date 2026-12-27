@@ -281,6 +281,9 @@ body.infinite-sheet #infiniteSheetInfo { display: block; }
 @media screen { .paper { zoom: var(--paper-zoom, 1); } }
 .page-grid { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .page-grid.screen-off { visibility: hidden; }
+/* Raster bei starkem Zoom */
+@media screen { .paper > .page-grid #pageGridLines { stroke-width: calc(0.25px * min(1, 3 / var(--paper-zoom, 1))); } .paper > .page-grid #pageGridCross { stroke-width: calc(0.23px * min(1, 3 / var(--paper-zoom, 1))); } .paper > .page-grid #pageGridMinor { stroke-width: calc(0.16px * min(1, 3 / var(--paper-zoom, 1))); } .paper > .page-grid #pageGridMajor { stroke-width: calc(0.4px * min(1, 3 / var(--paper-zoom, 1))); } .paper > .page-grid #pageGridRuled { stroke-width: calc(0.25px * min(1, 3 / var(--paper-zoom, 1))); } .paper > .page-grid #pageGridIso { stroke-width: calc(0.2px * min(1, 3 / var(--paper-zoom, 1))); } .paper > .page-grid #pageGridMm .mm-fine { stroke-width: calc(0.07px * min(1, 3 / var(--paper-zoom, 1))); } .paper > .page-grid #pageGridMm .mm-half { stroke-width: calc(0.14px * min(1, 3 / var(--paper-zoom, 1))); } .paper > .page-grid #pageGridMm .mm-major { stroke-width: calc(0.3px * min(1, 3 / var(--paper-zoom, 1))); } .paper > .page-grid .grid-margin { stroke-width: calc(0.3px * min(1, 3 / var(--paper-zoom, 1))); } }
+/* Ende Raster */
 .snap-settings { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 9px 12px; margin-top: 12px; padding: 12px; border: 1px solid var(--fl-dce4ee, #dce4ee); border-radius: 8px; background: var(--fb-f6f8fb, #f6f8fb); font-size: .875rem; }
 .raster-heading, .raster-options { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .raster-heading h3 { margin: 0; font-size: 1rem; }
@@ -3017,6 +3020,10 @@ function handleTextTab(event) {
 }
 editor.addEventListener('keydown', handleTextTab);
 let paperZoom = 1;
+// Größter Zoom: am PC 6400 %, am iPhone/iPad 1000 % (weniger Speicher).
+const paperZoomMax = () => document.body.classList.contains('touch-ui') ? 10 : 64;
+// Schrittweite ohne Einrasten: 0,1 mm, ab 300 % Zoom 0,01 mm.
+const fineMm = value => paperZoom > 3 ? Math.round(value * 100) / 100 : Math.round(value * 10) / 10;
 // „Ansicht sperren“ (Schloss): solange an, bewegt sich das Blatt gar nicht – kein Zoomen und kein Verschieben.
 let zoomLocked = false;
 // Zoomen mit zwei Fingern: während der Geste nur eine Vorschau per CSS-Transform (flüssig, ohne Neuaufbau des
@@ -3037,7 +3044,7 @@ function liveZoomStart(fx, fy) {
 function liveZoomMove(zoom, x, y) {
   const state = liveZoomState;
   if (!state) return;
-  state.zoom = Math.max(0.2, Math.min(3, Math.round(zoom * 100) / 100));
+  state.zoom = Math.max(0.2, Math.min(paperZoomMax(), Math.round(zoom * 100) / 100));
   state.x = x;
   state.y = y;
   const scale = state.zoom / state.base;
@@ -3084,7 +3091,7 @@ function wheelZoomApply() {
   wheelZoomPending = null;
   if (!pending || zoomLocked) return;
   liveZoomEnd();
-  const zoom = Math.max(0.2, Math.min(3, Math.round(paperZoom * Math.exp(pending.amount) * 100) / 100));
+  const zoom = Math.max(0.2, Math.min(paperZoomMax(), Math.round(paperZoom * Math.exp(pending.amount) * 100) / 100));
   if (zoom === paperZoom) return;
   const before = paper.getBoundingClientRect();
   const x = (pending.x - before.left) / before.width;
@@ -5226,7 +5233,7 @@ function dragCoordinate(value, max, axis) {
   // Blatteinteilung: ihre Linien gehen vor dem Raster.
   const splitHit = splitSnap(value, axis, axis ? splitTotal(axis) - max : 0);
   if (splitHit) return Number(Math.min(max, splitHit.at).toFixed(6));
-  if (!snapEnabled) return Math.max(0, Math.min(max, Math.round(value * 10) / 10));
+  if (!snapEnabled) return Math.max(0, Math.min(max, fineMm(value)));
   // Isometrisch beim Verschieben: waagrecht im Abstand der senkrechten Linien, senkrecht in halben Schritten,
   // so landet ein Objekt wieder auf den Rasterpunkten.
   const unit = gridType === 'iso' && axis === 'x' ? snapStep * Math.sqrt(3) / 2 :
@@ -26709,7 +26716,7 @@ const touchUi = (() => {
     // Vom festen Punkt zum Griff, vor dem Ziehen.
     const vx = (fx - ax) * before.width, vy = (fy - ay) * before.height;
     // Ohne Raster geht die Größe in Schritten von 0,1 mm.
-    const step = value => snapped ? value : Math.round(value * 10) / 10;
+    const step = value => snapped ? value : fineMm(value);
     let width = before.width, height = before.height;
     if (proportional) {
       let factor = sideX ? at.x / vx : at.y / vy;
@@ -26960,8 +26967,8 @@ const touchUi = (() => {
       width = height = side;
     }
     // Finger positions are not exact: sizes go in steps of 0.1 mm.
-    width = Math.max(1, Math.round(width * 10) / 10);
-    height = Math.max(1, Math.round(height * 10) / 10);
+    width = Math.max(1, fineMm(width));
+    height = Math.max(1, fineMm(height));
     ({ width, height } = sizeOnPaper(before, width, height, { ax: flipH ? 1 - ax : ax, ay: flipV ? 1 - ay : ay, anchor, equal,
       linked: !(sx && sy), flipped: flipH || flipV }));
     const place = () => {
@@ -30851,7 +30858,7 @@ window.origoDoubleLine = (() => {
     // Immer die ERSTE Linie oder Kante in Zugrichtung, egal wie weit gezogen wird.
     const ahead = hits.filter(t => t > 0.1).sort((p, q) => p - q)[0];
     let length = ahead;
-    if (length === undefined) length = snapEnabled && gridType !== 'iso' ? Math.round(reach / snapStep) * snapStep : Math.round(reach * 10) / 10;
+    if (length === undefined) length = snapEnabled && gridType !== 'iso' ? Math.round(reach / snapStep) * snapStep : fineMm(reach);
     const end = { x: from.x, y: from.y };
     end[u] = from[u] + sign * length;
     end.x = Math.max(0, Math.min(page.width, end.x));
@@ -32448,7 +32455,7 @@ window.handToolActive = () => handToolOn || handSpace;
     const hit = window.origoObjectSnap?.(raw, center, { tangent: false });
     const end = hit ?? raw;
     let radius = Math.hypot(end.x - center.x, end.y - center.y);
-    if (!hit) radius = snapEnabled && gridType !== 'iso' ? Math.round(radius / snapStep) * snapStep : Math.round(radius * 10) / 10;
+    if (!hit) radius = snapEnabled && gridType !== 'iso' ? Math.round(radius / snapStep) * snapStep : fineMm(radius);
     const room = Math.min(center.x, center.y, page.width - center.x, page.height - center.y);
     return { radius: Math.max(0, Math.min(radius, room)), angle: Math.atan2(end.y - center.y, end.x - center.x), limited: radius > room + 1e-9 };
   }
@@ -37541,14 +37548,14 @@ dialog.about-dialog::backdrop { background: #18253a70; }
         <dt>Kindermodus</dt><dd><strong>Malen → Kindermodus …</strong> (am iPhone „Kinder“ in der Leiste unten): Der ganze Bildschirm wird zur Malfläche. Links (am iPhone unten) eine große Leiste mit <strong>Pinsel</strong> (mit dem Apple Pencil je nach Druck dicker), <strong>Stift</strong>, <strong>Marker</strong> (durchscheinend) und <strong>Gummi</strong>, vier Größen, 16 Farben und „Eigene“ Farbe. <strong>🪣 Eimer</strong> füllt eine Fläche bis zu den Linien. <strong>🖼️ Ausmalbild</strong>: fertige Motive (Haus, Blume, Fisch, Schmetterling, Auto, Sonne und Wolke) die beiden Schreibhefte aus den Vorlagen „Schule“ (Klasse 1 mit Hilfslinien und liniert, Musterbuchstaben zum Nachspuren) oder ein eigenes SVG-/Bild laden – es liegt fest und verrutscht nicht, die Linien bleiben immer obenauf; auch beim Drehen des iPads wird nur skaliert. ↶ Zurück, ↷ Vor, 🗑️ Neu, 💾 als PNG speichern. <strong>Ins Dokument</strong> setzt das Bild aufs Blatt – unbemaltes Weiß ist dort durchsichtig, nur bewusst weiß Gemaltes bleibt weiß. <strong>Beenden</strong> (oder <kbd>Esc</kbd>) fragt, ob das Bild aufs Blatt soll. Solange der Kindermodus offen ist, wirken keine Tastenkürzel von ORIGO.</dd>
         <dt>Snap und Bemaßung</dt><dd>Alle Knöpfe der Snap- und der Bemaßungsleiste mit Namen und Symbol – auch wenn die Leiste ausgeblendet ist.</dd>
         <dt>Layout</dt><dd><strong>Seitenformat</strong>: A4, A3 und A5 jeweils hoch oder quer sowie das unendliche Blatt (vom unendlichen Blatt zurück wird das Zeichenblatt geladen, die Objekte bleiben). <strong>Rastermuster</strong>: Raster an/aus und alle Rasterarten. <strong>Leisten</strong>: ganz oben „Alle einblenden“ und „Alle ausblenden“; darunter die <em>Seitenleisten</em> (Seiten, Zeichnen, Snap, Bemaßung, Eigenschaften – dieselben Schalter wie rechts in der Werkzeugleiste) und die Gruppen der <em>oberen Leiste</em> (Datei, Rückgängig/Wiederholen, Ansicht, Einfügen, Mauszeiger und Hand, Auswählen und Gruppieren, Drehen und Spiegeln, Reihenfolge, Bild, Schrift, Absatz, Leisten-Schalter), jeweils einzeln. Häkchen = sichtbar. Dazu die <em>Statusleiste</em>: <strong>einfach</strong> (schmale Meldungszeile unter der Kopfzeile) oder <strong>professionell</strong> (Leiste unten mit Meldungen, Ansicht, Zoom und Blatt), in beiden Designs wählbar; ein Klick auf die eingeschaltete blendet sie aus. Von Anfang an aus sind Ansicht (Menü <em>Ansicht</em>), Mauszeiger und Hand (in der Leiste <em>Zeichnen</em>) und Leisten-Schalter. Logo und Schalter „Auto“ stehen oben in der Zeile der Menüleiste, so haben die Symbolleisten die ganze Breite. Sind Gruppen aus, wird die Kopfzeile schmaler; sind alle aus, bleibt nur die dünne Zeile mit Menüleiste, Logo und „Auto“.</dd>
-        <dt>Ansicht</dt><dd>Seitenbreite, Ganze Seite, <strong>Zoom in %</strong> (25, 50, 75, 100, 200, 300 % oder ein eigener Wert) und Ansicht gesperrt.</dd>
+        <dt>Ansicht</dt><dd>Seitenbreite, Ganze Seite, <strong>Zoom in %</strong> (25 bis 6400 %, am iPhone und iPad bis 1000 %, oder ein eigener Wert) und Ansicht gesperrt.</dd>
         <dt>Hilfe</dt><dd>Mit KI Dokumente erstellen, Alle Funktionen erklärt (<kbd>F1</kbd>), Symbole/Tastenkürzel/Sonderzeichen und Über ORIGO Studio. Am iPhone über das <strong>?</strong> oben.</dd>
         <dt>Mit der Tastatur</dt><dd><strong>Alt</strong> + unterstrichener Buchstabe öffnet ein Menü: <kbd>Alt+D</kbd> Datei, <kbd>Alt+R</kbd> Bearbeiten, <kbd>Alt+E</kbd> Einfügen, <kbd>Alt+B</kbd> Bild, <kbd>Alt+Z</kbd> Zeichnen, <kbd>Alt+S</kbd> Snap, <kbd>Alt+M</kbd> Bemaßung, <kbd>Alt+L</kbd> Layout, <kbd>Alt+A</kbd> Ansicht, <kbd>Alt+H</kbd> Hilfe. Im offenen Menü hat jeder Eintrag einen unterstrichenen Buchstaben: drücken, und der Eintrag wird ausgeführt bzw. sein Untermenü geöffnet (z.&nbsp;B. <kbd>Alt+D</kbd> <kbd>S</kbd> = Speichern, <kbd>Alt+L</kbd> <kbd>S</kbd> <kbd>Q</kbd> = Seitenformat A4 Quer). Oder mit <kbd>↑</kbd> <kbd>↓</kbd> wählen, <kbd>→</kbd> öffnet ein Untermenü (sonst das nächste Menü), <kbd>←</kbd> geht zurück, <kbd>Enter</kbd> führt aus, <kbd>Esc</kbd> schließt. Am Mac mit der Option-Taste, solange du nicht gerade Text schreibst.</dd>
       </dl>
     </div></details>
 
     <details data-keys="zoom zoomen vergrößern verkleinern einpassen fixieren festhalten schloss lupe"><summary>🔍 Ansicht: Seitenbreite, Ganze Seite, Ansicht sperren</summary><div>
-      <p>Die drei Knöpfe stehen in der Leiste gleich neben Rückgängig/Wiederholen und im Menü <strong>Ansicht</strong> (dort zusätzlich <strong>Zoom in %</strong>: 25 bis 300 % oder ein eigener Wert). Am iPhone im <strong>☰ Menü</strong>.</p>
+      <p>Die drei Knöpfe stehen in der Leiste gleich neben Rückgängig/Wiederholen und im Menü <strong>Ansicht</strong> (dort zusätzlich <strong>Zoom in %</strong>: 25 bis 6400 %, am iPhone und iPad bis 1000 %, oder ein eigener Wert). Am iPhone im <strong>☰ Menü</strong>.</p>
       <dl>
         <dt>Zoomen und Verschieben mit der Maus</dt><dd><strong>Mausrad drehen</strong> zoomt – die Stelle unter dem Mauszeiger bleibt stehen. <strong>Mausrad gedrückt halten</strong> und ziehen: Der Zeiger wird zur Hand und schiebt das Blatt; danach geht es mit demselben Werkzeug weiter. Ohne Mausrad: das <strong>Hand-Werkzeug</strong> neben dem Mauszeiger wählen (<kbd>H</kbd>) oder die <kbd>Leertaste</kbd> gedrückt halten und mit der linken Maustaste ziehen. <kbd>⇧</kbd> + Mausrad schiebt seitlich. Am Trackpad bleibt es wie gewohnt: zwei Finger wischen verschiebt, zusammenziehen zoomt.</dd>
         <dt>Seitenbreite</dt><dd>Zoomt das Blatt so, dass es die ganze Fensterbreite füllt. Die Stelle, die oben zu sehen war, bleibt oben.</dd>
@@ -40829,7 +40836,7 @@ body.toolbar-groups-all-hidden:not(.phone) .app-toolbar { padding-bottom: 4px; }
   const setZoomPercent = percent => {
     if (zoomLocked) { zoomLockedNotice(); return; }
     liveZoomEnd();
-    const zoom = Math.max(0.2, Math.min(3, percent / 100));
+    const zoom = Math.max(0.2, Math.min(paperZoomMax(), percent / 100));
     const area = paperViewArea();
     const cx = (area.left + area.right) / 2, cy = (area.top + area.bottom) / 2;
     const before = paper.getBoundingClientRect();
@@ -40844,13 +40851,13 @@ body.toolbar-groups-all-hidden:not(.phone) .app-toolbar { padding-bottom: 4px; }
   window.origoSetZoomPercent = setZoomPercent;
   const zoomItems = () => [
     { head: 'Aktuell ' + Math.round(paperZoom * 100) + ' %' },
-    ...[[25, '2'], [50, '5'], [75, '7'], [100, '1'], [200, '0'], [300, '3']].map(([percent, key]) => ({ label: percent + ' %', key, run: () => setZoomPercent(percent),
+    ...[[25, '2'], [50, '5'], [75, '7'], [100, '1'], [200, '0'], [300, '3'], [800, '8'], [1600, '6'], [3200, 'z'], [6400, 'm']].filter(([percent]) => percent <= paperZoomMax() * 100).map(([percent, key]) => ({ label: percent + ' %', key, run: () => setZoomPercent(percent),
       check: () => Math.round(paperZoom * 100) === percent, disabled: () => zoomLocked })),
     '-',
     { label: 'Anderer Wert …', disabled: () => zoomLocked, run: () => {
-      const answer = window.prompt('Zoom in % (20 bis 300):', String(Math.round(paperZoom * 100)));
+      const answer = window.prompt('Zoom in % (20 bis ' + paperZoomMax() * 100 + '):', String(Math.round(paperZoom * 100)));
       const value = parseFloat(String(answer ?? '').replace(',', '.'));
-      if (Number.isFinite(value)) setZoomPercent(Math.max(20, Math.min(300, value)));
+      if (Number.isFinite(value)) setZoomPercent(Math.max(20, Math.min(paperZoomMax() * 100, value)));
     } }
   ];
 
@@ -44756,7 +44763,7 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
     '<button type="button" class="future-round future-info" data-foot="info" title="Hilfe: alle Funktionen" aria-label="Hilfe">i</button>' +
     '<output aria-label="Zoom"></output>' +
     '<button type="button" class="future-round" data-foot="out" title="Verkleinern" aria-label="Verkleinern">−</button>' +
-    '<input type="range" min="20" max="300" step="1" aria-label="Zoom in Prozent" title="Zoom">' +
+    '<input type="range" min="0" max="1000" step="1" aria-label="Zoom in Prozent" title="Zoom">' +
     '<button type="button" class="future-round" data-foot="in" title="Vergrößern" aria-label="Vergrößern">+</button>' +
     '<span class="future-page"></span></footer>');
   document.body.append(foot);
@@ -44777,22 +44784,25 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
     sync();
   }
   const slider = foot.querySelector('input'), percent = foot.querySelector('output'), sheet = foot.querySelector('.future-page');
-  const zoomTo = value => window.origoSetZoomPercent?.(Math.max(20, Math.min(300, value)));
+  const zoomTo = value => window.origoSetZoomPercent?.(Math.max(20, Math.min(paperZoomMax() * 100, value)));
+  const zoomSpan = () => Math.log(paperZoomMax() * 5), zoomStep = value => Math.max(10, Math.round(value / 100) * 10);
   const actions = {
     info: () => document.querySelector('#helpMenu [data-help-tab="funktionen"]')?.click(),
-    out: () => zoomTo(Math.round(paperZoom * 100) - 10),
-    in: () => zoomTo(Math.round(paperZoom * 100) + 10)
+    out: () => zoomTo(Math.round(paperZoom * 100) - zoomStep(paperZoom * 91)),
+    in: () => zoomTo(Math.round(paperZoom * 100) + zoomStep(paperZoom * 100))
   };
   foot.addEventListener('click', event => actions[event.target.closest('[data-foot]')?.dataset.foot]?.());
-  slider.addEventListener('input', () => { zoomTo(Number(slider.value)); refresh(); });
+  slider.addEventListener('input', () => { zoomTo(Math.round(20 * Math.exp(slider.value / 1000 * zoomSpan()))); refresh(); });
 
   const setText = (element, text) => { if (element.textContent !== text) element.textContent = text; };
   function refresh() {
     if (!footShown()) return;
     const value = Math.round(paperZoom * 100);
     setText(percent, value + ' %');
-    if (Number(slider.value) !== value) slider.value = value;
-    window.origoSetVar(slider, '--future-zoom', (value - 20) / 2.8 + '%');
+    const place = Math.max(0, Math.min(1, Math.log(paperZoom * 5) / zoomSpan()));
+    if (Math.abs(slider.value - place * 1000) > 1) slider.value = Math.round(place * 1000);
+    slider.setAttribute('aria-valuetext', value + ' %');
+    window.origoSetVar(slider, '--future-zoom', place * 100 + '%');
     slider.disabled = zoomLocked;
     for (const name of ['in', 'out']) foot.querySelector('[data-foot="' + name + '"]').disabled = zoomLocked;
     const size = Math.round(page.width) + ' × ' + Math.round(page.height) + ' mm';
@@ -45278,7 +45288,7 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
         ['Zoom', 'zo', 'Fragt den Wert in Prozent', value('Zoom in %:', text => {
           const percent = plainNumber(text.replace(/\s*%$/, ''));
           if (zoomLocked) return 'Die Ansicht ist gesperrt';
-          if (!(percent >= 20 && percent <= 300)) return 'Wert von 20 bis 300 eingeben';
+          if (!(percent >= 20 && percent <= paperZoomMax() * 100)) return 'Wert von 20 bis ' + paperZoomMax() * 100 + ' eingeben';
           window.origoSetZoomPercent(Math.round(percent));
         })],
         ['Seitenbreite', '', 'Blatt füllt die Breite', '#viewFitWidth'],
