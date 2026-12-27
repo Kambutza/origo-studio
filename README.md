@@ -56,6 +56,8 @@
 | 📱 **Überall zu Hause** | Maus und Tastatur am Computer, Finger und Apple Pencil auf dem iPad, eine eigene Werkzeugleiste auf dem iPhone. |
 | 📄 **Speichert, was du brauchst** | ORIGO-Dokument zum Weiterarbeiten, Word, PDF, PNG oder SVG. |
 | 🗺️ **Karte einfügen** | Ausschnitt aus OpenStreetMap mit Schienen, Straßen und Gebäuden als bearbeitbare Formen, auf eigenen Ebenen oder alles zusammen. Braucht Internet; Kartendaten © OpenStreetMap-Mitwirkende (ODbL). |
+| 📅 **Kalender einfügen** | Monat und Jahr wählen, der Monat liegt als normale Tabelle auf dem Blatt. Drei Stile, auch als Vorlagen. Dazu „Datum heute einfügen“. |
+| ▦ **Tabellen wie in Excel** | Zellen einzeln färben, eigene Rahmen, Datum mit wählbarer Schreibweise, Reihen durch Ziehen ausfüllen, Summe und Sortieren. |
 | 🔎 **Text erkennen** | Foto, Scan oder PDF wird ein bearbeitbares ORIGO-Dokument: jede Zeile ein Textfeld an der richtigen Stelle. Die Erkennung (PaddleOCR) läuft offline auf deinem Gerät. |
 | 🔒 **Deine Daten bleiben bei dir** | Alles läuft im Browser. Deine Dokumente speicherst du dort, wo du willst. |
 
