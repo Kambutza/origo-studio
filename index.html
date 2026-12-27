@@ -2795,6 +2795,7 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
           <label class="map-row"><span>Maßstab 1 :</span><input id="mapScale" type="text" inputmode="numeric" autocomplete="off"></label>
           <button id="mapWholePage" type="button">Ganzes Blatt</button>
           <label class="map-row"><span>Ebenen</span><select id="mapSheetLayers" title="Eigene Ebenen: Schienen, Straßen, Gebäude … einzeln ein- und ausblenden. Alles zusammen: die Karte lässt sich als Ganzes verschieben."><option value="separate">Je Art eine</option><option value="one">Alles zusammen</option></select></label>
+          <label class="map-row"><span>Teile</span><select id="mapPieces" title="Einzeln: jedes Gleis, jede Straße und jedes Gebäude lässt sich anklicken, löschen und kürzen. Zusammengefasst: wenige große Formen, schneller bei großen Karten."><option value="single">Einzeln</option><option value="merged">Zusammengefasst</option></select></label>
           <label><input id="mapBorder" type="checkbox" checked><span>Rahmen um die Karte</span></label>
         </fieldset>
       </div>
@@ -19492,6 +19493,7 @@ function removeRoundRanges(layer, candidate, round, remaining) {
 }
 
 function trimLineAtPick(layer, candidate, point, oneBoundary, forceBoundary = false) {
+  if (candidate.polyline && !forceBoundary && window.origoTrimPolyline(layer, candidate, point, edgeToolBoundaries)) return;
   // Nach der ersten Begrenzung: Schneidet die angetippte Linie die Begrenzung, wird sie gleich gestutzt
   // (Maus, Finger und Stift gleich). Linien ohne Schnittpunkt – oder mit Umschalt angeklickt – werden zweite Begrenzung.
   if (!oneBoundary && !forceBoundary && edgeToolBoundaries.length === 1 &&
@@ -19563,6 +19565,7 @@ function removeLineRange(layer, candidate, line, first, second) {
 // Schnittpunkten mit anderen Linien, Formkanten, Kreisen und Bögen der aktiven Ebene (oder bis zum Linienende).
 // Das Werkzeug bleibt aktiv bis Esc oder Mauszeiger.
 function trimFixedAtPick(layer, candidate, point) {
+  if (candidate.polyline && window.origoTrimPolyline(layer, candidate, point)) return;
   const line = trimSegmentGeometry(candidate);
   if (!line.round && !(line.length > 1e-9)) return;
   const full = Boolean(line.round && line.full);
@@ -19901,6 +19904,16 @@ function objectPointToPage(object, point) {
     y: object.y + originY + dx * sin + dy * cos };
 }
 
+// Offene Freiform nur aus geraden Stücken: ihre Punkte auf dem Blatt, sonst null.
+function openPolylinePoints(object) {
+  const nodes = object.pathNodes;
+  if (object.shape !== 'freeform' || object.pathClosed || object.pathSubpaths?.length || !Array.isArray(nodes) || nodes.length < 2) return null;
+  if (!nodes.every(([x, y, ax, ay, bx, by]) => Math.abs(ax - x) + Math.abs(ay - y) + Math.abs(bx - x) + Math.abs(by - y) < 1e-6)) return null;
+  const points = nodes.map(([x, y]) => objectPointToPage(object, { x: x / 100 * object.width, y: y / 100 * object.height }))
+    .filter((point, index, all) => !index || Math.hypot(point.x - all[index - 1].x, point.y - all[index - 1].y) > 1e-6);
+  return points.length > 1 ? points : null;
+}
+
 function trimEdges(object) {
   if (object.shape === 'line') return cornerEdges(object);
   if (object.shape === 'cornerJoint') {
@@ -19911,6 +19924,8 @@ function trimEdges(object) {
         start: objectPointToPage(object, { x, y }), end: objectPointToPage(object, { x: endX, y: endY }) }];
     });
   }
+  const polyline = openPolylinePoints(object);
+  if (polyline) return polyline.slice(1).map((end, edge) => ({ object, edge, polyline: true, start: polyline[edge], end }));
   const corners = polygonCornerGeometry(object);
   if (!corners) return [];
   return polygonTrimEdges(object, corners).map(segment => ({
@@ -22783,7 +22798,7 @@ function serializeDocument() {
   const current = { ...serializePage(), name: pages[activePage]?.name || undefined };
   return JSON.stringify(pages.length === 1 ? { version: '0.2', ...current } : {
     version: '0.3', pages: pages.map((entry, index) => index === activePage ? current : entry)
-  }, null, 2);
+  }, null, 2).replace(/\[\n\s*-?[\d.eE+-]+(?:,\n\s*-?[\d.eE+-]+)+\n\s*\]/g, list => list.replace(/\s+/g, ''));
 }
 
 function documentHasContent(data) {
@@ -37582,7 +37597,7 @@ dialog.about-dialog::backdrop { background: #18253a70; }
         <dt>Drucken</dt><dd>Druckt alle Seiten. Das Raster wird nur gedruckt, wenn „Raster mitdrucken“ an ist. Am iPhone notfalls „Speichern unter → PDF“ und dann über „Teilen → Drucken“.</dd>
         <dt>Kopieren, Einfügen, Ausschneiden</dt><dd>Für Objekte und Text, auch mit <kbd>Strg</kbd>+<kbd>C</kbd> / <kbd>V</kbd> / <kbd>X</kbd>. Die eingefügte Kopie ist eine <strong>genaue Kopie</strong> des Originals: gleiche Größe, Drehung, Farben, Linienstärke, Linienart, Füllung, Schraffur, Schrift und alle Formwerte, Gruppen bleiben Gruppen (nur eine Sperre von Position oder Größe kommt nicht mit). Sie bleibt eine echte Form und wird nicht zum Bild. Sie liegt genau 5&nbsp;mm tiefer an derselben X-Position. Fügst du dieselbe Kopie noch einmal ein, liegt jede weitere nochmals 5&nbsp;mm tiefer. <strong>Duplizieren</strong> im Kontextmenü macht dasselbe in einem Schritt. Einfügen klappt auch auf einer anderen Seite oder in einem neuen Dokument. Ist die Kopie größer als das Blatt (z. B. eine Zeichnung von A4 quer in ein neues Blatt hochkant), stellt ORIGO ein leeres Blatt selbst auf Querformat; liegt schon etwas darauf, fragt ORIGO, ob die Kopie passend verkleinert werden soll.</dd>
         <dt>Format übernehmen</dt><dd>Überträgt <strong>Schriftart, Schriftgröße, Farben, Liniendicke, Linienart und Füllung</strong> von einem Element auf andere, auch auf Tabellen. Element wählen, dann den Pinsel oben neben „Ausschneiden“ drücken (auch <strong>Bearbeiten → Format übernehmen</strong>, im Kontextmenü und am iPhone „Format“ in der Leiste unten), danach ein Element nach dem anderen anklicken. <kbd>Esc</kbd> oder „Fertig“ beendet. Jedes Element übernimmt, was es kennt: Eine Linie hat keine Schrift, ein Textfeld bekommt Linienfarbe und -dicke als Rahmen. Text, Größe und Lage bleiben. Bei Tabellen wählst du, ob die ganze Tabelle oder nur die angeklickte Zelle die Schrift bekommt.</dd>
-        <dt>Karte einfügen</dt><dd><strong>Einfügen → Karte einfügen …</strong> holt einen Ausschnitt aus OpenStreetMap als bearbeitbare Formen aufs Blatt, auf Wunsch mit Gleisen, Bahnsteigen und Bahnhofsnamen. Ort suchen, Karte ziehen und zoomen: Nur was im blauen Rahmen liegt, wird eingefügt. Die Ecken des Rahmens ändern den Ausschnitt; Breite, Höhe und Maßstab lassen sich auch eintippen. Der runde Griff über dem Rahmen (oder „Drehen“) dreht die Karte darunter, z.&nbsp;B. bis die Gleise waagerecht liegen; „Hoch-/Querformat tauschen“ dreht den Rahmen. „Vorschau“ zeigt im Rahmen genau das Ergebnis. Bei „Ebenen“ wählst du: <strong>Je Art eine</strong> legt Schienen, Straßen, Gebäude, Wasser usw. auf eigene Ebenen zum Ein- und Ausblenden, <strong>Alles zusammen</strong> macht eine einzige Gruppe, die sich als Ganzes verschieben lässt. Braucht Internet: Suchwort und Ausschnitt gehen an die Server von OpenStreetMap, dein Dokument nicht. Die Quellenangabe „© OpenStreetMap-Mitwirkende“ muss auf der Karte bleiben. Meeresflächen werden nicht gefüllt.</dd>
+        <dt>Karte einfügen</dt><dd><strong>Einfügen → Karte einfügen …</strong> holt einen Ausschnitt aus OpenStreetMap als bearbeitbare Formen aufs Blatt, auf Wunsch mit Gleisen, Bahnsteigen und Bahnhofsnamen. Ort suchen, Karte ziehen und zoomen: Nur was im blauen Rahmen liegt, wird eingefügt. Die Ecken des Rahmens ändern den Ausschnitt; Breite, Höhe und Maßstab lassen sich auch eintippen. Der runde Griff über dem Rahmen (oder „Drehen“) dreht die Karte darunter, z.&nbsp;B. bis die Gleise waagerecht liegen; „Hoch-/Querformat tauschen“ dreht den Rahmen. „Vorschau“ zeigt im Rahmen genau das Ergebnis. Bei „Ebenen“ wählst du: <strong>Je Art eine</strong> legt Schienen, Straßen, Gebäude, Wasser usw. auf eigene Ebenen zum Ein- und Ausblenden, <strong>Alles zusammen</strong> legt die ganze Karte auf eine einzige Ebene. Bei „Teile“ heißt <strong>Einzeln</strong>: Jedes Gleis, jede Straße und jedes Gebäude lässt sich anklicken und mit <kbd>Entf</kbd> löschen; vorher unter „Ebenen“ die passende Ebene wählen. Kürzen: <strong>Schnell stutzen</strong> und das Stück antippen, das weg soll – es verschwindet bis zur nächsten Kreuzung, ohne Kreuzung endet die Linie am angetippten Punkt. An einer bestimmten Stelle: dort eine Linie zeichnen und mit <strong>Stutzen</strong> zuerst diese Linie, dann die Straße antippen. <strong>Zusammengefasst</strong> macht wenige große Formen: schneller bei großen Karten und auf einer Ebene als Ganzes zu verschieben. Braucht Internet: Suchwort und Ausschnitt gehen an die Server von OpenStreetMap, dein Dokument nicht. Die Quellenangabe „© OpenStreetMap-Mitwirkende“ muss auf der Karte bleiben. Meeresflächen werden nicht gefüllt.</dd>
         <dt>Rückgängig / Wiederholen</dt><dd><kbd>Strg</kbd>+<kbd>Z</kbd> / <kbd>Strg</kbd>+<kbd>Y</kbd> (Mac: <kbd>⌘</kbd>).</dd>
       </dl>
     </div></details>
@@ -46514,7 +46529,7 @@ body.phone .format-options :is(select, button) { height: 38px; }
   const tileUrl = (z, x, y) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
   const searchUrl = query => 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&accept-language=de&q=' + encodeURIComponent(query);
   const credit = '© OpenStreetMap-Mitwirkende';
-  const minZoom = 3, maxZoom = 20, margin = 10, minPaper = 40;
+  const minZoom = 3, maxZoom = 20, pieceLimit = 7000, margin = 10, minPaper = 40;
 
   let angle = 0;                                          // Drehung der Karte im Rahmen in Grad, im Uhrzeigersinn
   let center = { lat: 49.6, lon: 6.1342 }, zoom = 14.5;   // Bahnhof Luxemburg
@@ -46769,7 +46784,7 @@ body.phone .format-options :is(select, button) { height: 38px; }
   function clipLine(points, width, height) {
     const pieces = [];
     let piece = [];
-    const end = () => { if (piece.length > 1) pieces.push(piece); piece = []; };
+    const end = () => { if (piece.length > 1) pieces.push(Object.assign(piece, { label: points.label })); piece = []; };
     for (let i = 1; i < points.length; i++) {
       const a = points[i - 1], b = points[i], dx = b[0] - a[0], dy = b[1] - a[1];
       let from = 0, to = 1, visible = true;
@@ -46817,7 +46832,7 @@ body.phone .format-options :is(select, button) { height: 38px; }
         const meeting = ends.get(key(chain.at(-1)));
         if (meeting.length !== 2) return;
         const next = meeting.find(line => !used.has(line));
-        if (!next) return;
+        if (!next || next.label !== chain.label) return;
         used.add(next);
         chain.push(...(key(next[0]) === key(chain.at(-1)) ? next : [...next].reverse()).slice(1));
       }
@@ -46825,7 +46840,7 @@ body.phone .format-options :is(select, button) { height: 38px; }
     for (const line of lines) {
       if (used.has(line)) continue;
       used.add(line);
-      const chain = [...line];
+      const chain = Object.assign([...line], { label: line.label });
       extend(chain);
       chain.reverse();
       extend(chain);
@@ -46871,7 +46886,8 @@ body.phone .format-options :is(select, button) { height: 38px; }
     'Straßenbahn und U-Bahn': 'Schienen', Nebengleise: 'Schienen', Gleise: 'Schienen', 'Gleise (weiße Striche)': 'Schienen',
     'Nordpfeil (Grund)': 'Kartenrahmen', Nordpfeil: 'Kartenrahmen', 'Nordpfeil (N)': 'Kartenrahmen' };
 
-  function compose(area) {
+  // single: jedes Gleis, jede Straße und jedes Gebäude wird eine eigene Form, sonst je Art wenige große.
+  function compose(area, single = false) {
     const layers = new Set(chosenLayers()), width = paper.width, height = paper.height, number = scaleNumber();
     const factorX = width / area.width, factorY = height / area.height;
     const place = points => points.filter(Boolean).map(p => {
@@ -46893,14 +46909,18 @@ body.phone .format-options :is(select, button) { height: 38px; }
         : tags.natural === 'water' || /^(reservoir|basin)$/.test(tags.landuse ?? '') || tags.waterway === 'riverbank' ? 'water'
         : /^(forest|grass|meadow|recreation_ground|village_green|cemetery|allotments|orchard|vineyard)$/.test(tags.landuse ?? '') ||
           /^(park|garden|pitch|golf_course)$/.test(tags.leisure ?? '') || /^(wood|scrub|grassland|heath)$/.test(tags.natural ?? '') ? 'green' : '';
+      // Name des einzelnen Teils: Straßenname, Gleisnummer, Hausnummer …
+      const label = (tags.name || (railway && tags['railway:track_ref'] ? 'Gleis ' + tags['railway:track_ref'] : '') ||
+        (area === 'building' && tags['addr:housenumber'] ? 'Gebäude ' + [tags['addr:street'], tags['addr:housenumber']].filter(Boolean).join(' ') : '') || '').slice(0, 50);
       if (element.type === 'relation') {
         if (!area || !layers.has(area)) continue;
         const pick = inner => assembleRings((element.members ?? []).filter(m => m.type === 'way' && m.geometry && (m.role === 'inner') === inner).map(m => place(m.geometry)));
-        areas[area].push({ outer: pick(false), inner: pick(true) });
+        areas[area].push({ outer: pick(false), inner: pick(true), label });
         continue;
       }
       const points = place(element.geometry ?? []);
       if (points.length < 2) continue;
+      points.label = label;
       const closed = points.length > 3 && near(points[0], points.at(-1)), tunnel = tags.tunnel && tags.tunnel !== 'no';
       const isRail = new RegExp(`^(${railTypes})$`).test(railway);
       if (isRail || /^(tram|subway)$/.test(railway)) {
@@ -46918,7 +46938,7 @@ body.phone .format-options :is(select, button) { height: 38px; }
         lines[rank].push(points);
         roadWidths[rank] = Math.max(roadWidths[rank], meters);
       } else if (area && closed) {
-        if (layers.has(area)) areas[area].push({ outer: [points.slice(0, -1)], inner: [] });
+        if (layers.has(area)) areas[area].push({ outer: [points.slice(0, -1)], inner: [], label });
       } else if (railway === 'platform') {
         if (layers.has('platform')) lines.siding.platform = [...(lines.siding.platform ?? []), points];
       } else if (/^(river|canal|stream)$/.test(tags.waterway ?? '') && !tunnel && layers.has('water')) {
@@ -46940,6 +46960,16 @@ body.phone .format-options :is(select, button) { height: 38px; }
       const objects = [];
       let nodes = 0;
       const push = (name, paths, style) => {
+        if (single && name !== 'Nordpfeil' && !name.startsWith('Nordpfeil ')) {
+          paths.forEach((group, index) => {
+            const count = group.reduce((sum, part) => sum + part.nodes.length, 0);
+            if (!count || count > freeformNodeLimit || group.length >= freeformSubpathLimit) return;
+            // Rand und Füllung derselben Straße, schwarze Linie und weiße Striche desselben Gleises gehören zusammen.
+            objects.push({ name, label: group.label, pair: name.replace(/ \((Rand|weiße Striche)\)$/, '') + ' ' + index, parts: [...group], ...style });
+            nodes += count;
+          });
+          return;
+        }
         // Freiformen fassen höchstens 6000 Knoten und 1500 Teilpfade: große Mengen auf mehrere Formen verteilen.
         let batch = [], size = 0;
         const flush = () => {
@@ -46956,7 +46986,7 @@ body.phone .format-options :is(select, button) { height: 38px; }
         }
         flush();
       };
-      const surface = (name, list, color, smallest) => push(name, list.map(({ outer, inner }) => {
+      const surface = (name, list, color, smallest) => push(name, list.map(({ outer, inner, label }) => {
         const make = (rings, direction) => rings.flatMap(ring => {
           let cut = clipRing(ring, width, height);
           if (cut.length < 3) return [];
@@ -46968,12 +46998,12 @@ body.phone .format-options :is(select, button) { height: 38px; }
           return [{ closed: true, nodes: size * direction > 0 ? cut : cut.reverse() }];
         });
         const outside = make(outer, 1);
-        return outside.length ? [...outside, ...make(inner, -1)] : [];
+        return Object.assign(outside.length ? [...outside, ...make(inner, -1)] : [], { label });
       }), { fill: color });
       const stroke = (name, list, color, lineWidth, dash) => push(name, list.map(line => {
         const points = simplify(line, tolerance);
-        return Array.from({ length: Math.ceil((points.length - 1) / 3000) }, (_, i) => ({ closed: false, nodes: points.slice(i * 3000, i * 3000 + 3001) }));
-      }).flatMap(parts => parts.map(part => [part])), { color, width: lineWidth, dash });
+        return Array.from({ length: Math.ceil((points.length - 1) / 3000) }, (_, i) => Object.assign([{ closed: false, nodes: points.slice(i * 3000, i * 3000 + 3001) }], { label: line.label }));
+      }).flat(), { color, width: lineWidth, dash });
 
       const crumbs = 0.04 * (tolerance / 0.03);
       surface('Grünflächen', areas.green, colors.green, crumbs * 4);
@@ -47047,16 +47077,17 @@ body.phone .format-options :is(select, button) { height: 38px; }
       return { type: 'text', text: content, markup: cleanMarkup(line.outerHTML).innerHTML, x: box.x + offset.x, y: box.y + offset.y, width: box.width, height: box.height,
         rotation: 0, stroke: 0, fillColor: '#ffffff', fillOpacity: 75, customName: extra.name };
     };
-    const entries = [], add = (layer, object) => { if (object.width > 0) entries.push({ layer, object }); };
+    const entries = [], add = (layer, object, pair) => { if (object.width > 0) entries.push({ layer, object, pair }); };
     add('Karte Hintergrund', field('Kartenhintergrund', { color: '#ffffff', fillColor: '#ffffff', stroke: 0, noContour: true, outline: false }));
     for (const item of map.objects) {
       const object = shape(item.parts, item.fill
-        ? { customName: item.name, color: item.fill, fillColor: item.fill, outline: false, stroke: 0, noContour: true }
-        : { customName: item.name, color: item.color, outline: true, stroke: item.width, lineStyle: item.dash ? 'dashed' : undefined });
+        ? { customName: item.label || item.name, color: item.fill, fillColor: item.fill, outline: false, stroke: 0, noContour: true }
+        : { customName: item.label || item.name, color: item.color, outline: true, stroke: item.width, lineStyle: item.dash ? 'dashed' : undefined });
       // Linien am Kartenrand haben runde Enden: am Rand glatt abschneiden.
-      if (!item.fill) object.clipPaths = [{ d: [[0, 0], [map.width, 0], [map.width, map.height], [0, map.height]].map(([x, y], i) => (i ? 'L' : 'M') +
+      const edge = (item.width ?? 0) / 2 + 0.05;
+      if (!item.fill && (object.x - offset.x < edge || object.y - offset.y < edge || object.x + object.width > offset.x + map.width - edge || object.y + object.height > offset.y + map.height - edge)) object.clipPaths = [{ d: [[0, 0], [map.width, 0], [map.width, map.height], [0, map.height]].map(([x, y], i) => (i ? 'L' : 'M') +
         ((x + offset.x - object.x) / object.width * 100).toFixed(3) + ' ' + ((y + offset.y - object.y) / object.height * 100).toFixed(3)).join('') + 'Z' }];
-      add(layerOf[item.name] ?? 'Straßen', object);
+      add(layerOf[item.name] ?? 'Straßen', object, item.pair);
     }
     for (const label of placeLabels(map)) {
       add('Bahnhöfe', { type: 'shape', shape: 'ellipse', x: offset.x + label.at[0] - 0.9, y: offset.y + label.at[1] - 0.9, width: 1.8, height: 1.8, rotation: 0,
@@ -47108,17 +47139,26 @@ body.phone .format-options :is(select, button) { height: 38px; }
 
   async function insert() {
     if (!await load() || !dialog.open) return;
-    const map = compose(frameArea());
+    const single = $('mapPieces').value === 'single', map = compose(frameArea(), single);
+    if (map.objects.length > pieceLimit) {
+      info(`Das wären ${map.objects.length.toLocaleString('de-DE')} einzelne Teile, höchstens ${pieceLimit.toLocaleString('de-DE')} gehen flüssig. Kleineren Ausschnitt nehmen, Gebäude abwählen oder „Zusammengefasst“ wählen.`, true);
+      return;
+    }
     if (!map.objects.length && !map.stations.length) { info('In diesem Ausschnitt gibt es davon nichts. Bitte anderen Ausschnitt oder andere Häkchen wählen.', true); return; }
     try {
       const offset = { x: (page.width - map.width) / 2, y: (page.height - map.height) / 2 };
       const entries = toObjects(map, offset), separate = $('mapSheetLayers').value === 'separate';
       const names = separate ? sheetLayers.filter(name => entries.some(entry => entry.layer === name)) : [''];
       // Vor dem Einsetzen prüfen: dabei entstehen dieselben Objekte wie beim Öffnen einer Datei.
-      const sets = names.map(name => readDesignLayers([{ name: standardLayerName, visible: true,
-        objects: entries.filter(entry => !name || entry.layer === name).map(entry => entry.object) }])[0].objects);
+      const chosen = names.map(name => entries.filter(entry => !name || entry.layer === name));
+      const sets = chosen.map(list => readDesignLayers([{ name: standardLayerName, visible: true, objects: list.map(entry => entry.object) }])[0].objects);
       recordDocumentHistory();
-      for (const objects of sets) assignShapeGroup(objects, 'karte-');
+      sets.forEach((objects, index) => {
+        if (!single) { assignShapeGroup(objects, 'karte-'); return; }
+        const pairs = new Map();
+        objects.forEach((object, i) => { const pair = chosen[index][i].pair; if (pair) pairs.set(pair, [...(pairs.get(pair) ?? []), object]); });
+        for (const members of pairs.values()) if (members.length > 1) assignShapeGroup(members, 'karte-');
+      });
       if (separate) {
         const used = new Set([gridLayerName, ...layers.map(layer => layer.name)].map(layerNameKey)), first = layers.length;
         names.forEach((name, index) => {
@@ -47132,16 +47172,85 @@ body.phone .format-options :is(select, button) { height: 38px; }
       } else {
         const layer = layers[activeLayer], start = layer.objects.length;
         layer.objects.push(...sets[0]);
-        selectOnlyObject(start);
+        selectOnlyObject(single ? -1 : start);
       }
       dialog.close();
       renderDesignLayers();
       recordDocumentHistory();
-      status.textContent = `Karte eingefügt, 1 : ${Math.round(scaleNumber()).toLocaleString('de-DE')}, ${show(map.width)} × ${show(map.height)} mm` + (separate ? `, auf ${names.length} Ebenen (Schienen, Straßen, Gebäude …). Ein- und ausblenden unter „Ebenen“.` : ', alles zusammen auf einer Ebene und gruppiert.');
+      status.textContent = `Karte eingefügt, 1 : ${Math.round(scaleNumber()).toLocaleString('de-DE')}, ${show(map.width)} × ${show(map.height)} mm` + (separate ? `, auf ${names.length} Ebenen (Schienen, Straßen, Gebäude …). Ein- und ausblenden unter „Ebenen“.` : ', alles zusammen auf einer Ebene' + (single ? '.' : ' und gruppiert.'));
     } catch (error) {
       info('Die Karte konnte nicht eingefügt werden' + (error?.message ? ': ' + error.message : '.'), true);
     }
   }
+
+  /* ---------- Stutzen offener Linienzüge (Straßen, Gleise, Flüsse) ---------- */
+  // Aufgerufen von „Stutzen“ und „Schnell stutzen“. boundaries fehlt beim schnellen Stutzen: dann zählt alles auf der Ebene als
+  // Grenze, und ohne jeden Schnittpunkt endet die Linie dort, wo man sie antippt. Antwort false: Begrenzung fehlt noch.
+  const trimRest = 0.3, touch = 0.15;   // mm: kürzester Rest, Abstand für „berührt“ (Linien sind leicht vereinfacht)
+  window.origoTrimPolyline = (layer, candidate, point, boundaries) => {
+    if (boundaries && !boundaries.length) return false;
+    const object = candidate.object, edges = edgeToolEdges(object).map(trimSegmentGeometry);
+    const starts = [0];
+    for (const edge of edges) starts.push(starts.at(-1) + edge.length);
+    const total = starts.at(-1), points = [edges[0].start, ...edges.map(edge => edge.end)];
+    const project = (edge, p) => clamp((p.x - edge.start.x) * edge.axis.x + (p.y - edge.start.y) * edge.axis.y, 0, edge.length);
+    const picked = edges.findIndex(edge => edge.edge === candidate.edge);
+    const hit = starts[picked] + project(edges[picked], point);
+    // Rand und Füllung einer Straße (oder Linie und Striche eines Gleises) sind eine Gruppe mit demselben Verlauf.
+    const same = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) < 0.02;
+    const twins = layer.objects.filter(other => {
+      if (other === object) return true;
+      if (!object.groupId || other.groupId !== object.groupId || other.type !== 'shape') return false;
+      const own = edgeToolEdges(other);
+      return own.length === edges.length && Boolean(own[0].polyline) && same(own[0].start, points[0]) && same(own.at(-1).end, points.at(-1));
+    });
+    const targets = boundaries ? [...new Set(boundaries.map(boundary => boundary.object))] : layer.objects;
+    const cuts = [];
+    for (const other of targets) {
+      if (twins.includes(other) || other.type !== 'shape' || other.noContour || other.stroke === 0) continue;
+      if (!other.rotation && !object.rotation && (other.x > object.x + object.width + 1 || other.y > object.y + object.height + 1 || other.x + other.width < object.x - 1 || other.y + other.height < object.y - 1)) continue;
+      const others = edgeToolEdges(other).map(trimSegmentGeometry).filter(edge => edge.round || edge.length > 1e-9);
+      edges.forEach((edge, i) => {
+        if (!(edge.length > 1e-9)) return;
+        for (const barrier of others) for (const p of edgeIntersections(edge, barrier)) cuts.push(starts[i] + project(edge, p));
+        // Einmündung: eine andere Linie endet auf dieser.
+        if (others[0]?.polyline || other.shape === 'line') for (const p of [others[0]?.start, others.at(-1)?.end]) {
+          if (!p) continue;
+          const t = project(edge, p);
+          if (Math.hypot(edge.start.x + edge.axis.x * t - p.x, edge.start.y + edge.axis.y * t - p.y) < touch) cuts.push(starts[i] + t);
+        }
+      });
+    }
+    const inner = cuts.filter(cut => cut > trimRest && cut < total - trimRest).sort((a, b) => a - b);
+    if (boundaries && !inner.length) return false;
+    let first = inner.filter(cut => cut <= hit).at(-1) ?? 0, second = inner.find(cut => cut > hit) ?? total;
+    const free = !inner.length;
+    if (free) { if (hit < total / 2) { first = 0; second = hit; } else { first = hit; second = total; } }
+    // Stücke, die bleiben: als Punkte auf dem Blatt.
+    const at = distance => { const i = Math.max(0, starts.findIndex(start => start >= distance) - 1), edge = edges[Math.min(i, edges.length - 1)], t = distance - starts[Math.min(i, edges.length - 1)]; return { x: edge.start.x + edge.axis.x * t, y: edge.start.y + edge.axis.y * t }; };
+    const pieces = [[0, first], [second, total]].filter(([from, to]) => to - from > trimRest).map(([from, to]) =>
+      [from ? at(from) : points[0], ...points.filter((_, i) => starts[i] > from + 1e-6 && starts[i] < to - 1e-6), to < total ? at(to) : points.at(-1)]);
+    const groups = pieces.map((_, i) => i ? 'karte-' + crypto.randomUUID() : object.groupId);
+    let selected = -1;
+    layer.objects = layer.objects.flatMap(item => {
+      if (!twins.includes(item)) return [item];
+      return pieces.map((piece, i) => {
+        const box = freeformFromParts([{ closed: false, nodes: piece.map(p => [p.x, p.y, p.x, p.y, p.x, p.y]) }]);
+        const next = { ...structuredClone(item), ...box, groupId: item.groupId ? groups[i] : undefined, pathSubpaths: undefined };
+        // Der Zuschnitt am Kartenrand steht in Prozent der Form: auf die neue Form umrechnen.
+        if (item.clipPaths) next.clipPaths = item.clipPaths.map(clip => ({ ...clip, d: clip.d.replace(/(-?[\d.]+(?:e[+-]?\d+)?)[ ]+(-?[\d.]+(?:e[+-]?\d+)?)/gi, (_, x, y) => {
+          const p = objectPointToPage(item, { x: x / 100 * item.width, y: y / 100 * item.height });
+          return ((p.x - box.x) / box.width * 100).toFixed(3) + ' ' + ((p.y - box.y) / box.height * 100).toFixed(3);
+        }) }));
+        if (item === object && !i) selected = next;
+        return next;
+      });
+    });
+    keepEdgeToolAfterEdit(layer, object, free ? 'Linie bis zum angetippten Punkt gekürzt.' : 'Linienabschnitt entfernt.');
+    selectOnlyObject(selected === -1 ? -1 : layer.objects.indexOf(selected));
+    renderDesignLayers();
+    return true;
+  };
 
   /* ---------- Suche ---------- */
   async function search() {
@@ -47292,7 +47401,7 @@ body.phone .format-options :is(select, button) { height: 38px; }
     corner = spin = null;
     try {
       localStorage.setItem(storeKey, JSON.stringify({ lat: center.lat, lon: center.lon, angle, northArrow: $('mapNorthArrow').checked, scale: scaleNumber(), layers: chosenLayers(),
-        railStyle: $('mapRailStyle').value, railWidth: $('mapRailWidth').value, railColor: $('mapRailColor').value, colors: $('mapColors').value, border: $('mapBorder').checked, sheetLayers: $('mapSheetLayers').value }));
+        railStyle: $('mapRailStyle').value, railWidth: $('mapRailWidth').value, railColor: $('mapRailColor').value, colors: $('mapColors').value, border: $('mapBorder').checked, sheetLayers: $('mapSheetLayers').value, pieces: $('mapPieces').value }));
     } catch { /* Speicher gesperrt: beim nächsten Mal Standardwerte */ }
   });
   new ResizeObserver(() => { if (dialog.open && corner === null) fitFrame(); }).observe(view);
@@ -47305,7 +47414,7 @@ body.phone .format-options :is(select, button) { height: 38px; }
     if (!saved || !Number.isFinite(saved.lat) || !Number.isFinite(saved.lon)) return 10000;
     center = { lat: clamp(saved.lat, -85, 85), lon: clamp(saved.lon, -180, 180) };
     if (Array.isArray(saved.layers) && saved.layers.length) for (const box of dialog.querySelectorAll('[name=mapLayer]')) box.checked = saved.layers.includes(box.value);
-    for (const [id, value] of [['mapRailStyle', saved.railStyle], ['mapColors', saved.colors], ['mapSheetLayers', saved.sheetLayers]]) if ([...$(id).options].some(option => option.value === value)) $(id).value = value;
+    for (const [id, value] of [['mapRailStyle', saved.railStyle], ['mapColors', saved.colors], ['mapSheetLayers', saved.sheetLayers], ['mapPieces', saved.pieces]]) if ([...$(id).options].some(option => option.value === value)) $(id).value = value;
     if (/^#[0-9a-f]{6}$/i.test(saved.railColor)) $('mapRailColor').value = saved.railColor;
     if (typeof saved.railWidth === 'string') $('mapRailWidth').value = saved.railWidth.slice(0, 8);
     $('mapBorder').checked = saved.border !== false;
