@@ -24636,7 +24636,7 @@ function svgTextFromHtml(element, origin, zoom, make) {
   return group;
 }
 
-function pageExportSvg({ withoutEditor = false, withoutTextBoxes = false, only, background = true, dxfTags = false } = {}) {
+function pageExportSvg({ withoutEditor = false, withoutTextBoxes = false, only, layer, background = true, dxfTags = false } = {}) {
   const ns = 'http://www.w3.org/2000/svg';
   const px = 96 / 25.4;
   const width = page.width * px, height = page.height * px;
@@ -24685,7 +24685,7 @@ function pageExportSvg({ withoutEditor = false, withoutTextBoxes = false, only, 
     svg.append(grid);
   }
   const items = [];
-  if (!withoutEditor && (editor.textContent.trim() || editor.querySelector('img, math, .formula, table'))) {
+  if (!withoutEditor && (layer === undefined || layers[layer].isBase) && (editor.textContent.trim() || editor.querySelector('img, math, .formula, table'))) {
     const box = editor.getBoundingClientRect();
     items.push({ z: Number(editor.style.zIndex) || 1, node: html(editor, {
       x: (box.left - paperBox.left) / zoom, y: (box.top - paperBox.top) / zoom,
@@ -24695,6 +24695,7 @@ function pageExportSvg({ withoutEditor = false, withoutTextBoxes = false, only, 
     if (element.hasAttribute('data-no-print')) continue;
     if (withoutTextBoxes && isWordTextBox(element)) continue;
     if (only && element !== only) continue;
+    if (layer !== undefined && Number(element.dataset.layer) !== layer) continue;
     const object = layers[Number(element.dataset.layer)]?.objects[Number(element.dataset.object)];
     if (!object) continue;
     const box = { x: object.x * px, y: object.y * px, width: object.width * px, height: object.height * px };
@@ -24807,8 +24808,8 @@ async function rasterizeSvg(svgText, widthMm, heightMm, dpi, background) {
   }
 }
 
-// Minimal PDF with one full-page JPEG per page.
-function buildImagePdf(sheets) {
+// PDF: je Seite ein Bild, bei mehreren Ebenen eins je Ebene (im PDF-Programm ein- und ausschaltbar), dazu Lesezeichen und Links.
+function buildImagePdf(sheets, bookmarks = []) {
   const encoder = new TextEncoder();
   const chunks = [];
   const offsets = [];
@@ -24828,43 +24829,233 @@ function buildImagePdf(sheets) {
     }
     push('endobj\n');
   };
-  push('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
-  const pageNumbers = sheets.map((_, index) => 3 + index * 3);
-  // Links: Webseiten als URI-Aktion, Seiten im Dokument als Sprung; #Marken springen auf die Seite der Marke.
-  let nextNumber = 3 + sheets.length * 3;
+  push('%PDF-1.5\n%\xE2\xE3\xCF\xD3\n');
+  const mm = 72 / 25.4;
+  const pageNumbers = sheets.map((_, index) => 3 + index);
+  let nextNumber = 3 + sheets.length;
   const pdfString = text => '(' + [...encoder.encode(text)].map(byte => byte < 32 || byte > 126 || byte === 40 || byte === 41 || byte === 92
     ? '\\' + byte.toString(8).padStart(3, '0') : String.fromCharCode(byte)).join('') + ')';
-  const annotations = sheets.map(sheet => (sheet.links ?? []).map(link => {
-    const mm = 72 / 25.4;
-    const rect = [link.x * mm, (sheet.height - link.y - link.height) * mm, (link.x + link.width) * mm, (sheet.height - link.y) * mm]
-      .map(value => value.toFixed(2)).join(' ');
-    let action;
-    if (link.page !== undefined) {
-      if (!pageNumbers[link.page]) return null;
-      action = `/Dest [${pageNumbers[link.page]} 0 R /Fit]`;
-    } else action = `/A << /S /URI /URI ${pdfString(link.url)} >>`;
-    return { number: nextNumber++, body: `<< /Type /Annot /Subtype /Link /Rect [${rect}] /Border [0 0 0] ${action} >>` };
-  }).filter(Boolean));
-  object(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  const pdfTitle = text => '<FEFF' + text.split('').map(unit => unit.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0')).join('') + '>';
+  // Gleichnamige Ebenen aller Seiten sind im PDF eine Ebene.
+  const layerNumbers = new Map();
+  for (const sheet of sheets) for (const image of sheet.images) {
+    if (image.layer && !layerNumbers.has(image.layer)) layerNumbers.set(image.layer, nextNumber++);
+  }
+  for (const [name, number] of layerNumbers) object(number, `<< /Type /OCG /Name ${pdfTitle(name)} >>`);
+
+  // Lesezeichen: Liste mit Tiefe wird zum Baum; jedes springt an die Höhe seiner Überschrift.
+  const root = { children: [] };
+  const path = [root];
+  for (const entry of bookmarks) {
+    path.length = Math.min(path.length, entry.level + 1);
+    const node = { ...entry, children: [], parent: path.at(-1), number: nextNumber++ };
+    node.parent.children.push(node);
+    path.push(node);
+  }
+  const outlines = root.children.length ? root.number = nextNumber++ : 0;
+  const countAll = node => node.children.reduce((sum, child) => sum + 1 + countAll(child), 0);
+  const writeOutline = node => {
+    const { children } = node;
+    const family = children.length ? ` /First ${children[0].number} 0 R /Last ${children.at(-1).number} 0 R /Count ${countAll(node)}` : '';
+    if (node === root) object(node.number, `<< /Type /Outlines${family} >>`);
+    else {
+      const siblings = node.parent.children, position = siblings.indexOf(node);
+      const top = ((sheets[node.page].height - (node.y ?? 0)) * mm).toFixed(2);
+      object(node.number, `<< /Title ${pdfTitle(node.title)} /Parent ${node.parent.number} 0 R` +
+        (position ? ` /Prev ${siblings[position - 1].number} 0 R` : '') +
+        (position < siblings.length - 1 ? ` /Next ${siblings[position + 1].number} 0 R` : '') + family +
+        ` /Dest [${pageNumbers[node.page]} 0 R /XYZ null ${top} null] >>`);
+    }
+    children.forEach(writeOutline);
+  };
+  if (outlines) writeOutline(root);
+
+  const layerList = [...layerNumbers.values()].map(number => number + ' 0 R');
+  object(1, '<< /Type /Catalog /Pages 2 0 R /Lang (de)' +
+    (outlines ? ` /Outlines ${outlines} 0 R` : '') +
+    (outlines ? ' /PageMode /UseOutlines' : layerList.length ? ' /PageMode /UseOC' : '') +
+    (layerList.length ? ` /OCProperties << /OCGs [${layerList.join(' ')}] /D << /Name (ORIGO) /BaseState /ON ` +
+      `/Order [${[...layerList].reverse().join(' ')}] >> >>` : '') + ' >>');
   object(2, `<< /Type /Pages /Kids [${pageNumbers.map(number => number + ' 0 R').join(' ')}] /Count ${sheets.length} >>`);
   sheets.forEach((sheet, index) => {
-    const number = pageNumbers[index];
-    const widthPt = (sheet.width * 72 / 25.4).toFixed(2), heightPt = (sheet.height * 72 / 25.4).toFixed(2);
-    const content = encoder.encode(`q ${widthPt} 0 0 ${heightPt} 0 0 cm /Im${index} Do Q`);
-    const annots = annotations[index].length ? ` /Annots [${annotations[index].map(item => item.number + ' 0 R').join(' ')}]` : '';
-    object(number, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${widthPt} ${heightPt}] ` +
-      `/Resources << /XObject << /Im${index} ${number + 2} 0 R >> >> /Contents ${number + 1} 0 R${annots} >>`);
-    object(number + 1, `<< /Length ${content.length} >>`, content);
-    object(number + 2, `<< /Type /XObject /Subtype /Image /Width ${sheet.pixelWidth} /Height ${sheet.pixelHeight} ` +
-      `/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${sheet.jpeg.length} >>`, sheet.jpeg);
+    const widthPt = (sheet.width * mm).toFixed(2), heightPt = (sheet.height * mm).toFixed(2);
+    const pictures = [], used = new Set();
+    let drawing = '';
+    sheet.images.forEach((image, position) => {
+      const number = nextNumber++, name = `Im${index}_${position}`;
+      let mask = '';
+      const size = `/Width ${image.pixelWidth} /Height ${image.pixelHeight} /BitsPerComponent 8`;
+      if (image.mask) {
+        const maskNumber = nextNumber++;
+        object(maskNumber, `<< /Type /XObject /Subtype /Image ${size} /ColorSpace /DeviceGray /Filter /FlateDecode ` +
+          `/Length ${image.mask.length} >>`, image.mask);
+        mask = ` /SMask ${maskNumber} 0 R`;
+      }
+      object(number, `<< /Type /XObject /Subtype /Image ${size} /ColorSpace /DeviceRGB /Filter /DCTDecode${mask} ` +
+        `/Length ${image.jpeg.length} >>`, image.jpeg);
+      pictures.push(`/${name} ${number} 0 R`);
+      const matrix = [image.width * mm, 0, 0, image.height * mm, image.x * mm, (sheet.height - image.y - image.height) * mm]
+        .map(value => value.toFixed(3)).join(' ');
+      const paint = `q ${matrix} cm /${name} Do Q\n`;
+      const layer = layerNumbers.get(image.layer);
+      if (layer) used.add(layer);
+      drawing += layer ? `/OC /L${layer} BDC\n${paint}EMC\n` : paint;
+    });
+    // Links: Webseiten als URI-Aktion, Seiten im Dokument als Sprung; #Marken springen auf die Seite der Marke.
+    const annotations = [];
+    for (const link of sheet.links ?? []) {
+      let action;
+      if (link.page !== undefined) {
+        if (!pageNumbers[link.page]) continue;
+        action = `/Dest [${pageNumbers[link.page]} 0 R /Fit]`;
+      } else action = `/A << /S /URI /URI ${pdfString(link.url)} >>`;
+      const rect = [link.x * mm, (sheet.height - link.y - link.height) * mm, (link.x + link.width) * mm, (sheet.height - link.y) * mm]
+        .map(value => value.toFixed(2)).join(' ');
+      const layer = layerNumbers.get(link.layer);
+      const number = nextNumber++;
+      object(number, `<< /Type /Annot /Subtype /Link /Rect [${rect}] /Border [0 0 0] ${action}${layer ? ` /OC ${layer} 0 R` : ''} >>`);
+      annotations.push(number + ' 0 R');
+    }
+    const content = encoder.encode(drawing), contentNumber = nextNumber++;
+    object(contentNumber, `<< /Length ${content.length} >>`, content);
+    object(pageNumbers[index], `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${widthPt} ${heightPt}] ` +
+      `/Resources << /XObject << ${pictures.join(' ')} >>` +
+      (used.size ? ` /Properties << ${[...used].map(number => `/L${number} ${number} 0 R`).join(' ')} >>` : '') +
+      ` >> /Contents ${contentNumber} 0 R${annotations.length ? ` /Annots [${annotations.join(' ')}]` : ''} >>`);
   });
-  for (const item of annotations.flat()) object(item.number, item.body);
   const count = nextNumber;
   const xref = length;
   push(`xref\n0 ${count}\n0000000000 65535 f \n` +
     offsets.slice(1, count).map(offset => String(offset).padStart(10, '0') + ' 00000 n \n').join(''));
   push(`trailer\n<< /Size ${count} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
   return new Blob(chunks, { type: 'application/pdf' });
+}
+
+async function pdfJpeg(canvas) {
+  const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.92));
+  return new Uint8Array(await blob.arrayBuffer());
+}
+
+// Bilder der gezeigten Seite für die PDF. layered: je Ebene ein durchsichtiges Bild, zugeschnitten auf den Inhalt.
+async function pdfPageImages(layered) {
+  const whole = async (svgText, layer) => {
+    const canvas = await rasterizePage(svgText, 200);
+    return { layer, x: 0, y: 0, width: page.width, height: page.height, pixelWidth: canvas.width, pixelHeight: canvas.height,
+      jpeg: await pdfJpeg(canvas) };
+  };
+  if (!layered) return [await whole(pageExportSvg())];
+  const filled = layers.map((layer, index) => index).filter(index => layers[index].visible && pdfLayerFilled(layers[index]));
+  const withGrid = gridVisible && gridPrint;
+  // Das Raster gehört zu keiner Ebene. Ohne Raster trägt die unterste Ebene das weiße Blatt.
+  if (withGrid) return [await whole(pageExportSvg({ only: paper, withoutEditor: true })), ...await pdfLayerImages(filled)];
+  if (!filled.length) return [await whole(pageExportSvg())];
+  return [await whole(pageExportSvg({ layer: filled[0] }), layers[filled[0]].name), ...await pdfLayerImages(filled.slice(1))];
+}
+
+async function pdfLayerImages(indexes) {
+  const images = [];
+  for (const index of indexes) {
+    const canvas = await rasterizeSvg(pageExportSvg({ layer: index, background: false }), page.width, page.height, 200, false);
+    const { width, height } = canvas;
+    const { data } = canvas.getContext('2d').getImageData(0, 0, width, height);
+    let left = width, top = height, right = -1, bottom = -1;
+    for (let y = 0, at = 3; y < height; y++) for (let x = 0; x < width; x++, at += 4) {
+      if (!data[at]) continue;
+      if (x < left) left = x;
+      if (x > right) right = x;
+      if (y < top) top = y;
+      bottom = y;
+    }
+    if (right < 0) continue;
+    const w = right - left + 1, h = bottom - top + 1;
+    const alpha = new Uint8Array(w * h);
+    for (let y = 0, to = 0; y < h; y++) for (let x = 0; x < w; x++) alpha[to++] = data[((y + top) * width + x + left) * 4 + 3];
+    // JPEG kennt keine Durchsichtigkeit: Farben über den Rand hinausziehen, sonst entstehen Säume um Schrift und Linien.
+    const colors = document.createElement('canvas');
+    colors.width = w;
+    colors.height = h;
+    const context = colors.getContext('2d');
+    context.drawImage(canvas, -left, -top);
+    context.globalCompositeOperation = 'destination-over';
+    for (const reach of [1, 2, 4, 8]) {
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) {
+        context.drawImage(canvas, dx * reach - left, dy * reach - top);
+      }
+    }
+    context.fillStyle = '#ffffff';
+    context.fillRect(0, 0, w, h);
+    const packed = await new Response(new Blob([alpha]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer();
+    images.push({ layer: layers[index].name, x: left * page.width / width, y: top * page.height / height,
+      width: w * page.width / width, height: h * page.height / height, pixelWidth: w, pixelHeight: h,
+      jpeg: await pdfJpeg(colors), mask: new Uint8Array(packed) });
+  }
+  return images;
+}
+
+function pdfLayerFilled(layer) {
+  return layer.objects?.some(object => !object.noPrint) ?? false;
+}
+
+// Alle Absätze der gezeigten Seite mit Schriftgröße und Höhe auf dem Blatt (mm), ohne Tabellen.
+function pdfPageParagraphs(pageIndex) {
+  const paperBox = paper.getBoundingClientRect(), scale = paperBox.width / page.width;
+  const list = [];
+  for (const element of layerStage.querySelectorAll('.layout-object:not([data-no-print])')) {
+    const object = layers[Number(element.dataset.layer)]?.objects[Number(element.dataset.object)];
+    if (object?.type !== 'text') continue;
+    let current = null, block = null;
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (node.nodeType === Node.ELEMENT_NODE) {
+        if (node.localName === 'br') current = null;
+        continue;
+      }
+      if (!node.data.trim()) {
+        if (current) current.title += ' ';
+        continue;
+      }
+      const parent = node.parentElement.closest('div, p');
+      if (parent !== block || !current) {
+        block = parent;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        current = { page: pageIndex, title: '', size: Infinity, link: true,
+          y: Math.max(0, (range.getBoundingClientRect().top - paperBox.top) / scale - 2) };
+        list.push(current);
+      }
+      current.title += node.data;
+      current.size = Math.min(current.size, Math.round(parseFloat(getComputedStyle(node.parentElement).fontSize) * 72 / 96));
+      current.link &&= Boolean(node.parentElement.closest('a[href]'));
+    }
+  }
+  for (const entry of list) entry.title = entry.title.replace(/\s+/g, ' ').trim();
+  return list;
+}
+
+// Lesezeichen: benannte Seiten mit ihrem Namen (gleiche Namen einmal), sonst Absätze, die größer als der übrige Text sind.
+function pdfBookmarks(names, paragraphs) {
+  const used = new Map(), pagesOf = new Map();
+  for (const { size, title, page } of paragraphs) {
+    used.set(size, (used.get(size) ?? 0) + title.length);
+    if (!pagesOf.has(title)) pagesOf.set(title, new Set());
+    pagesOf.get(title).add(page);
+  }
+  const normal = [...used].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]?.[0] ?? 0;
+  const headings = paragraphs.filter(({ page, size, title, link }) => !names[page] && !link && size >= normal * 1.2 &&
+    title.length <= 120 && /\p{L}/u.test(title) && pagesOf.get(title).size < 3);
+  const sizes = [...new Set(headings.map(entry => entry.size))].sort((a, b) => b - a);
+  const list = [], seen = new Set();
+  names.forEach((name, page) => {
+    if (name) {
+      if (!seen.has(name)) list.push({ page, title: name, level: 0, y: 0 });
+      seen.add(name);
+    } else {
+      for (const entry of headings.filter(entry => entry.page === page).sort((a, b) => a.y - b.y)) {
+        list.push({ page, title: entry.title, level: Math.min(2, sizes.indexOf(entry.size)), y: entry.y });
+      }
+    }
+  });
+  return list.length > 1 ? list : [];
 }
 
 // Word export: base text stays editable text, the page drawing is embedded behind it (PNG with SVG for newer Word).
@@ -25152,17 +25343,18 @@ async function exportDocumentBlob(format) {
   const context = propertiesContext;
   const selected = activePage;
   const wasRestoring = restoringHistory;
-  const sheets = [];
+  const sheets = [], paragraphs = [];
   pages[selected] = pageSnapshot();
+  const layerNames = new Set(pages.flatMap(entry => (entry?.layers ?? [])
+    .filter(layer => layer.visible !== false && pdfLayerFilled(layer)).map(layer => layer.name)));
+  const layered = layerNames.size > 1 && typeof CompressionStream === 'function';
   restoringHistory = true;
   try {
     for (let index = 0; index < pages.length; index++) {
       if (index !== activePage) displayPage(index);
       refreshGlyphGaps();
-      const canvas = await rasterizePage(pageExportSvg(), 200);
-      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.92));
-      sheets.push({ width: page.width, height: page.height, pixelWidth: canvas.width, pixelHeight: canvas.height,
-        jpeg: new Uint8Array(await blob.arrayBuffer()), links: window.pageLinkAreas?.() ?? [] });
+      sheets.push({ width: page.width, height: page.height, images: await pdfPageImages(layered), links: window.pageLinkAreas?.() ?? [] });
+      paragraphs.push(...pdfPageParagraphs(index));
     }
   } finally {
     if (activePage !== selected) displayPage(selected);
@@ -25171,7 +25363,7 @@ async function exportDocumentBlob(format) {
     renderLayerSettings();
     restoringHistory = wasRestoring;
   }
-  return buildImagePdf(sheets);
+  return buildImagePdf(sheets, pdfBookmarks(pages.map(entry => entry?.name), paragraphs));
 }
 
 async function exportDocument(format, handle, name) {
@@ -37198,6 +37390,7 @@ dialog.about-dialog::backdrop { background: #18253a70; }
         <dt>Öffnen</dt><dd>Eine ORIGO-Datei (<code>.ori</code>, ältere auch <code>.json</code>) öffnen – auch Dateien, die eine KI erstellt hat. Auch CAD-Zeichnungen (<code>.dxf</code>) und PDFs aus CAD-Programmen (<code>.pdf</code>) und Illustrator-Dateien (<code>.ai</code>) gehen auf, siehe unten „DXF“ und „PDF aus CAD-Programmen“. Ebenso Word (<code>.docx</code>), PowerPoint (<code>.pptx</code>), RTF, Text (<code>.txt</code>), Markdown (<code>.md</code>) und CSV-Tabellen, siehe unten „Word, PowerPoint, RTF, Text, Markdown und CSV“. Im Öffnen-Fenster ist „Alle Dateien“ vorgewählt; ORIGO erkennt das Format selbst. Geht eine Datei nicht auf, steht unten in der Statuszeile der genaue Grund (Seite, Ebene, Objektnummer).</dd>
         <dt>Speichern</dt><dd>Speichert das Dokument als <code>.ori</code> (bleibt bearbeitbar).</dd>
         <dt>Speichern unter</dt><dd>Neuer Name oder anderes Format: Word (<code>.docx</code>), PDF, PNG, SVG oder DXF (für CAD).</dd>
+        <dt>PDF: Lesezeichen und Ebenen</dt><dd>Die <strong>Lesezeichen</strong> am Rand der PDF kommen aus den Seitennamen (gleiche Namen nur einmal). Auf Seiten ohne eigenen Namen nimmt ORIGO die Überschriften, also Text, der größer ist als der übrige. Mehrere <strong>Ebenen</strong> lassen sich in der PDF ein- und ausschalten, z.&nbsp;B. im Adobe Reader; am iPhone geht das meist nicht. In ORIGO ausgeblendete Ebenen kommen nicht in die PDF.</dd>
         <dt>Importieren (Menü Datei)</dt><dd>Holt eine Datei ins <strong>aktuelle</strong> Dokument, auf die gerade gezeigte Seite – das Dokument bleibt, die Datei kommt dazu (wie „Bild einfügen“). Im Untermenü wählst du das Format: DXF, PDF, Illustrator (<code>.ai</code>), SVG, Bilder (PNG, JPG, WebP, GIF, BMP), Word, PowerPoint, RTF, Text, Markdown oder CSV/TSV; die Dateiauswahl zeigt dann nur dieses Format. „Alle unterstützten Dateien“ zeigt alles. <strong>Unterschied zu Öffnen:</strong> Öffnen ersetzt das Dokument durch die Datei.</dd>
         <dt>Word, PowerPoint, RTF, Text, Markdown und CSV</dt><dd><strong>Öffnen</strong> macht daraus ein neues Dokument mit so vielen Seiten wie nötig (höchstens 100), alles sofort bearbeitbar: <strong>Word</strong> (<code>.docx</code>): Text mit Schriftgröße, Farbe, fett/kursiv/unterstrichen, Ausrichtung, Überschriften, Aufzählungen und Nummerierung, Tabellen, Bilder und Seitenumbrüche; Word-Formen (Rechteck, Ellipse, Raute, Dreieck, Blockpfeile, Linien und Pfeile, Verbinder, Textfelder, Gruppen, SmartArt) werden ORIGO-Formen mit Farbe und Strichstärke, zusammengehörige Teile als Gruppe. Excel-Diagramme, Kopf- und Fußzeilen sowie Bilder im Format EMF/WMF kommen nicht mit (die Statuszeile nennt, was fehlt). Alte <code>.doc</code>-Dateien in Word zuerst als <code>.docx</code> speichern. <strong>PowerPoint</strong> (<code>.pptx</code>): jede Folie wird eine Seite (A4 quer, Folie maßstäblich eingepasst); Titel und Texte mit Aufzählungen, Formen, Linien und Pfeile, Gruppen, Bilder, Tabellen, SmartArt und eine farbige Folienfarbe als Hintergrund-Rechteck, auch Logos und Formen aus dem Folienmaster. Excel-Diagramme, Videos und Animationen kommen nicht mit; ausgeblendete Folien werden ausgelassen. <strong>RTF</strong>: Text mit fett/kursiv/unterstrichen, Größe, Farbe, Ausrichtung, Links, einfache Tabellen und PNG/JPEG-Bilder. <strong>Text</strong> (<code>.txt</code>): jede Zeile bleibt eine Zeile (UTF-8 oder Windows-Zeichensatz). <strong>Markdown</strong> (<code>.md</code>): Überschriften, fett/kursiv, Code, Links, Listen, Zitate, Trennlinien und Tabellen. <strong>CSV</strong> (<code>.csv</code>, <code>.tsv</code>): wird eine ORIGO-Tabelle am Stück (Trennzeichen <code>;</code> <code>,</code> Tab oder <code>|</code> wird erkannt, Zahlen rechtsbündig, Kopfzeile fett). Ist sie breiter als das Blatt, fragt ORIGO zuerst, welche Spalten du brauchst. Nichts wird auf weitere Seiten verteilt: ORIGO wählt A4 oder A3, und wenn die Tabelle auch dafür zu groß ist, ein unendliches Blatt, das mitwächst – die Tabelle lässt sich danach frei anpassen. Sie bleibt eine durchgehende Tabelle (bis 1000 Zeilen und 1000 Spalten; noch größere werden in gruppierte Teile geteilt). Beim Einfügen über <strong>Bild</strong> in ein normales Blatt kommt nur, was auf die Seite passt. <strong>Einfügen</strong> in die aktuelle Seite: über <strong>Bild</strong> die Datei wählen oder aufs Blatt ziehen – dann kommt, was auf die Seite passt (bei PowerPoint die erste Folie).</dd>
         <dt>DXF (AutoCAD &amp; andere CAD-Programme)</dt><dd><strong>Öffnen</strong> einer <code>.dxf</code>-Datei macht daraus ein neues Dokument (A4, hoch oder quer): Linien, Polylinien, Kreise, Bögen, Ellipsen, Splines, Texte, Bemaßungen, Blöcke und Schraffuren werden zu ORIGO-Objekten, die du sofort einzeln anklicken, verschieben und ändern kannst. Alles liegt in „Ebene 1“; der CAD-Layer steht als Name beim Objekt (z.&nbsp;B. „Layer KONTUR“). Passt die Zeichnung nicht 1:1 aufs Blatt, wählt ORIGO einen Normmaßstab (1:2, 1:5, 1:10 …) und zeigt ihn unten in der Statuszeile. <strong>Einfügen</strong> in die aktuelle Seite: über <strong>Bild</strong> eine <code>.dxf</code> wählen oder die Datei aufs Blatt ziehen – auch dann ist jedes Teil einzeln bearbeitbar. <strong>Speichern unter → DXF</strong> schreibt die aktuelle Seite als DXF (Version R12, Millimeter): Linien, Kreise und Bögen bleiben echte CAD-Geometrie, Texte bleiben Text, Schraffuren werden Linien, jede ORIGO-Ebene wird ein Layer. Bilder und Farbverläufe kommen nicht mit. Texte aus DXF-Dateien erscheinen in der eingebauten Normschrift <strong>osifont</strong> (ISO 3098), wie im CAD-Programm. <strong>DWG</strong> (das eigene Format von AutoCAD) kann ORIGO nicht lesen: in AutoCAD „Speichern unter → DXF“ wählen (oder mit dem kostenlosen ODA File Converter umwandeln).</dd>
@@ -40283,7 +40476,9 @@ body.dock-bottom-on:not(.phone) .surface { padding-bottom: calc(48px + var(--doc
     const areas = [];
     for (const link of layerStage.querySelectorAll('a[href]')) {
       const href = validLinkHref(link.getAttribute('href'));
-      if (!href) continue;
+      const owner = link.closest('.layout-object');
+      if (!href || owner?.hasAttribute('data-no-print')) continue;
+      const layer = layers[Number(owner?.dataset.layer)]?.name;
       let target;
       const pageMatch = /^#seite-(\d+)$/.exec(href);
       if (pageMatch) target = { page: Number(pageMatch[1]) - 1 };
@@ -40294,7 +40489,7 @@ body.dock-bottom-on:not(.phone) .surface { padding-bottom: calc(48px + var(--doc
       } else target = { url: href };
       for (const rect of link.getClientRects()) {
         if (!rect.width || !rect.height) continue;
-        areas.push({ ...target, x: (rect.left - paperBox.left) / scale, y: (rect.top - paperBox.top) / scale,
+        areas.push({ ...target, layer, x: (rect.left - paperBox.left) / scale, y: (rect.top - paperBox.top) / scale,
           width: rect.width / scale, height: rect.height / scale });
       }
     }
