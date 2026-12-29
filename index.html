@@ -5973,7 +5973,7 @@ function readDesignLayers(data) {
       try {
         const object = readObject(item, objectIndex);
         const origoKept = keptValues(item, object, keptObjectSkip);
-        if (outside) loadNotes.outside++;
+        if (outside && item.beside !== true) loadNotes.outside++;
         return origoKept ? { ...object, origoKept } : object;
       } catch (error) {
         if (!item || typeof item !== 'object' || Array.isArray(item) || known && !tolerantLoad) throw error;
@@ -41193,7 +41193,7 @@ html.design-future .about-dialog details summary { color: #8ab8ff; }
 
     <article class="hl-list" data-list="befehle">
       <div class="hl-head"><h3>Befehle der Befehlszeile</h3><span class="hl-count hl-screen-only" id="helpCommandCount"></span><button type="button" class="hl-print" data-help-print="befehle">Drucken</button></div>
-      <p class="hl-intro">Das Eingabefeld steht in der Statusleiste professionell (Layout → Leisten). Befehl eintippen und mit <kbd>Enter</kbd> bestätigen; Groß- und Kleinschreibung ist egal, die ersten Buchstaben genügen, wenn der gewünschte Vorschlag markiert ist (<kbd>↑</kbd> <kbd>↓</kbd>). <kbd>Esc</kbd> bricht ab.</p>
+      <p class="hl-intro">Das Eingabefeld steht unten in der Statusleiste professionell (Layout → Leisten), <kbd>Strg</kbd> + <kbd>K</kbd> springt hinein. Das Symbol ganz links öffnet das Menü mit häufig verwendeten und allen Befehlen. Befehl eintippen und mit <kbd>Enter</kbd> bestätigen; Groß- und Kleinschreibung ist egal, die ersten Buchstaben genügen, wenn der gewünschte Vorschlag markiert ist (<kbd>↑</kbd> <kbd>↓</kbd>). <kbd>Esc</kbd> bricht ab.</p>
       <div class="hl-note">
         <p><strong>Punkt:</strong> 20,30 (X 20, Y 30 ab der linken oberen Blattecke) · mit Komma-Zahlen 20,5;30 oder 20.5,30 · @50,0 zählt ab dem letzten Punkt</p>
         <p><strong>Länge:</strong> 100, danach fragt das Feld den Winkel · beides zusammen: 100&lt;45 · Winkel 0° nach rechts, 90° nach oben</p>
@@ -41216,6 +41216,8 @@ html.design-future .about-dialog details summary { color: #8ab8ff; }
       <section class="hl-group"><h4>Allgemein</h4>
         <table class="hl-table hl-keys"><colgroup><col class="c-key"><col></colgroup><thead><tr><th scope="col">Taste</th><th scope="col">Was passiert</th></tr></thead><tbody>
           <tr><th scope="row"><kbd>F1</kbd></th><td>Hilfe öffnen („Alle Funktionen“, gleich mit Suchfeld)</td></tr>
+          <tr><th scope="row"><kbd>Strg</kbd> + <kbd>K</kbd></th><td>Ins Befehlsfeld unten springen (Statusleiste professionell)</td></tr>
+          <tr><th scope="row"><kbd>F1</kbd> im Befehlsfeld</th><td>Liste aller Befehle öffnen</td></tr>
           <tr><th scope="row"><kbd>Alt</kbd> + <kbd>D</kbd> / <kbd>R</kbd> / <kbd>E</kbd> / <kbd>B</kbd> / <kbd>Z</kbd> / <kbd>S</kbd> / <kbd>M</kbd> / <kbd>L</kbd> / <kbd>A</kbd> / <kbd>H</kbd></th><td>Menüleiste öffnen: Datei, Bearbeiten, Einfügen, Bild, Zeichnen, Snap, Bemaßung, Layout, Ansicht, Hilfe (der unterstrichene Buchstabe)</td></tr>
           <tr><th scope="row"><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd>, <kbd>Enter</kbd>, <kbd>Esc</kbd></th><td>Im offenen Menü: Eintrag wählen, Untermenü bzw. nächstes Menü, ausführen, schließen</td></tr>
           <tr><th scope="row">Unterstrichener Buchstabe</th><td>Im offenen Menü: diesen Eintrag ausführen bzw. sein Untermenü öffnen (z.&nbsp;B. <kbd>Alt</kbd> + <kbd>D</kbd>, dann <kbd>S</kbd> = Speichern)</td></tr>
@@ -48798,7 +48800,7 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
       refresh();
       if (job.suggest) { focusField(); input.select(); }
     }
-    const focusField = () => { if (document.activeElement !== input) input.focus({ preventScroll: true }); };
+    const focusField = () => { if (document.activeElement !== input) input.focus({ preventScroll: true }); else input.setSelectionRange(input.selectionStart, input.selectionEnd); };
 
     function stop(message) {
       if (!job) return;
@@ -48905,6 +48907,7 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
       const target = command.target;
       if (command.plan && !(planScale > 0)) { fail(command.name + ' geht nur auf Bauplan-Blättern, vorher „Bauplan-Modus“ eingeben'); return; }
       last = command;
+      window.origoCommandUsed?.(command.name);
       if (target.type) { startJob(command); return; }
       // Ab hier gehört die Tastatur dem Werkzeug, dem Fenster oder dem Text (z. B. Wandlänge eintippen).
       const inText = backToText();
@@ -51576,5 +51579,416 @@ onmessage = async ({ data }) => {
 })();
 </script>
 <!-- /origoLight -->
+<style id="origoFootStyle">
+/* Kompakte Fußleiste („Statusleiste professionell“), wie in der Windows-EXE. Quelle: Projektdateien untere-leiste/html/. */
+.foot-menu, .foot-note, .foot-zoom-pop { display: none; }
+@media screen {
+  html.status-pro { --future-foot: 46px; --foot-chip: #e4f5ea; --foot-chip-ink: #17713f; --foot-warn: #b24a00; --foot-soft: #5d6b7f; --foot-card: #f6f8fb; --foot-bg: #fff; --foot-edge: #dde3ec; --foot-shadow: none; }
+  html.design-future.status-pro { --foot-chip: #12382a; --foot-chip-ink: #7fdba6; --foot-warn: #ffab5e; --foot-soft: #9fb4d4; --foot-card: #111c2f; --foot-bg: #0c1629; --foot-edge: #24385c; --foot-shadow: none; }
+  html.status-pro body:not(.phone) .future-foot { justify-content: flex-start; gap: 9px; padding: 0 12px 0 8px; font-size: 13px; }
+  /* Die Meldung bleibt für Vorleseprogramme an ihrem Platz, zu sehen ist sie als .foot-msg in der Leiste. */
+  html.status-pro body:not(.phone) #status { left: 0; width: 1px; height: 0; overflow: hidden; }
+  html.status-pro body:not(.phone) #status::before, html.status-pro body:not(.phone) #status::after { display: none; }
+  html.status-pro .future-foot > :is(.future-page, .future-info) { display: none; }
+  html.status-pro .future-foot .foot-sep { flex: none; width: 1px; height: 22px; background: var(--foot-edge); }
+  html.status-pro .future-foot button { font: 500 13px/1 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+
+  html.status-pro .future-foot button.foot-commands { flex: none; gap: 6px; height: 32px; padding: 0 7px; border: 0; border-radius: 8px; background: transparent; color: var(--foot-ready); }
+  html.status-pro .future-foot button.foot-commands:is(:hover, [aria-expanded=true]) { background: var(--foot-hover); }
+  .future-foot svg.foot-line { display: block; flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .future-foot svg.foot-chevron { width: 11px; height: 11px; }
+
+  html.status-pro { --cmd-width: 320px; }
+  html.status-pro body:not(.phone) .future-foot .cmd-field { flex: 0 1 var(--cmd-width); width: auto; min-width: 190px; height: 32px; gap: 8px; padding: 0 6px 0 9px; border-radius: 8px; }
+  html.status-pro body:not(.phone) .future-foot .cmd-field[data-job] { --cmd-width: 390px; }
+  .cmd-field:not([data-job]) .cmd-prompt, .cmd-field[data-job] :is(.foot-search, .foot-f1) { display: none; }
+  .cmd-field .foot-search { color: var(--foot-soft); width: 16px; height: 16px; }
+  html.status-pro .future-foot .cmd-field input[type=text] { font-size: 13px; }
+  html.status-pro .future-foot button.foot-f1 { flex: none; height: 20px; padding: 0 6px; border: 0; border-radius: 5px; background: var(--foot-hover); color: var(--foot-soft); font-size: 11px; }
+  html.status-pro .future-foot button.foot-f1:hover { color: var(--foot-ready); }
+
+  .foot-state { display: flex; align-items: center; gap: 6px; flex: none; height: 24px; box-sizing: border-box; padding: 0 10px 0 9px; border: 1px solid var(--foot-line); border-radius: 12px; background: var(--foot-card); color: var(--foot-soft); font-size: 12px; white-space: nowrap; }
+  .foot-state::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .foot-state[data-saved] { border-color: transparent; background: var(--foot-chip); color: var(--foot-chip-ink); }
+  .foot-msg { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.5; color: var(--foot-soft); }
+  .foot-msg[data-phase]::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 7px; border-radius: 50%; vertical-align: -1px; background: #1d5fd1; }
+  .foot-msg[data-phase=second]::before { background: #5fb6f0; }
+  .foot-msg[data-phase=cut]::before { background: #1f9d4a; }
+  html.status-pro .future-foot button.foot-warn { flex: none; gap: 5px; height: 28px; padding: 0 7px; border: 0; border-radius: 7px; background: transparent; color: var(--foot-warn); }
+  html.status-pro .future-foot button.foot-warn[hidden] { display: none; }
+  html.status-pro .future-foot button.foot-warn:hover { background: var(--foot-hover); }
+
+  .foot-zoom { position: relative; display: flex; align-items: center; flex: none; height: 30px; box-sizing: border-box; border: 1px solid var(--foot-line); border-radius: 8px; background: var(--foot-button); }
+  html.status-pro .future-foot .foot-zoom > button { width: 30px; height: 28px; padding: 0; border: 0; border-radius: 7px; background: transparent; }
+  html.status-pro .future-foot .foot-zoom > button.foot-percent { width: 76px; gap: 5px; border-inline: 1px solid var(--foot-edge); border-radius: 0; }
+  html.status-pro .future-foot .foot-zoom > button:hover:not(:disabled) { background: var(--foot-hover); }
+  html.status-pro .future-foot .foot-zoom output { min-width: 0; text-align: center; }
+  html.status-pro .future-foot .future-view { flex: none; gap: 2px; padding: 1px 3px; border: 1px solid var(--foot-edge); border-radius: 8px; background: var(--foot-card); }
+  html.status-pro .future-foot .future-view button { width: 28px; height: 26px; border-radius: 7px; }
+  html.status-pro .future-foot button.foot-page { flex: none; gap: 7px; height: 28px; padding: 0 4px; border: 0; border-radius: 7px; background: transparent; font-weight: 600; font-variant-numeric: tabular-nums; }
+  html.status-pro .future-foot button.foot-page:hover { background: var(--foot-hover); }
+  .foot-page small { font-size: 12px; font-weight: 400; color: var(--foot-soft); }
+
+  html.status-pro :is(.foot-menu, .foot-zoom-pop, .foot-note):not([hidden]) { position: absolute; bottom: calc(100% + 8px); box-sizing: border-box; color: var(--foot-strong); font-size: 13px; }
+  html.status-pro .foot-note:not([hidden]) { display: block; left: 58px; max-width: min(560px, calc(100vw - 80px)); padding: 8px 13px; border: 1px solid var(--foot-line); border-radius: 10px; background: var(--foot-button); line-height: 1.4; box-shadow: 0 8px 26px rgb(8 20 45 / .28); pointer-events: none; }
+  html.status-pro .foot-menu:not([hidden]) { display: flex; align-items: flex-end; gap: 4px; left: 8px; max-width: calc(100vw - 16px); }
+  .foot-col { flex: 0 1 auto; min-width: 0; box-sizing: border-box; max-height: calc(100dvh - 76px); overflow-y: auto; overscroll-behavior: contain; padding: 6px; border: 1px solid var(--foot-line); border-radius: 10px; background: var(--foot-button); box-shadow: 0 8px 26px rgb(8 20 45 / .28); scrollbar-width: thin; }
+  .foot-col[data-col="0"] { width: 230px; } .foot-col[data-col="1"] { width: 292px; } .foot-col[data-col="2"] { width: 304px; }
+  .foot-col h4 { margin: 3px 8px 6px; font-size: 11.5px; font-weight: 600; line-height: 1.4; color: var(--foot-soft); }
+  html.status-pro .future-foot :is(.foot-col, .foot-zoom-pop) button { display: flex; justify-content: flex-start; gap: 9px; width: 100%; height: 26px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; font-weight: 400; text-align: start; }
+  html.status-pro .future-foot .foot-col[data-col="0"] button { height: 30px; }
+  html.status-pro .touch-ui .future-foot :is(.foot-col, .foot-zoom-pop) button { height: 36px; }
+  html.status-pro .future-foot .foot-col button:is([data-on], :hover), html.status-pro .future-foot .foot-zoom-pop button:is([aria-pressed=true], :hover) { background: var(--foot-hover); }
+  html.status-pro .future-foot .foot-col button[data-off] { opacity: .45; }
+  .foot-col .foot-icon { flex: none; width: 18px; height: 18px; } .foot-col .foot-icon svg { display: block; width: 18px; height: 18px; overflow: visible; }
+  .foot-col .foot-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.4; }
+  .foot-col small { flex: none; font-size: 11px; color: var(--foot-soft); }
+  .foot-col svg.foot-next { width: 11px; height: 11px; color: var(--foot-soft); }
+  .foot-col hr, .foot-zoom-pop hr { height: 1px; margin: 5px 4px; border: 0; background: var(--foot-edge); }
+  html.status-pro .foot-zoom-pop:not([hidden]) { display: block; right: 0; width: 186px; max-height: calc(100dvh - 76px); overflow-y: auto; padding: 6px; border: 1px solid var(--foot-line); border-radius: 10px; background: var(--foot-button); box-shadow: 0 8px 26px rgb(8 20 45 / .28); }
+  html.status-pro .future-foot .foot-zoom-pop input[type=range] { display: block; width: calc(100% - 16px); margin: 12px 8px; }
+
+  @media (max-width: 1100px) { html.status-pro { --cmd-width: 270px; } html.status-pro body:not(.phone) .future-foot .cmd-field[data-job] { --cmd-width: 340px; } }
+  @media (max-width: 900px) {
+    html.status-pro body:not(.phone) .future-foot { gap: 7px; }
+    .foot-state { width: 24px; padding: 0; justify-content: center; font-size: 0; gap: 0; }
+  }
+}
+</style>
+<script id="origoFootScript">
+// ---- Kompakte Fußleiste („Statusleiste professionell“), wie in der Windows-EXE ----
+// Baut die Fußleiste um: Menü „Befehle“, Befehlsfeld, Speicherstand, Hinweis, Warnung, Zoom, Ansicht, Seite.
+// Was die Leiste weglässt (Dateiname, Blattmaße), steht im Hinweistext beim Darüberfahren.
+(() => {
+  const setup = () => {
+    const foot = document.querySelector('.future-foot'), field = foot?.querySelector('.cmd-field');
+    if (!field || !window.origoCommand || foot.querySelector('.foot-commands')) return;
+    const root = document.documentElement, input = field.querySelector('input');
+    const shown = () => root.classList.contains('status-pro') && !document.body.classList.contains('phone');
+    const make = markup => { const box = document.createElement('div'); box.innerHTML = markup; return box.firstElementChild; };
+    const drawing = (path, name = '') => '<svg class="foot-line ' + name + '" viewBox="0 0 24 24" aria-hidden="true"><path d="' + path + '"/></svg>';
+    const down = drawing('M5 9l7 7 7-7', 'foot-chevron'), next = drawing('M9 5l7 7-7 7', 'foot-next');
+    const separator = () => make('<span class="foot-sep"></span>');
+    const setText = (element, text) => { if (element.textContent !== text) element.textContent = text; };
+    const setTitle = (element, text) => { if (element.title !== text) element.title = text; };
+
+    // ---- Aufbau ----
+    const opener = make('<button type="button" class="foot-commands" title="Alle Befehle" aria-label="Alle Befehle" aria-haspopup="true" aria-expanded="false">' + drawing('M4 6l6 6-6 6M12 18h8') + down + '</button>');
+    const state = make('<span class="foot-state"></span>'), message = make('<span class="foot-msg" aria-hidden="true"></span>');
+    const warn = make('<button type="button" class="foot-warn" hidden>' + drawing('M12 3.5 22 20.5H2ZM12 10v4.5M12 17.6v.1') + '<span></span></button>');
+    const zoom = make('<span class="foot-zoom" role="group" aria-label="Zoom"></span>');
+    const percent = make('<button type="button" class="foot-percent" title="Zoom wählen" aria-haspopup="true" aria-expanded="false"></button>');
+    const pageButton = make('<button type="button" class="foot-page"><span></span><small></small></button>');
+    const menu = make('<div class="foot-menu" hidden></div>'), zoomMenu = make('<div class="foot-zoom-pop" hidden></div>'), note = make('<div class="foot-note" aria-hidden="true" hidden></div>');
+    const f1 = make('<button type="button" class="foot-f1" tabindex="-1" title="Liste aller Befehle (F1 im Feld). Strg+K springt ins Feld." aria-label="Liste aller Befehle">F1</button>');
+    const view = foot.querySelector('.future-view'), sheet = foot.querySelector('.future-page'), slider = foot.querySelector('input[type=range]');
+    const [less, more] = ['out', 'in'].map(name => foot.querySelector('[data-foot="' + name + '"]'));
+    percent.append(foot.querySelector('output'), make(down));
+    zoomMenu.append(slider);
+    zoom.append(less, percent, more, zoomMenu);
+    field.prepend(make(drawing('M16 16l5 5M17.5 11a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Z', 'foot-search')));
+    field.append(f1);
+    foot.prepend(opener);
+    field.after(separator(), state, message, warn, separator(), zoom, view, separator(), pageButton, menu, note);
+
+    // ---- Menü „Befehle“: häufig verwendet, 17 Gruppen, Befehle der Gruppe ----
+    const groups = window.origoCommand.list().map(([title, rows]) => [title.split(' (')[0], rows]);
+    const commands = groups.flatMap(([, rows]) => rows);
+    const first = ['Linie', 'Rechteck', 'Kreis', 'Textfeld', 'Mauszeiger'], usesKey = 'origo-befehle';
+    let uses = {};
+    try { const saved = JSON.parse(localStorage.getItem(usesKey)); if (saved && typeof saved === 'object' && !Array.isArray(saved)) uses = saved; } catch {}
+    window.origoCommandUsed = name => {
+      uses[name] = (Number(uses[name]) || 0) + 1;
+      try { localStorage.setItem(usesKey, JSON.stringify(uses)); } catch {}
+    };
+    // Die Anfangsliste zählt wie zweimal benutzt.
+    const often = () => commands.map((command, index) => {
+      const start = first.indexOf(command.name);
+      return { command, count: (Number(uses[command.name]) || 0) + (start < 0 ? 0 : 2), order: start < 0 ? first.length + index : start };
+    }).filter(entry => entry.count > 0).sort((a, b) => b.count - a.count || a.order - b.order).slice(0, first.length).map(entry => entry.command);
+    const icons = { Linie: '#lineTool', Rechteck: '[data-rail-shape="rect"]', Kreis: '[data-rail-shape="circleCenter"]', Pfeil: '#arrowTool', Doppelpfeil: '#doubleArrowTool', Wand: '#planWallTool', Kleinmaß: '#smallDimTool' };
+    function iconOf(command) {
+      const place = document.createElement('span');
+      place.className = 'foot-icon';
+      let selector = icons[command.name] ?? (Array.isArray(command.target) ? command.target[0] : command.target);
+      if (selector?.type) selector = selector.type === 'box' ? '[data-rail-shape="' + selector.shape + '"]' : selector.needs;
+      if (typeof selector === 'string' && !selector.startsWith('>')) {
+        const image = document.querySelector(selector)?.querySelector('svg')?.cloneNode(true);
+        if (image) { image.removeAttribute('id'); image.removeAttribute('class'); image.classList.add('tb-icon'); place.append(image); }
+      }
+      return place;
+    }
+    const shortOf = command => command.short.find(name => name.length <= 3)?.toUpperCase() ?? '';
+    let open = false, depth = 0, group = null, rows = [null, null, null];
+
+    const lists = () => {
+      const result = [{ title: 'Häufig verwendet', items: [...often().map(command => ({ command })),
+        { name: 'Alle Befehle', right: commands.length, more: true, all: true },
+        { name: 'Hilfe: alle Funktionen', help: true }] }];
+      if (depth > 0 || group !== null) result.push({ title: 'Alle Befehle, ' + groups.length + ' Gruppen', items: groups.map(([name, list]) => ({ name, right: list.length, more: true })) });
+      if (group !== null) result.push({ title: groups[group][0], items: groups[group][1].map(command => ({ command })) });
+      return result;
+    };
+    function choose(col, index) {
+      const item = lists()[col]?.items[index];
+      if (!item) return;
+      if (item.all) { rows = [index, 0, null]; depth = 1; group = 0; draw(); return; }
+      if (col === 1) { rows = [rows[0], index, 0]; group = index; depth = 2; draw(); return; }
+      close();
+      if (item.help) foot.querySelector('[data-foot="info"]').click(); else window.origoCommand.run(item.command.name);
+    }
+    // Spalten nur neu bauen, wenn sich ihr Inhalt ändert, damit die Rollstellung bleibt.
+    function draw(scroll = true) {
+      const wanted = lists();
+      while (menu.children.length > wanted.length) menu.lastChild.remove();
+      wanted.forEach((list, col) => {
+        let box = menu.children[col];
+        if (!box || box.dataset.title !== list.title) {
+          const fresh = document.createElement('div');
+          fresh.className = 'foot-col';
+          fresh.dataset.col = col;
+          fresh.dataset.title = list.title;
+          const head = document.createElement('h4');
+          head.textContent = list.title;
+          fresh.append(head);
+          list.items.forEach((item, index) => {
+            if (item.all) fresh.append(document.createElement('hr'));
+            const button = document.createElement('button'), name = document.createElement('span'), right = document.createElement('small');
+            button.type = 'button';
+            button.tabIndex = -1;
+            button.dataset.row = index;
+            name.className = 'foot-name';
+            name.textContent = item.name ?? item.command.name;
+            right.textContent = item.right ?? (item.command ? shortOf(item.command) : '');
+            if (item.command) { button.append(iconOf(item.command)); button.title = item.command.info || item.command.name; button.toggleAttribute('data-off', !!item.command.plan && !(planScale > 0)); }
+            button.append(name, right);
+            if (item.more) button.append(make(next));
+            fresh.append(button);
+          });
+          if (box) box.replaceWith(fresh); else menu.append(fresh);
+          box = fresh;
+        }
+        for (const button of box.querySelectorAll('button')) {
+          const on = Number(button.dataset.row) === rows[col];
+          button.toggleAttribute('data-on', on);
+          if (on && scroll && col === depth) button.scrollIntoView({ block: 'nearest' });
+        }
+      });
+    }
+    function close() {
+      if (!open) return;
+      open = false; depth = 0; group = null; rows = [null, null, null];
+      menu.hidden = true;
+      menu.replaceChildren();
+      opener.setAttribute('aria-expanded', 'false');
+    }
+    function closeZoom() { zoomMenu.hidden = true; percent.setAttribute('aria-expanded', 'false'); }
+    // Der Cursor im Text soll stehen bleiben: Klicks in der Leiste nehmen den Fokus nicht mit.
+    foot.addEventListener('pointerdown', event => { if (!event.target.closest('input')) event.preventDefault(); });
+    foot.addEventListener('mousedown', event => { if (!event.target.closest('input')) event.preventDefault(); });
+    opener.onclick = () => {
+      if (open) { close(); return; }
+      closeZoom();
+      window.origoCommand.cancel();
+      open = true;
+      menu.hidden = false;
+      note.hidden = true;
+      opener.setAttribute('aria-expanded', 'true');
+      draw();
+    };
+    const rowOf = event => { const button = event.target.closest?.('button'); return button && [Number(button.closest('.foot-col').dataset.col), Number(button.dataset.row)]; };
+    menu.addEventListener('click', event => { const at = rowOf(event); if (at) choose(...at); });
+    // Darüberfahren mit der Maus öffnet die nächste Spalte.
+    let mouse = '';
+    menu.addEventListener('pointermove', event => {
+      const spot = event.clientX + ',' + event.clientY, at = rowOf(event);
+      if (event.pointerType !== 'mouse' || !at || spot === mouse) return;
+      mouse = spot;
+      const [col, row] = at;
+      if (rows[col] === row && depth === col) return;
+      const all = lists()[col].items[row].all;
+      rows[col] = row;
+      depth = col;
+      if (col === 0) { if (!all) { group = null; rows = [row, null, null]; } else group ??= 0; }
+      if (col === 1 && group !== row) { group = row; rows[2] = null; }
+      draw(false);
+    });
+    window.addEventListener('pointerdown', event => {
+      if (open && !menu.contains(event.target) && !opener.contains(event.target)) close();
+      if (!zoomMenu.hidden && !zoom.contains(event.target)) closeZoom();
+    }, true);
+    window.addEventListener('blur', () => { close(); closeZoom(); });
+
+    window.addEventListener('keydown', event => {
+      if (!shown() || document.querySelector('dialog[open]')) return;
+      const plain = !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey;
+      const stop = () => { event.preventDefault(); event.stopImmediatePropagation(); };
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'k') { stop(); close(); closeZoom(); input.focus({ preventScroll: true }); input.select(); return; }
+      if (event.key === 'F1' && plain && document.activeElement === input) { stop(); close(); commandList(); return; }
+      if (event.key === 'Escape' && !zoomMenu.hidden) { stop(); closeZoom(); return; }
+      if (!open || !plain) return;
+      const count = lists()[depth].items.length, at = rows[depth];
+      if (event.key === 'Escape') { stop(); close(); }
+      else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        stop();
+        const by = event.key === 'ArrowDown' ? 1 : -1;
+        rows[depth] = at === null ? (by > 0 ? 0 : count - 1) : (at + by + count) % count;
+        if (depth === 1) { group = rows[1]; rows[2] = null; }
+        if (depth === 0) { group = null; rows[1] = rows[2] = null; }
+        draw();
+      } else if (event.key === 'ArrowLeft') {
+        stop();
+        if (depth > 0) { rows[depth] = null; if (depth === 1) group = null; depth--; draw(); }
+      } else if (event.key === 'ArrowRight') { stop(); if (at !== null && lists()[depth].items[at].more) choose(depth, at); }
+      else if (event.key === 'Enter' && at !== null) { stop(); choose(depth, at); }
+      else if (event.key === 'Tab') close();
+    }, true);
+
+    const commandList = () => {
+      document.querySelector('#helpMenu [data-help-tab="listen"]')?.click();
+      requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector('.hl-list[data-list="befehle"]')?.scrollIntoView({ block: 'start' })));
+    };
+    f1.onclick = event => { event.stopPropagation(); commandList(); };
+
+    // ---- Befehlsfeld: Lupe, solange nichts gefragt wird ----
+    const prompt = field.querySelector('.cmd-prompt');
+    const showJob = () => {
+      const job = window.origoCommand.active();
+      field.toggleAttribute('data-job', job);
+      const hint = job ? '' : 'Befehl eingeben … (z. B. Linie)';
+      if (input.placeholder !== hint) input.placeholder = hint;
+      if (job) close();
+    };
+    new MutationObserver(showJob).observe(prompt, { childList: true, characterData: true, subtree: true });
+    new MutationObserver(showJob).observe(input, { attributes: true, attributeFilter: ['placeholder'] });
+    input.addEventListener('input', close);
+    showJob();
+
+    // ---- Hinweis des Werkzeugs; passt er nicht hinein, steht er 7 Sekunden über dem Befehlsfeld ----
+    let noteTimer;
+    const line = document.getElementById('status');
+    function showMessage(fresh = true) {
+      if (!shown()) { note.hidden = true; return; }
+      const text = line.textContent.trim();
+      setText(message, text);
+      setTitle(message, text);
+      if (line.dataset.edgePhase) message.dataset.phase = line.dataset.edgePhase; else delete message.dataset.phase;
+      setText(note, text);
+      if (!fresh) return;
+      clearTimeout(noteTimer);
+      note.hidden = !text || open || message.scrollWidth <= message.clientWidth + 1 || !field.querySelector('.cmd-pop').hidden;
+      if (!note.hidden) noteTimer = setTimeout(() => { note.hidden = true; }, 7000);
+    }
+    new MutationObserver(list => showMessage(list.some(entry => entry.type !== 'attributes'))).observe(line, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['data-edge-phase'] });
+    new MutationObserver(() => { if (!field.querySelector('.cmd-pop').hidden) note.hidden = true; }).observe(field.querySelector('.cmd-pop'), { attributes: true, attributeFilter: ['hidden'] });
+
+    // ---- Warnung: sichtbare Objekte, die über den Blattrand ragen. Die Ablage der EXE neben dem Blatt zählt nicht. ----
+    const inside = object => !(object.width > 0 && object.height > 0) || object.origoKept?.values?.beside || object.origoKept?.object || fitsPaper(object);
+    function beyond() {
+      const found = [], { width, height } = page;
+      try {
+        pages.forEach((entry, index) => {
+          const here = index === activePage, list = here ? layers : entry?.layers;
+          if (!Array.isArray(list) || (here ? infiniteSheet : entry.infiniteSheet)) return;
+          if (!here) Object.assign(page, pageDimensions(entry.pageOrientation, entry.pageSize ?? 'A4'));
+          list.forEach((layer, at) => {
+            if (!layer.visible) return;
+            const objects = layer.objects.flatMap((object, number) => inside(object) ? [] : [number]);
+            if (objects.length) found.push({ page: index, layer: at, objects });
+          });
+          Object.assign(page, { width, height });
+        });
+      } finally { Object.assign(page, { width, height }); }
+      return found;
+    }
+    const total = list => list.reduce((sum, entry) => sum + entry.objects.length, 0);
+    let picked = '';
+    warn.onclick = () => {
+      const list = beyond(), key = entry => entry.page + '/' + entry.layer;
+      if (!list.length) { check(true); return; }
+      window.origoCommand.cancel();
+      document.getElementById('pointerTool')?.click();
+      const here = list.findIndex(entry => entry.page === activePage && entry.layer === activeLayer);
+      const after = list.findIndex(entry => entry.page > activePage || (entry.page === activePage && entry.layer > activeLayer));
+      // Noch ein Klick zeigt die nächste Ebene oder Seite.
+      const at = here < 0 ? Math.max(0, after) : picked === key(list[here]) ? (here + 1) % list.length : here;
+      const target = list[at];
+      if (target.page !== activePage) document.querySelector('[data-page-index="' + target.page + '"]')?.click();
+      if (target.page !== activePage) return;
+      layerList.value = String(target.layer);
+      layerList.onchange();
+      const objects = target.objects.map(number => layers[target.layer].objects[number]).filter(Boolean);
+      selectShapeSet(objects);
+      renderLayerSettings();
+      highlightObject();
+      picked = key(target);
+      const all = total(list), count = objects.length, what = count === 1 ? '1 Objekt ragt' : count + ' Objekte ragen';
+      // Gruppierte Objekte wählt ORIGO immer als ganze Gruppe.
+      const chosen = selectedShapes().length > count ? 'mit ihrer Gruppe ' : '';
+      line.textContent = count === all ? what + ' über den Blattrand, jetzt ' + chosen + 'ausgewählt.' : 'Seite ' + (target.page + 1) + ': ' + what + ' über den Blattrand, insgesamt ' + all + '. Noch ein Klick zeigt die nächsten.';
+    };
+
+    // ---- Zoom ----
+    percent.onclick = () => {
+      if (!zoomMenu.hidden) { closeZoom(); return; }
+      close();
+      note.hidden = true;
+      zoomMenu.replaceChildren(slider);
+      const now = Math.round(paperZoom * 100);
+      const add = (text, run, on) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = text;
+        if (on !== undefined) button.setAttribute('aria-pressed', String(on));
+        button.onclick = () => { closeZoom(); run(); };
+        zoomMenu.append(button);
+      };
+      for (const value of [25, 50, 75, 100, 200, 300, 800, 1600, 3200, 6400]) if (value <= paperZoomMax() * 100) add(value + ' %', () => window.origoSetZoomPercent(value), value === now);
+      zoomMenu.append(document.createElement('hr'));
+      add('Seitenbreite', () => document.getElementById('viewFitWidth').click());
+      add('Ganze Seite', () => document.getElementById('viewFitPage').click());
+      add('Anderer Wert …', () => window.origoCommand.run('Zoom'));
+      zoomMenu.hidden = false;
+      percent.setAttribute('aria-expanded', 'true');
+    };
+    pageButton.onclick = () => window.origoCommand.run('Seite');
+
+    // ---- Speicherstand, Seite und Warnung nachführen ----
+    let counted, countedPage, countedLayers, seen;
+    function check(force) {
+      if (!shown()) return;
+      const data = documentHistory[historyIndex]?.data;
+      const saved = data === undefined || data === savedDocument;
+      const named = documentHandle || oriSavedRevision === documentRevision || documentName !== defaultDocumentName;
+      const text = !saved ? 'Nicht gespeichert' : named ? 'Gespeichert' : 'Neu';
+      setText(state, text);
+      state.toggleAttribute('data-saved', saved && !!named);
+      setTitle(state, text + ': ' + (documentHandle?.name ?? documentName));
+      setText(pageButton.firstElementChild, activePage + 1 + ' / ' + pages.length);
+      setText(pageButton.lastElementChild, infiniteSheet ? 'frei' : pageSize);
+      setTitle(pageButton, 'Seite ' + (activePage + 1) + ' von ' + pages.length + ' · ' + (infiniteSheet ? 'Unendliches Blatt' : pageSize + (pageOrientation === 'landscape' ? ' quer' : ' hoch')) + ' · ' + Math.round(page.width) + ' × ' + Math.round(page.height) + ' mm\nKlicken: zu einer Seite springen');
+      if (percent.disabled !== zoomLocked) { percent.disabled = zoomLocked; if (zoomLocked) closeZoom(); }
+      if (objectDrag || restoringHistory) return;
+      // Erst zählen, wenn sich eine Runde lang nichts geändert hat: Ziehen und Tippen kosten dann nichts.
+      const settled = data === seen;
+      seen = data;
+      if (force === true || (settled && (counted !== data || countedPage !== activePage || countedLayers !== layers))) {
+        counted = data; countedPage = activePage; countedLayers = layers;
+        const count = total(beyond());
+        warn.hidden = !count;
+        setText(warn.lastElementChild, String(count));
+        const tip = (count === 1 ? '1 Objekt ragt über den Blattrand und wird' : count + ' Objekte ragen über den Blattrand und werden') + ' beim Drucken abgeschnitten. Klicken wählt ' + (count === 1 ? 'es' : 'sie') + ' aus.';
+        setTitle(warn, tip);
+        warn.setAttribute('aria-label', tip);
+      }
+    }
+    setInterval(check, 400);
+    new MutationObserver(() => { if (!shown()) { close(); closeZoom(); } check(); showMessage(false); }).observe(root, { attributes: true, attributeFilter: ['class'] });
+    check();
+    showMessage();
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setup); else setup();
+})();
+</script>
 </body>
 </html>
