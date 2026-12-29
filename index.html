@@ -1311,7 +1311,7 @@ body:not(.phone) .file-tools > #autosaveToggle { position: absolute; top: 54px; 
   #rotateShapes { order: 5; } #mirrorShapesH { order: 5; } #mirrorShapesV { order: 6; } #mirrorShapesV + .tb-sep { order: 7; }
   #arrangeFront { order: 8; } #arrangeForward { order: 9; } #arrangeBackward { order: 10; } #arrangeBack { order: 11; }
   .object-tools > #addTextBox { order: 1; } .object-tools > #addLink { order: 1; } .object-tools > #addTable { order: 2; } .object-tools > #addImage { order: 3; } .object-tools > #ocrOpen { order: 3; }
-  .object-tools > #addMap { order: 3; } .object-tools > :is(#addCalendar, #addToday) { order: 3; } .object-tools > #addShape { order: 4; } .object-tools > #formulaOpen { order: 5; } .object-tools > #symbolOpen { order: 5; } .object-tools > .freehand-toolbar { order: 6; }
+  .object-tools > #addMap { order: 3; } .object-tools > :is(#addCalendar, #addToday) { order: 3; } .object-tools > #addMap { order: 3; } .object-tools > #addShape { order: 4; } .object-tools > #formulaOpen { order: 5; } .object-tools > #symbolOpen { order: 5; } .object-tools > .freehand-toolbar { order: 6; }
 
   .tb-sep { flex: none; align-self: center; width: 1px; height: 22px; margin: 0 5px; background: var(--o-border-strong); opacity: .7; }
 
@@ -2025,9 +2025,9 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
     <button id="addTable" type="button" title="Tabelle einfügen" aria-label="Tabelle einfügen"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><g class="rh"><rect class="P" x="2.5" y="4" width="19" height="16.5"/><rect class="B" x="2.5" y="4" width="19" height="5"/><path class="T" d="M2.5 14.7H21.5M8.8 4V20.5M15.2 4V20.5"/></g></svg></button>
     <button id="addImage" type="button" aria-pressed="false" title="Bild einfügen: Rahmen auf dem Blatt ziehen, dann Bild wählen. Die längste Seite bestimmt die Größe." aria-label="Bild einfügen"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><g class="rh"><rect class="P" x="2.5" y="4" width="19" height="16.5"/><path class="B" d="M2.5 18 8.5 10.5 13 16 16 13 21.5 18.5V20.5H2.5Z"/><circle class="Y" cx="16.6" cy="8.4" r="1.9"/></g></svg></button>
     <button id="ocrOpen" type="button" title="Text erkennen: Foto, Scan oder PDF als bearbeitbares ORIGO-Dokument (offline)" aria-label="Text aus Bild oder PDF erkennen" aria-haspopup="dialog" aria-controls="ocrDialog"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><g class="rh"><path class="L" d="M2.5 7V2.5H7M17 2.5H21.5V7M21.5 17V21.5H17M7 21.5H2.5V17"/><path class="BS" d="M5.6 8.2C7.3 8.2 8.2 9.7 8.2 12S7.3 15.8 5.6 15.8 3 14.3 3 12 3.9 8.2 5.6 8.2ZM14.3 9.7C13.9 8.7 13.2 8.2 12.4 8.2 10.8 8.2 10 9.7 10 12S10.8 15.8 12.4 15.8C13.2 15.8 13.9 15.3 14.3 14.3M16.5 16.5V8.2H18.5C20 8.2 20.7 9.1 20.7 10.2S20 12.3 18.5 12.3H16.5M18.5 12.3 21 16.3" style="stroke-width:1.7!important"/></g></svg></button>
-    <button id="addMap" type="button" title="Karte einfügen: Ausschnitt aus OpenStreetMap mit Schienen, als bearbeitbare Formen (braucht Internet)" aria-label="Karte einfügen" aria-haspopup="dialog" aria-controls="mapDialog"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><g class="rh"><path class="P" d="M2.5 5 9 2.5 15 5 21.5 2.5V19L15 21.5 9 19 2.5 21.5Z"/><path class="B" d="M9 2.5 15 5V21.5L9 19Z"/><path class="L" d="M4.5 17.5C8 15 14 13 19.5 6.5"/><path class="BS" d="M5.6 14.6 7.4 17.4M9.2 12.6 11 15.4M12.8 10 14.8 12.6M16.2 7 18.4 9.2"/></g></svg></button>
     <button id="addCalendar" type="button" title="Kalender einfügen: Monat und Jahr wählen, als normale Tabelle" aria-label="Kalender einfügen" aria-haspopup="dialog" aria-controls="calendarDialog"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><g class="rh"><rect class="P" x="2.5" y="4.5" width="19" height="17"/><rect class="B" x="2.5" y="4.5" width="19" height="5"/><path class="L" d="M7.5 2.2V6.8M16.5 2.2V6.8"/><rect x="5.4" y="11.9" width="2.4" height="2.2" style="fill:currentColor;stroke:none"/><rect x="10.1" y="11.9" width="2.4" height="2.2" style="fill:currentColor;stroke:none"/><rect x="14.9" y="11.9" width="2.4" height="2.2" style="fill:currentColor;stroke:none"/><rect x="5.4" y="15.6" width="2.4" height="2.2" style="fill:currentColor;stroke:none"/><rect x="10.1" y="15.6" width="2.4" height="2.2" style="fill:currentColor;stroke:none"/><rect x="14.9" y="15.6" width="2.4" height="2.2" style="fill:var(--fl-2743b8, #2743b8);stroke:none"/></g></svg></button>
     <button id="addToday" type="button" title="Datum heute einfügen: an der Schreibmarke oder als neues Textfeld" aria-label="Datum heute einfügen"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><g class="rh"><rect class="P" x="2.5" y="4.5" width="19" height="17"/><rect class="B" x="2.5" y="4.5" width="19" height="5"/><path class="L" d="M7.5 2.2V6.8M16.5 2.2V6.8"/><path class="BS" style="stroke-width:2.1" d="M9 12.2H15.2L11.4 19.4"/></g></svg></button>
+    <button id="addMap" type="button" title="Karte einfügen: Ausschnitt aus OpenStreetMap mit Schienen, als bearbeitbare Formen (braucht Internet)" aria-label="Karte einfügen" aria-haspopup="dialog" aria-controls="mapDialog"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><g class="rh"><path class="P" d="M2.5 5 9 2.5 15 5 21.5 2.5V19L15 21.5 9 19 2.5 21.5Z"/><path class="B" d="M9 2.5 15 5V21.5L9 19Z"/><path class="L" d="M4.5 17.5C8 15 14 13 19.5 6.5"/><path class="BS" d="M5.6 14.6 7.4 17.4M9.2 12.6 11 15.4M12.8 10 14.8 12.6M16.2 7 18.4 9.2"/></g></svg></button>
     <button id="addShape" type="button" title="Form einfügen" aria-label="Form einfügen" aria-expanded="false" aria-controls="shapePalette"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><g class="rh"><rect class="P" x="2.5" y="2.5" width="10" height="10"/><circle class="B" cx="16.5" cy="8.2" r="5"/><path class="B" d="M9.5 12.5 16.5 21.5H2.5Z"/></g></svg></button>
     <button id="planModeToggle" type="button" title="Bauplan-Modus: Wand, Baumaß, Tür und Fenster in der Zeichenleiste, Maßstab 1:50/1:100 (gilt für das aktuelle Blatt)" aria-label="Bauplan-Modus" aria-pressed="false"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><g class="rh"><path class="B" d="M2.5 3H21.5V21H13.5V18.6H19V13.5H15V11H19V5.5H10.5V9.5H8V5.5H5V18.6H9V21H2.5Z"/></g></svg></button>
     <div class="freehand-toolbar" role="group" aria-label="Freihandzeichnen">
@@ -2277,6 +2277,7 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
       <div id="planSettings" class="snap-settings plan-settings" role="group" aria-label="Bauplan" hidden>
         <div class="raster-heading"><h3>Bauplan</h3><input id="planEnabled" class="raster-switch" type="checkbox" role="switch" aria-label="Bauplan-Modus"></div>
         <label for="planScaleSelect" class="plan-row">Maßstab</label><select id="planScaleSelect" class="plan-row"><option value="20">1:20</option><option value="25">1:25</option><option value="50">1:50</option><option value="100">1:100</option><option value="200">1:200</option></select>
+        <label for="planScaleCustom" class="plan-row">Eigener 1 :</label><input id="planScaleCustom" class="plan-row" type="text" inputmode="numeric" autocomplete="off" aria-label="Eigener Maßstab 1 zu" title="Frei eintippen, z. B. 2350. Über 1:500 zeigen alle Felder Meter.">
         <label for="planWallThickness" class="plan-row">Wanddicke</label><div class="plan-row plan-inline"><input id="planWallThickness" type="number" min="1" max="200" step="0.5" list="planThicknessList" aria-label="Wanddicke neuer Wände in cm"><span>cm</span></div>
         <label for="planWallFill" class="plan-row">Wände</label><select id="planWallFill" class="plan-row"><option value="hatch">Schraffiert (Mauerwerk)</option><option value="solid">Gefüllt (Beton)</option><option value="empty">Leer (nur Umriss)</option></select>
         <label for="planDoorWidth" class="plan-row">Türbreite</label><div class="plan-row plan-inline"><input id="planDoorWidth" type="number" min="30" max="500" step="0.5" list="planDoorList" aria-label="Breite neuer Türen in cm"><span>cm</span></div>
@@ -2772,6 +2773,19 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
     </div>
   </form>
 </dialog>
+<dialog id="calendarDialog" class="page-dialog calendar-dialog" aria-labelledby="calendarTitle">
+  <form id="calendarForm" novalidate>
+    <h2 id="calendarTitle">Kalender einfügen</h2>
+    <div class="calendar-ask">
+      <span class="calendar-month"><button id="calendarBack" type="button" aria-label="Monat davor" title="Monat davor">◀</button><select id="calendarMonth" aria-label="Monat"></select><button id="calendarNext" type="button" aria-label="Monat danach" title="Monat danach">▶</button></span>
+      <label>Jahr <input id="calendarYear" type="number" min="1600" max="9999" step="1" inputmode="numeric"></label>
+      <label>Woche ab <select id="calendarStart"><option value="mo">Montag</option><option value="so">Sonntag</option></select></label>
+    </div>
+    <div id="calendarKinds" class="calendar-kinds" role="radiogroup" aria-label="Stil"></div>
+    <p class="calendar-note">Der Kalender ist eine normale Tabelle: Text, Farben, Rahmen, Spalten und Zeilen lassen sich danach frei ändern.</p>
+    <footer><button id="calendarCancel" type="button">Abbrechen</button><button id="calendarInsert" type="submit">Einfügen</button></footer>
+  </form>
+</dialog>
 <dialog id="mapDialog" class="page-dialog map-dialog" aria-labelledby="mapTitle">
   <form id="mapForm" novalidate>
     <header class="map-head">
@@ -2825,6 +2839,7 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
           <label class="map-row"><span>Breite (mm)</span><input id="mapWidth" type="text" inputmode="decimal" autocomplete="off"></label>
           <label class="map-row"><span>Höhe (mm)</span><input id="mapHeight" type="text" inputmode="decimal" autocomplete="off"></label>
           <label class="map-row"><span>Maßstab 1 :</span><input id="mapScale" type="text" inputmode="numeric" autocomplete="off"></label>
+          <label title="Stellt das Blatt wie einen Bauplan auf den Maßstab der Karte: Bemaßung, X, Y, Breite, Höhe, Wände und Offset zeigen echte Längen. Später umstellen: Seite &amp; Raster → Bauplan."><input id="mapReal" type="checkbox"><span>Maße im Kartenmaßstab</span></label>
           <button id="mapWholePage" type="button">Ganzes Blatt</button>
           <label class="map-row"><span>Ebenen</span><select id="mapSheetLayers" title="Eigene Ebenen: Schienen, Straßen, Gebäude … einzeln ein- und ausblenden. Alles zusammen: die Karte lässt sich als Ganzes verschieben."><option value="separate">Je Art eine</option><option value="one">Alles zusammen</option></select></label>
           <label class="map-row"><span>Teile</span><select id="mapPieces" title="Einzeln: jedes Gleis, jede Straße und jedes Gebäude lässt sich anklicken, löschen und kürzen. Zusammengefasst: wenige große Formen, schneller bei großen Karten."><option value="single">Einzeln</option><option value="merged">Zusammengefasst</option></select></label>
@@ -2836,19 +2851,6 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
       <p id="mapInfo" role="status" aria-live="polite"></p>
       <button id="mapCancel" type="button">Abbrechen</button><button id="mapPreview" type="button">Vorschau</button><button id="mapInsert" type="submit">Einfügen</button>
     </footer>
-  </form>
-</dialog>
-<dialog id="calendarDialog" class="page-dialog calendar-dialog" aria-labelledby="calendarTitle">
-  <form id="calendarForm" novalidate>
-    <h2 id="calendarTitle">Kalender einfügen</h2>
-    <div class="calendar-ask">
-      <span class="calendar-month"><button id="calendarBack" type="button" aria-label="Monat davor" title="Monat davor">◀</button><select id="calendarMonth" aria-label="Monat"></select><button id="calendarNext" type="button" aria-label="Monat danach" title="Monat danach">▶</button></span>
-      <label>Jahr <input id="calendarYear" type="number" min="1600" max="9999" step="1" inputmode="numeric"></label>
-      <label>Woche ab <select id="calendarStart"><option value="mo">Montag</option><option value="so">Sonntag</option></select></label>
-    </div>
-    <div id="calendarKinds" class="calendar-kinds" role="radiogroup" aria-label="Stil"></div>
-    <p class="calendar-note">Der Kalender ist eine normale Tabelle: Text, Farben, Rahmen, Spalten und Zeilen lassen sich danach frei ändern.</p>
-    <footer><button id="calendarCancel" type="button">Abbrechen</button><button id="calendarInsert" type="submit">Einfügen</button></footer>
   </form>
 </dialog>
 <dialog id="handTextDialog" class="page-dialog ocr-dialog hand-text-dialog" aria-labelledby="handTextTitle">
@@ -6291,23 +6293,30 @@ const planRealFieldIds = ['objectX', 'objectY', 'objectWidth', 'objectHeight', '
   'chordArcRadius', 'groupWidth', 'groupHeight'];
 const planNativeValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
 function planRealFactor() {
-  return planScale > 0 ? planScale / 10 : 1;
+  return planInMeters() ? planScale / 1000 : planScale > 0 ? planScale / 10 : 1;
+}
+// Kartenmaßstab (über 1:500): alle Längen in m statt cm.
+function planInMeters() {
+  return planScale > 500;
+}
+function planUnit() {
+  return planInMeters() ? 'm' : planScale > 0 ? 'cm' : 'mm';
 }
 function planFieldUnitNode(input) {
   const label = input.closest('label');
   if (!label) return null;
   const span = label.querySelector('span[id$="Label"]');
   if (span) return span;
-  return [...label.childNodes].find(node => node.nodeType === 3 && /\((mm|cm)\)/.test(node.textContent)) ?? null;
+  return [...label.childNodes].find(node => node.nodeType === 3 && /\((mm|cm|m)\)/.test(node.textContent)) ?? null;
 }
 function planFieldIsLength(input) {
   const node = planFieldUnitNode(input);
-  return planScale > 0 && !!node && /\((mm|cm)\)/.test(node.textContent);
+  return planScale > 0 && !!node && /\((mm|cm|m)\)/.test(node.textContent);
 }
 function planFieldShow(input) {
   const node = planFieldUnitNode(input);
   if (node) {
-    const text = node.textContent.replace(/\((mm|cm)\)/, planScale > 0 ? '(cm)' : '(mm)');
+    const text = node.textContent.replace(/\((mm|cm|m)\)/, '(' + planUnit() + ')');
     if (text !== node.textContent) node.textContent = text;
   }
   if (input.planRaw === undefined) input.planRaw = planNativeValue.get.call(input);
@@ -6375,13 +6384,14 @@ function sheetLengthText(mm, format) {
 // werden nur dort gezeichnet, wo außen keine andere Wand anschließt.
 var planScale = 0;
 var planLastScale = 50;
-const planScaleChoices = [20, 25, 50, 100, 200];
+const planScaleChoices = [20, 25, 50, 100, 200, 500, 1000, 2500, 5000, 10000, 25000, 50000];
+const planScaleMax = 1000000;
 const planWallPresets = [11.5, 17.5, 24, 30, 36.5];
 const planWallFills = ['hatch', 'solid', 'empty'];
 const planWallFillNames = { hatch: 'Schraffiert (Mauerwerk)', solid: 'Gefüllt (Beton)', empty: 'Leer (nur Umriss)' };
 var planWallDefaults = { thickness: 24, fill: 'hatch' };
 function validPlanScale(value) {
-  return Number.isInteger(value) && value >= 1 && value <= 1000;
+  return Number.isInteger(value) && value >= 1 && value <= planScaleMax;
 }
 function planScaleValue() {
   return planScale || planLastScale || 50;
@@ -6414,6 +6424,7 @@ function planMm(cm, scale = planScaleValue()) {
 }
 // Bauübliche Maßzahl: unter 1 m in cm (24, 11⁵), ab 1 m in m mit zwei Stellen (4,50 · 3,26⁵). Halbe cm hochgestellt.
 function planMeasureParts(cm) {
+  if (planInMeters()) return { main: planMapLength(cm / 100), sup: '' };
   const half = Math.round(cm * 2) / 2;
   const whole = Math.floor(half + 1e-9);
   const sup = half - whole > 0.25 ? '5' : '';
@@ -6426,8 +6437,23 @@ function planMeasureText(cm) {
 }
 const planNumber = new Intl.NumberFormat('de', { maximumFractionDigits: 3 });
 const planMeters = new Intl.NumberFormat('de', { minimumFractionDigits: 2, maximumFractionDigits: 3 });
+// Länge im Kartenmaßstab: „254,3 m“, ab 1000 m „1,234 km“. Bei kleinen Maßstäben ohne Zentimeter, so genau ist keine Karte.
+function planMapLength(meters) {
+  const text = (value, digits) => String(Number(value.toFixed(digits))).replace('.', ',');
+  return meters >= 999.95 ? text(meters / 1000, 3) + ' km' : text(meters, planScale < 2000 ? 2 : 1) + ' m';
+}
+// Maßstab der eingefügten Karte, falls eine auf der Seite liegt; später vergrößert oder verkleinert zählt mit.
+function planMapScale() {
+  for (const layer of layers.slice().reverse()) for (const object of layer.objects.slice().reverse()) {
+    const read = key => object[key] ?? object.origoKept?.values?.[key]?.[0];
+    const scale = Math.round(read('mapScale') * read('mapWidth') / object.width);
+    if (validPlanScale(scale)) return scale;
+  }
+  return 0;
+}
 // Für Anzeigen und Statuszeile: „4,50 m“, „24 cm“.
 function planLengthLabel(cm) {
+  if (planInMeters() && cm >= 100) return planMapLength(cm / 100);
   const rounded = Math.round(cm * 10) / 10;
   return rounded < 100 ? planNumber.format(rounded) + ' cm' : planMeters.format(rounded / 100) + ' m';
 }
@@ -6854,7 +6880,7 @@ function normDimValue(object) {
 // Maßzahl nach DIN 406: so wenige Stellen wie nötig (höchstens zwei), Ø/R/⌒ vor der Zahl, ° dahinter.
 function normDimText(object) {
   const value = Math.round(normDimValue(object) * 100) / 100;
-  const number = normDimNumber.format(value === 0 ? 0 : value);
+  const number = planInMeters() && object.normDim !== 'angle' ? planMapLength(value / 1000) : normDimNumber.format(value === 0 ? 0 : value);
   const kind = object.normDim;
   const core = kind === 'angle' ? number + '°' : kind === 'diameter' ? 'Ø' + number : kind === 'radius' ? 'R' + number :
     kind === 'arc' ? '⌒' + number : number;
@@ -7030,12 +7056,17 @@ function updatePlanMode() {
   const select = get('planScaleSelect');
   if (select) {
     const value = planScaleValue();
-    for (const option of select.querySelectorAll('[data-custom]')) option.remove();
-    if (!planScaleChoices.includes(value)) {
-      const custom = new Option('1:' + value, String(value));
-      custom.dataset.custom = '';
-      select.add(custom);
-    }
+    const dots = number => number.toLocaleString('de-DE');
+    const fill = () => {
+      const now = planScaleValue(), map = planMapScale();
+      const steps = [...new Set([...planScaleChoices, now])].filter(step => step !== map).sort((a, b) => a - b);
+      select.replaceChildren(...(map ? [new Option('Karte 1:' + dots(map) + (map > 500 ? ' (m)' : ' (cm)'), String(map))] : []),
+        ...steps.map(step => new Option('1:' + dots(step) + (step > 500 ? ' (m)' : ''), String(step))));
+      select.value = String(now);
+    };
+    fill();
+    select.onpointerdown = select.onfocus = fill;   // die Karte kann inzwischen dazugekommen sein
+    if (get('planScaleCustom')) get('planScaleCustom').value = String(value);
     select.value = String(value);
   }
   if (get('planWallThickness')) get('planWallThickness').value = planWallDefaults.thickness;
@@ -33576,7 +33607,7 @@ window.origoDoubleLine = (() => {
         const object = layer.objects[Number(element.dataset.object)];
         if (!isNormDim(object)) continue;
         const signature = [object.x, object.y, object.width, object.height, object.rotation, object.dimExt?.join('/'), object.dimSweep,
-          object.stroke, object.color, object.dimPrefix, object.dimSuffix, object.dimTextHeight, object.lineStyle, factor].join('|');
+          object.stroke, object.color, object.dimPrefix, object.dimSuffix, object.dimTextHeight, object.lineStyle, factor, planScale].join('|');
         if (drawn.get(element) === signature) continue;
         drawn.set(element, signature);
         setObjectBox(element, object);
@@ -36260,7 +36291,7 @@ window.handToolActive = () => handToolOn || handSpace;
   const saved = (() => { try { return JSON.parse(localStorage.getItem(storeKey) || '{}') || {}; } catch { return {}; } })();
   const validDistance = value => Number.isFinite(value) && value > 0 && value <= 1000;
   const state = { distance: validDistance(saved.distance) ? saved.distance : 5, mode: saved.mode === 'edge' ? 'edge' : 'contour',
-    wallCm: Number.isFinite(saved.wallCm) && saved.wallCm >= 0 && saved.wallCm <= 100000 ? saved.wallCm : 0 };
+    wallCm: Number.isFinite(saved.wallCm) && saved.wallCm >= 0 && saved.wallCm <= 1e8 ? saved.wallCm : 0 };
   const remember = () => { try { localStorage.setItem(storeKey, JSON.stringify(state)); } catch {} };
   const format = value => formatMillimeters.format(Math.round(value * 100) / 100);
   const touchUi = () => document.body.classList.contains('touch-ui');
@@ -36268,7 +36299,8 @@ window.handToolActive = () => handToolOn || handSpace;
   // Auf Bauplan-Blättern wird er in echten cm eingegeben; 0 = Linie genau auf der Außenkante.
   const wallHalf = object => isPlanWall(object) ? object.wallThickness / 2 : 0;
   const wallTarget = () => Boolean(target && (isPlanWall(target.object) || target.chain?.segments.some(segment => isPlanWall(segment.object))));
-  const realCm = () => wallTarget() && planScale > 0;
+  const realCm = () => Boolean(target) && (wallTarget() && planScale > 0 || planInMeters());
+  const realUnit = () => planInMeters() ? 100 : 1;   // echte cm je Einheit im Feld
   const dist = () => target?.distance ?? state.distance;
   const distLabel = () => realCm() ? planLengthLabel(planCm(dist())) : format(dist()) + ' mm';
 
@@ -36820,10 +36852,10 @@ body.phone .offset-pill .offset-pill-cancel { height: 38px; }
     const mode = info.kind === 'shape' && hasCuts(target.object) ? 'edge' : state.mode;
     for (const radio of form.elements.mode) radio.checked = radio.value === mode;
     const wall = wallTarget();
-    distanceLabel.textContent = realCm() ? 'Abstand (cm, echt)' : 'Abstand (mm)';
-    distanceInput.max = realCm() ? '100000' : '1000';
+    distanceLabel.textContent = realCm() ? 'Abstand (' + planUnit() + ', echt)' : 'Abstand (mm)';
+    distanceInput.max = realCm() ? String(planInMeters() ? planScale : 100000) : '1000';
     wallNote.hidden = !wall;
-    distanceInput.value = String(realCm() ? state.wallCm : validDistance(state.distance) ? state.distance : 5);
+    distanceInput.value = String(realCm() ? wall || state.wallCm > 0 ? state.wallCm / realUnit() : Number(planCm(5).toPrecision(2)) / 100 : validDistance(state.distance) ? state.distance : 5);
     dialogError.textContent = '';
     selectOnlyObject(-1);
     if (!dialog.open) dialog.showModal();
@@ -36835,13 +36867,18 @@ body.phone .offset-pill .offset-pill-cancel { height: 38px; }
     if (phase !== 'dialog' || !target) return;
     const value = distanceInput.valueAsNumber;
     const wall = wallTarget(), cm = realCm();
-    if (wall ? !(Number.isFinite(value) && value >= 0 && value <= (cm ? 100000 : 1000)) : !validDistance(value)) {
-      dialogError.textContent = wall ? 'Gib einen Abstand ab 0 ' + (cm ? 'cm' : 'mm (höchstens 1000 mm)') + ' ein.' :
+    if (cm && !wall && !validDistance(planMm(value * realUnit()))) {
+      dialogError.textContent = 'Gib einen Abstand größer als 0 ' + planUnit() + ' (höchstens ' + format(planScale) + ' ' + planUnit() + ') ein.';
+      distanceInput.focus();
+      return;
+    }
+    if (wall ? !(Number.isFinite(value) && value >= 0 && value <= (planInMeters() ? planScale : cm ? 100000 : 1000)) : !cm && !validDistance(value)) {
+      dialogError.textContent = wall ? 'Gib einen Abstand ab 0 ' + (cm ? planUnit() : 'mm (höchstens 1000 mm)') + ' ein.' :
         'Gib einen Abstand größer als 0 mm (höchstens 1000 mm) ein.';
       distanceInput.focus();
       return;
     }
-    if (cm) { state.wallCm = value; target.distance = planMm(value); }
+    if (cm) { state.wallCm = value * realUnit(); target.distance = planMm(state.wallCm); }
     else if (wall) { target.distance = value; if (validDistance(value)) state.distance = value; }
     else { state.distance = value; target.distance = value; }
     if (!kindSet.hidden) state.mode = form.elements.mode.value === 'edge' ? 'edge' : 'contour';
@@ -37543,7 +37580,7 @@ window.addEventListener('error', event => {
     if (!usable) { shownKey = ''; return; }
     propsTitle.textContent = object.shape === 'chordArc' ? 'Kreisbogen' : (objectList.selectedOptions[0]?.textContent.replace(/^[▾▸\s]+/, '') || 'Objekt');
     const fields = fieldsFor(object);
-    const key = activeLayer + ':' + activeObject + ':' + object.type + ':' + fields.map(f => f[1]).join() + ':' + (planScale > 0);
+    const key = activeLayer + ':' + activeObject + ':' + object.type + ':' + fields.map(f => f[1]).join() + ':' + planUnit();
     if (key !== shownKey) {
       // Gerade gezeichnet und das Werkzeug bleibt aktiv: Blatt nur als Kopfzeile, damit es das Papier darunter nicht
       // verdeckt und die nächste Form dort gezogen werden kann. Antippen der Kopfzeile klappt es auf.
@@ -37565,7 +37602,7 @@ window.addEventListener('error', event => {
           input.addEventListener('input', () => push('input'));
           input.addEventListener('change', () => push('change'));
         }
-        row.append(name + (planScale > 0 ? ' (cm)' : ' (mm)'), input);
+        row.append(name + ' (' + planUnit() + ')', input);
         return row;
       }), moreRow);
       moreRow.replaceChildren(...(object.type === 'image' ? [cropMore, straightenMore, adjustMore] : []), more);
@@ -38236,16 +38273,21 @@ resetDocumentHistory();
   }
   get('planModeToggle')?.addEventListener('click', () => setPlanMode(!(planScale > 0)));
   get('planEnabled').addEventListener('change', event => setPlanMode(event.target.checked));
-  get('planScaleSelect').addEventListener('change', event => {
-    const value = Number(event.target.value);
+  get('planScaleCustom').addEventListener('change', event => {
+    const value = Math.round(Number(event.target.value.replace(/^\s*1\s*:/, '').replace(/[.\s]/g, '').replace(',', '.')));
+    if (validPlanScale(value)) usePlanScale(value);
+    else { event.target.value = String(planScaleValue()); status.textContent = 'Maßstab von 1 bis 1.000.000 eintippen, z. B. 2350.'; }
+  });
+  get('planScaleSelect').addEventListener('change', event => usePlanScale(Number(event.target.value)));
+  function usePlanScale(value) {
     if (!validPlanScale(value)) return;
     recordDocumentHistory();
     planScale = value;
     updatePlanMode();
     renderDesignLayers();
     recordDocumentHistory();
-    status.textContent = 'Maßstab 1:' + value + '. Vorhandene Wände und Maße werden jetzt in diesem Maßstab gelesen.';
-  });
+    status.textContent = 'Maßstab 1:' + value.toLocaleString('de-DE') + '. Vorhandene Wände und Maße werden jetzt in diesem Maßstab gelesen' + (planInMeters() ? ', Längen in Metern.' : '.');
+  }
   get('planWallThickness').addEventListener('change', event => {
     const value = Number(String(event.target.value).replace(',', '.'));
     if (Number.isFinite(value) && value >= 1 && value <= 200) planWallDefaults.thickness = value;
@@ -38603,7 +38645,7 @@ resetDocumentHistory();
       const keepStart = along(g, tap) < t;
       if (isSecond) {
         const stub = keepStart ? wall.width - t : t;
-        if (stub > Math.max(3 * wall.wallThickness, planMm(50))) return null;
+        if (stub > Math.max(3 * wall.wallThickness, planMm(50), planInMeters() ? 2 : 0)) return null;
       }
       return keepStart ? [0, t] : [t, wall.width];
     };
@@ -38916,7 +38958,7 @@ resetDocumentHistory();
       const value = Number(typed.replace(',', '.'));
       typed = '';
       if (!(value > 0)) { drawGhost(); return; }
-      const cm = value > 30 ? value : value * 100;
+      const cm = value > 30 && !planInMeters() ? value : value * 100;
       const from = lastPoint();
       let direction = hover && distance(hover.point, from) > 1e-6 ?
         { x: hover.point.x - from.x, y: hover.point.y - from.y } : { x: 1, y: 0 };
@@ -40816,9 +40858,9 @@ html.design-future .about-dialog details summary { color: #8ab8ff; }
         <dt>Drucken</dt><dd>Druckt alle Seiten. Das Raster wird nur gedruckt, wenn „Raster mitdrucken“ an ist. Am iPhone notfalls „Speichern unter → PDF“ und dann über „Teilen → Drucken“.</dd>
         <dt>Kopieren, Einfügen, Ausschneiden</dt><dd>Für Objekte und Text, auch mit <kbd>Strg</kbd>+<kbd>C</kbd> / <kbd>V</kbd> / <kbd>X</kbd>. Die eingefügte Kopie ist eine <strong>genaue Kopie</strong> des Originals: gleiche Größe, Drehung, Farben, Linienstärke, Linienart, Füllung, Schraffur, Schrift und alle Formwerte, Gruppen bleiben Gruppen (nur eine Sperre von Position oder Größe kommt nicht mit). Sie bleibt eine echte Form und wird nicht zum Bild. Sie liegt genau 5&nbsp;mm tiefer an derselben X-Position. Fügst du dieselbe Kopie noch einmal ein, liegt jede weitere nochmals 5&nbsp;mm tiefer. <strong>Duplizieren</strong> im Kontextmenü macht dasselbe in einem Schritt. Einfügen klappt auch auf einer anderen Seite oder in einem neuen Dokument. Ist die Kopie größer als das Blatt (z. B. eine Zeichnung von A4 quer in ein neues Blatt hochkant), stellt ORIGO ein leeres Blatt selbst auf Querformat; liegt schon etwas darauf, fragt ORIGO, ob die Kopie passend verkleinert werden soll.</dd>
         <dt>Format übernehmen</dt><dd>Überträgt <strong>Schriftart, Schriftgröße, Farben, Liniendicke, Linienart und Füllung</strong> von einem Element auf andere, auch auf Tabellen. Element wählen, dann den Pinsel oben neben „Ausschneiden“ drücken (auch <strong>Bearbeiten → Format übernehmen</strong>, im Kontextmenü und am iPhone „Format“ in der Leiste unten), danach ein Element nach dem anderen anklicken. <kbd>Esc</kbd> oder „Fertig“ beendet. Jedes Element übernimmt, was es kennt: Eine Linie hat keine Schrift, ein Textfeld bekommt Linienfarbe und -dicke als Rahmen. Text, Größe und Lage bleiben. Bei Tabellen wählst du, ob die ganze Tabelle oder nur die angeklickte Zelle die Schrift bekommt.</dd>
-        <dt>Karte einfügen</dt><dd><strong>Einfügen → Karte einfügen …</strong> holt einen Ausschnitt aus OpenStreetMap als bearbeitbare Formen aufs Blatt, auf Wunsch mit Gleisen, Bahnsteigen, Bahnhofsnamen und Hausnummern (am besten bis etwa 1&nbsp;:&nbsp;5.000, darüber fehlt vielen der Platz). Ort suchen, Karte ziehen und zoomen: Nur was im blauen Rahmen liegt, wird eingefügt. Die Ecken des Rahmens ändern den Ausschnitt; Breite, Höhe und Maßstab lassen sich auch eintippen. Der runde Griff über dem Rahmen (oder „Drehen“) dreht die Karte darunter, z.&nbsp;B. bis die Gleise waagerecht liegen; „Hoch-/Querformat tauschen“ dreht den Rahmen. „Vorschau“ zeigt im Rahmen genau das Ergebnis. Bei „Ebenen“ wählst du: <strong>Je Art eine</strong> legt Schienen, Straßen, Gebäude, Wasser usw. auf eigene Ebenen zum Ein- und Ausblenden, <strong>Alles zusammen</strong> legt die ganze Karte auf eine einzige Ebene. Bei „Teile“ heißt <strong>Einzeln</strong>: Jedes Gleis, jede Straße und jedes Gebäude lässt sich anklicken und mit <kbd>Entf</kbd> löschen; vorher unter „Ebenen“ die passende Ebene wählen. Kürzen: <strong>Schnell stutzen</strong> und das Stück antippen, das weg soll – es verschwindet bis zur nächsten Kreuzung, ohne Kreuzung endet die Linie am angetippten Punkt. An einer bestimmten Stelle: dort eine Linie zeichnen und mit <strong>Stutzen</strong> zuerst diese Linie, dann die Straße antippen. <strong>Zusammengefasst</strong> macht wenige große Formen: schneller bei großen Karten und auf einer Ebene als Ganzes zu verschieben. Braucht Internet: Suchwort und Ausschnitt gehen an die Server von OpenStreetMap, dein Dokument nicht. Die Quellenangabe „© OpenStreetMap-Mitwirkende“ muss auf der Karte bleiben. Meeresflächen werden nicht gefüllt.</dd>
         <dt>Kalender</dt><dd><strong>Einfügen → Kalender einfügen …</strong> fragt nur Monat und Jahr und legt den Monat als normale Tabelle aufs Blatt. Drei Stile: <strong>Klein</strong> (mehrere Monate ordnen sich von selbst nebeneinander an), <strong>Planer</strong> (füllt das Blatt, mit Platz zum Eintragen und Anmerkungen) und <strong>Schreibschrift</strong>. Die Woche beginnt am Montag oder Sonntag. Ein Klick wählt den ganzen Kalender zum Verschieben und Vergrößern, ein Doppelklick auf eine Zelle öffnet die Tabelle zum Schreiben. Farben und Rahmen der Zellen änderst du wie in jeder Tabelle. Der nächste große Kalender kommt von selbst auf eine neue Seite. Dieselben Stile stehen unter <strong>Vorlagen → Kalender</strong>, dort entsteht ein neues Dokument.</dd>
         <dt>Datum heute</dt><dd><strong>Einfügen → Datum heute einfügen</strong> schreibt das heutige Datum (z.&nbsp;B. 27.12.2026) an die Schreibmarke. Schreibst du gerade nicht, entsteht ein neues Textfeld. Das Datum bleibt danach stehen, es ändert sich morgen nicht.</dd>
+        <dt>Karte einfügen</dt><dd><strong>Einfügen → Karte einfügen …</strong> holt einen Ausschnitt aus OpenStreetMap als bearbeitbare Formen aufs Blatt, auf Wunsch mit Gleisen, Bahnsteigen, Bahnhofsnamen und Hausnummern (am besten bis etwa 1&nbsp;:&nbsp;5.000, darüber fehlt vielen der Platz). Ort suchen, Karte ziehen und zoomen: Nur was im blauen Rahmen liegt, wird eingefügt. Die Ecken des Rahmens ändern den Ausschnitt; Breite, Höhe und Maßstab lassen sich auch eintippen. Der runde Griff über dem Rahmen (oder „Drehen“) dreht die Karte darunter, z.&nbsp;B. bis die Gleise waagerecht liegen; „Hoch-/Querformat tauschen“ dreht den Rahmen. „Vorschau“ zeigt im Rahmen genau das Ergebnis. Mit dem Häkchen „Maße im Kartenmaßstab“ wird das Blatt wie ein Bauplan auf den Maßstab der Karte gestellt: Bemaßung, X, Y, Breite, Höhe, Wände und Offset zeigen dann echte Längen. Bei „Ebenen“ wählst du: <strong>Je Art eine</strong> legt Schienen, Straßen, Gebäude, Wasser usw. auf eigene Ebenen zum Ein- und Ausblenden, <strong>Alles zusammen</strong> legt die ganze Karte auf eine einzige Ebene. Bei „Teile“ heißt <strong>Einzeln</strong>: Jedes Gleis, jede Straße und jedes Gebäude lässt sich anklicken und mit <kbd>Entf</kbd> löschen; vorher unter „Ebenen“ die passende Ebene wählen. Kürzen: <strong>Schnell stutzen</strong> und das Stück antippen, das weg soll – es verschwindet bis zur nächsten Kreuzung, ohne Kreuzung endet die Linie am angetippten Punkt. An einer bestimmten Stelle: dort eine Linie zeichnen und mit <strong>Stutzen</strong> zuerst diese Linie, dann die Straße antippen. <strong>Zusammengefasst</strong> macht wenige große Formen: schneller bei großen Karten und auf einer Ebene als Ganzes zu verschieben. Braucht Internet: Suchwort und Ausschnitt gehen an die Server von OpenStreetMap, dein Dokument nicht. Die Quellenangabe „© OpenStreetMap-Mitwirkende“ muss auf der Karte bleiben. Meeresflächen werden nicht gefüllt.</dd>
         <dt>Rückgängig / Wiederholen</dt><dd><kbd>Strg</kbd>+<kbd>Z</kbd> / <kbd>Strg</kbd>+<kbd>Y</kbd> (Mac: <kbd>⌘</kbd>).</dd>
       </dl>
     </div></details>
@@ -40952,6 +40994,7 @@ html.design-future .about-dialog details summary { color: #8ab8ff; }
         <dt>Bauplan einschalten</dt><dd>Oben in der Gruppe zum Ein- und Ausblenden der Leisten (ganz rechts, nach der Trennlinie) den Knopf <strong>Bauplan</strong> drücken, in <strong>Seite &amp; Raster</strong> den Schalter <strong>Bauplan</strong> setzen oder die Vorlage <strong>Technik → Bauplan (Grundriss 1:50)</strong> bzw. <strong>Bauplan A3 quer (Grundriss 1:50)</strong> (Platz für eine ganze Wohnung) öffnen. Der Bauplan gilt für das aktuelle Blatt. Nur dann stehen <strong>Wand</strong>, <strong>Baumaß</strong>, <strong>Tür</strong>, <strong>Fenster</strong>, <strong>Öffnung</strong> und <strong>Träger</strong> unten in der Zeichenleiste; auf anderen Blättern bleibt die Leiste wie gewohnt. Am iPhone steht <strong>Bauplan</strong> in der unteren Leiste nach <strong>Text</strong>; eingeschaltet erscheinen Wand, Baumaß, Tür und Fenster dort gleich nach <strong>Löschen</strong>.</dd>
         <dt>Maßstab</dt><dd>In Seite &amp; Raster unter <strong>Bauplan</strong>: 1:20, 1:25, 1:50, 1:100 oder 1:200. Längen und Maßzahlen rechnet ORIGO in diesem Maßstab in m und cm um. Ein Rastermaß von 2,5&nbsp;mm sind bei 1:50 genau 12,5&nbsp;cm.</dd>
         <dt>Wand zeichnen</dt><dd>Werkzeug <strong>Wand</strong>: Punkt für Punkt klicken oder antippen, jede Strecke wird eine Wand. Fertig: den letzten Punkt noch einmal antippen, Doppelklick, Enter oder Esc. Ein Klick auf den Startpunkt schließt den Raum. Ecken schließen sich von selbst sauber, auch T-Stöße (Wand an der Mitte einer anderen Wand ansetzen, der Punkt rastet ein). Nahe 0° und 90° wird die Wand von selbst gerade, Shift erzwingt 0°/45°/90°.</dd>
+        <dt>Kartenmaßstab und eigener Maßstab</dt><dd>In <strong>Seite &amp; Raster</strong> unter <strong>Bauplan</strong> geht jeder Maßstab bis 1:1.000.000, bei „Eigener 1&nbsp;:“ frei eingetippt (z.&nbsp;B. 2350). Liegt eine Karte auf der Seite, steht ihr Maßstab als „Karte 1:…“ oben in der Liste. Über 1:500 zeigen Bemaßung, X, Y, Breite, Höhe und Offset Meter.</dd>
         <dt>Genaue Länge</dt><dd>Beim Zeichnen die Länge eintippen und Enter: <strong>4,5</strong> = 4,50&nbsp;m, Werte über 30 gelten als cm (<strong>365</strong> = 3,65&nbsp;m). Die Wand geht in die Richtung des Mauszeigers. Später: Wand anklicken und in den Eigenschaften unter <strong>Wand</strong> Länge (m) und Dicke (cm) eintragen.</dd>
         <dt>Wanddicke und Darstellung</dt><dd>In Seite &amp; Raster unter Bauplan für neue Wände (z.&nbsp;B. 24, 17,5 oder 11,5&nbsp;cm), für eine vorhandene Wand in ihren Eigenschaften. Darstellung: <strong>schraffiert</strong> (Mauerwerk), <strong>gefüllt</strong> (Beton) oder <strong>leer</strong>.</dd>
         <dt>Tür und Fenster</dt><dd>Werkzeug <strong>Tür</strong> oder <strong>Fenster</strong> und auf eine Wand klicken oder tippen. Die Öffnung wird ausgespart, die Laibungen gezeichnet; die Tür bekommt Türblatt und Schwenkbogen und schlägt zu der Wandseite auf, auf die du getippt hast. Breite für neue Türen und Fenster in Seite &amp; Raster unter Bauplan (z.&nbsp;B. 88,5 oder 101&nbsp;cm). Bei einer gewählten Tür in den Eigenschaften: Breite, <strong>Anschlag wechseln</strong> (Türangel links/rechts) und <strong>Aufschlag wechseln</strong> (zur anderen Wandseite).</dd>
@@ -41501,6 +41544,7 @@ window.origoHelpListsInit = () => {
       ['#addMap', 'Karte', 'Ausschnitt aus OpenStreetMap mit Schienen, Straßen und Gebäuden als bearbeitbare Formen (braucht Internet).'],
       ['#addCalendar', 'Kalender', 'Monatskalender für ein beliebiges Jahr als normale Tabelle.'],
       ['#addToday', 'Datum heute', 'Heutiges Datum an der Schreibmarke, sonst als neues Textfeld.'],
+      ['#addMap', 'Karte', 'Ausschnitt aus OpenStreetMap mit Schienen, Straßen und Gebäuden als bearbeitbare Formen (braucht Internet).'],
       ['#ocrOpen', 'Text erkennen', 'Foto, Scan oder PDF in ein bearbeitbares Dokument umwandeln (offline), auf Wunsch mit Linien, Formen und Bildern auf eigenen Ebenen.'],
       ['#aiDrawingOpen', 'Mit KI zeichnen', 'Motiv beschreiben, die KI zeichnet es als Formen.'],
       ['#aiWritingOpen', 'Mit KI schreiben', 'Text schreiben oder umformulieren lassen.']
@@ -44368,6 +44412,7 @@ body.toolbar-groups-all-hidden:not(.phone) .app-toolbar { padding-bottom: 4px; }
       tool('Karte einfügen …', '#addMap', { check: () => false }),
       tool('Kalender einfügen …', '#addCalendar', { check: () => false }),
       tool('Datum heute einfügen', '#addToday', { check: () => false }),
+      tool('Karte einfügen …', '#addMap', { check: () => false }),
       tool('Form einfügen …', '#addShape', { check: () => false }),
       '-',
       tool('Formel einfügen …', '#formulaOpen', { check: () => false, disabled: () => false, run: () => intoText('#formulaOpen') }),
@@ -48208,17 +48253,17 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
 
     // ---- Zahlen, Längen und Punkte lesen ----
     const show = value => formatMillimeters.format(Math.round(value * 100) / 100);
-    const unitName = () => planScale > 0 ? 'cm' : 'mm';
-    const toShown = mm => planScale > 0 ? planCm(mm) : mm;
+    const unitName = planUnit;
+    const toShown = mm => mm * planRealFactor();
     const pointText = point => 'X ' + show(toShown(point.x)) + ' · Y ' + show(toShown(point.y)) + ' ' + unitName();
     const lengthText = mm => sheetLengthText(mm, show);
     const plainNumber = text => /^[+-]?(\d+([.,]\d*)?|[.,]\d+)$/.test(text) ? Number(text.replace(',', '.')) : NaN;
     // Länge in Blatt-mm. Ohne Einheit gelten mm, auf Bauplan-Blättern echte cm; „mm“, „cm“ und „m“ gehen auch.
     function readLength(text) {
-      const match = /^(.*?)\s*(mm|cm|m)?$/i.exec(text.trim());
+      const match = /^(.*?)\s*(mm|cm|km|m)?$/i.exec(text.trim());
       const value = plainNumber(match[1]);
-      if (!match[2]) return planScale > 0 ? planMm(value) : value;
-      const real = value * { mm: 1, cm: 10, m: 1000 }[match[2].toLowerCase()];
+      if (!match[2]) return value / planRealFactor();
+      const real = value * { mm: 1, cm: 10, m: 1000, km: 1e6 }[match[2].toLowerCase()];
       return planScale > 0 ? planMm(real / 10) : real;
     }
     const readAngle = text => plainNumber(text.trim().replace(/\s*°$/, ''));
@@ -48302,7 +48347,7 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
       gap = round(width);
     } };
     const askWall = { prompt: 'Wanddicke (cm):', get: () => entryNumber(planWallDefaults.thickness), set: text => {
-      const thickness = planCm(readLength(text));
+      const thickness = Number.isFinite(plainNumber(text.trim())) ? plainNumber(text.trim()) : planCm(readLength(text));
       if (!(thickness >= 1 && thickness <= 200)) return 'Wanddicke von 1 bis 200 cm eingeben';
       planWallDefaults.thickness = Math.round(thickness * 100) / 100;
       const input = find('#planWallThickness');
@@ -48489,6 +48534,7 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
         ['Karte', 'map|landkarte|schienen', 'OpenStreetMap-Ausschnitt mit Schienen', '#addMap'],
         ['Kalender', 'kal|calendar', 'Monat und Jahr wählen, als normale Tabelle', '#addCalendar'],
         ['Datum heute', 'heute|datum|today', 'Heutiges Datum an der Schreibmarke oder als Textfeld', '#addToday'],
+        ['Karte', 'map|landkarte|schienen', 'OpenStreetMap-Ausschnitt mit Schienen', '#addMap'],
         ['Link', '', 'Webseite, E-Mail, Telefon …', '#addLink'],
         ['Formel', '', 'Brüche, Wurzeln …', '>Einfügen>Formel einfügen …'],
         ['Sonderzeichen', 'symbol', 'Zeichen wie ⌀ ° ±', '>Einfügen>Sonderzeichen/Symbol einfügen …'],
@@ -50405,7 +50451,8 @@ body.phone .format-options :is(select, button) { height: 38px; }
         rotation: 0, stroke: 0, fillColor: '#ffffff', fillOpacity: 75, customName: extra.name };
     };
     const entries = [], add = (layer, object, pair) => { if (object.width > 0) entries.push({ layer, object, pair }); };
-    add('Karte Hintergrund', field('Kartenhintergrund', { color: '#ffffff', fillColor: '#ffffff', stroke: 0, noContour: true, outline: false }));
+    add('Karte Hintergrund', field('Kartenhintergrund', { color: '#ffffff', fillColor: '#ffffff', stroke: 0, noContour: true, outline: false,
+      mapScale: map.scale, mapWidth: map.width }));   // „Bauplan → Maßstab“ bietet den Maßstab der Karte auch später an
     for (const item of map.objects) {
       const object = shape(item.parts, item.fill
         ? { customName: item.label || item.name, color: item.fill, fillColor: item.fill, outline: false, stroke: 0, noContour: true }
@@ -50473,8 +50520,12 @@ body.phone .format-options :is(select, button) { height: 38px; }
   const describe = map => `Vorschau: ${map.objects.length} Formen, ${map.nodes.toLocaleString('de-DE')} Punkte` + (map.nodes > 30000 ? ' (viel, ORIGO kann etwas langsamer werden).' : '.') + crowdedNote(map);
 
   async function insert() {
+    // Glatter Maßstab, damit Maße auf dem Blatt genau stimmen
+    setScale(Math.max(1, Math.round(scaleNumber())));
+    changed();
     if (!await load() || !dialog.open) return;
-    const single = $('mapPieces').value === 'single', map = compose(frameArea(), single);
+    const single = $('mapPieces').value === 'single', map = compose(frameArea(), single), real = $('mapReal').checked;
+    map.scale = Math.round(scaleNumber());
     const count = map.objects.length + map.houses.length;
     if (count > pieceLimit) {
       info(`Das wären ${count.toLocaleString('de-DE')} einzelne Teile, höchstens ${pieceLimit.toLocaleString('de-DE')} gehen flüssig. Kleineren Ausschnitt nehmen, Gebäude oder Hausnummern abwählen oder „Zusammengefasst“ wählen.`, true);
@@ -50510,10 +50561,13 @@ body.phone .format-options :is(select, button) { height: 38px; }
         layer.objects.push(...sets[0]);
         selectOnlyObject(single ? -1 : start);
       }
+      const measured = real && planScale !== map.scale && layers.some(layer => layer.objects.some(object => isNormDim(object) || isPlanObject(object)));
+      if (real && validPlanScale(map.scale)) { planScale = map.scale; updatePlanMode(); }
       dialog.close();
       renderDesignLayers();
       recordDocumentHistory();
-      status.textContent = `Karte eingefügt, 1 : ${Math.round(scaleNumber()).toLocaleString('de-DE')}, ${show(map.width)} × ${show(map.height)} mm` + (separate ? `, auf ${names.length} Ebenen (Schienen, Straßen, Gebäude …). Ein- und ausblenden unter „Ebenen“.` : ', alles zusammen auf einer Ebene' + (single ? '.' : ' und gruppiert.')) + crowdedNote(map);
+      status.textContent = `Karte eingefügt, 1 : ${Math.round(scaleNumber()).toLocaleString('de-DE')}, ${show(map.width)} × ${show(map.height)} mm` + (separate ? `, auf ${names.length} Ebenen (Schienen, Straßen, Gebäude …). Ein- und ausblenden unter „Ebenen“.` : ', alles zusammen auf einer Ebene' + (single ? '.' : ' und gruppiert.')) + crowdedNote(map) +
+        (real ? ` Maße zeigen jetzt echte ${planInMeters() ? 'Meter' : 'Zentimeter'}${measured ? ', auch die schon vorhandenen auf diesem Blatt' : ''}.` : '');
     } catch (error) {
       info('Die Karte konnte nicht eingefügt werden' + (error?.message ? ': ' + error.message : '.'), true);
     }
@@ -50737,7 +50791,7 @@ body.phone .format-options :is(select, button) { height: 38px; }
     corner = spin = null;
     try {
       localStorage.setItem(storeKey, JSON.stringify({ lat: center.lat, lon: center.lon, angle, northArrow: $('mapNorthArrow').checked, scale: scaleNumber(), layers: chosenLayers(), houseNumbers: chosenLayers().includes('number'),
-        railStyle: $('mapRailStyle').value, railWidth: $('mapRailWidth').value, railColor: $('mapRailColor').value, colors: $('mapColors').value, border: $('mapBorder').checked, sheetLayers: $('mapSheetLayers').value, pieces: $('mapPieces').value }));
+        railStyle: $('mapRailStyle').value, railWidth: $('mapRailWidth').value, railColor: $('mapRailColor').value, colors: $('mapColors').value, border: $('mapBorder').checked, real: $('mapReal').checked, sheetLayers: $('mapSheetLayers').value, pieces: $('mapPieces').value }));
     } catch { /* Speicher gesperrt: beim nächsten Mal Standardwerte */ }
   });
   new ResizeObserver(() => { if (dialog.open && corner === null) fitFrame(); }).observe(view);
@@ -50758,6 +50812,7 @@ body.phone .format-options :is(select, button) { height: 38px; }
     if (typeof saved.railWidth === 'string') $('mapRailWidth').value = saved.railWidth.slice(0, 8);
     $('mapBorder').checked = saved.border !== false;
     $('mapNorthArrow').checked = saved.northArrow === true;
+    $('mapReal').checked = saved.real === true;
     if (Number.isFinite(saved.angle)) angle = clamp(saved.angle, -180, 180);
     return saved.scale > 0 ? clamp(saved.scale, 100, 5e6) : 10000;
   }
