@@ -40554,9 +40554,9 @@ body.phone .phone-head .phone-help { font: 700 22px/1 system-ui, -apple-system, 
 #helpDialog .help-file button.secondary { color: var(--ft-1d5fd1, #1d5fd1); background: var(--fb-fff, #fff); border: 1px solid var(--fl-b6cbef, #b6cbef); }
 #helpDialog .help-phone { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0 4px; padding: 10px 12px; background: #eef8f1; border: 1px solid #b9dcc4; border-radius: 10px; }
 #helpDialog .help-phone div { flex: 1 1 220px; min-width: 0; }
-#helpDialog .help-phone strong { display: block; }
+#helpDialog .help-phone strong { display: block; color: #1d3a28; } /* origoPruefung20261228: lesbar auch im dunklen Design */
 #helpDialog .help-phone small { color: #4f6156; }
-#helpDialog .help-phone button { min-height: 40px; padding: 7px 14px; color: #fff; background: #1f8a4c; border: 0; border-radius: 8px; font: 600 14px/1.2 system-ui, -apple-system, sans-serif; cursor: pointer; }
+#helpDialog .help-phone button { min-height: 40px; padding: 7px 14px; color: #fff; background: #1b7a43; border: 0; border-radius: 8px; font: 600 14px/1.2 system-ui, -apple-system, sans-serif; cursor: pointer; }
 dialog.ki-qr-dialog { width: min(400px, calc(100vw - 24px)); }
 .ki-qr-dialog .ki-qr-code { width: min(240px, 70vw); margin: 12px auto 6px; }
 .ki-qr-dialog .ki-qr-code svg { display: block; width: 100%; height: auto; }
@@ -40631,6 +40631,8 @@ dialog.about-dialog::backdrop { background: #18253a70; }
 .about-dialog .about-copy { font-weight: 600; }
 .about-dialog .about-small { font-size: 12px; color: var(--ft-5a6b80, #5a6b80); text-align: left; }
 .about-dialog details summary { cursor: pointer; text-align: center; margin-top: 6px; }
+html.design-future .about-dialog .about-logo { box-sizing: border-box; padding: 8px 14px; background: #fff; border-radius: 10px; }
+html.design-future .about-dialog details summary { color: #8ab8ff; }
 .about-dialog form { margin-top: 14px; }
 .help-menu .hm-legal { margin: 4px 0 0; padding: 8px 12px 4px; border-top: 1px solid var(--fl-e3e9f2, #e3e9f2); color: var(--ft-6b778c, #6b778c); font: 12px/1.45 system-ui, -apple-system, sans-serif; }
 #helpDialog .help-legal { flex: none; padding: 7px 16px; border-top: 1px solid var(--fl-dce4ee, #dce4ee); color: var(--ft-6b778c, #6b778c); font-size: 12.5px; text-align: center; }
