@@ -52266,5 +52266,278 @@ onmessage = async ({ data }) => {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setup); else setup();
 })();
 </script>
+<style id="origoPhoneNext">
+/* iPhone-Bedienung 2: beschriftete Reiter statt Punkte, gruppierte Werkzeuge mit Namen, ein Bedienfeld zur Zeit,
+   kurze Meldungen mit „Rückgängig“. Gilt nur mit body.phone; Computer und iPad bleiben unverändert. */
+.pn-row, .pn-tray, .pn-undo, .pn-acts { display: none; }
+@media screen {
+  /* Reiter */
+  body.phone .phone-pager.pn-tabs:not([hidden]) { height: 44px; display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--phone-line); box-shadow: none; }
+  body.phone .phone-pager.pn-tabs button { display: flex; align-items: center; justify-content: center; gap: 5px; width: auto; height: 43px; color: #4b566c; font: 500 14px/1 system-ui, -apple-system, sans-serif; }
+  body.phone .phone-pager.pn-tabs button::before { display: none; }
+  body.phone .phone-pager.pn-tabs button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  body.phone .phone-pager.pn-tabs button[aria-current="true"] { color: var(--phone-accent); font-weight: 700; box-shadow: inset 0 2px var(--phone-accent); }
+  body.phone .phone-pager.pn-tabs button[aria-disabled="true"] { opacity: .45; }
+  body.phone.phone-pager-on .phone-props:not([hidden]) { padding-bottom: 46px; }
+  body.phone.phone-pager-on .workspace > aside#propertiesPanel, body.phone.phone-pager-on .workspace > .page-sidebar { padding-bottom: 54px !important; }
+  /* Das Blatt bleibt über dem Bedienfeld sichtbar. */
+  body.phone .workspace > aside#propertiesPanel, body.phone .workspace > .page-sidebar { max-height: 56dvh; }
+  /* Werkzeuge: sechs feste Plätze */
+  body.phone .phone-dock .phone-dock-track { display: none; }
+  body.phone .phone-dock .pn-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; }
+  body.phone .phone-dock .pn-row button { width: auto; min-width: 0; padding-inline: 0; font-size: clamp(10.5px, 3vw, 12px); touch-action: manipulation; }
+  body.phone .phone-dock .pn-row button span { max-width: 100%; }
+  body.phone .phone-dock .pn-row button[aria-expanded="true"] { background: var(--phone-surface-2); }
+  /* Aufgeklappte Gruppe */
+  body.phone .pn-tray:not([hidden]) { display: block; position: fixed; z-index: 1105; left: 0; right: 0; bottom: calc(var(--phone-dock) + 44px); max-height: calc(100dvh - var(--phone-dock) - 150px); overflow-y: auto; overscroll-behavior: contain; padding: 0 12px 12px; box-sizing: border-box; color: var(--phone-text); background: var(--phone-surface); border-radius: 18px 18px 0 0; box-shadow: 0 -6px 20px #0003; }
+  .pn-tray header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; min-height: 50px; padding-left: 4px; background: var(--phone-surface); }
+  .pn-tray h2 { margin: 0; font: 700 17px/1.2 system-ui, -apple-system, sans-serif; color: var(--phone-text); }
+  .pn-tray h3 { margin: 12px 4px 6px; font: 600 13px/1.2 system-ui, -apple-system, sans-serif; color: #55617a; }
+  .pn-tray header button { width: 44px; height: 44px; padding: 0; font-size: 17px; color: var(--phone-text); background: none; border: 0; }
+  .pn-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+  .pn-grid button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; aspect-ratio: 1; min-height: 0; min-width: 0; padding: 2px 1px; color: var(--phone-text); background: #fff; border: 1px solid transparent; border-radius: 12px; font: 500 clamp(10.5px, 2.95vw, 12px)/1.1 system-ui, -apple-system, sans-serif; letter-spacing: -.01em; touch-action: manipulation; }
+  .pn-grid button[aria-pressed="true"] { color: var(--phone-accent); background: #ece2ff; border-color: var(--phone-accent); }
+  .pn-grid button:disabled { opacity: .38; }
+  .pn-grid button > svg { width: 27px; height: 27px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .pn-grid button span { max-width: 100%; overflow-wrap: break-word; text-align: center; }
+  @media (orientation: landscape) and (max-height: 500px) {
+    body.phone .phone-pager.pn-tabs:not([hidden]) { height: 32px; } body.phone .phone-pager.pn-tabs button { height: 31px; }
+    body.phone .pn-tray:not([hidden]) { bottom: calc(var(--phone-dock) + 32px); max-height: calc(100dvh - var(--phone-dock) - 76px); }
+    .pn-grid { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+  }
+  /* Gewähltes Objekt: die häufigsten Befehle sofort, Maße zweispaltig */
+  body.phone .pn-acts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 0 12px 10px; }
+  .pn-acts button { min-height: 44px; padding: 0 2px; color: var(--phone-text); background: #fff; border: 0; border-radius: 10px; font: 500 13px/1.1 system-ui, -apple-system, sans-serif; }
+  .pn-acts button.del { color: #c4262e; }
+  body.phone .phone-props:not(.folded) .phone-props-rows { display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; }
+  body.phone .phone-props-rows > .phone-props-actions { grid-column: 1 / -1; }
+  /* Meldung: kurz eingeblendet statt dauernd */
+  body.phone #status#status { top: calc(var(--touch-toolbar-height, 48px) + 8px) !important; left: 10px; right: 10px; width: auto; min-height: 40px; box-sizing: border-box; display: flex; align-items: center; padding: 8px 14px !important; color: #fff; background: #1d2433; border: 0 !important; border-radius: 12px; box-shadow: 0 4px 16px #0003; font-size: 14px; transition: opacity .2s; pointer-events: none; }
+  body.phone.pn-can-undo #status#status { padding-right: 118px !important; }
+  body.phone #status#status::before { display: none; }
+  body.phone #status#status.pn-quiet { opacity: 0; pointer-events: none; }
+  body.phone.pn-can-undo .pn-undo { display: block; position: fixed; z-index: 1056; right: 12px; top: calc(var(--touch-toolbar-height, 48px) + 6px); height: 44px; padding: 0 12px; color: #cdb4ff; background: none; border: 0; font: 600 14px/1 system-ui, -apple-system, sans-serif; }
+  /* Textfeld: beim Schreiben nur Rahmen und Verschiebegriff, damit kein Punkt den Text verdeckt oder das Antippen
+     abfängt; die Größengriffe kommen zurück, sobald die Tastatur zu ist, und sind dann kleiner. */
+  body.phone .touch-handles.text-handles { --handle-dot: 10px; --handle-hit: 30px; }
+  body.phone .touch-handles.text-handles .touch-move { width: calc(44px / var(--paper-zoom, 1)); height: calc(44px / var(--paper-zoom, 1)); }
+  body.phone.phone-text-active .touch-handles.text-handles .touch-handle:not(.touch-move), body.phone.phone-text-active .text-origin-mark { display: none !important; }
+  body.phone.phone-text-active .touch-handles.text-handles .touch-move::before { width: calc(24px / var(--paper-zoom, 1)); height: calc(24px / var(--paper-zoom, 1)); }
+  /* Raster aus: Anzeige, Farbe und Deckkraft erst zeigen, wenn es an ist */
+  body.phone #snapSettings:has(#gridVisible:not(:checked)) > :not(.raster-heading):not(.raster-options):not(#snapStep):not(label:has(+ #snapStep)) { display: none !important; }
+}
+@media (prefers-reduced-motion: reduce) { body.phone #status#status { transition: none; } }
+@media print { .pn-tray, .pn-undo, .pn-acts { display: none !important; } }
+</style>
+<script id="origoPhoneNextScript">
+(() => {
+  const dock = document.querySelector('.phone-dock'), track = dock?.querySelector('.phone-dock-track');
+  const pager = document.querySelector('.phone-pager'), props = document.querySelector('.phone-props');
+  const menuButton = document.querySelector('.phone-head button[aria-label="Menü"]');
+  if (!track || !pager || !props || !menuButton) return;
+  const body = document.body;
+  const icon = path => '<svg viewBox="0 0 24 24" aria-hidden="true">' + path + '</svg>';
+  const el = (tag, className, text) => { const node = document.createElement(tag); if (tag === 'button') node.type = 'button'; if (className) node.className = className; if (text) node.textContent = text; return node; };
+
+  // Reiter: die vier Punkte bekommen Symbol und Namen. Nochmals antippen schließt die Ansicht.
+  pager.classList.add('pn-tabs');
+  const tabs = { 'Objekteigenschaften': ['Objekt', '<path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4"/>'], 'Seiten': ['Seiten', '<path d="M8 3h11v14H8zM5 7v14h11"/>'],
+    'Blatteigenschaften': ['Blatt', '<path d="M5 3h14v18H5zM5 9h14M12 9v12"/>'], 'Ebenen & Text': ['Ebenen', '<path d="M12 3 3 8l9 5 9-5zM3 13l9 5 9-5"/>'] };
+  const pagesButton = document.querySelector('.phone-bar button[aria-label="Seiten"]');
+  const closePanels = () => {
+    if (propertiesPanelOpen()) showPropertiesPanel(false);
+    body.classList.remove('phone-pages-open');
+    pagesButton?.setAttribute('aria-pressed', 'false');
+  };
+  for (const tab of pager.children) {
+    const [name, path] = tabs[tab.title] || [tab.title, ''];
+    tab.innerHTML = icon(path);
+    tab.append(name);
+    tab.addEventListener('click', event => {
+      closeTray();
+      if (tab.getAttribute('aria-disabled') === 'true') { status.textContent = 'Zuerst ein Objekt auf dem Blatt antippen.'; return; }
+      if (tab.getAttribute('aria-current') !== 'true') return;
+      event.stopImmediatePropagation();
+      if (propertiesPanelOpen() || body.classList.contains('phone-pages-open')) closePanels();
+      else props.classList.toggle('folded');
+    }, true);
+  }
+
+  // Werkzeuge: Gruppen aus den vorhandenen Knöpfen der Leiste (sie arbeiten genau wie bisher).
+  const tool = name => [...track.children].find(node => node.tagName === 'BUTTON' && !node.hasAttribute('aria-hidden') && node.getAttribute('aria-label') === name);
+  const names = { draw: ['Freihand', 'Radierer', 'Farbeimer', 'In Text', 'Kinder'],
+    shapes: ['Linie', 'Pfeil', 'Doppelpfeil', 'Dreieck', 'Rechteck', 'Vieleck', 'Ellipse', 'Bogen', 'Kreisbogen', 'Formen'] };
+  const planNames = ['Bauplan', 'Wand', 'Baumaß', 'Tür', 'Fenster', 'Öffnung', 'Träger', 'Verbinden'];
+  const placed = new Set([...names.draw, ...names.shapes, ...planNames, 'Auswahl', 'Text', 'Link']);
+  const first = ['Hand', 'Löschen', 'Format', 'Snap', 'Maß', 'Kleinmaß'];
+  // Alles Übrige (auch künftige Werkzeuge der Leiste) steht unter Ändern, damit nichts verloren geht.
+  const editNames = () => [...first, ...[...track.children].filter(node => node.tagName === 'BUTTON' && !node.hasAttribute('aria-hidden'))
+    .map(node => node.getAttribute('aria-label')).filter(name => !placed.has(name) && !first.includes(name))];
+  const byTool = list => list.map(name => ({ name: name === 'Formen' ? 'Alle Formen' : name, source: tool(name), run: () => tool(name).onclick(), kind: name === 'Formen' ? 'phone-dock-shapes' : '' }))
+    .filter(entry => entry.source && !entry.source.hidden);
+  const byId = list => list.map(([id, name]) => ({ name, source: get(id), run: () => get(id).click() })).filter(entry => entry.source);
+  const clip = [['cut', 'Aus\u00adschneiden'], ['copy', 'Kopieren'], ['paste', 'Einsetzen']].map(([command, name]) => ({ name, source: document.querySelector('[data-clipboard="' + command + '"]') }))
+    .filter(entry => entry.source).map(entry => ({ ...entry, run: () => entry.source.click() }));
+  // Der Knopf oben schneidet nur Text aus; bei Formen gilt der Befehl aus dem Objektmenü.
+  const cutEntry = () => ({ ...clip[0], off: clip[0].source.disabled && !selectedShapes().length, run: () => (clip[0].source.disabled ? get('contextCut') : clip[0].source).click() });
+  // Importieren wie im Menü Datei am Computer: alle unterstützten Dateien (PDF, DXF, SVG, Bilder, Word …) ins Blatt holen.
+  const importEntry = { name: 'Importieren', picture: icon('<g class="rh"><path class="P" d="M5 2.5h10l4 4v15h-14Z"/><path d="M15 2.5v4h4"/><path class="BS L" d="M12 9V14"/><path class="N" d="M12 18.5L8.6 13.4H15.4Z"/></g>'),
+    run: () => { const input = get('imageFile'); if (input.dataset.acceptAll) input.accept = input.dataset.acceptAll; leavePageForDrawing(); input.click(); } };
+  const gridEntry = () => ({ name: 'Raster', picture: document.querySelector('#snapSettings [data-grid-type="lines"] svg')?.outerHTML || '', pressed: get('gridVisible').checked, run: () => get('gridVisible').click() });
+  const realSize = () => ({ name: '100 %', picture: icon('<g class="rh"><rect class="P" x="2.5" y="4.5" width="19" height="15"/></g><text x="12" y="15.2" text-anchor="middle" font-size="8.5" font-weight="700" fill="#1b2a8a" stroke="none" font-family="system-ui, sans-serif">1:1</text>'),
+    pressed: Math.round(paperZoom * 100) === 100, run: () => window.origoSetZoomPercent(100) });
+  const shareItems = () => [...document.querySelectorAll('#format .light-phone button')].filter(button => !button.hidden)
+    .map(button => ({ name: button.textContent.trim(), source: button, run: () => button.click() }));
+  const groups = {
+    draw: { title: 'Zeichnen', parts: () => [['', byTool(names.draw)]] },
+    shapes: { title: 'Formen', parts: () => [['', byTool(names.shapes)]] },
+    edit: { title: 'Ändern', parts: () => [['', [cutEntry(), ...clip.slice(1), ...byTool(editNames())]], ['Bauplan', planScale > 0 ? byTool(planNames) : []]] },
+    insert: { title: 'Einfügen', parts: () => [['', byId([['addTextBox', 'Textfeld'], ['addImage', 'Bild'], ['addTable', 'Tabelle'], ['addLink', 'Link'],
+      ['formulaOpen', 'Formel'], ['symbolOpen', 'Symbol'], ['addToday', 'Datum'], ['addCalendar', 'Kalender'], ['addMap', 'Karte'], ['ocrOpen', 'Text aus Bild']])]] },
+    file: { title: 'Datei', parts: () => [['', byId([['new', 'Neu'], ['templates', 'Vorlagen'], ['open', 'Öffnen'], ['save', 'Speichern'], ['saveAs', 'Speichern unter']])],
+      ['Austauschen', [importEntry, ...byId([['print', 'Drucken']]), ...shareItems()]],
+      ['Ansicht', [...byId([['viewFitWidth', 'Ganze Breite'], ['viewFitPage', 'Ganze Seite']]), realSize(), gridEntry(), ...byId([['viewZoomLock', 'Ansicht sperren']])]]] },
+  };
+  const tray = el('section', 'pn-tray');
+  tray.hidden = true;
+  body.append(tray);
+  let openKey = '';
+  function closeTray() { if (!openKey) return; openKey = ''; tray.hidden = true; sync(); }
+  function openTray(key) {
+    if (openKey === key) return closeTray();
+    closePanels();
+    openKey = key;
+    const head = el('header'), close = el('button', '', '✕'), grids = [];
+    close.setAttribute('aria-label', 'Schließen');
+    close.onclick = closeTray;
+    head.append(el('h2', '', groups[key].title), close);
+    for (const [title, entries] of groups[key].parts()) {
+      if (!entries.length) continue;
+      if (title) grids.push(el('h3', '', title));
+      const grid = el('div', 'pn-grid');
+      for (const entry of entries) {
+        const button = el('button', entry.kind);
+        if (entry.picture) button.innerHTML = entry.picture;
+        const picture = entry.source?.querySelector('svg')?.cloneNode(true);
+        if (picture) button.append(picture);
+        button.append(el('span', '', entry.name));
+        button.disabled = entry.off ?? !!entry.source?.disabled;
+        button.setAttribute('aria-pressed', String(entry.pressed ?? entry.source?.getAttribute('aria-pressed') === 'true'));
+        button.onclick = () => { closeTray(); entry.run(); };
+        grid.append(button);
+      }
+      grids.push(grid);
+    }
+    tray.replaceChildren(head, ...grids);
+    tray.setAttribute('aria-label', groups[key].title);
+    tray.hidden = false;
+    tray.scrollTop = 0;
+    sync();
+  }
+  // Klicks bleiben im Feld: sonst schlösse der Klick ein gerade geöffnetes Menü (Vorlagen, Formen) sofort wieder.
+  tray.addEventListener('click', event => event.stopPropagation());
+  tray.addEventListener('mousedown', event => { if (event.target.closest('button')) event.preventDefault(); });
+  document.addEventListener('pointerdown', event => {
+    if (openKey && !event.target.closest?.('.pn-tray, .phone-dock, .phone-pager, .phone-head')) closeTray();
+  }, true);
+  document.addEventListener('keydown', event => { if (event.key === 'Escape') closeTray(); }, true);
+
+  const row = el('div', 'pn-row');
+  const slots = [['Auswahl', null, tool('Auswahl')], ['Zeichnen', 'draw', tool('Freihand')], ['Formen', 'shapes', tool('Formen') || tool('Rechteck')], ['Text', null, tool('Text')],
+    ['Ändern', 'edit', tool('Stutzen')], ['Einfügen', 'insert', null]].map(([name, key, source]) => {
+    const button = el('button', 'phone-dock-tool');
+    if (key) { button.setAttribute('aria-haspopup', 'true'); button.onclick = () => openTray(key); }
+    else button.onclick = () => { closeTray(); source?.onclick(); };
+    row.append(button);
+    return { name, key, source, button, shown: null };
+  });
+  // Die Wischlogik der alten Leiste greift hier nicht.
+  for (const type of ['pointerdown', 'pointerup']) row.addEventListener(type, event => event.stopPropagation());
+  dock.append(row);
+  const plus = icon('<path d="M12 5v14M5 12h14"/>');
+  let waiting = false;
+  function sync() {
+    waiting = false;
+    for (const slot of slots) {
+      const list = slot.key === 'draw' ? names.draw : slot.key === 'shapes' ? names.shapes : slot.key === 'edit' ? [...first, ...editNames(), ...planNames] : [];
+      // „Snap“ und „Bauplan“ sind Schalter, keine Werkzeuge: sie färben die Gruppe nicht ein.
+      const active = list.filter(name => !['Snap', 'Bauplan', 'Maß'].includes(name)).map(tool).find(button => button?.getAttribute('aria-pressed') === 'true');
+      const from = active || slot.source, name = active ? active.getAttribute('aria-label') : slot.name;
+      if (slot.shown !== name) {
+        slot.shown = name;
+        slot.button.innerHTML = '';
+        const picture = from?.querySelector('svg')?.cloneNode(true);
+        if (picture) slot.button.append(picture); else slot.button.innerHTML = plus;
+        slot.button.append(el('span', '', name));
+        slot.button.setAttribute('aria-label', active ? slot.name + ': ' + name : name);
+      }
+      slot.button.setAttribute('aria-pressed', String(active ? true : !slot.key && from?.getAttribute('aria-pressed') === 'true'));
+      if (slot.key) slot.button.setAttribute('aria-expanded', String(openKey === slot.key));
+      else slot.button.disabled = !!from?.disabled;
+    }
+    menuButton.setAttribute('aria-expanded', String(openKey === 'file'));
+  }
+  new MutationObserver(() => { if (!waiting) { waiting = true; requestAnimationFrame(sync); } })
+    .observe(track, { subtree: true, attributes: true, attributeFilter: ['aria-pressed', 'disabled', 'hidden'] });
+  menuButton.onclick = () => openTray('file');
+  sync();
+
+  // Gewähltes Objekt: Befehle direkt sichtbar, Maße zugeklappt, bis man sie braucht.
+  const acts = el('div', 'pn-acts');
+  for (const [name, run, kind] of [['Duplizieren', () => duplicateSelection()], ['Nach vorne', () => get('arrangeForward').click()], ['Nach hinten', () => get('arrangeBackward').click()],
+    ['Löschen', () => tool('Löschen').onclick(), 'del']]) {
+    const button = el('button', kind, name);
+    button.onclick = run;
+    acts.append(button);
+  }
+  props.querySelector('.phone-props-head').after(acts);
+  let wasHidden = true, unfolded = false;
+  props.querySelector('.phone-props-head').addEventListener('click', () => { unfolded = !props.classList.contains('folded'); });
+  new MutationObserver(() => {
+    if (wasHidden && !props.hidden && !unfolded && body.classList.contains('phone')) props.classList.add('folded');
+    wasHidden = props.hidden;
+    if (!props.hidden) closeTray();
+  }).observe(props, { attributes: true, attributeFilter: ['hidden'] });
+
+  // Kurzes Antippen eines Größengriffs am Textfeld (ohne Ziehen) meint den Text darunter: dort weiterschreiben.
+  let tap = null;
+  document.addEventListener('pointerdown', event => {
+    tap = body.classList.contains('phone') && event.isPrimary && event.target.closest?.('.text-handles .touch-handle:not(.touch-move)') ? { x: event.clientX, y: event.clientY, time: Date.now() } : null;
+  }, true);
+  document.addEventListener('pointerup', event => {
+    const start = tap;
+    tap = null;
+    if (!start || Date.now() - start.time > 350 || Math.hypot(event.clientX - start.x, event.clientY - start.y) > 6) return;
+    const field = layerStage.querySelector('.layout-object.selected [contenteditable="true"], .layout-object.selected[contenteditable="true"]');
+    const box = field?.getBoundingClientRect();
+    // Nur innerhalb des Textfelds; außen bleibt es ein Griff.
+    if (!box || start.x < box.left || start.x > box.right || start.y < box.top || start.y > box.bottom) return;
+    field.focus({ preventScroll: true });
+    body.classList.add('phone-text-active');
+    const range = document.caretRangeFromPoint?.(start.x, start.y);
+    if (range && field.contains(range.startContainer)) { getSelection().removeAllRanges(); getSelection().addRange(range); }
+    else { getSelection().selectAllChildren(field); getSelection().collapseToEnd(); }
+  });
+
+  // Meldungen: kurz zeigen; nach dem Löschen mit „Rückgängig“.
+  const undo = el('button', 'pn-undo', 'Rückgängig');
+  undo.onclick = () => { body.classList.remove('pn-can-undo'); status.classList.add('pn-quiet'); get('undo').click(); };
+  body.append(undo);
+  let timer = 0;
+  const announce = () => {
+    if (!body.classList.contains('phone')) return;
+    const text = status.textContent.trim();
+    clearTimeout(timer);
+    status.classList.toggle('pn-quiet', !text);
+    body.classList.toggle('pn-can-undo', /gelöscht|entfernt/i.test(text) && !get('undo').disabled);
+    if (!text || /^Interner Fehler/.test(text)) return;
+    timer = setTimeout(() => { status.classList.add('pn-quiet'); body.classList.remove('pn-can-undo'); }, Math.max(4000, text.length * 70));
+  };
+  new MutationObserver(announce).observe(status, { childList: true, characterData: true, subtree: true });
+  // Beim Zeichnen auf dem Blatt verdeckt keine Meldung die Stelle unter dem Finger.
+  paper.addEventListener('pointerdown', () => { if (body.classList.contains('phone') && !/^Interner Fehler/.test(status.textContent)) { status.classList.add('pn-quiet'); body.classList.remove('pn-can-undo'); } }, true);
+  announce();
+})();
+</script>
 </body>
 </html>
