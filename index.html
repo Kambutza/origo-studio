@@ -11562,10 +11562,15 @@ function sanitizeSvgDocument(root) {
   for (const element of root.querySelectorAll('script, foreignObject, iframe, object, embed, audio, video, animate, animateMotion, animateTransform, set')) {
     element.remove();
   }
+  // Nur echte SVG-Elemente: eingebettetes HTML (img, frame, input …) könnte Adressen im Internet aufrufen.
+  for (const element of [...root.querySelectorAll('*')]) if (element.namespaceURI !== svgNamespace) element.remove();
+  const outside = text => /url\(\s*['"]?\s*(?!#)|image-set|@import|\\/i.test(text);
   for (const element of [root, ...root.querySelectorAll('*')]) {
     for (const attribute of [...element.attributes]) {
       const name = attribute.name.toLowerCase();
       const value = attribute.value.trim();
+      if (!/href$/.test(name) && name !== 'style' && outside(value)) { element.removeAttribute(attribute.name); continue; }
+      if (name === 'style' && /\\|image-set/i.test(value)) { element.removeAttribute(attribute.name); continue; }
       if (name.startsWith('on')) element.removeAttribute(attribute.name);
       else if ((name === 'href' || name === 'xlink:href') && !value.startsWith('#') &&
         !/^data:image\/(?:png|jpeg|webp|gif|bmp);base64,/i.test(value)) element.removeAttribute(attribute.name);
@@ -11575,6 +11580,7 @@ function sanitizeSvgDocument(root) {
     }
   }
   for (const style of root.querySelectorAll('style')) {
+    if (/\\|image-set/i.test(style.textContent)) { style.remove(); continue; }
     style.textContent = style.textContent.replace(/@import[^;]*;?/gi, '').replace(/@font-face\s*\{[^}]*\}/gi, '')
       .replace(/url\(\s*(['"]?)(?!#)[^)]*\)/gi, 'none');
   }
