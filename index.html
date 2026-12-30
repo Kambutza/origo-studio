@@ -14336,7 +14336,7 @@ async function textDocUnzip(buffer) {
     const doc = new DOMParser().parseFromString(new TextDecoder().decode(data), 'application/xml');
     return doc.getElementsByTagName('parsererror').length ? null : doc;
   };
-  return { read, xml, has: name => entries.has(String(name).toLowerCase()) };
+  return { read, xml, names: [...entries.keys()], has: name => entries.has(String(name).toLowerCase()) };
 }
 
 const tdKids = (element, name) => element ? [...element.children].filter(child => child.localName === name) : [];
@@ -24592,6 +24592,20 @@ get('file').onchange = async event => {
     return;
   }
   const extension = /\.([a-z0-9]+)$/i.exec(file.name)?.[1]?.toLowerCase();
+  if (extension === 'zip') {
+    // Vom iPhone geteilte Zeichnung: ZIP mit einer .ori darin
+    let inner;
+    try {
+      const zip = await textDocUnzip(await file.arrayBuffer());
+      const found = zip.names.filter(name => /\.ori$/.test(name) && !/(^|\/)(\.|__macosx)/.test(name));
+      const data = found.length === 1 ? await zip.read(found[0]) : null;
+      if (data) inner = new File([data], file.name.replace(/\.zip$/i, '') + '.ori');
+      else status.textContent = found.length > 1 ? 'In der ZIP-Datei sind mehrere Zeichnungen. Bitte zuerst entpacken und dann eine .ori öffnen.' :
+        'In der ZIP-Datei ist keine ORIGO-Zeichnung (.ori).';
+    } catch { status.textContent = 'Die ZIP-Datei ist beschädigt oder unvollständig.'; }
+    if (inner) await get('file').onchange({ target: { files: [inner], value: '' } });
+    return;
+  }
   if (extension && !['ori', 'json'].includes(extension)) {
     status.textContent = isSvgFile(file) || imageMimes.includes(file.type) ?
       'Bilder bitte mit „Bild“ in die Seite einfügen.' :
@@ -41007,7 +41021,7 @@ html.design-future .about-dialog details summary { color: #8ab8ff; }
         <dt>Schließen mit ×</dt><dd>Gibt es ungespeicherte Änderungen, fragt der Browser vor dem Schließen nach („Seite verlassen?“). Das Fenster kommt vom Browser selbst und hat keinen „Speichern“-Knopf: zum Speichern „Abbrechen“ wählen und dann „Speichern“. Am iPhone/iPad gibt es diese Rückfrage nicht; dort hilft Autospeichern.</dd>
         <dt>Blatteinteilung für Plakate</dt><dd>In <strong>Seite &amp; Raster → Blatteinteilung</strong> (oder <strong>Layout → Blatteinteilung</strong>) das Blatt in Spalten und Zeilen teilen, mit Abständen und Rändern, auch ungleich breit: bei „Spaltenbreiten“ z.&nbsp;B. <strong>60 60 40</strong> oder als Verhältnis <strong>1 1 2</strong>. Solange „Seite &amp; Raster“ offen ist, lassen sich Linien und Abstände am Computer und iPad direkt auf dem Blatt ziehen. Texte, Formen und Bilder rasten an den Linien ein. Gedruckt und exportiert werden die Linien nicht. Fertige Plakate: <strong>Vorlagen → Plakat</strong>.</dd>
         <dt>Blattgröße A3, A4, A5</dt><dd>In <strong>Seite &amp; Raster → Seitenformat</strong> DIN A3, A4 oder A5, jeweils hoch oder quer. Jedes Blatt hat seine eigene Größe; gedruckt wird in dieser Größe. <strong>A3 auf einem A4-Drucker:</strong> bei einem A3-Blatt den Haken <strong>A3 auf A4 verkleinert drucken</strong> setzen. Das Blatt wird dann auf 71&nbsp;% verkleinert, ein Plan in 1:50 ist auf dem Papier etwa 1:71 (nicht mehr maßhaltig). Maßhaltig in A3: im Copyshop drucken oder als PDF speichern und dort drucken lassen.</dd>
-        <dt>Teilen (iPhone, iPad, Handy)</dt><dd>Gibt die offene Zeichnung als <code>.ori</code> an eine App weiter, zum Beispiel Telegram, WhatsApp, AirDrop oder „Dateien“: am Handy <strong>☰ → Teilen</strong>, am iPad <strong>Datei → Teilen …</strong>. Geht auch mit großen Dateien. Der andere sichert die Datei und öffnet sie in ORIGO mit <strong>Öffnen</strong>. Kann der Browser <code>.ori</code> nicht teilen, wird sie stattdessen heruntergeladen.</dd>
+        <dt>Teilen (iPhone, iPad, Handy)</dt><dd>Gibt die offene Zeichnung an eine App weiter, zum Beispiel Telegram, WhatsApp, AirDrop oder „Dateien“: am Handy <strong>☰ → Teilen</strong>, am iPad <strong>Datei → Teilen …</strong>. Geht auch mit großen Dateien. iPhone und iPad schicken sie als <code>.zip</code>, weil manche Apps <code>.ori</code> nicht annehmen. Der andere sichert die Datei und öffnet sie in ORIGO mit <strong>Öffnen</strong> (die ZIP geht direkt, ohne Entpacken). Kann der Browser nicht teilen, wird die Zeichnung stattdessen heruntergeladen.</dd>
         <dt>Senden und Empfangen</dt><dd>Überträgt das offene Dokument ohne Internet, Kabel oder E-Mail, zum Beispiel vom PC aufs Handy. Am PC <strong>Datei → Senden …</strong>: Der Bildschirm zeigt schnell wechselnde Codes. Am Handy <strong>☰ → Empfangen</strong> und den Code filmen, bis 100&nbsp;% dasteht. Das Dokument geht dann gleich auf und lässt sich weiter bearbeiten; zum Behalten dort speichern. Verpasste Codes machen nichts, einfach weiter filmen; absetzen und weitermachen geht auch. Klappt es nicht: Tempo „Sicher“ wählen, Bildschirm heller stellen, Spiegelungen vermeiden. Zurück zum PC geht es genauso (am Handy <strong>☰ → Senden</strong>, Tempo „Sicher“), wenn der PC eine Kamera hat. Gut für Briefe und einzelne Zeichnungen, große Dateien dauern lange; höchstens 10&nbsp;MB. Die Codes sind <strong>nicht verschlüsselt</strong>: Wer den Bildschirm filmt, kann mitlesen.</dd>
         <dt>Drucken</dt><dd>Druckt alle Seiten. Das Raster wird nur gedruckt, wenn „Raster mitdrucken“ an ist. Am iPhone notfalls „Speichern unter → PDF“ und dann über „Teilen → Drucken“.</dd>
         <dt>Kopieren, Einfügen, Ausschneiden</dt><dd>Für Objekte und Text, auch mit <kbd>Strg</kbd>+<kbd>C</kbd> / <kbd>V</kbd> / <kbd>X</kbd>. Die eingefügte Kopie ist eine <strong>genaue Kopie</strong> des Originals: gleiche Größe, Drehung, Farben, Linienstärke, Linienart, Füllung, Schraffur, Schrift und alle Formwerte, Gruppen bleiben Gruppen (nur eine Sperre von Position oder Größe kommt nicht mit). Sie bleibt eine echte Form und wird nicht zum Bild. Sie liegt genau 5&nbsp;mm tiefer an derselben X-Position. Fügst du dieselbe Kopie noch einmal ein, liegt jede weitere nochmals 5&nbsp;mm tiefer. <strong>Duplizieren</strong> im Kontextmenü macht dasselbe in einem Schritt. Einfügen klappt auch auf einer anderen Seite oder in einem neuen Dokument. Ist die Kopie größer als das Blatt (z. B. eine Zeichnung von A4 quer in ein neues Blatt hochkant), stellt ORIGO ein leeres Blatt selbst auf Querformat; liegt schon etwas darauf, fragt ORIGO, ob die Kopie passend verkleinert werden soll.</dd>
@@ -51772,16 +51786,24 @@ onmessage = async ({ data }) => {
     try {
       let name = documentName;
       if (!/\.ori$/i.test(name)) name = name.replace(/\.json$/i, '') + '.ori';
-      const item = new File([serializeDocument()], name, { type: 'application/octet-stream' });
+      const serialized = serializeDocument();
+      const plain = new File([serialized], name, { type: 'application/octet-stream' });
+      let item = plain;
       try {
+        // iPhone/iPad kennen .ori nicht, Telegram blieb damit bei „Sending“ stehen: dort als ZIP mit der .ori darin.
+        // Kein await davor, sonst verfällt der Fingertipp und das Teilen-Menü geht nicht auf.
+        if (appleTouchDevice) {
+          const packed = storedZip([[name, serialized]]);
+          item = new File([packed], name.replace(/\.ori$/i, '') + '.zip', { type: 'application/zip' });
+        }
         if (navigator.canShare && !navigator.canShare({ files: [item] })) throw new Error('nicht teilbar');
         // Nur die Datei, ohne Titel oder Text: sonst schicken manche Apps eine zweite Nachricht mit.
         await navigator.share({ files: [item] });
-        status.textContent = 'Geteilt: ' + name;
+        status.textContent = 'Geteilt: ' + item.name;
       } catch (error) {
         if (error?.name === 'AbortError') return;
         // Chrome auf Android lässt .ori nicht zu: als Datei sichern, verschicken geht dann aus der anderen App.
-        const url = URL.createObjectURL(item), link = document.createElement('a');
+        const url = URL.createObjectURL(plain), link = document.createElement('a');
         link.href = url; link.download = name;
         document.body.append(link); link.click(); link.remove();
         setTimeout(() => URL.revokeObjectURL(url), 60000);
