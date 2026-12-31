@@ -59,6 +59,7 @@
 | 📅 **Kalender einfügen** | Monat und Jahr wählen, der Monat liegt als normale Tabelle auf dem Blatt. Drei Stile, auch als Vorlagen. Dazu „Datum heute einfügen“. |
 | ▦ **Tabellen wie in Excel** | Zellen einzeln färben, eigene Rahmen, Datum mit wählbarer Schreibweise, Reihen durch Ziehen ausfüllen, Summe und Sortieren. |
 | 🔎 **Text erkennen** | Foto, Scan oder PDF wird ein bearbeitbares ORIGO-Dokument: jede Zeile ein Textfeld an der richtigen Stelle. Die Erkennung (PaddleOCR) läuft offline auf deinem Gerät. |
+| 🎬 **Video in Text** | Gesprochenes aus einem Video oder einer Tonaufnahme wird bearbeitbarer Text auf neuen Seiten, 30 europäische Sprachen. Die Erkennung (TinyASR) läuft auf deinem Gerät, das Video wird nicht hochgeladen. |
 | 🔒 **Deine Daten bleiben bei dir** | Alles läuft im Browser. Deine Dokumente speicherst du dort, wo du willst. |
 
 ## Vom Strich zur fertigen Werkstattzeichnung
