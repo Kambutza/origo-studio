@@ -1742,8 +1742,8 @@ body.phone .norm-dim-rail .norm-dim-scale-text { font-size: 13px; }
 .norm-dim-ghost .norm-dim-pick { fill: none; stroke: #e0662a; stroke-width: .6; stroke-linecap: round; }
 .norm-dim-ghost .norm-dim-hover { fill: none; stroke: #e0662a; stroke-width: .45; stroke-dasharray: 1.2 .9; stroke-linecap: round; }
 .norm-dim-ghost .norm-dim-point { fill: #e0662a; stroke: none; }
-#normDimSettings .controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-#normDimSettings .wide { grid-column: 1 / -1; }
+:is(#normDimSettings, #calendarSettings) .controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+:is(#normDimSettings, #calendarSettings) .wide { grid-column: 1 / -1; }
 #normDimSettings output { display: block; margin-top: 3px; padding: 5px 8px; border-radius: 6px; background: var(--fb-f2f6fb, #f2f6fb); font: 600 14px Arial, sans-serif; color: var(--ft-18253a, #18253a); }
 #normDimInfo { margin: 0; font-size: .78rem; color: var(--o-muted, #5b6b82); }
 @media print { .norm-dim-rail, .norm-dim-scale-menu, .norm-dim-ghost { display: none !important; } }
@@ -2334,7 +2334,7 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
     <p>Positive Versätze zeigen bei Eckankern ins Blatt. Beim freien Nullpunkt laufen X und Y von der linken oberen Ecke nach rechts und unten.</p>
       </section>
     <section id="textProperties" hidden><h3>Text</h3>
-      <div class="controls"><label class="wide">Schriftart<select id="propertyFont"></select></label><label>Größe (pt)<select id="propertySize"></select></label><label>Ausrichtung<select id="propertyAlignment"><option value="justifyLeft">Links</option><option value="justifyCenter">Mittig</option><option value="justifyRight">Rechts</option><option value="justifyFull">Blocksatz</option></select></label></div>
+      <div class="controls"><label class="wide">Schriftart<select id="propertyFont"></select></label><label>Größe (pt)<select id="propertySize"></select></label><label>Ausrichtung<select id="propertyAlignment"><option value="justifyLeft">Links</option><option value="justifyCenter">Mittig</option><option value="justifyRight">Rechts</option><option value="justifyFull">Blocksatz</option></select></label><button id="fitTextToBox" class="wide" type="button" title="Die Schrift wird so groß, dass der Text das Feld füllt. Das Feld bleibt, wie es ist.">Schrift an Textfeld anpassen</button></div>
     </section>
     <section id="selectedProperties" hidden><h3 id="selectedPropertiesTitle">Objekt</h3>
       <div id="objectSettings" class="object-properties" hidden>
@@ -2348,10 +2348,22 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
             <p id="planObjectInfo" class="wide"></p>
           </div>
         </details>
+        <details id="calendarSettings" open hidden>
+          <summary><svg viewBox="0 0 20 20" aria-hidden="true"><g class="rh" transform="scale(0.8333)"><path class="P" d="M3 5H21V21H3Z"/><path class="B" d="M3 5H21V10H3Z"/><path d="M8 2.5V7M16 2.5V7M9 10V21M15 10V21M3 15.5H21"/></g></svg>Kalender</summary>
+          <div class="property-card-body controls">
+            <label>Monat<select id="calendarSetMonth"></select></label>
+            <label>Jahr<input id="calendarSetYear" type="number" min="1600" max="9999" step="1" inputmode="numeric"></label>
+            <button id="calendarSetBack" type="button" title="Monat davor" aria-label="Monat davor">◀ davor</button>
+            <button id="calendarSetNext" type="button" title="Monat danach" aria-label="Monat danach">danach ▶</button>
+            <p id="calendarSetNote" class="wide"></p>
+          </div>
+        </details>
         <details id="normDimSettings" open hidden>
           <summary><svg viewBox="0 0 20 20" aria-hidden="true"><g class="rh" transform="scale(0.8333)"><path d="M3.5 4V20M20.5 4V20"/><path class="BS" d="M5 14.5H19"/><path class="N" d="M3.9 14.5L8.90 12.00L8.90 17.00Z"/><path class="N" d="M20.1 14.5L15.10 17.00L15.10 12.00Z"/><path class="L" d="M9 9.5H15"/></g></svg><span id="normDimTitle">Maß</span></summary>
           <div class="property-card-body controls">
-            <label class="wide">Maßzahl (rechnet ORIGO)<output id="normDimValue"></output></label>
+            <label class="wide layer-visibility"><input id="normDimShow" class="raster-switch" type="checkbox" role="switch">Maßzahl anzeigen</label>
+            <label id="normDimOutRow" class="wide layer-visibility" title="Für kleine Maße: Pfeile stehen außen und zeigen nach innen (DIN 406)."><input id="normDimOut" class="raster-switch" type="checkbox" role="switch">Maßpfeile außen</label>
+            <label class="wide">Maß (rechnet ORIGO)<output id="normDimValue"></output></label>
             <label>Vorsatz<input id="normDimPrefix" type="text" maxlength="16" placeholder="z. B. 4×" autocomplete="off"></label>
             <label>Nachsatz<input id="normDimSuffix" type="text" maxlength="16" placeholder="z. B. H7, ±0,1" autocomplete="off"></label>
             <label class="wide">Schrifthöhe<select id="normDimTextHeight"><option value="2.5">2,5 mm</option><option value="3.5">3,5 mm (Standard)</option><option value="5">5 mm</option><option value="7">7 mm</option></select></label>
@@ -2388,6 +2400,7 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
             <label title="Winkel zwischen den beiden Enden des Bands, gemessen am Kreismittelpunkt; 360° = geschlossener Ring">Öffnungswinkel (°)<input id="bandAngle" type="number" min="1" max="360" step="any"></label>
           </div>
           <label id="polygonSidesRow" hidden>Ecken<select id="polygonSides"><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="round">Rund</option></select></label>
+          <label id="balloonDiameterRow" class="wide" hidden>Positionsballondurchmesser (mm)<input id="balloonDiameter" type="number" min="1" max="1000" step="any"></label>
           <label id="balloonNumberRow" hidden>Positionsnummer<input id="balloonNumber" type="number" min="1" max="9999" step="1"></label>
           <label id="splitGapRow" hidden>Abstand der Innenlinien (mm)<input id="splitGap" type="number" min="0" step="any"></label>
           <div id="threadSettings" class="wide" hidden>
@@ -2413,6 +2426,7 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
           <div class="property-card-body">
             <label class="layer-visibility"><input id="objectContour" class="raster-switch" type="checkbox" role="switch">Kontur anzeigen</label>
             <label id="arrowsOutsideRow" class="layer-visibility" title="Für kleine Maße: Pfeile stehen außen und zeigen nach innen (DIN 406)." hidden><input id="objectArrowsOutside" class="raster-switch" type="checkbox" role="switch">Maßpfeile außen (kleine Maße)</label>
+            <button id="arrowToDim" type="button" class="wide" title="Aus dem früheren Doppelpfeil wird ein Maß, dessen Zahl sich mit der Länge ändert" hidden>In Maß mit Zahl umwandeln</button>
             <label id="objectPenRow" class="object-pen-row" hidden><span>Schreibwerkzeug</span><select id="objectPen"><option value="fineliner">Fineliner</option><option value="pencil">Bleistift</option><option value="ballpoint">Kugelschreiber</option><option value="fountain">Füller</option><option value="felt">Filzstift</option><option value="marker">Textmarker</option><option value="chalk">Kreide</option><option value="brushpen">Pinselstift</option><option value="stitch">Naht</option></select></label>
             <div class="object-coordinates object-line-settings">
             <label>Linienstärke<select id="objectStroke"><option value="0">0</option><option value="0.15">0,15</option><option value="0.25">0,25</option><option value="0.35">0,35</option><option value="0.5">0,5</option><option value="0.7">0,7</option><option value="1">1</option><option value="1.4">1,4</option><option value="2">2</option><option value="3">3</option></select></label>
@@ -6831,6 +6845,18 @@ function normDimFactor() {
 function normDimScaleLabel() {
   return planScale > 0 ? '1:' + planScale : normDimScale;
 }
+// Neue Maße ohne Zahl (Schalter „Maßzahl“ in der Maß-Leiste).
+var normDimPlain = false;
+// Maß von a nach b, lesbar von links nach rechts; außen = Kleinmaß mit Pfeilen außen.
+function straightNormDim(a, b, outside) {
+  const swap = b.x - a.x < -1e-9 || (Math.abs(b.x - a.x) < 1e-9 && b.y > a.y);
+  const [S, E] = swap ? [b, a] : [a, b];
+  const length = Math.hypot(E.x - S.x, E.y - S.y), r6 = value => Number(value.toFixed(6));
+  return { ...shapePreset('line'), color: '#000000', outline: true, stroke: 0.25, width: r6(length), height: 3,
+    x: r6((S.x + E.x) / 2 - length / 2), y: r6((S.y + E.y) / 2 - 1.5),
+    rotation: normalizeRotation(Math.atan2(E.y - S.y, E.x - S.x) * 180 / Math.PI),
+    normDim: 'linear', dimExt: [0, 0], dimAlign: 'parallel', ...(outside ? { dimArrowsOut: true } : {}), ...(normDimPlain ? { dimHideValue: true } : {}) };
+}
 function isNormDim(object) {
   return object?.type === 'shape' && object.shape === 'line' && normDimKinds.includes(object.normDim) && !isPlanObject(object);
 }
@@ -6848,6 +6874,8 @@ function readNormDim(item) {
   if (text(item.dimPrefix)) result.dimPrefix = text(item.dimPrefix);
   if (text(item.dimSuffix)) result.dimSuffix = text(item.dimSuffix);
   if (normDimTextHeights.includes(item.dimTextHeight)) result.dimTextHeight = item.dimTextHeight;
+  if (item.dimHideValue === true) result.dimHideValue = true;   // Maß ohne Zahl
+  if (item.dimArrowsOut === true) result.dimArrowsOut = true;   // Kleinmaß: Pfeile außen
   return result;
 }
 // Geometrie eines Maßes in Blattkoordinaten.
@@ -6906,7 +6934,9 @@ function normDimShapes(object) {
   const over = 2;                // Maßhilfslinien stehen 2 mm über die Maßlinie
   const gap = 1;                 // Abstand Maßzahl – Maßlinie
   const text = normDimText(object);
-  const tw = normDimTextWidth(text, h);
+  const plain = object.dimHideValue === true;
+  const tw = plain ? 0 : normDimTextWidth(text, h);
+  const past = plain ? over : 1 + tw;
   const r = value => Number(value.toFixed(4));
   const add = (p, v, k = 1) => ({ x: p.x + v.x * k, y: p.y + v.y * k });
   let d = '';
@@ -6936,11 +6966,11 @@ function normDimShapes(object) {
       if (length > 0.05) seg(P, add(F, v, over / length));
     }
     const len = object.width;
-    const inside = len >= 2 * L + 1.5;
+    const inside = len >= 2 * L + 1.5 && object.dimArrowsOut !== true;
     let from = S, to = E;
     if (inside) { head(S, { x: -u.x, y: -u.y }); head(E, u); }
     else { head(S, u); head(E, { x: -u.x, y: -u.y }); from = add(S, u, -(L + over)); to = add(E, u, L + over); }
-    if (tw + 2 <= len) labelAt(add(S, u, len / 2), u);
+    if (plain || tw + 2 <= len) labelAt(add(S, u, len / 2), u);
     else {
       const at = inside ? len + 1 : len + L + 1;
       labelAt(add(S, u, at + tw / 2), u);
@@ -6955,11 +6985,11 @@ function normDimShapes(object) {
       if (len >= 2 * L + tw + 2) { head(S, back); head(E, u); seg(S, E); labelAt(add(S, u, len / 2), u); }
       else {
         head(S, u); head(E, back);
-        seg(add(S, u, -(L + over)), add(E, u, L + 1 + tw));
+        seg(add(S, u, -(L + over)), add(E, u, L + past));
         labelAt(add(E, u, L + 1 + tw / 2), u);
       }
     } else if (len >= L + tw + 2) { head(E, u); seg(S, E); labelAt(add(S, u, len / 2), u); }
-    else { head(E, back); seg(S, add(E, u, L + 1 + tw)); labelAt(add(E, u, L + 1 + tw / 2), u); }
+    else { head(E, back); seg(S, add(E, u, L + past)); labelAt(add(E, u, L + 1 + tw / 2), u); }
   } else {
     const { center: C, R, a1, sweep, ext } = geometry;
     const a2 = a1 + sweep, sign = Math.sign(sweep) || 1;
@@ -6991,7 +7021,7 @@ function normDimShapes(object) {
     const m = a1 + sweep / 2;
     labelAt(pt(m, R), { x: -Math.sin(m), y: Math.cos(m) }, { x: Math.cos(m), y: Math.sin(m) });
   }
-  return { d, heads, label, text, h };
+  return { d, heads, label: plain ? null : label, text, h };
 }
 // Zeichnet ein Maß (in Blattkoordinaten) in eine SVG-Gruppe; color = andere Farbe (Vorschau).
 function appendNormDim(parent, object, color) {
@@ -7035,9 +7065,14 @@ function updateNormDimSettings(object) {
   const card = get('normDimSettings');
   if (!card) return;
   card.hidden = !isNormDim(object) || selectedShapes().length > 1;
+  window.origoDimNumberState?.();
   if (card.hidden) return;
   get('normDimTitle').textContent = normDimNames[object.normDim];
   get('normDimValue').textContent = normDimText(object);
+  get('normDimShow').checked = !object.dimHideValue;
+  get('normDimOut').checked = object.dimArrowsOut === true;
+  get('normDimOutRow').hidden = object.normDim !== 'linear';
+  for (const id of ['normDimPrefix', 'normDimSuffix', 'normDimTextHeight']) get(id).closest('label').hidden = object.dimHideValue === true;
   const active = document.activeElement;
   if (active !== get('normDimPrefix')) get('normDimPrefix').value = object.dimPrefix ?? '';
   if (active !== get('normDimSuffix')) get('normDimSuffix').value = object.dimSuffix ?? '';
@@ -9048,6 +9083,8 @@ function renderLayerSettings() {
   get('objectSettings').hidden = !object;
   updatePlanObjectSettings(object);
   updateNormDimSettings(object);
+  window.origoCalendarCard?.();
+  get('fitTextToBox').hidden = object?.type !== 'text' || /^\s*<table/.test(object.markup ?? '') || selectedShapes().length > 1;
   get('objectRemoveRow').hidden = !object;
   const textObject = object?.type === 'text' && !object.markup?.startsWith('<table>') ? object : undefined;
   if (shownTextObject !== textObject) {
@@ -9087,7 +9124,7 @@ function renderLayerSettings() {
   get('pathEditOpen').hidden = object.shape !== 'freeform';
   const groupedSize = updateGroupDimensions();
   const chordArc = object.shape === 'chordArc';
-  get('objectWidth').closest('label').hidden = joint || groupedSize || chordArc;
+  get('objectWidth').closest('label').hidden = joint || groupedSize || chordArc || balloon;
   get('objectHeightRow').hidden = line || joint || groupedSize || chordArc;
   for (const id of ['chordArcChordRow', 'chordArcHeightRow', 'chordArcRadiusRow']) get(id).hidden = !chordArc || groupedSize;
   if (chordArc) showChordArcMeasures(object);
@@ -9189,6 +9226,9 @@ function renderLayerSettings() {
   get('splitGapRow').hidden = object.shape !== 'splitRect';
   if (object.shape === 'splitRect' && document.activeElement !== get('splitGap')) get('splitGap').value = Number(splitGapValue(object).toFixed(4));
   get('balloonNumber').value = balloonNumberValue(object.balloonNumber);
+  get('balloonDiameterRow').hidden = object.shape !== 'positionBalloon';
+  get('balloonDiameter').disabled = object.lockSize === true;
+  if (object.shape === 'positionBalloon') get('balloonDiameter').value = Number(object.width.toFixed(4));
   get('objectColor').disabled = joint;
   get('lineColorButton').disabled = joint;
   // „Nur Umriss“ ist dasselbe wie „Füllung anzeigen“ aus: der Haken bleibt unsichtbar, nur der Schalter wird gezeigt.
@@ -9197,7 +9237,7 @@ function renderLayerSettings() {
   const closed = object.type === 'shape' && shapes.get(object.shape).closed;
   get('objectFillSection').hidden = !(arrow || closed);
   get('objectFillRow').hidden = !(arrow || closed);
-  get('arrowsOutsideRow').hidden = object.shape !== 'arrowBoth';
+  get('arrowsOutsideRow').hidden = get('arrowToDim').hidden = object.shape !== 'arrowBoth';
   get('objectArrowsOutside').checked = object.arrowsOutside === true;
   get('objectFillEnabled').checked = closed ? !object.outline : !object.noArrowFill;
   get('objectFillOpacity').value = object.fillOpacity ?? 100;
@@ -9518,9 +9558,9 @@ function shapePreset(shape) {
   const bolt = shape === 'symmetricWeb';
   const thread = shape === 'metricThread';
   return { type: 'shape', shape, color: '#000000', outline: true, stroke: arrow ? 0.35 : 0.7,
-    width: bolt ? 60 : thread ? 30 : shape === 'doubleLine' ? 8 : shape === 'positionBalloon' ? 15 :
+    width: bolt ? 60 : thread ? 30 : shape === 'doubleLine' ? 8 : shape === 'positionBalloon' ? 10 :
       ['square', 'polygon', 'circleSector'].includes(shape) ? 30 : 45,
-    height: bolt ? 50 : thread ? 8 : shape === 'positionBalloon' ? 15 :
+    height: bolt ? 50 : thread ? 8 : shape === 'positionBalloon' ? 10 :
       arrow ? (['arrowArc', 'leaderArrow'].includes(shape) ? 12 : 4) : 30,
     ...(bolt ? { webSpan: 10, webGap: 30 } : {}),
     ...(shape === 'splitRect' ? { width: 15, height: 100, splitGap: 35 } : {}),
@@ -19037,6 +19077,20 @@ get('objectContour').onchange = event => {
   object.noContour = !event.target.checked;
   renderLayerObjects();
 };
+get('arrowToDim').onclick = () => {
+  const list = layers[activeLayer].objects, object = list[activeObject];
+  if (object?.shape !== 'arrowBoth') return;
+  const half = object.width / 2 - (object.arrowsOutside ? outsideArrowReach : 0), angle = (object.rotation || 0) * Math.PI / 180;
+  const c = { x: object.x + object.width / 2, y: object.y + object.height / 2 }, d = { x: Math.cos(angle) * half, y: Math.sin(angle) * half };
+  const next = straightNormDim({ x: c.x - d.x, y: c.y - d.y }, { x: c.x + d.x, y: c.y + d.y }, object.arrowsOutside === true);
+  delete next.dimHideValue;
+  for (const key of ['id', 'name', 'color', 'stroke', 'groupId', 'opacity', 'lockPosition']) if (object[key] !== undefined) next[key] = object[key];
+  recordDocumentHistory();
+  list[activeObject] = next;
+  recordDocumentHistory();
+  renderDesignLayers();
+  status.textContent = 'Jetzt ein Maß mit Zahl.';
+};
 get('objectArrowsOutside').onchange = event => {
   const object = layers[activeLayer].objects[activeObject];
   if (object?.shape !== 'arrowBoth') return;
@@ -19224,6 +19278,25 @@ get('polygonSides').onchange = event => {
   delete object.edgeTrims;
   Object.assign(object, fitShapeBox(object));
   renderDesignLayers();
+};
+// Durchmesser des Positionsballons: Die Mitte bleibt stehen.
+get('balloonDiameter').onchange = event => {
+  const object = layers[activeLayer].objects[activeObject];
+  if (object?.shape !== 'positionBalloon') return;
+  const value = event.target.valueAsNumber;
+  if (!(value >= 1 && value <= 1000) || object.lockSize === true) {
+    event.target.value = object.width;
+    status.textContent = object.lockSize === true ? 'Größe gesperrt.' : 'Der Durchmesser muss zwischen 1 und 1000 mm liegen.';
+    return;
+  }
+  recordDocumentHistory();
+  object.x += (object.width - value) / 2;
+  object.y += (object.height - value) / 2;
+  object.width = object.height = value;
+  if (object.balloonLeader < value / 2 + 1) object.balloonLeader = value / 2 + 1;
+  recordDocumentHistory();
+  renderDesignLayers();
+  status.textContent = 'Positionsballondurchmesser ' + formatMillimeters.format(value) + ' mm.';
 };
 get('balloonNumber').onchange = event => {
   const object = layers[activeLayer].objects[activeObject];
@@ -21815,6 +21888,71 @@ function fitTableRowsToText() {
   growTableToText(shown, object);
   highlightObject();
 }
+
+// „Schrift an Textfeld anpassen“: gleiche Regeln wie in der Windows-Fassung (src/fit.rs). Das Feld bleibt, die Schrift wächst oder schrumpft.
+function fitTextToBox() {
+  leavePageForDrawing();
+  const layer = layers[activeLayer], object = layer?.objects[activeObject];
+  if (object?.type !== 'text' || /^\s*<table/.test(object.markup ?? '')) return;
+  if (object.flowId && object.flowCount > 1) { status.textContent = 'Dieses Textfeld ist mit anderen verbunden, der Text läuft dort weiter. Die Schriftgröße bitte oben wählen.'; return; }
+  renderDesignLayers();
+  const shown = layerStage.querySelector(`.layout-object-text[data-layer="${activeLayer}"][data-object="${activeObject}"]`);
+  const source = new DOMParser().parseFromString('<div>' + (object.markup ?? '') + '</div>', 'text/html').body.firstElementChild;
+  if (!object.markup) source.textContent = object.text ?? '';
+  if (!shown || !source.textContent.trim()) { status.textContent = 'Im Textfeld steht noch kein Text.'; return; }
+  const points = element => { const match = /^([\d.]+)(pt|px)$/.exec(element.style?.fontSize || ''); return match ? Number(match[1]) * (match[2] === 'px' ? 0.75 : 1) : 0; };
+  const texts = [], collect = document.createTreeWalker(source, NodeFilter.SHOW_TEXT);
+  while (collect.nextNode()) if (collect.currentNode.data.trim()) texts.push(collect.currentNode);
+  let top = 0;
+  for (const node of texts) {
+    let parent = node.parentElement;
+    while (parent !== source && !points(parent)) parent = parent.parentElement;
+    if (parent === source) { const span = document.createElement('span'); span.style.fontSize = '11pt'; node.replaceWith(span); span.append(node); parent = span; }
+    top = Math.max(top, points(parent));
+  }
+  // Gespeichert werden nur ganze Punkt von 4 bis 200.
+  const sized = size => {
+    const copy = source.cloneNode(true);
+    for (const element of copy.querySelectorAll('[style]')) {
+      const now = points(element), line = /^([\d.]+)mm$/.exec(element.style.lineHeight);
+      if (now) element.style.fontSize = Math.min(200, Math.max(4, Math.round(now * size / top))) + 'pt';
+      if (line) element.style.lineHeight = Math.round(line[1] * size / top * 10) / 10 + 'mm';
+    }
+    return copy.innerHTML;
+  };
+  const probe = shown.cloneNode(true), box = probe.querySelector(':scope > .object-text-editor') ?? probe;
+  probe.classList.remove('selected');
+  probe.removeAttribute('data-object');
+  probe.style.visibility = 'hidden';
+  probe.style.transform = 'none';
+  for (const element of new Set([probe, box])) { element.style.justifyContent = 'flex-start'; element.style.alignContent = 'start'; }
+  layerStage.append(probe);
+  const fits = size => {
+    if (object.lineGrid > 0 && size * 25.4 / 72 * 1.2 > object.lineGrid) return false;
+    box.innerHTML = sized(size);
+    fitTrimmedFirstLines(box);
+    if (box.scrollHeight > box.clientHeight + 1 || box.scrollWidth > box.clientWidth + 1) return false;
+    // Kein Wort wird zerteilt.
+    const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT), range = document.createRange();
+    for (let node; (node = walker.nextNode());) for (const word of node.data.matchAll(/\S+/g)) {
+      range.setStart(node, word.index);
+      range.setEnd(node, word.index + word[0].length);
+      const tops = [...range.getClientRects()].map(rect => rect.top);
+      if (Math.max(...tops) - Math.min(...tops) > 2) return false;
+    }
+    return true;
+  };
+  let low = 4, high = 201;
+  while (high - low > 1) { const middle = Math.floor((low + high) / 2); if (fits(middle)) low = middle; else high = middle; }
+  probe.remove();
+  recordDocumentHistory();
+  object.markup = sized(low);
+  recordDocumentHistory();
+  renderDesignLayers();
+  renderLayerSettings();
+  status.textContent = 'Schrift an das Textfeld angepasst: ' + low + ' pt.';
+}
+get('fitTextToBox').onclick = fitTextToBox;
 
 function updateTextProperties() {
   const cell = textPropertyCell();
@@ -29936,18 +30074,12 @@ get('pageTextFrame').onchange = event => {
       }
     }, data: {"text": "", "markup": "", "layout": {"anchor": "tl", "originX": 24, "originY": 109, "x": 24, "y": 109, "width": 162, "height": 168}, "pageOrientation": "portrait", "nextGap": 2, "tabWidth": 10, "nextTabWidth": 10, "layers": [{"name": "Ebene 1", "visible": true, "objects": [], "isBase": true}, {"name": "Ebene 2 – Brief", "visible": true, "objects": [{"type": "text", "x": 24, "y": 24, "width": 82, "height": 32, "customName": "Absender", "noContour": false, "noPrint": false, "noArrowFill": false, "lockAspect": false, "rotation": 0, "text": "Mustermann Max\n\n\nmax.mustermann@example.com\nRue de l’Exemple 1\nL-1234 Musterstadt (Luxembourg)", "markup": "<div><span style=\"font-size: 20pt;\">Mustermann Max<\/span><\/div><div><br><\/div><div><span style=\"font-size: 10pt;\"><b>max.mustermann@example.com<\/b><\/span><\/div><div><span style=\"font-size: 10pt;\">Rue de l’Exemple 1<\/span><\/div><div><span style=\"font-size: 10pt;\">L-1234 Musterstadt (Luxembourg)<\/span><\/div>"}, {"type": "text", "x": 116, "y": 37, "width": 70, "height": 38, "customName": "Empfänger", "noContour": false, "noPrint": false, "noArrowFill": false, "lockAspect": false, "rotation": 0, "text": "SOCIÉTÉ EXEMPLE\nS.A.\nService Ressources Humaines\n\n\nRue de l’Entreprise 10\nL-5678 Luxembourg", "markup": "<div><span style=\"font-size: 10pt;\"><b>SOCIÉTÉ EXEMPLE<\/b><\/span><\/div><div><span style=\"font-size: 10pt;\"><b>S.A.<\/b><\/span><\/div><div><span style=\"font-size: 10pt;\"><i>Service Ressources Humaines<\/i><\/span><\/div><div><br><\/div><div><span style=\"font-size: 10pt;\">Rue de l’Entreprise 10<\/span><\/div><div><span style=\"font-size: 10pt;\">L-5678 Luxembourg<\/span><\/div>", "verticalAlign": "bottom"}, {"type": "text", "x": 116, "y": 81, "width": 70, "height": 8, "customName": "Datum", "noContour": false, "noPrint": false, "noArrowFill": false, "lockAspect": false, "rotation": 0, "text": "08.12.2026", "markup": "<div><span style=\"font-size: 10pt;\">08.12.2026<\/span><\/div>"}, {"type": "text", "x": 24, "y": 109, "width": 162, "height": 168, "customName": "Brieftext", "noContour": false, "noPrint": false, "noArrowFill": false, "lockAspect": false, "rotation": 0, "text": "Objet : Demande de renseignements\n\n\nMadame, Monsieur,\n\n\nPar la présente, je me permets de vous contacter afin d’obtenir des informations complémentaires concernant vos services.\n\n\nJe vous serais reconnaissant de bien vouloir me faire parvenir la documentation correspondante ainsi que vos conditions actuelles.\n\n\nJe reste à votre disposition pour tout renseignement complémentaire et vous remercie par avance de l’attention que vous porterez à ma demande.\n\n\nJe vous prie d’agréer, Madame, Monsieur, l’expression de mes salutations distinguées.\n\n\n\n\n\n\nMax Mustermann\n\n\n\n\n\n\nAnnexes :\n\n\n- Document 1\n- Document 2", "markup": "<div><span style=\"font-size: 10pt;\"><b>Objet : Demande de renseignements<\/b><\/span><\/div><div><br><\/div><div><span style=\"font-size: 10pt;\">Madame, Monsieur,<\/span><\/div><div><br><\/div><div><span style=\"font-size: 10pt;\">Par la présente, je me permets de vous contacter afin d’obtenir des informations complémentaires concernant vos services.<\/span><\/div><div><br><\/div><div><span style=\"font-size: 10pt;\">Je vous serais reconnaissant de bien vouloir me faire parvenir la documentation correspondante ainsi que vos conditions actuelles.<\/span><\/div><div><br><\/div><div><span style=\"font-size: 10pt;\">Je reste à votre disposition pour tout renseignement complémentaire et vous remercie par avance de l’attention que vous porterez à ma demande.<\/span><\/div><div><br><\/div><div><span style=\"font-size: 10pt;\">Je vous prie d’agréer, Madame, Monsieur, l’expression de mes salutations distinguées.<\/span><\/div><div><br><\/div><div><br><\/div><div><br><\/div><div><span style=\"font-size: 10pt;\">Max Mustermann<\/span><\/div><div><br><\/div><div><br><\/div><div><br><\/div><div><span style=\"font-size: 8pt;\"><b><i>Annexes :<\/i><\/b><\/span><\/div><div><br><\/div><div><span style=\"font-size: 8pt;\">- Document 1<\/span><\/div><div><span style=\"font-size: 8pt;\">- Document 2<\/span><\/div>"}, {"type": "shape", "x": 5, "y": 109, "width": 3, "height": 2, "customName": "Falzmarke oben", "noContour": false, "noPrint": false, "noArrowFill": false, "lockAspect": false, "color": "#666666", "stroke": 0.35, "rotation": 0, "shape": "line", "outline": false}, {"type": "shape", "x": 5, "y": 147.5, "width": 5, "height": 2, "customName": "Lochmarke", "noContour": false, "noPrint": false, "noArrowFill": false, "lockAspect": false, "color": "#666666", "stroke": 0.35, "rotation": 0, "shape": "line", "outline": false}, {"type": "shape", "x": 5, "y": 209, "width": 3, "height": 2, "customName": "Falzmarke unten", "noContour": false, "noPrint": false, "noArrowFill": false, "lockAspect": false, "color": "#666666", "stroke": 0.35, "rotation": 0, "shape": "line", "outline": false}], "isBase": false}], "textFrame": false} }
   ];
-  for (const kind of origoCalendar.kinds) builtIn.push({ id: 'calendar-' + kind.id, name: kind.template, calendar: kind.id,
-    fill: (data, setup = { ...origoCalendar.now(), sunday: false }) => {
-      const sheet = kind.id === 'planer' ? { width: 297, height: 210 } : { width: 210, height: 297 };
-      data.layers = [{ name: standardLayerName, visible: true, isBase: true, objects: origoCalendar.placed({ ...setup, kind: kind.id }, sheet).parts }];
-    },
-    data: { ...sheet(kind.id === 'planer' ? 'landscape' : 'portrait', false), grid: { visible: false, print: false, type: 'lines', color: defaultGridColor, opacity: defaultGridOpacity } } });
   // Kategorien: die mitgelieferten Vorlagen sind fest zugeordnet, eigene Vorlagen bekommen eine frei wählbare Kategorie.
-  const categoryOrder = ['Technik', 'Büro', 'Kalender', 'Schule', 'Plakat'];
+  const categoryOrder = ['Technik', 'Büro', 'Schule', 'Plakat'];
   const ownCategory = 'Eigene';
   const builtInCategory = { 'poster-photos-a3': 'Plakat', 'poster-photos-a4': 'Plakat', 'poster-free-a3': 'Plakat', 'poster-free-a4': 'Plakat', 'write-portrait': 'Büro', 'write-landscape': 'Büro', 'letter-window': 'Büro',
     'draw-portrait': 'Technik', 'draw-landscape': 'Technik', 'draw-iso': 'Technik', 'draw-mm': 'Technik', 'draw-infinite': 'Technik', 'iso-portrait': 'Technik', 'iso-landscape': 'Technik', 'plan-50': 'Technik', 'plan-50-a3': 'Technik', 'exercise-school': 'Schule', 'exercise-ruled': 'Schule' };
-  for (const template of builtIn) template.category = template.calendar ? 'Kalender' : builtInCategory[template.id] ?? ownCategory;
+  for (const template of builtIn) template.category = builtInCategory[template.id] ?? ownCategory;
   const builtInIds = new Set(builtIn.map(template => template.id));
   const categoryOf = template => (typeof template.category === 'string' && template.category.trim()) || ownCategory;
   function grouped(list) {
@@ -30089,17 +30221,6 @@ get('pageTextFrame').onchange = event => {
   }
   const focusSoleTextSoon = () => setTimeout(focusSoleText, 0);
 
-  // Neues Dokument aus einer Kalender-Vorlage mit gewähltem Monat
-  window.origoCalendarDocument = setup => {
-    const template = builtIn.find(entry => entry.calendar === setup.kind);
-    if (!template || !mayReplaceDocument()) return false;
-    // Ein einzelner Monat soll nicht zur Startvorlage werden: „Neu“ und der nächste Start nehmen die Vorlage von vorher.
-    const last = lastTemplateId, kept = [lastKey, lastSetupKey].map(key => [key, store('getItem', key)]);
-    if (!loadTemplate({ ...template, fill: data => template.fill(data, setup) })) return false;
-    lastTemplateId = last;
-    for (const [key, value] of kept) store(value === null ? 'removeItem' : 'setItem', key, value);
-    return true;
-  };
   function loadTemplate(template) {
     let prepared;
     try {
@@ -30646,11 +30767,6 @@ get('pageTextFrame').onchange = event => {
       const data = structuredClone(template.data);
       template.fill?.(data);
       thumb = pageThumbnail(preparePage(data));
-      if (template.calendar) {
-        const { svg } = origoCalendar.picture({ ...origoCalendar.now(), kind: template.calendar }, pageDimensions(data.pageOrientation, data.pageSize), true);
-        svg.classList.add('calendar-sheet');
-        thumb.replaceChildren(svg);
-      }
       if (data.pageOrientation === 'landscape' || data.infiniteSheet) thumb.classList.add('tg-wide');
       const grid = data.grid;
       if (grid?.visible !== false && grid?.type) {
@@ -30717,7 +30833,6 @@ get('pageTextFrame').onchange = event => {
         name.textContent = template.name;
         open.append(frame, name);
         open.onclick = () => {
-          if (template.calendar) { gallery.close(); window.origoOpenCalendar(template.calendar, true); return; }
           if (!mayReplaceDocument()) return;
           gallery.close();
           if (loadTemplate(template)) status.textContent = 'Neues Dokument aus der Vorlage „' + template.name + '“.';
@@ -31127,17 +31242,7 @@ get('pageTextFrame').onchange = event => {
   arrowButton.setAttribute('aria-label', 'Pfeil');
   arrowButton.setAttribute('aria-pressed', 'false');
   arrowButton.innerHTML = '<svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><g class="rh"><path class="L" d="M20.5 20.5 9 9"/><path class="K" d="M2.8 2.8L11.99 6.34L6.34 11.99Z"/></g></svg>';
-  // Doppelpfeil: Form „Doppelpfeil“; Drücken setzt die erste Spitze, Loslassen die zweite.
-  const doubleArrowButton = document.createElement('button');
-  doubleArrowButton.type = 'button';
-  doubleArrowButton.id = 'doubleArrowTool';
-  doubleArrowButton.className = 'rail-quick';
-  origoSetVar(doubleArrowButton, '--quick-order', '1');
-  doubleArrowButton.title = 'Doppelpfeil: an der ersten Spitze drücken, ziehen, an der zweiten Spitze loslassen. Bleibt aktiv bis Esc oder Mauszeiger.';
-  doubleArrowButton.setAttribute('aria-label', 'Doppelpfeil');
-  doubleArrowButton.setAttribute('aria-pressed', 'false');
-  doubleArrowButton.innerHTML = '<svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><g class="rh"><path class="L" d="M8.5 8.5 15.5 15.5"/><path class="K" d="M2.4 2.4L10.74 5.37L5.37 10.74Z"/><path class="K" d="M21.6 21.6L13.26 18.63L18.63 13.26Z"/></g></svg>';
-  // Kleinmaß: Doppelpfeil mit Pfeilen außen (DIN 406) – von der ersten zur zweiten Maßhilfslinie ziehen.
+  // Kleinmaß: Maß mit Pfeilen außen (DIN 406) – von der ersten zur zweiten Maßhilfslinie ziehen.
   const smallDimButton = document.createElement('button');
   smallDimButton.type = 'button';
   smallDimButton.id = 'smallDimTool';
@@ -31147,7 +31252,7 @@ get('pageTextFrame').onchange = event => {
   smallDimButton.setAttribute('aria-label', 'Kleinmaß');
   smallDimButton.setAttribute('aria-pressed', 'false');
   smallDimButton.innerHTML = '<svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><g class="rh"><path d="M9 3V21M15 3V21"/><path class="BS" d="M1 12H4.5M19.5 12H23M9 12H15"/><path class="N" d="M9 12L4.00 14.70L4.00 9.30Z"/><path class="N" d="M15 12L20.00 9.30L20.00 14.70Z"/></g></svg>';
-  box.append(button, arrowButton, doubleArrowButton, smallDimButton);
+  box.append(button, arrowButton, smallDimButton);
   const separator = document.createElement('span');
   separator.className = 'rail-sep';
   separator.setAttribute('aria-hidden', 'true');
@@ -31162,10 +31267,10 @@ get('pageTextFrame').onchange = event => {
   const doubleGap = 8;
   const arrowHead = 4;
   const arrowHalfBase = arrowHead * Math.tan(Math.PI / 12);
-  const arrowMode = () => mode === 'arrow' || mode === 'arrowBoth' || mode === 'arrowOut';
-  const toolName = () => mode === 'arrowOut' ? 'Kleinmaß' : mode === 'doubleLine' ? 'Doppellinie' : mode === 'arrow' ? 'Pfeil' : mode === 'arrowBoth' ? 'Doppelpfeil' : 'Linie';
+  const arrowMode = () => mode === 'arrow' || mode === 'arrowOut';
+  const toolName = () => mode === 'arrowOut' ? 'Kleinmaß' : mode === 'doubleLine' ? 'Doppellinie' : mode === 'arrow' ? 'Pfeil' : 'Linie';
   const nextName = () => mode === 'line' ? 'Nächste Linie' : mode === 'arrow' ? 'Nächsten Pfeil' :
-    mode === 'arrowBoth' ? 'Nächsten Doppelpfeil' : mode === 'arrowOut' ? 'Nächstes Kleinmaß' : 'Nächste Doppellinie';
+    mode === 'arrowOut' ? 'Nächstes Kleinmaß' : 'Nächste Doppellinie';
   window.startLineDraw = kind => {
     mode = ['doubleLine', 'arrow', 'arrowBoth', 'arrowOut'].includes(kind) ? kind : 'line';
     arm();
@@ -31185,7 +31290,6 @@ get('pageTextFrame').onchange = event => {
     paper.classList.remove('line-tool-active');
     button.setAttribute('aria-pressed', 'false');
     arrowButton.setAttribute('aria-pressed', 'false');
-    doubleArrowButton.setAttribute('aria-pressed', 'false');
     smallDimButton.setAttribute('aria-pressed', 'false');
   }
   function arm() {
@@ -31204,11 +31308,9 @@ get('pageTextFrame').onchange = event => {
     paper.classList.add('line-tool-active');
     button.setAttribute('aria-pressed', String(mode === 'line'));
     arrowButton.setAttribute('aria-pressed', String(mode === 'arrow'));
-    doubleArrowButton.setAttribute('aria-pressed', String(mode === 'arrowBoth'));
     smallDimButton.setAttribute('aria-pressed', String(mode === 'arrowOut'));
     status.textContent = (mode === 'arrowOut' ? 'Kleinmaß: an der ersten Maßhilfslinie drücken, zur zweiten ziehen und loslassen – die Pfeile stehen außen.' :
       mode === 'arrow' ? 'Pfeil: an der Pfeilspitze drücken, den Schaft ziehen und loslassen.' :
-      mode === 'arrowBoth' ? 'Doppelpfeil: an der ersten Spitze drücken, ziehen und an der zweiten Spitze loslassen.' :
       toolName() + ': am Startpunkt drücken, zum Endpunkt ziehen und loslassen.') +
       (touchUi() ? '' : gridType === 'iso' ? ' Shift = 30°/90°/150°, Esc bricht ab.' : ' Shift = 0°/45°/90°, Esc bricht ab.');
   }
@@ -31216,13 +31318,11 @@ get('pageTextFrame').onchange = event => {
     (mode = 'line', arm())));
   arrowButton.addEventListener('click', () => (armed && mode === 'arrow' ? (disarm(), status.textContent = 'Pfeil abgebrochen.') :
     (mode = 'arrow', arm())));
-  doubleArrowButton.addEventListener('click', () => (armed && mode === 'arrowBoth' ?
-    (disarm(), status.textContent = 'Doppelpfeil abgebrochen.') : (mode = 'arrowBoth', arm())));
   smallDimButton.addEventListener('click', () => (armed && mode === 'arrowOut' ?
     (disarm(), status.textContent = 'Kleinmaß abgebrochen.') : (mode = 'arrowOut', arm())));
   // Ein anderes Werkzeug beendet die Linie (und das Wiederholen per Rechtsklick).
   rail.addEventListener('click', event => {
-    if (event.target.closest('button') && !event.target.closest('#lineTool, #arrowTool, #doubleArrowTool, #smallDimTool, .sidebar-toggle')) { disarm(); repeat = false; }
+    if (event.target.closest('button') && !event.target.closest('#lineTool, #arrowTool, #smallDimTool, .sidebar-toggle')) { disarm(); repeat = false; }
   }, true);
   get('addShape')?.addEventListener('click', () => { disarm(); repeat = false; });
   const originalStartFreehand = window.startFreehandTool;
@@ -31263,7 +31363,6 @@ get('pageTextFrame').onchange = event => {
     const length = Math.hypot(end.x - start.x, end.y - start.y);
     if (arrowMode()) {
       // Spitze am Startpunkt, zeigt vom Schaftende weg; der Schaft endet an der Basis der Spitze.
-      // Doppelpfeil: dazu eine zweite Spitze am Endpunkt.
       const dx = length > 0 ? (start.x - end.x) / length : 1, dy = length > 0 ? (start.y - end.y) / length : 0;
       const head = (point, sx, sy, element) => {
         const baseX = point.x - arrowHead * sx, baseY = point.y - arrowHead * sy;
@@ -31282,9 +31381,7 @@ get('pageTextFrame').onchange = event => {
         return;
       }
       const base = head(start, dx, dy, tip);
-      const both = mode === 'arrowBoth';
-      const otherBase = both ? head(end, -dx, -dy, tip2) : end;
-      const shaftEnd = length > arrowHead * (both ? 2 : 1) ? otherBase : base;
+      const shaftEnd = length > arrowHead ? end : base;
       line.setAttribute('x1', base.x);
       line.setAttribute('y1', base.y);
       line.setAttribute('x2', shaftEnd.x);
@@ -31315,7 +31412,7 @@ get('pageTextFrame').onchange = event => {
     ghost.setAttribute('viewBox', `0 0 ${page.width} ${page.height}`);
     ghost.setAttribute('preserveAspectRatio', 'none');
     const line = document.createElementNS(ns, 'line');
-    const preset = withDrawStyle(shapePreset(mode === 'arrow' ? 'arrowRight' : mode === 'arrowBoth' || mode === 'arrowOut' ? 'arrowBoth' : 'line'));
+    const preset = withDrawStyle(shapePreset(mode === 'arrow' ? 'arrowRight' : mode === 'arrowOut' ? 'arrowBoth' : 'line'));
     line.setAttribute('stroke', preset.color);
     line.setAttribute('stroke-width', String(preset.stroke));
     line.setAttribute('stroke-linecap', arrowMode() ? 'butt' : 'round');
@@ -31328,7 +31425,7 @@ get('pageTextFrame').onchange = event => {
     if (mode === 'doubleLine') ghost.append(twin);
     const tip2 = tip.cloneNode();
     if (arrowMode()) ghost.append(tip);
-    if (mode === 'arrowBoth' || mode === 'arrowOut') ghost.append(tip2);
+    if (mode === 'arrowOut') ghost.append(tip2);
     paper.append(ghost);
     const start = doublePoint(pagePoint(event)) ?? snapPoint(pagePoint(event));
     stroke = { pointer: event.pointerId, layer, start, end: start, ghost, line, twin, tip, tip2, label };
@@ -31355,7 +31452,7 @@ get('pageTextFrame').onchange = event => {
     const end = event.type === 'pointerup' ? endPoint(event, start) : stroke.end;
     clearStroke();
     const length = Math.hypot(end.x - start.x, end.y - start.y);
-    const minimum = mode === 'arrow' ? arrowMinimumLength('arrowRight') : mode === 'arrowBoth' ? arrowMinimumLength('arrowBoth') : 0.5;
+    const minimum = mode === 'arrow' ? arrowMinimumLength('arrowRight') : 0.5;
     if (event.type !== 'pointerup' || length < minimum || layer !== layers[activeLayer]) {
       status.textContent = arrowMode() ?
         'Kein ' + toolName() + ' eingefügt – an der Pfeilspitze drücken und mindestens ' + format(minimum) + ' mm ziehen.' :
@@ -31374,11 +31471,9 @@ get('pageTextFrame').onchange = event => {
     const rounded = Math.round(length * 1000) / 1000;
     // Pfeil: Form „Pfeil nach rechts“, so gedreht, dass die Spitze (rechts) am Startpunkt liegt.
     const line = mode === 'arrowOut' ?
-      { ...shapePreset('arrowBoth'), arrowsOutside: true, width: rounded + 2 * outsideArrowReach, height: 4,
-        x: (start.x + end.x - rounded) / 2 - outsideArrowReach, y: (start.y + end.y) / 2 - 2,
-        rotation: normalizeRotation(Math.atan2(end.y - start.y, end.x - start.x) * 180 / Math.PI) } :
+      straightNormDim(start, end, true) :
       arrowMode() ?
-      { ...shapePreset(mode === 'arrowBoth' ? 'arrowBoth' : 'arrowRight'), width: rounded, height: 4,
+      { ...shapePreset('arrowRight'), width: rounded, height: 4,
         x: (start.x + end.x - length) / 2, y: (start.y + end.y) / 2 - 2,
         rotation: normalizeRotation(Math.atan2(start.y - end.y, start.x - end.x) * 180 / Math.PI) } :
       { ...withDrawStyle(shapePreset('line')), width: rounded, height: 4,
@@ -31425,7 +31520,7 @@ get('pageTextFrame').onchange = event => {
     status.textContent = name + ' beendet.';
   }, true);
   // Seitenleiste eingeklappt/ausgeklappt: Knopf bleibt benutzbar.
-  new MutationObserver(() => { if (rail.classList.contains('sidebar-collapsed')) { box.inert = false; button.inert = false; arrowButton.inert = false; doubleArrowButton.inert = false; } })
+  new MutationObserver(() => { if (rail.classList.contains('sidebar-collapsed')) { box.inert = false; button.inert = false; arrowButton.inert = false; } })
     .observe(rail, { attributes: true, attributeFilter: ['class'] });
 })();
 
@@ -32974,7 +33069,34 @@ window.origoDoubleLine = (() => {
   const scaleText = document.createElement('b');
   scaleText.className = 'norm-dim-scale-text';
   scaleButton.prepend(scaleText);
-  rail.append(sep(), scaleButton);
+  const numberButton = makeButton('normDimNumber', 'Maßzahl', '',
+    '<g class="rh"><path d="M3 11V21M21 11V21"/><path class="BS" d="M6 17H18"/><path class="N" d="M3.4 17L8 14.6V19.4Z"/><path class="N" d="M20.6 17L16 14.6V19.4Z"/><path class="L" d="M8.2 4.6 10 3.2V10.5M13 4.6C13.4 2.4 17 2.6 16.6 5.2C16.4 7 13.6 8.4 13 10.5H17"/></g>');
+  // Gilt für das ausgewählte Maß, sonst für alle neuen Maße.
+  const chosenDims = () => (selectedShapes().length ? selectedShapes() : [layers[activeLayer]?.objects[activeObject]]).filter(object => object && isNormDim(object));
+  window.origoDimNumberState = () => {
+    const picked = chosenDims();
+    const on = picked.length ? !picked[0].dimHideValue : !normDimPlain;
+    if (numberButton.getAttribute('aria-pressed') !== String(on)) numberButton.setAttribute('aria-pressed', String(on));
+    const title = 'Maßzahl ' + (on ? 'wird angezeigt' : 'ist ausgeblendet') + ': ' + (picked.length ? 'ausgewähltes Maß' : 'neue Maße') + ' umschalten';
+    if (numberButton.title !== title) numberButton.title = title;
+  };
+  window.origoSetDimNumber = (objects, on) => {
+    recordDocumentHistory();
+    for (const object of objects) { if (on) delete object.dimHideValue; else object.dimHideValue = true; }
+    recordDocumentHistory();
+    renderDesignLayers();
+    window.origoDimNumberState();
+    status.textContent = on ? 'Maß mit Zahl. Sie ändert sich mit der Länge.' : 'Maß ohne Zahl.';
+  };
+  numberButton.onclick = () => {
+    const picked = chosenDims();
+    if (picked.length) { window.origoSetDimNumber(picked, Boolean(picked[0].dimHideValue)); return; }
+    normDimPlain = !normDimPlain;
+    window.origoDimNumberState();
+    status.textContent = normDimPlain ? 'Neue Maße kommen ohne Zahl.' : 'Neue Maße kommen mit Zahl.';
+  };
+  rail.append(sep(), numberButton, scaleButton);
+  window.origoDimNumberState();
   const phoneToggle = makeButton('normDimPhoneToggle', 'Maß', 'Bemaßung nach Norm: Länge, Abstand, Winkel, Durchmesser, Radius, Bogen',
     '<g class="rh"><path d="M3.5 4V20M20.5 4V20"/><path class="BS" d="M5 14.5H19"/><path class="N" d="M3.9 14.5L8.90 12.00L8.90 17.00Z"/><path class="N" d="M20.1 14.5L15.10 17.00L15.10 12.00Z"/><path class="L" d="M9 9.5H15"/></g>');
   phoneToggle.classList.add('snap-phone-toggle');
@@ -33294,7 +33416,7 @@ window.origoDoubleLine = (() => {
       rotation: normalizeRotation(Math.atan2(E.y - S.y, E.x - S.x) * 180 / Math.PI) };
   }
   const dimObject = (kind, S, E, extra) => ({ ...shapePreset('line'), color: '#000000', outline: true, stroke: 0.25,
-    ...lineFields(S, E), normDim: kind, ...extra });
+    ...lineFields(S, E), normDim: kind, ...extra, ...(normDimPlain ? { dimHideValue: true } : {}) });
   // Schenkel eines Winkels: wie weit endet er vom Maßbogen (Radius R) entfernt?
   function legExt(vertex, direction, segment, R) {
     const t = segment.map(point => dot(minus(point, vertex), direction));
@@ -33775,7 +33897,7 @@ window.origoDoubleLine = (() => {
         const object = layer.objects[Number(element.dataset.object)];
         if (!isNormDim(object)) continue;
         const signature = [object.x, object.y, object.width, object.height, object.rotation, object.dimExt?.join('/'), object.dimSweep,
-          object.stroke, object.color, object.dimPrefix, object.dimSuffix, object.dimTextHeight, object.lineStyle, factor, planScale].join('|');
+          object.stroke, object.color, object.dimPrefix, object.dimSuffix, object.dimTextHeight, object.dimHideValue, object.dimArrowsOut, object.lineStyle, factor, planScale].join('|');
         if (drawn.get(element) === signature) continue;
         drawn.set(element, signature);
         setObjectBox(element, object);
@@ -33807,6 +33929,9 @@ window.origoDoubleLine = (() => {
     renderDesignLayers();
     if (message) status.textContent = message(object);
   };
+  get('normDimShow').onchange = event => { if (isNormDim(selected())) window.origoSetDimNumber([selected()], event.target.checked); };
+  get('normDimOut').onchange = event => change(object => { if (event.target.checked) object.dimArrowsOut = true; else delete object.dimArrowsOut; },
+    object => object.dimArrowsOut ? 'Maßpfeile stehen jetzt außen.' : 'Maßpfeile stehen jetzt innen, wenn Platz ist.');
   for (const [id, key] of [['normDimPrefix', 'dimPrefix'], ['normDimSuffix', 'dimSuffix']]) {
     get(id)?.addEventListener('change', event => change(object => {
       const value = event.target.value.trim().slice(0, 16);
@@ -37546,7 +37671,7 @@ window.addEventListener('error', event => {
     { name: 'Löschen', title: 'Ausgewählte Objekte löschen', kind: 'phone-dock-delete',
       icon: svgNode('<g class="rh"><path class="R" d="M3 6 6 3 12 9 18 3 21 6 15 12 21 18 18 21 12 15 6 21 3 18 9 12Z"/></g>'),
       run: () => { if (!removeSelectedObjects()) status.textContent = 'Kein Objekt ausgewählt.'; }, pressed: () => false }];
-  for (const [key, name] of [['eraserTool', 'Radierer'], ['freehandQuick', 'Freihand'], ['freehandToText', 'In Text'], ['lineTool', 'Linie'], ['arrowTool', 'Pfeil'], ['doubleArrowTool', 'Doppelpfeil'], ['smallDimTool', 'Kleinmaß'],
+  for (const [key, name] of [['eraserTool', 'Radierer'], ['freehandQuick', 'Freihand'], ['freehandToText', 'In Text'], ['lineTool', 'Linie'], ['arrowTool', 'Pfeil'], ['smallDimTool', 'Kleinmaß'],
     ['triangle', 'Dreieck'], ['rect', 'Rechteck'], ['polygon', 'Vieleck'], ['ellipse', 'Ellipse'], ['ellipseArc', 'Bogen'],
     ['chordArc', 'Kreisbogen'], ['trimTool', 'Stutzen'], ['trimFixTool', 'Schnell stutzen'], ['extendTool', 'Verlängern'], ['offsetTool', 'Offset'], ['explodeTool', 'Zerlegen'], ['cornerTool', 'Kante brechen'], ['bucketTool', 'Farbeimer'], ['formatTool', 'Format'], ['snapPhoneToggle', 'Snap'], ['normDimPhoneToggle', 'Maß']]) {
     const source = railTool(key);
@@ -40924,7 +41049,7 @@ html.design-future .about-dialog details summary { color: #8ab8ff; }
     <p class="help-tip"><strong>iPhone/iPad:</strong> Die heruntergeladenen Dateien liegen in der App <em>Dateien</em> unter „Downloads“. Von dort kannst du sie im Chat der KI anhängen (Büroklammer bzw. „+“).</p>
     <div id="helpKiBuiltin" hidden>
       <h3>KI direkt in ORIGO</h3>
-      <p>In der Werkzeugleiste gibt es zusätzlich <strong>Mit KI zeichnen</strong> (Stift mit Stern) und <strong>Mit KI schreiben</strong> (Blatt mit Stern). Damit beschreibst du kurz, was du brauchst, und ORIGO fügt das Ergebnis direkt in das Blatt ein. Dafür muss ORIGO mit der lokalen KI gestartet sein.</p>
+      <p>In der Werkzeugleiste gibt es zusätzlich <strong>Mit KI schreiben</strong> (Blatt mit Stern). Damit beschreibst du kurz, was du brauchst, und ORIGO fügt das Ergebnis direkt in das Blatt ein. Dafür muss ORIGO mit der lokalen KI gestartet sein.</p>
     </div>
   </section>
 
@@ -41028,7 +41153,7 @@ html.design-future .about-dialog details summary { color: #8ab8ff; }
         <dt>Drucken</dt><dd>Druckt alle Seiten. Das Raster wird nur gedruckt, wenn „Raster mitdrucken“ an ist. Am iPhone notfalls „Speichern unter → PDF“ und dann über „Teilen → Drucken“.</dd>
         <dt>Kopieren, Einfügen, Ausschneiden</dt><dd>Für Objekte und Text, auch mit <kbd>Strg</kbd>+<kbd>C</kbd> / <kbd>V</kbd> / <kbd>X</kbd>. Die eingefügte Kopie ist eine <strong>genaue Kopie</strong> des Originals: gleiche Größe, Drehung, Farben, Linienstärke, Linienart, Füllung, Schraffur, Schrift und alle Formwerte, Gruppen bleiben Gruppen (nur eine Sperre von Position oder Größe kommt nicht mit). Sie bleibt eine echte Form und wird nicht zum Bild. Sie liegt genau 5&nbsp;mm tiefer an derselben X-Position. Fügst du dieselbe Kopie noch einmal ein, liegt jede weitere nochmals 5&nbsp;mm tiefer. <strong>Duplizieren</strong> im Kontextmenü macht dasselbe in einem Schritt. Einfügen klappt auch auf einer anderen Seite oder in einem neuen Dokument. Ist die Kopie größer als das Blatt (z. B. eine Zeichnung von A4 quer in ein neues Blatt hochkant), stellt ORIGO ein leeres Blatt selbst auf Querformat; liegt schon etwas darauf, fragt ORIGO, ob die Kopie passend verkleinert werden soll.</dd>
         <dt>Format übernehmen</dt><dd>Überträgt <strong>Schriftart, Schriftgröße, Farben, Liniendicke, Linienart und Füllung</strong> von einem Element auf andere, auch auf Tabellen. Element wählen, dann den Pinsel oben neben „Ausschneiden“ drücken (auch <strong>Bearbeiten → Format übernehmen</strong>, im Kontextmenü und am iPhone „Format“ in der Leiste unten), danach ein Element nach dem anderen anklicken. <kbd>Esc</kbd> oder „Fertig“ beendet. Jedes Element übernimmt, was es kennt: Eine Linie hat keine Schrift, ein Textfeld bekommt Linienfarbe und -dicke als Rahmen. Text, Größe und Lage bleiben. Bei Tabellen wählst du, ob die ganze Tabelle oder nur die angeklickte Zelle die Schrift bekommt.</dd>
-        <dt>Kalender</dt><dd><strong>Einfügen → Kalender einfügen …</strong> fragt nur Monat und Jahr und legt den Monat als normale Tabelle aufs Blatt. Drei Stile: <strong>Klein</strong> (mehrere Monate ordnen sich von selbst nebeneinander an), <strong>Planer</strong> (füllt das Blatt, mit Platz zum Eintragen und Anmerkungen) und <strong>Schreibschrift</strong>. Die Woche beginnt am Montag oder Sonntag. Ein Klick wählt den ganzen Kalender zum Verschieben und Vergrößern, ein Doppelklick auf eine Zelle öffnet die Tabelle zum Schreiben. Farben und Rahmen der Zellen änderst du wie in jeder Tabelle. Der nächste große Kalender kommt von selbst auf eine neue Seite. Dieselben Stile stehen unter <strong>Vorlagen → Kalender</strong>, dort entsteht ein neues Dokument.</dd>
+        <dt>Kalender</dt><dd><strong>Einfügen → Kalender einfügen …</strong> fragt nur Monat und Jahr und legt den Monat als normale Tabelle aufs Blatt. Drei Stile: <strong>Klein</strong> (mehrere Monate ordnen sich von selbst nebeneinander an), <strong>Planer</strong> (füllt das Blatt, mit Platz zum Eintragen und Anmerkungen) und <strong>Schreibschrift</strong>. Die Woche beginnt am Montag oder Sonntag. Ein Klick wählt den ganzen Kalender zum Verschieben und Vergrößern, ein Doppelklick auf eine Zelle öffnet die Tabelle zum Schreiben. Farben und Rahmen der Zellen änderst du wie in jeder Tabelle. <strong>Monat und Jahr</strong> bleiben in den Eigenschaften änderbar; Einträge und Farben bleiben bei ihrem Tag, der 31. kommt in einem Monat mit 31 Tagen wieder. Der nächste große Kalender kommt von selbst auf eine neue Seite.</dd>
         <dt>Datum heute</dt><dd><strong>Einfügen → Datum heute einfügen</strong> schreibt das heutige Datum (z.&nbsp;B. 27.12.2026) an die Schreibmarke. Schreibst du gerade nicht, entsteht ein neues Textfeld. Das Datum bleibt danach stehen, es ändert sich morgen nicht.</dd>
         <dt>Karte einfügen</dt><dd><strong>Einfügen → Karte einfügen …</strong> holt einen Ausschnitt aus OpenStreetMap als bearbeitbare Formen aufs Blatt, auf Wunsch mit Gleisen, Bahnsteigen, Bahnhofsnamen und Hausnummern (am besten bis etwa 1&nbsp;:&nbsp;5.000, darüber fehlt vielen der Platz). Ort suchen, Karte ziehen und zoomen: Nur was im blauen Rahmen liegt, wird eingefügt. Die Ecken des Rahmens ändern den Ausschnitt; Breite, Höhe und Maßstab lassen sich auch eintippen. Der runde Griff über dem Rahmen (oder „Drehen“) dreht die Karte darunter, z.&nbsp;B. bis die Gleise waagerecht liegen; „Hoch-/Querformat tauschen“ dreht den Rahmen. „Vorschau“ zeigt im Rahmen genau das Ergebnis. Mit dem Häkchen „Maße im Kartenmaßstab“ wird das Blatt wie ein Bauplan auf den Maßstab der Karte gestellt: Bemaßung, X, Y, Breite, Höhe, Wände und Offset zeigen dann echte Längen. Bei „Ebenen“ wählst du: <strong>Je Art eine</strong> legt Schienen, Straßen, Gebäude, Wasser usw. auf eigene Ebenen zum Ein- und Ausblenden, <strong>Alles zusammen</strong> legt die ganze Karte auf eine einzige Ebene. Bei „Teile“ heißt <strong>Einzeln</strong>: Jedes Gleis, jede Straße und jedes Gebäude lässt sich anklicken und mit <kbd>Entf</kbd> löschen; vorher unter „Ebenen“ die passende Ebene wählen. Kürzen: <strong>Schnell stutzen</strong> und das Stück antippen, das weg soll – es verschwindet bis zur nächsten Kreuzung, ohne Kreuzung endet die Linie am angetippten Punkt. An einer bestimmten Stelle: dort eine Linie zeichnen und mit <strong>Stutzen</strong> zuerst diese Linie, dann die Straße antippen. <strong>Zusammengefasst</strong> macht wenige große Formen: schneller bei großen Karten und auf einer Ebene als Ganzes zu verschieben. Braucht Internet: Suchwort und Ausschnitt gehen an die Server von OpenStreetMap, dein Dokument nicht. Die Quellenangabe „© OpenStreetMap-Mitwirkende“ muss auf der Karte bleiben. Meeresflächen werden nicht gefüllt.</dd>
         <dt>Rückgängig / Wiederholen</dt><dd><kbd>Strg</kbd>+<kbd>Z</kbd> / <kbd>Strg</kbd>+<kbd>Y</kbd> (Mac: <kbd>⌘</kbd>).</dd>
@@ -41100,7 +41225,7 @@ html.design-future .about-dialog details summary { color: #8ab8ff; }
         <dt>Bézier-Linie</dt><dd>Das Symbol direkt neben „Linie“ (Welle mit zwei Endpunkten, mit Knoten-Zeichen; auch unter Form einfügen → Linien und Bögen). Mit Finger, Stift oder Maus frei zeichnen und loslassen: daraus wird eine glatte, offene Kurve mit wenigen Knoten, in Farbe und Stärke wie die Linie. Anfang und Ende rasten über den <strong>Snap</strong> an (Endpunkt, Kante, Kreis, Bogen …); an einem Linien- oder Bogenende läuft die Kurve <strong>tangential</strong> weiter, auf einer Linie oder einem Radius schmiegt sie sich an. Danach Doppelklick (iPad/iPhone: doppelt tippen) zum Bearbeiten der Punkte. Das Werkzeug bleibt aktiv, bis <kbd>Esc</kbd>, der Mauszeiger oder ein anderes Werkzeug es beendet.</dd>
         <dt>Bézier-Kurve (Anfang, Ende)</dt><dd>Das Symbol neben der Bézier-Linie (Bogen mit zwei Griffen; auch unter Form einfügen → Linien und Bögen). Zuerst den <strong>Anfangspunkt</strong> anklicken, dann den <strong>Endpunkt</strong> (oder vom Anfang zum Ende ziehen). Danach die Maus bewegen bzw. mit dem Finger ziehen: die Kurve läuft durch den Zeiger und wölbt sich mit; Klicken bzw. Loslassen übernimmt. Anfang und Ende rasten über den <strong>Snap</strong> an (auch Ortho und Winkel-Fang); an einem Linien- oder Bogenende läuft die Kurve <strong>tangential</strong> weiter (<kbd>Strg</kbd> hält die Richtung frei). Danach Doppelklick (iPad/iPhone: doppelt tippen) zum Bearbeiten der Punkte und Griffe. <kbd>Esc</kbd> verwirft die angefangene Kurve, ein zweites <kbd>Esc</kbd> beendet das Werkzeug.</dd>
         <dt>Farbe und Linienstärke</dt><dd>Bei Linie, Rechteck, Dreieck, Ellipse, Vieleck, Bogen und Kreisbogen klappen beim Anwählen Strichfarbe und Linienstärke daneben auf. Standard ist Schwarz mit 0,5&nbsp;mm. Die Wahl gilt für alle neu gezeichneten Linien und Formen und bleibt gespeichert, bis du sie änderst. Bereits gezeichnete Objekte änderst du in den Eigenschaften.</dd>
-        <dt>Pfeil / Doppelpfeil</dt><dd>Stehen in der Leiste <strong>Maß</strong> (zusammen mit Kleinmaß, Pfeil mit Knick und Positionsnummer). An der (ersten) Spitze drücken und ziehen. Der Strich ist bei jedem Zoom so dick wie eine Linie mit derselben Stärke.</dd>
+        <dt>Pfeil</dt><dd>Steht in der Leiste <strong>Maß</strong> (zusammen mit Kleinmaß, Pfeil mit Knick und Positionsnummer). An der Spitze drücken und ziehen. Der Strich ist bei jedem Zoom so dick wie eine Linie mit derselben Stärke.</dd>
         <dt>Rechteck, Dreieck, Ellipse, Vieleck</dt><dd>Mit gedrückter Maus bzw. Finger aufziehen. Beim Vieleck lässt sich die Eckenzahl am Griff einstellen.</dd>
         <dt>Kreis (Mitte)</dt><dd>Auf den Mittelpunkt drücken und den Radius herausziehen; beim Ziehen stehen Radius und Durchmesser daneben. Mittelpunkt und Rand fangen auf Snap-Punkte, sonst auf das Raster. Der Kreis lässt sich danach wie jeder Kreis bemaßen (Ø, R).</dd>
         <dt>Gebogenes Band</dt><dd>Ein Ring-Ausschnitt; Innenradius, Breite und Winkel an den Griffen oder in den Eigenschaften einstellen. Bei 360° (violetten Griff ganz herumziehen) schließt sich das Band zum Ring, mit Innenradius 0 zur vollen Kreisscheibe.</dd>
@@ -41148,12 +41273,12 @@ html.design-future .about-dialog details summary { color: #8ab8ff; }
     </div></details>
     <details data-keys="maß masse bemaßen bemassung maßpfeil doppelpfeil kleinmaß kleines maß din 406 hinweispfeil hinweislinie beschriftungspfeil positionsnummer mittellinie strichpunkt durchmesser"><summary>📏 Bemaßen: Maßpfeil, Kleinmaß, Hinweispfeil</summary><div>
       <dl>
-        <dt>Maßpfeil</dt><dd>Doppelpfeil (Maß-Leiste) von Kante zu Kante ziehen, die Maßzahl als Textfeld ohne Rahmen darüber setzen. Beides gruppieren, dann bleibt es zusammen.</dd>
+        <dt>Maß mit oder ohne Zahl</dt><dd>Der Schalter <strong>Maßzahl</strong> in der Maß-Leiste gilt für neue Maße, bei einem ausgewählten Maß nur für dieses. Mit Zahl ändert sie sich mit der Länge, ohne Zahl bleiben nur Maßlinie und Pfeile. Das gleiche steht in den Eigenschaften als „Maßzahl anzeigen“.</dd>
         <dt>Pfeil mit Knick</dt><dd>Werkzeug <strong>Pfeil mit Knick</strong> in der Maß-Leiste: 1. Punkt = Pfeilspitze, 2. Punkt = Knick, 3. Punkt = Ende der Linie (klicken oder tippen). Oder wie beim normalen Pfeil: an der Spitze aufsetzen, ziehen und loslassen setzt den Knick, dann das Ende antippen. Snap, Ortho und Winkel-Fang (Shift) greifen bei jedem Punkt. Pfeil und Linie werden als Gruppe eingefügt; Esc oder der Mauszeiger beendet das Werkzeug.</dd>
-        <dt>Positionsnummer</dt><dd>Werkzeug <strong>Positionsnummer</strong> in der Maß-Leiste: 1. Punkt = Anfang der Linie, 2. Punkt = Mitte des Kreises, dann den Kreis groß ziehen (oder auf der Mitte drücken und gleich aufziehen). Die Zahl passt sich der Kreisgröße an und zählt von selbst hoch; ändern lässt sie sich in den Eigenschaften unter „Positionsnummer“.</dd>
-        <dt>Kleinmaß (unter 12&nbsp;mm)</dt><dd>Werkzeug <strong>Kleinmaß</strong> in der Maß-Leiste: von der ersten zur zweiten Maßhilfslinie ziehen – die Maßpfeile stehen außen und zeigen nach innen (DIN 406). Ein vorhandener Doppelpfeil lässt sich in den Eigenschaften mit „Maßpfeile außen“ umschalten.</dd>
-        <dt>Sehr kleines Maß (unter 3&nbsp;mm)</dt><dd>Ist auch außen kein Platz, einen <strong>Beschriftungspfeil</strong> (Form einfügen → Pfeile) auf die Stelle zeigen lassen und die Maßzahl an den waagrechten Schenkel schreiben. So auch für Hinweise wie „Ø20“ oder „M6“.</dd>
-        <dt>Positionsballon</dt><dd>Form einfügen → Pfeile → Positionsballon: Nummer im Kreis mit Hinweisstrich; Nummer und Richtung in den Eigenschaften.</dd>
+        <dt>Positionsnummer</dt><dd>Werkzeug <strong>Positionsnummer</strong> in der Maß-Leiste: 1. Punkt = Anfang der Linie, 2. Punkt = Mitte des Kreises, oder in einem Zug ziehen. Der Kreis ist 10&nbsp;mm groß; ändern in den Eigenschaften unter „Positionsballondurchmesser“. Die Zahl passt sich der Kreisgröße an und zählt von selbst hoch; ändern lässt sie sich in den Eigenschaften unter „Positionsnummer“.</dd>
+        <dt>Kleinmaß (unter 12&nbsp;mm)</dt><dd>Werkzeug <strong>Kleinmaß</strong> in der Maß-Leiste: von der ersten zur zweiten Maßhilfslinie ziehen – die Maßpfeile stehen außen und zeigen nach innen (DIN 406). Die Maßzahl lässt sich ausblenden. Ein Doppelpfeil aus einer älteren Zeichnung wird in den Eigenschaften mit „In Maß mit Zahl umwandeln“ zum Maß.</dd>
+        <dt>Sehr kleines Maß (unter 3&nbsp;mm)</dt><dd>Ist auch außen kein Platz, einen <strong>Pfeil mit Knick</strong> (Maß-Leiste) auf die Stelle zeigen lassen und die Maßzahl an den waagrechten Schenkel schreiben. So auch für Hinweise wie „Ø20“ oder „M6“.</dd>
+        <dt>Positionsballon</dt><dd>Werkzeug <strong>Positionsnummer</strong> in der Maß-Leiste: Nummer im Kreis mit Hinweisstrich; Durchmesser, Nummer und Richtung in den Eigenschaften.</dd>
         <dt>Mittellinie</dt><dd>Linie zeichnen und in den Eigenschaften die Linienart <strong>Strichpunkt</strong> wählen, Stärke 0,25&nbsp;mm.</dd>
         <dt>Gewinde (Bohrung oder Bolzen)</dt><dd>Form einfügen → Gewinde → <strong>Gewinde nach Norm</strong>: fertiges Gewinde ohne Werkstück zum Einsetzen in die eigene Zeichnung (DIN ISO 6410). In den Eigenschaften wählen: Innengewinde (Bohrung) oder Außengewinde (Bolzen), Schnitt/Seitenansicht oder Draufsicht, Sack- oder Durchgangsbohrung, Gewindeart (M, M fein, G, R/Rp, Whitworth BSW/BSF, UNC, UNF, Tr oder eigene Werte) und Größe. Außen-Ø, Kernloch-Ø, Gewindelänge und Bohrtiefe lassen sich frei überschreiben. Innen: Kernloch dick, Gewinde dünn; außen umgekehrt; Draufsicht mit Dreiviertelkreis. Die Öffnung zeigt nach rechts – mit <strong>Drehen</strong> (z.&nbsp;B. 90°) in jede Richtung stellen.</dd>
       </dl>
@@ -41347,9 +41472,8 @@ html.design-future .about-dialog details summary { color: #8ab8ff; }
       </dl>
     </div></details>
 
-    <details data-help-ai hidden data-keys="ki künstliche intelligenz ollama lokal zeichnen schreiben"><summary>✨ KI-Werkzeuge in ORIGO</summary><div>
+    <details data-help-ai hidden data-keys="ki künstliche intelligenz ollama lokal schreiben"><summary>✨ KI-Werkzeuge in ORIGO</summary><div>
       <dl>
-        <dt>Mit KI zeichnen</dt><dd>Beschreibe ein Motiv – die KI zeichnet es als bearbeitbare Formen ins Blatt.</dd>
         <dt>Mit KI schreiben</dt><dd>Lass dir einen Text schreiben oder umformulieren.</dd>
       </dl>
     </div></details>
@@ -41663,11 +41787,6 @@ window.origoHelpListsInit = () => {
       ['#shapePalette [data-shape="circleSector"]', 'Kreissektor', 'Tortenstück, Winkel einstellbar.'],
       ['#shapePalette [data-shape="symmetricWeb"]', 'Bolzen mit Kopf', 'Bolzen in Seitenansicht, Längen einstellbar.'],
       ['#shapePalette [data-shape="splitRect"]', 'Scheibe', 'Rechteck mit zwei Innenlinien (Scheibe im Schnitt).'],
-      ['#shapePalette [data-shape="arrowRight"]', 'Pfeil nach rechts', 'Blockpfeil.'],
-      ['#shapePalette [data-shape="arrowLeft"]', 'Pfeil nach links', 'Blockpfeil.'],
-      ['#shapePalette [data-shape="arrowBoth"]', 'Doppelpfeil', 'Blockpfeil mit zwei Spitzen.'],
-      ['#shapePalette [data-shape="arrowArc"]', 'Gebogener Doppelpfeil', 'Bogenförmiger Pfeil mit zwei Spitzen.'],
-      ['#shapePalette [data-shape="leaderArrow"]', 'Beschriftungspfeil', 'Hinweislinie mit Pfeilspitze.'],
       ['#shapePalette [data-shape="positionBalloon"]', 'Positionsballon', 'Kreis mit Nummer und Hinweislinie.'],
       ['#shapePalette [data-shape="line"]', 'Gerade Linie', 'Einzelne Linie.'],
       ['#shapePalette [data-shape="doubleLine"]', 'Doppellinie', 'Zwei einzelne parallele Linien. Am Ende einer Doppellinie angesetzt, schließen sich die Ecken.'],
@@ -41699,7 +41818,7 @@ window.origoHelpListsInit = () => {
       ['#normDim-radius', 'Radius R', 'Kreis oder Bogen antippen, Richtung wählen.'],
       ['#normDim-arc', 'Bogenlänge ⌒', 'Bogen antippen, Abstand des Maßbogens wählen.'],
       ['#smallDimTool', 'Kleinmaß', 'Kurzes Maß mit Pfeilen außen.'],
-      ['#doubleArrowTool', 'Doppelpfeil', 'Maßlinie mit zwei Pfeilspitzen ziehen.'],
+      ['#normDimNumber', 'Maßzahl', 'Maße mit oder ohne Zahl: gilt für ausgewählte und für neue Maße.'],
       ['#arrowTool', 'Pfeil', 'An der Spitze drücken, Schaft ziehen.'],
       ['#leaderTool', 'Pfeil mit Knick', 'Spitze, Knick, Ende anklicken (Hinweislinie).'],
       ['#balloonTool', 'Positionsnummer', 'Linie und Kreis mit fortlaufender Nummer.']
@@ -41716,7 +41835,6 @@ window.origoHelpListsInit = () => {
       ['#addToday', 'Datum heute', 'Heutiges Datum an der Schreibmarke, sonst als neues Textfeld.'],
       ['#addMap', 'Karte', 'Ausschnitt aus OpenStreetMap mit Schienen, Straßen und Gebäuden als bearbeitbare Formen (braucht Internet).'],
       ['#ocrOpen', 'Text erkennen', 'Foto, Scan oder PDF in ein bearbeitbares Dokument umwandeln (offline), auf Wunsch mit Linien, Formen und Bildern auf eigenen Ebenen.'],
-      ['#aiDrawingOpen', 'Mit KI zeichnen', 'Motiv beschreiben, die KI zeichnet es als Formen.'],
       ['#aiWritingOpen', 'Mit KI schreiben', 'Text schreiben oder umformulieren lassen.']
     ]],
     ['Text und Absatz', 'Textleiste', [
@@ -42131,7 +42249,7 @@ code { font: 8pt ui-monospace, Menlo, Consolas, monospace; }
   });
 
   // KI-Werkzeuge nur erwähnen, wenn es sie in dieser Ausgabe gibt.
-  if (document.getElementById('aiDrawingOpen') || document.getElementById('aiWritingOpen')) {
+  if (document.getElementById('aiWritingOpen')) {
     get('helpKiBuiltin').hidden = false;
     dialog.querySelector('[data-help-ai]').hidden = false;
   }
@@ -42384,7 +42502,7 @@ code { font: 8pt ui-monospace, Menlo, Consolas, monospace; }
   // Suche in „Alle Funktionen“: Groß/klein und Umlaute egal (ae = ä), auch Stichwörter (data-keys).
   // Treffer-Themen gehen auf, passende Einträge werden gelb hinterlegt und die Wörter markiert.
   const search = get('helpSearch');
-  const aiEdition = () => !!(document.getElementById('aiDrawingOpen') || document.getElementById('aiWritingOpen'));
+  const aiEdition = () => !!(document.getElementById('aiWritingOpen'));
   const sections = [...get('helpFn').querySelectorAll('details')];
   const defaults = sections.map(section => section.open);
   const fold = text => text.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
@@ -42610,7 +42728,7 @@ body.touch-ui #format > .panel-tools { order: 5; }
 })();
 </script>
 <script>
-// ---- Kleinmaß, Doppelpfeil und Pfeil stehen in der Maß-Leiste (mit Trennlinie), nicht mehr bei „Zeichnen“ ----
+// ---- Kleinmaß und Pfeil stehen in der Maß-Leiste (mit Trennlinie), nicht mehr bei „Zeichnen“ ----
 (() => {
   const rail = document.getElementById('normDimRail');
   const scale = document.getElementById('normDimScale');
@@ -42619,7 +42737,7 @@ body.touch-ui #format > .panel-tools { order: 5; }
   const sep = document.createElement('span');
   sep.className = 'snap-sep';
   sep.setAttribute('aria-hidden', 'true');
-  const moved = [['smallDimTool', 'Kleinmaß'], ['doubleArrowTool', 'Doppelpfeil'], ['arrowTool', 'Pfeil']]
+  const moved = [['smallDimTool', 'Kleinmaß'], ['arrowTool', 'Pfeil']]
     .map(([id, name]) => {
       const button = document.getElementById(id);
       if (!button) return null;
@@ -42714,7 +42832,7 @@ body.touch-ui #format > .panel-tools { order: 5; }
   // Andere Werkzeuge beenden den Knickpfeil.
   const stopLine = window.stopLineDraw;
   window.stopLineDraw = (...args) => { disarm(); return stopLine?.(...args); };
-  for (const id of ['smallDimTool', 'doubleArrowTool', 'arrowTool', 'lineTool', 'pointerTool', 'addTextBox', 'addShape'])
+  for (const id of ['smallDimTool', 'arrowTool', 'lineTool', 'pointerTool', 'addTextBox', 'addShape'])
     document.getElementById(id)?.addEventListener('click', () => disarm(), true);
   document.querySelector('.draw-rail')?.addEventListener('click', event => {
     if (event.target.closest('button') && !event.target.closest('.sidebar-toggle, .rail-grip-draw')) disarm();
@@ -42858,7 +42976,7 @@ body.touch-ui #format > .panel-tools { order: 5; }
 })();
 </script>
 <script>
-// ---- Maß-Leiste: Positionsnummer – 1. Punkt Anfang der Hinweislinie, 2. Punkt Kreismitte, 3. Kreis aufziehen ----
+// ---- Maß-Leiste: Positionsnummer – 1. Punkt Anfang der Hinweislinie, 2. Punkt Kreismitte ----
 (() => {
   const rail = document.getElementById('normDimRail');
   const after = document.getElementById('leaderTool') || document.getElementById('arrowTool');
@@ -42867,7 +42985,7 @@ body.touch-ui #format > .panel-tools { order: 5; }
   const button = document.createElement('button');
   button.type = 'button';
   button.id = 'balloonTool';
-  button.title = 'Positionsnummer: 1. Punkt Anfang der Linie, 2. Punkt Mitte des Kreises, dann den Kreis groß ziehen (Durchmesser). Die Zahl zählt von selbst hoch. Bleibt aktiv bis Esc oder Mauszeiger.';
+  button.title = 'Positionsnummer: 1. Punkt Anfang der Linie, 2. Punkt Mitte des Kreises (oder in einem Zug ziehen). Der Kreis ist 10 mm groß, ändern in den Eigenschaften. Die Zahl zählt von selbst hoch. Bleibt aktiv bis Esc oder Mauszeiger.';
   button.setAttribute('aria-label', 'Positionsnummer');
   button.setAttribute('aria-pressed', 'false');
   button.innerHTML = '<svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><g class="rh"><path d="M11.4 12.6 4.6 19.4"/><circle class="K" cx="4" cy="20" r="2"/><circle class="P" cx="15.2" cy="8.8" r="6.4"/><path class="L" d="M13.6 7.2 15.6 5.6V12.4"/></g></svg><span class="snap-cap">Pos.-Nr.</span>';
@@ -42877,7 +42995,7 @@ body.touch-ui #format > .panel-tools { order: 5; }
   let ghost = null, line = null, circle = null, text = null, label = null;
   const touchUi = () => document.body.classList.contains('touch-ui');
   const format = value => formatMillimeters.format(Math.round(value * 100) / 100);
-  const stroke = 0.35, minDiameter = 4;
+  const stroke = 0.35, radius = 5;
   const pagePoint = event => {
     const box = paper.getBoundingClientRect();
     return { x: (event.clientX - box.left) * page.width / box.width, y: (event.clientY - box.top) * page.height / box.height };
@@ -42900,10 +43018,9 @@ body.touch-ui #format > .panel-tools { order: 5; }
       if (object.shape === 'positionBalloon') max = Math.max(max, balloonNumberValue(object.balloonNumber));
     return Math.min(9999, max + 1);
   };
-  const steps = ['Anfang der Linie', 'Mitte des Kreises', 'Kreis groß ziehen (Durchmesser)'];
+  const steps = ['Anfang der Linie', 'Mitte des Kreises'];
   const prompt = () => {
-    status.textContent = 'Positionsnummer ' + nextNumber() + ': ' + (points.length + 1) + '. Punkt – ' + steps[points.length] +
-      (points.length === 2 ? '' : ' setzen') + (touchUi() ? '.' : ' (Esc beendet).');
+    status.textContent = 'Positionsnummer ' + nextNumber() + ': ' + (points.length + 1) + '. Punkt – ' + steps[points.length] + ' setzen' + (touchUi() ? '.' : ' (Esc beendet).');
   };
   const clearGhost = () => { ghost?.remove(); ghost = line = circle = text = label = null; };
   function arm() {
@@ -42928,7 +43045,7 @@ body.touch-ui #format > .panel-tools { order: 5; }
   window.stopBalloonTool = disarm;
   const stopLine = window.stopLineDraw;
   window.stopLineDraw = (...args) => { disarm(); return stopLine?.(...args); };
-  for (const id of ['smallDimTool', 'doubleArrowTool', 'arrowTool', 'leaderTool', 'lineTool', 'pointerTool', 'addTextBox', 'addShape'])
+  for (const id of ['smallDimTool', 'arrowTool', 'leaderTool', 'lineTool', 'pointerTool', 'addTextBox', 'addShape'])
     document.getElementById(id)?.addEventListener('click', () => disarm(), true);
   document.querySelector('.draw-rail')?.addEventListener('click', event => {
     if (event.target.closest('button') && !event.target.closest('.sidebar-toggle, .rail-grip-draw')) disarm();
@@ -42988,8 +43105,7 @@ body.touch-ui #format > .panel-tools { order: 5; }
     label.textContent = r > 0.2 ? 'Ø ' + format(2 * r) + ' mm' : '';
   }
   const preview = cursor => {
-    if (points.length === 1) drawGhost(points[0], cursor, 0);
-    else if (points.length === 2) drawGhost(points[0], points[1], Math.hypot(cursor.x - points[1].x, cursor.y - points[1].y));
+    if (points.length === 1) drawGhost(points[0], cursor, radius);
   };
 
   document.addEventListener('pointerdown', event => {
@@ -43004,11 +43120,10 @@ body.touch-ui #format > .panel-tools { order: 5; }
   }, true);
   document.addEventListener('pointermove', event => {
     if (!armed || (!paper.contains(event.target) && downPointer === null)) return;
-    if (!points.length) { window.origoObjectSnap?.(pagePoint(event)); return; }
-    // Beim Ziehen nach dem 2. Punkt: Mitte ist der Druckpunkt, der Kreis wächst mit.
-    if (points.length === 1 && downPointer !== null && downPoint) {
-      const cursor = pointAt(event, downPoint);
-      drawGhost(points[0], downPoint, Math.hypot(cursor.x - downPoint.x, cursor.y - downPoint.y));
+    if (!points.length) {
+      // In einem Zug: am Anfang der Linie drücken, zur Kreismitte ziehen.
+      if (downPointer !== null && downPoint) drawGhost(downPoint, pointAt(event, downPoint), radius);
+      else window.origoObjectSnap?.(pagePoint(event));
       return;
     }
     preview(pointAt(event, points[points.length - 1]));
@@ -43020,27 +43135,13 @@ body.touch-ui #format > .panel-tools { order: 5; }
     event.stopImmediatePropagation();
     try { if (paper.hasPointerCapture(event.pointerId)) paper.releasePointerCapture(event.pointerId); } catch {}
     if (event.type !== 'pointerup') return;
-    const point = pointAt(event, points[points.length - 1]);
-    if (points.length === 0) { points.push(point); preview(point); prompt(); return; }
-    if (points.length === 1) {
-      // Gedrückt auf der Mitte und gleich aufgezogen: fertig in einem Zug.
-      const dragged = downPoint ? Math.hypot(point.x - downPoint.x, point.y - downPoint.y) : 0;
-      if (downPoint && dragged * 2 >= minDiameter) {
-        points.push(downPoint);
-        finish(dragged);
-        return;
-      }
-      points.push(downPoint || point);
-      preview(points[1]);
-      prompt();
-      return;
+    if (points.length === 0 && downPoint) {
+      const end = pointAt(event, downPoint);
+      if (Math.hypot(end.x - downPoint.x, end.y - downPoint.y) > radius) { points = [downPoint, end]; finish(); return; }
+      points.push(downPoint); preview(downPoint); prompt(); return;
     }
-    const radius = Math.hypot(point.x - points[1].x, point.y - points[1].y);
-    if (radius * 2 < minDiameter) {
-      status.textContent = 'Der Kreis muss mindestens ' + format(minDiameter) + ' mm Durchmesser haben. Noch einmal weiter außen setzen.';
-      return;
-    }
-    finish(radius);
+    points.push(pointAt(event, points[0]));
+    finish();
   };
   document.addEventListener('pointerup', up, true);
   document.addEventListener('pointercancel', up, true);
@@ -43052,7 +43153,7 @@ body.touch-ui #format > .panel-tools { order: 5; }
     status.textContent = 'Positionsnummer beendet.';
   }, true);
 
-  function finish(radius) {
+  function finish() {
     const [start, center] = points;
     const layer = layers[activeLayer];
     points = [];
@@ -47978,7 +48079,7 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
   const pointer = document.getElementById('pointerTool');
   if (!pointer) return;
   const tools = '#handTool, #formatTool, #railHandTool, #brushTool, #eraserTool, #freehandQuick, #bucketTool, #lineTool, #arrowTool, ' +
-    '#doubleArrowTool, #smallDimTool, #bezierLineTool, #bezierPointsTool, #trimTool, #trimFixTool, #extendTool, #offsetTool, ' +
+    '#smallDimTool, #bezierLineTool, #bezierPointsTool, #trimTool, #trimFixTool, #extendTool, #offsetTool, ' +
     '#cornerTool, #leaderTool, #balloonTool, #planWallTool, #planDimTool, #planDoorTool, #planWindowTool, #planOpeningTool, ' +
     '#planBeamTool, #planJoinTool, #addImage, [id^="normDim-"], .draw-rail [data-rail-shape]';
   const starters = tools + ', [data-corner-kind], #shapePalette [data-shape], #addTextBox, #addTable';
@@ -48526,10 +48627,7 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
       const thickness = Number(planMm(planWallDefaults.thickness).toFixed(6));
       return { ...shapePreset('line'), color: '#000000', stroke: planScaleValue() <= 50 ? 0.5 : 0.35, ...bar(a, b, thickness), wallThickness: thickness, wallFill: planWallDefaults.fill };
     };
-    const smallDim = (a, b) => {
-      const object = bar(a, b, 4);
-      return { ...shapePreset('arrowBoth'), arrowsOutside: true, ...object, x: object.x - outsideArrowReach, width: object.width + 2 * outsideArrowReach };
-    };
+    const smallDim = (a, b) => straightNormDim(a, b, true);
     // Frage vor dem ersten Punkt: Der zuletzt benutzte Wert steht schon im Feld, Enter übernimmt ihn.
     let sides = 5, gap = 8;
     const askSides = { prompt: 'Anzahl Ecken (3–12):', get: () => String(sides), set: text => {
@@ -48564,7 +48662,6 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
         ['Linie', 'l|line', 'Startpunkt, Endpunkt oder Länge und Winkel', seg(line, { chain: true })],
         ['Doppellinie', 'dl', 'Zwei einzelne parallele Linien: Abstand, Start, Ende oder Länge', seg(null, { ask: askGap, chain: true, double: () => gap })],
         ['Pfeil', 'pf', 'Pfeilspitze, Schaftende oder Länge', seg((a, b) => ({ ...shapePreset('arrowRight'), ...bar(b, a, 4) }), { start: 'Pfeilspitze X,Y:', minimum: () => arrowMinimumLength('arrowRight') })],
-        ['Doppelpfeil', 'dpf', 'Erste Spitze, zweite Spitze oder Länge', seg((a, b) => ({ ...shapePreset('arrowBoth'), ...bar(a, b, 4) }), { start: 'Erste Spitze X,Y:', minimum: () => arrowMinimumLength('arrowBoth') })],
         ['Kleinmaß', 'kleinmass', 'Maß mit Pfeilen außen: zwei Punkte', seg(smallDim)],
         ['Rechteck', 're|rec|rectangle', 'Ecke, Gegenecke oder Breite und Höhe', box('rect')],
         ['Quadrat', 'square', 'Ecke, Seitenlänge', box('square', { square: true })],
@@ -48626,6 +48723,7 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
         ['Maß Bogen', 'mass bogen|bogenlänge', 'Bogenlänge', dim('arc')],
         ['Pfeil mit Knick', 'hinweislinie', 'Spitze, Knick, Ende', '#leaderTool'],
         ['Positionsnummer', 'pos', 'Kreis mit fortlaufender Nummer', '#balloonTool'],
+        ['Maßzahl', 'masszahl|maß ohne zahl', 'Maße mit oder ohne Zahl', '#normDimNumber'],
         ['Maßstab', 'massstab', 'Maßstab der Maßzahlen', '#normDimScale']
       ]],
       ['Bauplan', [
@@ -48737,7 +48835,6 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
         ['Formel', '', 'Brüche, Wurzeln …', '>Einfügen>Formel einfügen …'],
         ['Sonderzeichen', 'symbol', 'Zeichen wie ⌀ ° ±', '>Einfügen>Sonderzeichen/Symbol einfügen …'],
         ['Text erkennen', 'ocr', 'Aus Foto, Scan oder PDF', '#ocrOpen'],
-        ['Mit KI zeichnen', 'ki zeichnen', 'Motiv beschreiben', '#aiDrawingOpen'],
         ['Mit KI schreiben', 'ki schreiben', 'Text schreiben lassen', '#aiWritingOpen']
       ]],
       ['Text und Absatz (Textfeld anklicken, dann den Befehl)', [
@@ -51052,7 +51149,6 @@ body.phone .format-options :is(select, button) { height: 38px; }
 #calendarDialog .calendar-kind[aria-checked=true] { outline: 2px solid var(--o-accent, #1d5fd1); outline-offset: -1px; background: var(--o-accent-soft, #e7effd); }
 #calendarDialog .calendar-stage { display: grid; place-items: center; width: 100%; height: 210px; }
 #calendarDialog .calendar-paper { overflow: hidden; background: #fff; box-shadow: 0 0 0 4px #fff, 0 0 0 5px #c9d3e0; pointer-events: none; }
-.page-thumbnail > .calendar-sheet { position: absolute; inset: 0; width: 100%; height: 100%; }
 #calendarDialog .calendar-note { margin: 0; font-size: .82rem; color: var(--o-muted, #5d6b7f); }
 @media (max-width: 560px) {
   #calendarDialog { padding: 16px; }
@@ -51067,12 +51163,12 @@ body.phone .format-options :is(select, button) { height: 38px; }
 (() => {
   const dialog = get('calendarDialog'), kindsBox = get('calendarKinds'), storeKey = 'origo.calendar.v1';
   const years = { min: 1600, max: 9999 };
-  let setup, fresh = false, drawn = '';
+  let setup, drawn = '';
   get('calendarMonth').replaceChildren(...origoCalendar.months.map((name, index) => new Option(name, index + 1)));
 
-  const sheetFor = kind => fresh ? (kind === 'planer' ? { width: 297, height: 210 } : { width: 210, height: 297 }) : { width: page.width, height: page.height };
+  const sheetFor = () => ({ width: page.width, height: page.height });
   function picture(kind) {
-    const { svg, width, height } = origoCalendar.picture({ ...setup, kind }, sheetFor(kind));
+    const { svg, width, height } = origoCalendar.picture({ ...setup, kind }, sheetFor());
     const room = matchMedia('(max-width: 560px)').matches ? { width: 92, height: 122 } : { width: 178, height: 192 }, scale = Math.min(room.width / width, room.height / height);
     svg.classList.add('calendar-paper');
     svg.style.width = width * scale + 'px';
@@ -51122,16 +51218,13 @@ body.phone .format-options :is(select, button) { height: 38px; }
     if (Number.isInteger(year) && year >= years.min && year <= years.max) { setup.year = year; return true; }
     return false;
   };
-  function open(kind, asTemplate = false) {
+  function open(kind) {
     if (dialog.open) return;
     const now = origoCalendar.now();
     let saved = {};
     try { saved = JSON.parse(localStorage.getItem(storeKey) ?? '{}') ?? {}; } catch { /* dann gelten die Vorgaben */ }
-    fresh = asTemplate;
     setup = { kind: kind ?? (origoCalendar.kinds.some(entry => entry.id === saved.stil) ? saved.stil : 'planer'), year: now.year, month: now.month, sunday: saved.sonntag === true };
     drawn = '';
-    get('calendarTitle').textContent = fresh ? 'Neuer Kalender' : 'Kalender einfügen';
-    get('calendarInsert').textContent = fresh ? 'Erstellen' : 'Einfügen';
     render();
     dialog.showModal();
     get('calendarMonth').focus();
@@ -51140,7 +51233,6 @@ body.phone .format-options :is(select, button) { height: 38px; }
     if (!readYear()) { get('calendarYear').focus(); get('calendarYear').select(); return; }
     try { localStorage.setItem(storeKey, JSON.stringify({ stil: setup.kind, sonntag: setup.sunday })); } catch { /* ohne Merken */ }
     const chosen = { ...setup };
-    if (fresh) { if (window.origoCalendarDocument(chosen)) dialog.close(); return; }
     dialog.close();
     insert(chosen);
   }
@@ -51194,6 +51286,178 @@ body.phone .format-options :is(select, button) { height: 38px; }
     render();
     kindsBox.querySelector('[aria-checked=true]').focus();
   };
+  // ---- Monat und Jahr eines Kalenders in den Eigenschaften ändern. Gleiche Regeln wie in der Windows-Fassung (src/calendar.rs, turn) ----
+  // Einträge, Farben und Schrift bleiben bei ihrem Tag; was für eine ganze Spalte gilt (rote Sonntage), bleibt bei der Spalte.
+  // „calendarKept“ an der Tabelle hebt auf, was gerade keinen Platz hat (Tag 31 im Juni, Text in leeren Feldern „p36“).
+  const keptKey = 'calendarKept', leadOf = (year, month, sunday) => ((new Date(Date.UTC(2000 + year % 400, month - 1, 1)).getUTCDay() + 6) % 7 + (sunday ? 1 : 0)) % 7;
+  const lengthOf = (year, month) => new Date(Date.UTC(2000 + year % 400, month, 0)).getUTCDate();
+  const wordsOf = cell => cell.textContent.replace(/[\u200b\ufeff]/g, '').replace(/\s+/g, ' ').trim();
+  const fillOf = cell => cell.style.backgroundColor;
+  const setFill = (cell, color) => { cell.style.backgroundColor = color; if (!cell.getAttribute('style')) cell.removeAttribute('style'); };
+  const setLines = (cell, from) => { const lines = from?.dataset.cellLines; if (lines) cell.dataset.cellLines = lines; else delete cell.dataset.cellLines; };
+  function setWords(cell, text) {
+    const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+    let done = false;
+    for (let node; (node = walker.nextNode());) { if (!node.data.trim()) continue; node.data = done ? '' : text; done = true; }
+    if (!done && text) cell.textContent = text;
+  }
+  const shellOf = cell => { const copy = cell.cloneNode(true); if (wordsOf(copy)) setWords(copy, '#'); setFill(copy, ''); setLines(copy); return copy; };
+  const most = (list, key = value => value) => {
+    const count = new Map();
+    for (const value of list) { const entry = count.get(key(value)) ?? { value, n: 0 }; entry.n++; count.set(key(value), entry); }
+    return [...count.values()].reduce((best, entry) => !best || entry.n > best.n ? entry : best, null);
+  };
+  const tableFrom = html => new DOMParser().parseFromString(html, 'text/html').querySelector('table');
+  function turnCells(table, old, next, kept) {
+    const rows = [...table.rows].map(row => [...row.cells]), count = lengthOf(...old), count2 = lengthOf(...next);
+    if (rows.some(row => row.length !== 7) || table.querySelector('[data-merge], [data-calc], [colspan], [rowspan]')) return null;
+    const layout = [[false, 1], [false, 2], [true, 1], [true, 2]].find(([sunday, subs]) => {
+      const lead = leadOf(...old, sunday);
+      if (rows.length !== 1 + Math.ceil((lead + count) / 7) * subs) return false;
+      let hits = 0;
+      for (let day = 1; day <= count; day++) { const p = lead + day - 1; if (/^\d*/.exec(wordsOf(rows[1 + Math.floor(p / 7) * subs][p % 7]))[0] === String(day)) hits++; }
+      return hits * 2 > count;
+    });
+    if (!layout) return null;
+    const [sunday, subs] = layout, lead = leadOf(...old, sunday), weeks = Math.ceil((lead + count) / 7), lead2 = leadOf(...next, sunday), weeks2 = Math.ceil((lead2 + count2) / 7);
+    const at = (p, s) => rows[1 + Math.floor(p / 7) * subs + s][p % 7], parts = [...Array(subs).keys()], columns = [...Array(7).keys()];
+    const wanted = (day, s) => s ? '' : String(day), clean = (day, s, cell) => wordsOf(cell) === wanted(day, s);
+    const days = column => Array.from({ length: count }, (_, i) => i + 1).filter(day => (lead + day - 1) % 7 === column);
+    const fills = parts.map(s => columns.map(column => { const list = days(column).map(day => fillOf(at(lead + day - 1, s))), best = most(list); return best && best.n * 2 > list.length ? best.value : ''; }));
+    const shells = parts.map(s => columns.map(column => most(days(column).filter(day => clean(day, s, at(lead + day - 1, s))).map(day => shellOf(at(lead + day - 1, s))), cell => cell.outerHTML)?.value));
+    const kind = subs === 2 ? 'planer' : fillOf(rows[0][0]) ? 'klein' : 'schrift';
+    const base = [...tableFrom(origoCalendar.build({ kind, year: next[0], month: next[1], sunday }, { width: 297, height: 210 }).parts.find(part => part.columnWidths).markup).rows].map(row => [...row.cells]);
+    const pack = cells => '<table><tbody>' + cells.map(cell => { const copy = cell.cloneNode(true); setLines(copy); return '<tr>' + copy.outerHTML + '</tr>'; }).join('') + '</tbody></table>';
+    const unpack = html => { const found = typeof html === 'string' ? tableFrom(html) : null; return found?.rows.length === subs && [...found.rows].every(row => row.cells.length) ? [...found.rows].map(row => row.cells[0]) : null; };
+    const take = key => { const value = unpack(kept[key]); delete kept[key]; return value; };
+    const blank = p => p < lead || p >= lead + count, unit = p => parts.map(s => at(p, s)), slots = Array.from({ length: weeks * 7 }, (_, p) => p).filter(blank);
+    const emptySlot = slots.map(unit).find(cells => cells.every(cell => !wordsOf(cell)));
+    const ownBlank = p => unit(p).some((cell, s) => wordsOf(cell) || emptySlot && fillOf(emptySlot[s]) !== fillOf(cell)) ? unit(p) : null;
+    const ownDay = day => {
+      const p = lead + day - 1, c = p % 7;
+      if (unit(p).every((cell, s) => clean(day, s, cell) && fillOf(cell) === fills[s][c] && shellOf(cell).outerHTML === shells[s][c]?.outerHTML)) return null;
+      return unit(p).map((cell, s) => { const copy = cell.cloneNode(true); if (fillOf(copy) === fills[s][c]) setFill(copy, ''); return copy; });
+    };
+    const spare = emptySlot ?? unpack(kept.leer), result = Array.from({ length: weeks2 * subs }, () => []);
+    for (let p = 0; p < weeks2 * 7; p++) {
+      const c = p % 7, week = Math.floor(p / 7), day = p >= lead2 && p < lead2 + count2 ? p - lead2 + 1 : 0;
+      const own = day ? (day <= count ? ownDay(day) : take(String(day))) : (p < weeks * 7 && blank(p) ? ownBlank(p) : null) ?? take('p' + p);
+      for (const s of parts) {
+        let cell;
+        if (own) {
+          cell = own[s].cloneNode(true);
+          if (day) {
+            if (clean(day, s, cell) && !fillOf(cell) && shells[s][c] && shells[s].some(shell => shell?.outerHTML === shellOf(cell).outerHTML)) { cell = shells[s][c].cloneNode(true); setWords(cell, wanted(day, s)); }
+            if (!fillOf(cell)) setFill(cell, fills[s][c]);
+          }
+        } else if (day) {
+          cell = (shells[s][c] ?? shells[s].find(Boolean) ?? base[1 + week * subs + s][c]).cloneNode(true);
+          setWords(cell, wanted(day, s));
+          setFill(cell, fills[s][c]);
+        } else cell = (spare?.[s] ?? base[1 + week * subs + s][c]).cloneNode(true);
+        setLines(cell, at(Math.min(week, weeks - 1) * 7 + c, s));
+        result[week * subs + s].push(cell);
+      }
+    }
+    for (let day = count2 + 1; day <= count; day++) { const cells = ownDay(day); if (cells) kept[day] = pack(cells); }
+    for (const p of slots) if (!(p < weeks2 * 7 && (p < lead2 || p >= lead2 + count2))) { const cells = ownBlank(p); if (cells) kept['p' + p] = pack(cells); }
+    if (spare && lead2 === 0 && count2 === weeks2 * 7) kept.leer = pack(spare); else delete kept.leer;
+    const body = '<tr>' + rows[0].map(cell => cell.outerHTML).join('') + '</tr>' + result.map(row => '<tr>' + row.map(cell => cell.outerHTML).join('') + '</tr>').join('');
+    return { markup: '<table><tbody>' + body + '</tbody></table>', text: [rows[0], ...result].map(row => row.map(wordsOf).join('\t')).join('\n'), subs, weeks, weeks2 };
+  }
+  // Überschrift „Mai 2027“, „MAI 2027“, „Mai“ oder „2027“ auf den neuen Monat setzen, die Schrift bleibt
+  function retitle(raw, old, next) {
+    const box = new DOMParser().parseFromString(`<div>${raw.markup ?? ''}</div>`, 'text/html').body.firstElementChild, was = wordsOf(box), year = String(old[0]);
+    const names = [old[1], next[1]].map(month => origoCalendar.months[month - 1]), pair = [names, names.map(name => name.toUpperCase())].find(([name]) => was === name || was === name + ' ' + year) ?? (was === year ? [year, year] : null);
+    if (!pair) return false;
+    const change = text => text.split(year).map(piece => piece.split(pair[0]).join(pair[1])).join(String(next[0])), walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    const before = nodes.map(node => node.data);
+    for (const node of nodes) node.data = change(node.data);
+    if (wordsOf(box) !== change(was) || before.every((text, i) => text === nodes[i].data)) return false;
+    raw.markup = box.innerHTML;
+    raw.text = change(raw.text ?? was);
+    return true;
+  }
+  const isMonth = object => object?.type === 'text' && /^\s*<table/.test(object.markup ?? '') && origoCalendar.isPart(object);
+  // Der eine Kalender in der Auswahl oder in ihrer Gruppe
+  function calendarHere() {
+    if (gridSelected) return null;
+    const list = layers[activeLayer]?.objects ?? [], primary = list[activeObject];
+    if (!primary) return null;
+    const chosen = new Set([primary, ...selectedShapes()]), groups = new Set([...chosen].map(object => object.groupId).filter(Boolean));
+    const found = list.filter(object => isMonth(object) && (chosen.has(object) || groups.has(object.groupId)));
+    if (found.length !== 1) return null;
+    const [, month, year] = found[0].customName.split(' ');
+    return { object: found[0], list, year: Number(year), month: origoCalendar.months.indexOf(month) + 1 };
+  }
+  function keptNote(object) {
+    const keys = Object.keys(withKept(object)[keptKey] ?? {}), list = keys.map(Number).filter(Boolean).sort((a, b) => a - b);
+    return list.length ? `Aufgehoben: ${list.length > 1 ? 'Einträge oder Farben' : 'Eintrag oder Farbe'} vom ${list.map(day => day + '.').join(', ')} – erscheint wieder in einem Monat mit diesem Tag.` :
+      keys.some(key => key[0] === 'p') ? 'Aufgehoben: Text aus einem leeren Feld – erscheint wieder, sobald es frei ist.' : '';
+  }
+  function turnCalendar(year, month) {
+    leavePageForDrawing();
+    const here = calendarHere();
+    if (!here || here.year === year && here.month === month || !(year >= years.min && year <= years.max)) { showCard(); return; }
+    const old = [here.year, here.month], next = [year, month], raw = structuredClone(withKept(here.object)), kept = { ...raw[keptKey] }, table = tableFrom(raw.markup);
+    const made = turnCells(table, old, next, kept);
+    if (!made) { showCard(); status.textContent = 'Der Aufbau dieses Kalenders wurde geändert (Zeilen, Spalten, verbundene Zellen oder Formeln). Den neuen Monat bitte über „Kalender einfügen“ holen.'; return; }
+    const heights = tableTracks(here.object, table, false);
+    Object.assign(raw, { markup: made.markup, text: made.text, customName: `Kalender ${origoCalendar.months[month - 1]} ${year}` });
+    if (Object.keys(kept).length) raw[keptKey] = kept; else delete raw[keptKey];
+    if (made.weeks !== made.weeks2) {
+      // Der Planer bleibt gleich hoch, die anderen bekommen eine Zeile mehr oder weniger.
+      const body = heights.slice(1), sum = body.reduce((total, height) => total + height, 0), least = Math.min(...body), rest = Math.max(4, sum / made.weeks2 - heights[1]);
+      const rows = made.subs === 2 ? Array.from({ length: made.weeks2 }, () => [heights[1], rest]).flat() : Array.from({ length: made.weeks2 }, (_, i) => body[i] ?? least);
+      raw.rowHeights = [heights[0], ...rows].map(height => Math.round(height * 1000) / 1000);
+      raw.height = Math.round(raw.rowHeights.reduce((total, height) => total + height, 0) * 1000) / 1000;
+      const angle = (raw.rotation || 0) * Math.PI / 180, half = (raw.height - here.object.height) / 2;
+      raw.x = Number((raw.x - Math.sin(angle) * half).toFixed(6));
+      raw.y = Number((raw.y + Math.cos(angle) * half - half).toFixed(6));
+    }
+    const box = resizeGroupBounds([here.object]), changed = new Map([[here.object, raw]]);
+    for (const object of here.list) {
+      if (object === here.object || object.type !== 'text' || /^\s*<table/.test(object.markup ?? '')) continue;
+      if (here.object.groupId ? object.groupId !== here.object.groupId : object.groupId) continue;
+      if (!here.object.groupId) { const other = resizeGroupBounds([object]); if (!(other.left < box.right && other.right > box.left && other.bottom < box.top + 2 && other.bottom > box.top - 20)) continue; }
+      const title = structuredClone(withKept(object));
+      if (retitle(title, old, next)) changed.set(object, title);
+    }
+    const read = readDesignLayers([{ name: standardLayerName, visible: true, isBase: true, objects: [...changed.values()] }])[0].objects;
+    recordDocumentHistory();
+    [...changed.keys()].forEach((object, i) => { here.list[here.list.indexOf(object)] = read[i]; if (extraShapes.delete(object)) extraShapes.add(read[i]); });
+    renderDesignLayers();
+    // Braucht ein Eintrag mehr Platz, wächst die Zeile.
+    const shown = [...layerStage.querySelectorAll('table')].find(entry => entry.rows.length === 1 + made.weeks2 * made.subs && wordsOf(entry) === wordsOf(tableFrom(read[0].markup)));
+    if (shown) { growTableToText(shown, read[0]); renderDesignLayers(); }
+    recordDocumentHistory();
+    const note = keptNote(read[0]);
+    status.textContent = `Kalender zeigt jetzt ${origoCalendar.months[month - 1]} ${year}.` + (changed.size === 1 ? ' Die Überschrift bitte selbst ändern.' : '') + (note ? ' ' + note : '');
+  }
+  const card = get('calendarSettings');
+  function showCard() {
+    const here = calendarHere();
+    card.hidden = !here;
+    if (!here) return;
+    get('calendarSetMonth').value = String(here.month);
+    if (document.activeElement !== get('calendarSetYear')) get('calendarSetYear').value = String(here.year);
+    get('calendarSetNote').textContent = 'Einträge und Farben bleiben bei ihrem Tag. ' + keptNote(here.object);
+  }
+  get('calendarSetMonth').replaceChildren(...origoCalendar.months.map((name, index) => new Option(name, index + 1)));
+  const turnBy = by => { const here = calendarHere(); if (!here) return; const sum = here.year * 12 + here.month - 1 + by; turnCalendar(Math.floor(sum / 12), sum % 12 + 1); };
+  get('calendarSetBack').onclick = () => turnBy(-1);
+  get('calendarSetNext').onclick = () => turnBy(1);
+  get('calendarSetMonth').onchange = event => { const here = calendarHere(); if (here) turnCalendar(here.year, Number(event.target.value)); };
+  get('calendarSetYear').onchange = event => {
+    const here = calendarHere(), year = event.target.valueAsNumber;
+    if (here && Number.isInteger(year) && year >= years.min && year <= years.max) turnCalendar(year, here.month);
+    else { event.target.value = here?.year ?? ''; status.textContent = 'Das Jahr muss zwischen 1600 und 9999 liegen.'; }
+  };
+  window.origoCalendarCard = showCard;
+  window.origoCalendarTurn = turnCalendar;
+
   window.origoOpenCalendar = open;
   get('addCalendar').onclick = () => { leavePageForDrawing(); open(); };
 
@@ -52011,7 +52275,7 @@ onmessage = async ({ data }) => {
       const start = first.indexOf(command.name);
       return { command, count: (Number(uses[command.name]) || 0) + (start < 0 ? 0 : 2), order: start < 0 ? first.length + index : start };
     }).filter(entry => entry.count > 0).sort((a, b) => b.count - a.count || a.order - b.order).slice(0, first.length).map(entry => entry.command);
-    const icons = { Linie: '#lineTool', Rechteck: '[data-rail-shape="rect"]', Kreis: '[data-rail-shape="circleCenter"]', Pfeil: '#arrowTool', Doppelpfeil: '#doubleArrowTool', Wand: '#planWallTool', Kleinmaß: '#smallDimTool' };
+    const icons = { Linie: '#lineTool', Rechteck: '[data-rail-shape="rect"]', Kreis: '[data-rail-shape="circleCenter"]', Pfeil: '#arrowTool', Wand: '#planWallTool', Kleinmaß: '#smallDimTool' };
     function iconOf(command) {
       const place = document.createElement('span');
       place.className = 'foot-icon';
@@ -52395,7 +52659,7 @@ onmessage = async ({ data }) => {
   // Werkzeuge: Gruppen aus den vorhandenen Knöpfen der Leiste (sie arbeiten genau wie bisher).
   const tool = name => [...track.children].find(node => node.tagName === 'BUTTON' && !node.hasAttribute('aria-hidden') && node.getAttribute('aria-label') === name);
   const names = { draw: ['Freihand', 'Radierer', 'Farbeimer', 'In Text', 'Kinder'],
-    shapes: ['Linie', 'Pfeil', 'Doppelpfeil', 'Dreieck', 'Rechteck', 'Vieleck', 'Ellipse', 'Bogen', 'Kreisbogen', 'Formen'] };
+    shapes: ['Linie', 'Pfeil', 'Dreieck', 'Rechteck', 'Vieleck', 'Ellipse', 'Bogen', 'Kreisbogen', 'Formen'] };
   const planNames = ['Bauplan', 'Wand', 'Baumaß', 'Tür', 'Fenster', 'Öffnung', 'Träger', 'Verbinden'];
   const placed = new Set([...names.draw, ...names.shapes, ...planNames, 'Auswahl', 'Text', 'Link']);
   const first = ['Hand', 'Löschen', 'Format', 'Snap', 'Maß', 'Kleinmaß'];
