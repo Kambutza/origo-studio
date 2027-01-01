@@ -562,11 +562,6 @@ body.marquee-active .text { user-select: none; }
 .ocr-dialog input[name=ocrPdfPages] { width: 11em; margin-inline-start: 6px; border: 1px solid var(--fl-aab8cb, #aab8cb); border-radius: 6px; padding: 4px 8px; }
 .ocr-dialog progress { width: 100%; height: 10px; margin-top: 8px; }
 .ocr-dialog .ocr-info { min-height: 1.2em; margin: 6px 0 0; font-size: .85rem; overflow-wrap: anywhere; }
-.hand-text-dialog .hand-text-label { margin-top: 8px; font-size: .85rem; font-weight: 600; }
-.hand-text-dialog textarea { display: block; width: 100%; box-sizing: border-box; min-height: 74px; margin: 4px 0 8px; padding: 8px 10px; font: 16px/1.35 Calibri, Carlito, Arial, sans-serif; border: 1px solid var(--fl-aab8cb, #aab8cb); border-radius: 6px; resize: vertical; }
-.hand-text-dialog textarea:disabled { background: var(--fb-f3f6fa, #f3f6fa); }
-.hand-text-dialog .hand-text-size select { margin-inline-start: 6px; padding: 4px 6px; border: 1px solid var(--fl-aab8cb, #aab8cb); border-radius: 6px; }
-.hand-text-dialog footer button:disabled { opacity: .5; cursor: default; }
 #freehandQuick { color: var(--ft-236d64, #236d64); }
 #freehandQuick[aria-pressed=true] { color: white; }
 #addTextBox { color: var(--ft-235b9b, #235b9b); }
@@ -2032,7 +2027,6 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
     <button id="planModeToggle" type="button" title="Bauplan-Modus: Wand, Baumaß, Tür und Fenster in der Zeichenleiste, Maßstab 1:50/1:100 (gilt für das aktuelle Blatt)" aria-label="Bauplan-Modus" aria-pressed="false"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><g class="rh"><path class="B" d="M2.5 3H21.5V21H13.5V18.6H19V13.5H15V11H19V5.5H10.5V9.5H8V5.5H5V18.6H9V21H2.5Z"/></g></svg></button>
     <div class="freehand-toolbar" role="group" aria-label="Freihandzeichnen">
       <button id="freehandQuick" type="button" aria-label="Freihandstrich" title="Freihandstrich" aria-pressed="false" aria-controls="freehandSettings"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><g class="rh"><path class="L" d="M2 20.5C4 16.5 6 16.5 7.6 19S11.4 21.4 13 19.4"/><path class="Y" d="M9.60 15.60L10.86 10.98L18.63 3.21L21.99 6.57L14.22 14.34Z"/><path class="T" d="M10.86 10.98L14.22 14.34M16.74 5.10L20.10 8.46"/><path class="K" d="M9.60 15.60L10.12 13.61L11.59 15.07Z"/></g></svg></button>
-      <button id="freehandToText" type="button" title="Freihandschrift in Text umwandeln (markierte Freihandstriche oder die zuletzt geschriebenen)" aria-label="Freihandschrift in Text umwandeln" aria-haspopup="dialog" aria-controls="handTextDialog"><svg class="tb-icon" viewBox="0 0 24 24" aria-hidden="true"><g class="rh"><path class="L" d="M1.8 8.4C3.4 4 5 3.6 6 6S8.4 8.6 10.4 4.6"/><path d="M5 11.5C5 15.5 6.4 17 8.6 17.2"/><path class="K" d="M11.8 17.4L7.28 19.57L7.53 14.77Z"/><g transform="translate(11.4 9.4) scale(0.53)"><path class="B" d="M3 2.5H21V8H18.6C18.4 6.4 17.6 5.8 16 5.8H14V18.4C14 19.4 14.6 19.8 16 20V21.5H8V20C9.4 19.8 10 19.4 10 18.4V5.8H8C6.4 5.8 5.6 6.4 5.4 8H3Z"/></g></g></svg></button>
       <div id="freehandSettings" class="freehand-settings" hidden>
         <details id="freehandPenMenu" class="freehand-weight freehand-pen">
           <summary aria-label="Schreibwerkzeug" title="Schreibwerkzeug"><svg id="freehandPenSample" class="freehand-pen-sample" aria-hidden="true"></svg><span id="freehandPenName" class="freehand-pen-name"></span></summary>
@@ -2865,22 +2859,6 @@ body.phone.phone-pager-on .workspace > aside#propertiesPanel { padding-bottom: 3
       <p id="mapInfo" role="status" aria-live="polite"></p>
       <button id="mapCancel" type="button">Abbrechen</button><button id="mapPreview" type="button">Vorschau</button><button id="mapInsert" type="submit">Einfügen</button>
     </footer>
-  </form>
-</dialog>
-<dialog id="handTextDialog" class="page-dialog ocr-dialog hand-text-dialog" aria-labelledby="handTextTitle">
-  <form id="handTextForm">
-    <h2 id="handTextTitle">Freihandschrift in Text umwandeln</h2>
-    <progress id="handTextProgress" max="1" hidden></progress>
-    <p id="handTextInfo" class="ocr-info" role="status" aria-live="polite"></p>
-    <label for="handTextValue" class="hand-text-label">Erkannter Text – hier korrigieren</label>
-    <textarea id="handTextValue" rows="3" spellcheck="true" autocomplete="off"></textarea>
-    <label class="hand-text-size">Schriftgröße <select id="handTextSize"></select></label>
-    <fieldset><legend>Freihandstriche</legend>
-      <label><input type="radio" name="handTextStrokes" value="delete" checked> Löschen (der Text ersetzt sie)</label>
-      <label><input type="radio" name="handTextStrokes" value="keep"> Behalten</label>
-    </fieldset>
-    <p class="ocr-note">Die Erkennung läuft nur auf diesem Gerät. Ordentliche Druckschrift wird am besten erkannt.</p>
-    <footer><button id="handTextCancel" type="button">Abbrechen</button><button id="handTextApply" type="submit">Als Text einfügen</button></footer>
   </form>
 </dialog>
 <dialog id="tableDialog" class="formula-dialog" aria-labelledby="tableTitle">
@@ -9047,7 +9025,6 @@ function renderLayerSettings() {
   get('layerTools').hidden = gridSelected;
   for (const id of ['addTextBox', 'addTable', 'addImage', 'addShape']) get(id).disabled = false;
   get('freehandQuick').disabled = !layer.visible;
-  get('freehandToText').disabled = gridSelected || !layer.visible;
   if (gridSelected && !shapePalette.hidden) showShapePalette(false);
   const editable = !gridSelected && layer.isBase === true;
   objectList.replaceChildren(...objectListOptions(layer));
@@ -9799,8 +9776,6 @@ get('imageFile').onchange = async event => {
 const freehandPointLimit = 512;
 let freehandArmed = false;
 let freehandStroke;
-// Striche des letzten Freihand-Durchgangs (für „Freihandschrift in Text umwandeln“ ohne Markierung).
-let freehandRecent = [];
 const freehandColor = get('freehandColor');
 const freehandWeightMenu = get('freehandWeightMenu');
 const freehandWeightOptions = get('freehandWeightOptions');
@@ -10255,7 +10230,6 @@ function stopFreehandTool() {
 function startFreehandTool() {
   leavePageForDrawing();
   if (gridSelected || !layers[activeLayer].visible) return;
-  freehandRecent = [];
   setCornerTool(false);
   showShapePalette(false);
   freehandArmed = true;
@@ -10363,7 +10337,6 @@ paper.addEventListener('pointerup', event => {
     ...(readFreehandPen(pen) ? { pen, strokePressure: pressures.map(value => Math.round(value * 100) / 100) } : {}),
     ...(grade ? { pencilGrade: grade } : {}), ...(opacity < 100 ? { opacity } : {}) };
   insertLayoutObject(layer, freehandObject);
-  freehandRecent.push(freehandObject);
   recordDocumentHistory();
   status.textContent = 'Freihandstrich eingefügt. Weiterzeichnen oder mit Esc beenden.';
 });
@@ -25739,12 +25712,9 @@ function fitTextObjectsToContent(objects, sheet = page) {
   const checkCancel = () => { if (cancelled) throw ocrError('Abgebrochen'); };
   const pause = () => new Promise(resolve => setTimeout(resolve, 0));
   const round = value => Math.round(value * 100) / 100;
-  // Fortschritt erscheint im gerade offenen Dialog (Texterkennung oder Freihandschrift).
-  let progressView;
   const setInfo = (text, part) => {
-    const view = progressView ?? { info, bar };
-    view.info.textContent = text;
-    if (part === undefined) view.bar.removeAttribute('value'); else view.bar.value = Math.max(0, Math.min(1, part));
+    info.textContent = text;
+    if (part === undefined) bar.removeAttribute('value'); else bar.value = Math.max(0, Math.min(1, part));
   };
 
   // Eine Datei aus dem Ordner „ocr“ holen: zuerst aus dem Browser-Speicher (offline), sonst laden und dort ablegen.
@@ -26482,212 +26452,6 @@ function fitTextObjectsToContent(objects, sheet = page) {
     }
   };
 
-  // ---------- Freihandschrift in Text umwandeln ----------
-  // Die markierten Freihandstriche (ohne Markierung: die zuletzt geschriebenen) werden schwarz auf weiß als Bild
-  // gezeichnet und mit derselben Texterkennung gelesen. Den Text kann man vor dem Einfügen korrigieren; er kommt als
-  // Textfeld an die Stelle der Striche, in passender Größe und in der Farbe der Striche. Rückgängig geht in einem Schritt.
-  const handDialog = get('handTextDialog');
-  const handForm = get('handTextForm');
-  const handValue = get('handTextValue');
-  const handSize = get('handTextSize');
-  const handInfo = get('handTextInfo');
-  const handBar = get('handTextProgress');
-  const handApply = get('handTextApply');
-  const handStrokesKey = 'origo-hand-text-strokes';
-  let handJob = null;
-  handSize.replaceChildren(...pointSizes.map(size => new Option(size + ' pt', String(size))));
-  try { if (localStorage.getItem(handStrokesKey) === 'keep') handForm.elements.handTextStrokes.value = 'keep'; } catch {}
-
-  function handStrokes() {
-    const layer = layers[activeLayer];
-    if (gridSelected || !layer) return [];
-    const usable = object => object?.shape === 'freehand' && object.strokePoints?.length > 1 && object.pen !== 'marker';
-    let chosen = selectedShapes().filter(usable);
-    const single = layer.objects[activeObject];
-    if (!chosen.length && usable(single)) chosen = [single];
-    const recent = freehandRecent.filter(object => layer.objects.includes(object) && usable(object));
-    // Nach dem Schreiben ist nur der letzte Strich markiert: dann gelten alle Striche dieses Durchgangs.
-    if (recent.length && (!chosen.length || (chosen.length === 1 && recent.includes(chosen[0])))) chosen = recent;
-    return chosen;
-  }
-
-  function strokeImage(strokes) {
-    const lists = strokes.map(object => ({ object, points: object.strokePoints.map(([px, py]) =>
-      objectPointToPage(object, { x: px / 100 * object.width, y: py / 100 * object.height })) }));
-    const all = lists.flatMap(entry => entry.points);
-    const minX = Math.min(...all.map(point => point.x)), maxX = Math.max(...all.map(point => point.x));
-    const minY = Math.min(...all.map(point => point.y)), maxY = Math.max(...all.map(point => point.y));
-    const width = Math.max(0.5, maxX - minX), height = Math.max(0.5, maxY - minY);
-    const scale = Math.max(2, Math.min(14, 1400 / Math.max(width, height)));
-    const pad = Math.max(3, Math.min(width, height) * 0.25);
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.max(32, Math.round((width + 2 * pad) * scale));
-    canvas.height = Math.max(32, Math.round((height + 2 * pad) * scale));
-    const context = canvas.getContext('2d', { willReadFrequently: true });
-    context.fillStyle = '#ffffff';
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    context.strokeStyle = '#000000';
-    context.lineCap = 'round';
-    context.lineJoin = 'round';
-    const at = point => [(point.x - minX + pad) * scale, (point.y - minY + pad) * scale];
-    for (const { object, points } of lists) {
-      context.lineWidth = Math.min(16, Math.max(3, (object.stroke ?? 0.7) * scale, 0.45 * scale));
-      context.beginPath();
-      context.moveTo(...at(points[0]));
-      if (object.brush) for (const point of points.slice(1)) context.lineTo(...at(point));
-      else {
-        // Wie die Freihandlinie auf dem Blatt: über die Mittelpunkte geglättet.
-        for (let index = 1; index < points.length - 1; index++) {
-          const [x, y] = at(points[index]), [nextX, nextY] = at(points[index + 1]);
-          context.quadraticCurveTo(x, y, (x + nextX) / 2, (y + nextY) / 2);
-        }
-        context.lineTo(...at(points.at(-1)));
-      }
-      context.stroke();
-    }
-    return { canvas, scale, bounds: { x: minX, y: minY, width, height } };
-  }
-
-  async function readStrokes({ canvas }, onLine) {
-    const choice = models.precise;
-    const ort = await loadRuntime();
-    const detector = await modelSession(choice.det, 'Texterkennung laden');
-    const reader = await modelSession(choice.rec, 'Texterkennung laden');
-    const characters = await dictionary(choice.dict);
-    checkCancel();
-    setInfo('Schrift wird gesucht …');
-    const boxes = await detectLines(ort, detector, canvas);
-    const found = [];
-    for (let index = 0; index < boxes.length; index++) {
-      checkCancel();
-      const box = boxes[index];
-      const { text, score } = await readLine(ort, reader, characters, canvas, box, false);
-      if (text && score >= 0.3) found.push({ ...box, text });
-      onLine(index + 1, boxes.length);
-      await pause();
-    }
-    // Nichts gefunden (z. B. ein einzelnes kurzes Wort): das ganze Bild als eine Zeile lesen.
-    if (!found.length) {
-      const whole = { x: 0, y: 0, width: canvas.width, height: canvas.height };
-      const { text, score } = await readLine(ort, reader, characters, canvas, whole, false);
-      if (text && score >= 0.3) found.push({ ...whole, text });
-    }
-    // Zu Zeilen ordnen: Kästchen auf gleicher Höhe nebeneinander, Zeilen von oben nach unten.
-    const rows = [];
-    for (const box of found.sort((a, b) => (a.y + a.height / 2) - (b.y + b.height / 2))) {
-      const middle = box.y + box.height / 2;
-      const row = rows.find(entry => Math.abs(entry.middle - middle) < Math.min(entry.height, box.height) * 0.5);
-      if (row) { row.items.push(box); row.height = Math.max(row.height, box.height); }
-      else rows.push({ middle, height: box.height, items: [box] });
-    }
-    return rows.map(row => row.items.sort((a, b) => a.x - b.x).map(box => box.text).join(' '));
-  }
-
-  // Schriftgröße aus der Höhe der Handschrift: eine Zeile mit Ober- und Unterlängen ist etwa eine Schriftgröße hoch.
-  function handPointSize(bounds, rowCount) {
-    const lineMm = bounds.height / Math.max(1, rowCount);
-    return pickPointSize(lineMm / 0.85 / ptToMm);
-  }
-
-  function placeHandText(job, text, size, removeStrokes) {
-    const { layer, strokes, image: { bounds } } = job;
-    if (!layers.includes(layer)) return false;
-    const rows = text.split('\n');
-    const color = /^#[0-9a-f]{6}$/i.test(strokes[0].color ?? '') ? strokes[0].color : '#000000';
-    const style = 'font-size: ' + size + 'pt; color: ' + color + ';';
-    const lineHeight = size * ptToMm * 1.4;
-    const textWidth = Math.max(...rows.map(row => textWidthEm(row || ' ') * size * ptToMm));
-    const width = Math.min(page.width, Math.max(bounds.width, textWidth) * 1.06 + 1);
-    const height = Math.min(page.height, lineHeight * rows.length + 0.6);
-    const x = Math.max(0, Math.min(bounds.x, page.width - width));
-    const y = Math.max(0, Math.min(bounds.y + (bounds.height - height) / 2, page.height - height));
-    recordDocumentHistory();
-    if (removeStrokes) layer.objects = layer.objects.filter(object => !strokes.includes(object));
-    insertLayoutObject(layer, {
-      type: 'text', x: round(x), y: round(y), width: round(width), height: round(height), text,
-      markup: rows.map(row => '<div><span style="' + style + '">' + (row ? escapeHtml(row) : '<br>') + '</span></div>').join('')
-    });
-    freehandRecent = [];
-    recordDocumentHistory();
-    renderLayerSettings();
-    highlightObject();
-    status.textContent = 'Freihandschrift als Text eingefügt' + (removeStrokes ? ', die Striche sind gelöscht' : '') +
-      '. Rückgängig mit Strg+Z.';
-    return true;
-  }
-
-  const handReady = () => { handApply.disabled = running || !handJob || !handValue.value.trim(); };
-  handValue.addEventListener('input', handReady);
-
-  get('freehandToText').onclick = async () => {
-    if (running) return;
-    if (freehandArmed) stopFreehandTool();
-    const strokes = handStrokes();
-    if (!strokes.length) {
-      status.textContent = 'Schreibe zuerst mit „Freihandstrich“ oder markiere die Freihandstriche mit dem Auswahlrahmen.';
-      return;
-    }
-    const image = strokeImage(strokes);
-    const job = handJob = { layer: layers[activeLayer], strokes, image };
-    handValue.value = '';
-    handValue.disabled = true;
-    handSize.value = String(handPointSize(image.bounds, 1));
-    progressView = { info: handInfo, bar: handBar };
-    cancelled = false;
-    running = true;
-    handBar.hidden = false;
-    handReady();
-    handDialog.showModal();
-    setInfo(strokes.length + (strokes.length === 1 ? ' Strich wird' : ' Striche werden') + ' gelesen …');
-    let message;
-    try {
-      const rows = await readStrokes(image, (done, total) => setInfo('Zeile ' + done + ' von ' + total + ' …', done / total));
-      checkCancel();
-      if (handJob !== job) return;
-      handValue.value = rows.join('\n');
-      if (rows.length) handSize.value = String(handPointSize(image.bounds, rows.length));
-      message = rows.length ? 'Erkannt. Prüfe den Text und korrigiere ihn bei Bedarf.' :
-        'Keine Schrift erkannt. Du kannst den Text auch selbst eintippen.';
-    } catch (error) {
-      if (cancelled) message = 'Abgebrochen. Du kannst den Text auch selbst eintippen.';
-      else {
-        console.error(error);
-        message = 'Das hat nicht geklappt: ' + (error?.message || String(error)) + '. Du kannst den Text auch selbst eintippen.';
-      }
-    } finally {
-      running = false;
-      cancelled = false;
-      progressView = undefined;
-      handBar.hidden = true;
-    }
-    if (handJob !== job) return;
-    handInfo.textContent = message;
-    handValue.disabled = false;
-    handReady();
-    handValue.focus();
-    handValue.select();
-  };
-  get('handTextCancel').onclick = () => {
-    if (running) { cancelled = true; setInfo('Wird abgebrochen …'); return; }
-    handDialog.close();
-  };
-  handDialog.addEventListener('cancel', event => {
-    if (!running) return;
-    event.preventDefault();
-    cancelled = true;
-    setInfo('Wird abgebrochen …');
-  });
-  handDialog.addEventListener('close', () => { if (!running) handJob = null; });
-  handForm.onsubmit = event => {
-    event.preventDefault();
-    if (running || !handJob) return;
-    const text = handValue.value.replace(/\r/g, '').replace(/^\s*\n/, '').replace(/\s+$/, '');
-    if (!text.trim()) return handReady();
-    const remove = handForm.elements.handTextStrokes.value !== 'keep';
-    try { localStorage.setItem(handStrokesKey, remove ? 'delete' : 'keep'); } catch {}
-    placeHandText(handJob, text, Number(handSize.value) || 12, remove);
-    handDialog.close();
-  };
 }
 
 // Export of the current page (SVG, PNG) or all pages (PDF) besides the native .ori format.
@@ -37671,7 +37435,7 @@ window.addEventListener('error', event => {
     { name: 'Löschen', title: 'Ausgewählte Objekte löschen', kind: 'phone-dock-delete',
       icon: svgNode('<g class="rh"><path class="R" d="M3 6 6 3 12 9 18 3 21 6 15 12 21 18 18 21 12 15 6 21 3 18 9 12Z"/></g>'),
       run: () => { if (!removeSelectedObjects()) status.textContent = 'Kein Objekt ausgewählt.'; }, pressed: () => false }];
-  for (const [key, name] of [['eraserTool', 'Radierer'], ['freehandQuick', 'Freihand'], ['freehandToText', 'In Text'], ['lineTool', 'Linie'], ['arrowTool', 'Pfeil'], ['smallDimTool', 'Kleinmaß'],
+  for (const [key, name] of [['eraserTool', 'Radierer'], ['freehandQuick', 'Freihand'], ['lineTool', 'Linie'], ['arrowTool', 'Pfeil'], ['smallDimTool', 'Kleinmaß'],
     ['triangle', 'Dreieck'], ['rect', 'Rechteck'], ['polygon', 'Vieleck'], ['ellipse', 'Ellipse'], ['ellipseArc', 'Bogen'],
     ['chordArc', 'Kreisbogen'], ['trimTool', 'Stutzen'], ['trimFixTool', 'Schnell stutzen'], ['extendTool', 'Verlängern'], ['offsetTool', 'Offset'], ['explodeTool', 'Zerlegen'], ['cornerTool', 'Kante brechen'], ['bucketTool', 'Farbeimer'], ['formatTool', 'Format'], ['snapPhoneToggle', 'Snap'], ['normDimPhoneToggle', 'Maß']]) {
     const source = railTool(key);
@@ -37679,10 +37443,6 @@ window.addEventListener('error', event => {
     tools.push({ name, title: source.title, icon: source.querySelector('svg')?.cloneNode(true), source, tool: true,
       run: () => source.click(), pressed: () => source.getAttribute('aria-pressed') === 'true', disabled: () => source.disabled });
   }
-  // Kindermodus (wie Menü Malen am Computer): ganzer Bildschirm zum Malen.
-  tools.push({ name: 'Kinder', title: 'Kindermodus: auf dem ganzen Bildschirm malen', kind: 'phone-dock-tool',
-    icon: svgNode('<g class="rh"><path class="P" d="M12 3C6.8 3 2.5 7 2.5 12S6.8 21 12 21C13.4 21 14 20 13.6 19 13.2 17.6 14 16.6 15.4 16.6H17.6C20 16.6 21.5 15 21.5 12.6 21.5 7 17.2 3 12 3Z"/><circle class="B" cx="7.2" cy="12.6" r="1.7"/><circle class="O" cx="9.4" cy="7.6" r="1.7"/><circle class="Y" cx="15" cy="7.4" r="1.7"/></g>'),
-    run: () => window.openKidsMode?.(), pressed: () => false });
   // „Formen“: öffnet das Formen-Menü von oben („Form einfügen“ mit allen Gruppen, z. B. Bauteile) über der Leiste.
   const addShape = get('addShape');
   if (addShape) tools.push({ name: 'Formen', title: 'Form einfügen', kind: 'phone-dock-tool phone-dock-shapes',
@@ -41078,7 +40838,7 @@ html.design-future .about-dialog details summary { color: #8ab8ff; }
 
     <details data-keys="neu neuigkeiten version 2.0 2 was ist neu änderungen update"><summary>Neu in Version 2.0</summary><div>
       <dl>
-        <dt>Menüleiste ganz oben</dt><dd>Datei, Einfügen, Bild, Zeichnen, Malen, Snap, Bemaßung, Layout, Ansicht und Hilfe. Alle Funktionen sind dort mit Namen und Symbol zu finden, auch wenn die passende Leiste ausgeblendet ist. Siehe „Menüleiste ganz oben“.</dd>
+        <dt>Menüleiste ganz oben</dt><dd>Datei, Einfügen, Bild, Zeichnen, Snap, Bemaßung, Layout, Ansicht und Hilfe. Alle Funktionen sind dort mit Namen und Symbol zu finden, auch wenn die passende Leiste ausgeblendet ist. Siehe „Menüleiste ganz oben“.</dd>
         <dt>Bedienen nur mit der Tastatur</dt><dd><kbd>Alt</kbd> + unterstrichener Buchstabe öffnet ein Menü (z.&nbsp;B. <kbd>Alt+D</kbd> für Datei), dann der unterstrichene Buchstabe des Eintrags oder die Pfeiltasten und <kbd>Enter</kbd>.</dd>
         <dt>Datei → Importieren</dt><dd>Holt DXF, PDF, Illustrator, SVG, Bilder, Word, PowerPoint, RTF, Text, Markdown oder CSV ins <em>aktuelle</em> Dokument – „Öffnen“ macht daraus dagegen ein neues Dokument.</dd>
         <dt>Vorlagen mit Vorschau</dt><dd>Der Knopf <strong>Vorlagen</strong> (oder <strong>Datei → Vorlage öffnen …</strong>) zeigt alle Vorlagen als Kacheln mit Vorschaubild, wie „Neu“ in Word. Oben nach Kategorie filtern (Technik, Büro, Schule, Plakat, Eigene) oder suchen. Mit ☆ wird eine Vorlage zum Standard für „Neu“. Ab Werk ist das <strong>Schreibblatt hochkant</strong>: A4 hoch mit einem Textfeld über das ganze Blatt.</dd>
@@ -41111,8 +40871,7 @@ html.design-future .about-dialog details summary { color: #8ab8ff; }
         <dt>Einfügen</dt><dd>Textfeld, Link, Tabelle, Bild, Text aus Bild/PDF, Karte und Form, dazu Formel und Sonderzeichen/Symbol (⌀ ° ± …) – an der Cursorstelle im Text; steht der Cursor in keinem Text, legt ORIGO dafür ein neues Textfeld an.</dd>
         <dt>Bild</dt><dd>Erst ein Bild anklicken, dann: Zuschneiden, Begradigen und entzerren, Drehen (90° rechts/links, 180°, freier Winkel), Helligkeit/Kontrast/Farbe (Foto anpassen), Transparenz (Regler in den Eigenschaften) und Zauberstab (Farbe transparent machen oder ersetzen). Graue Einträge gehen erst mit ausgewähltem Bild. „Bild einfügen …“ steht ganz oben.</dd>
         <dt>Zeichnen</dt><dd>Linie, Bézierlinie, Bézierkurve (Anfang, Ende), Dreieck, Rechteck, Vieleck, Kreis/Ellipse, Kreis vom Mittelpunkt, Gebogenes Band, Bogen und Kreisbogen.</dd>
-        <dt>Malen</dt><dd>Pinsel (Malwerkzeug), Freihandstrich (Fineliner), Radiergummi, „Freihandschrift in Text umwandeln“ und der <strong>Kindermodus</strong>. Tastatur: <kbd>Alt+N</kbd>.</dd>
-        <dt>Kindermodus</dt><dd><strong>Malen → Kindermodus …</strong> (am iPhone „Kinder“ in der Leiste unten): Der ganze Bildschirm wird zur Malfläche. Links (am iPhone unten) eine große Leiste mit <strong>Pinsel</strong> (mit dem Apple Pencil je nach Druck dicker), <strong>Stift</strong>, <strong>Marker</strong> (durchscheinend) und <strong>Gummi</strong>, vier Größen, 16 Farben und „Eigene“ Farbe. <strong>🪣 Eimer</strong> füllt eine Fläche bis zu den Linien. <strong>🖼️ Ausmalbild</strong>: fertige Motive (Haus, Blume, Fisch, Schmetterling, Auto, Sonne und Wolke) die beiden Schreibhefte aus den Vorlagen „Schule“ (Klasse 1 mit Hilfslinien und liniert, Musterbuchstaben zum Nachspuren) oder ein eigenes SVG-/Bild laden – es liegt fest und verrutscht nicht, die Linien bleiben immer obenauf; auch beim Drehen des iPads wird nur skaliert. ↶ Zurück, ↷ Vor, 🗑️ Neu, 💾 als PNG speichern. <strong>Ins Dokument</strong> setzt das Bild aufs Blatt – unbemaltes Weiß ist dort durchsichtig, nur bewusst weiß Gemaltes bleibt weiß. <strong>Beenden</strong> (oder <kbd>Esc</kbd>) fragt, ob das Bild aufs Blatt soll. Solange der Kindermodus offen ist, wirken keine Tastenkürzel von ORIGO.</dd>
+        <dt>Malen (oben im Menü Zeichnen)</dt><dd>Pinsel (Malwerkzeug), Freihandstrich (Fineliner) und Radiergummi. Tastatur: <kbd>Alt+Z</kbd>.</dd>
         <dt>Snap und Bemaßung</dt><dd>Alle Knöpfe der Snap- und der Bemaßungsleiste mit Namen und Symbol – auch wenn die Leiste ausgeblendet ist.</dd>
         <dt>Layout</dt><dd><strong>Seitenformat</strong>: A4, A3 und A5 jeweils hoch oder quer sowie das unendliche Blatt (vom unendlichen Blatt zurück wird das Zeichenblatt geladen, die Objekte bleiben). <strong>Rastermuster</strong>: Raster an/aus und alle Rasterarten. <strong>Leisten</strong>: ganz oben „Alle einblenden“ und „Alle ausblenden“; darunter die <em>Seitenleisten</em> (Seiten, Zeichnen, Snap, Bemaßung, Eigenschaften – dieselben Schalter wie rechts in der Werkzeugleiste) und die Gruppen der <em>oberen Leiste</em> (Datei, Rückgängig/Wiederholen, Ansicht, Einfügen, Mauszeiger und Hand, Auswählen und Gruppieren, Drehen und Spiegeln, Reihenfolge, Bild, Schrift, Absatz, Leisten-Schalter), jeweils einzeln. Häkchen = sichtbar. Dazu die <em>Statusleiste</em>: <strong>einfach</strong> (schmale Meldungszeile unter der Kopfzeile) oder <strong>professionell</strong> (Leiste unten mit Meldungen, Ansicht, Zoom und Blatt), in beiden Designs wählbar; ein Klick auf die eingeschaltete blendet sie aus. Von Anfang an aus sind Ansicht (Menü <em>Ansicht</em>), Mauszeiger und Hand (in der Leiste <em>Zeichnen</em>) und Leisten-Schalter. Logo und Schalter „Auto“ stehen oben in der Zeile der Menüleiste, so haben die Symbolleisten die ganze Breite. Sind Gruppen aus, wird die Kopfzeile schmaler; sind alle aus, bleibt nur die dünne Zeile mit Menüleiste, Logo und „Auto“.</dd>
         <dt>Ansicht</dt><dd>Seitenbreite, Ganze Seite, <strong>Zoom in %</strong> (25 bis 6400 %, am iPhone und iPad bis 1000 %, oder ein eigener Wert) und Ansicht gesperrt.</dd>
@@ -41218,8 +40977,7 @@ html.design-future .about-dialog details summary { color: #8ab8ff; }
         <dt>Pinsel</dt><dd>Das eigene Pinsel-Werkzeug gibt es nicht mehr: Malen geht mit <strong>Freihand</strong> und den Schreibwerkzeugen (z.&nbsp;B. Pinselstift oder Textmarker, Stärke bis 8&nbsp;mm, Deckkraft einstellbar). Pinselstriche aus älteren Dateien bleiben erhalten und lassen sich wie bisher bearbeiten und radieren.</dd>
         <dt>Radierer</dt><dd>Wischt über Striche der aktiven Ebene und nimmt sie dort weg (Größe 2 bis 25&nbsp;mm): <strong>Freihandstriche aller Schreibwerkzeuge</strong>, alte Pinselstriche und <strong>gerade Linien</strong>. Der Strich wird an der Stelle getrennt, die Reste behalten Werkzeug, Farbe und Stärke. Formen (Rechteck, Kreis …), Maße, Bauplan-Wände, Text und gesperrte Objekte bleiben unberührt.</dd>
         <dt>Freihand</dt><dd>Freier Strich mit Farbe und Linienstärke. Das Symbol in der Leiste zeigt das gewählte Schreibwerkzeug (Fineliner, Bleistift, Kugelschreiber, Füller, Filzstift, Textmarker, Kreide, Pinselstift, Naht) mit einem Strich in seiner Farbe. Mit <kbd>⇧</kbd> oder „Form erkennen“ wird aus dem Strich eine saubere Form.</dd>
-        <dt>Schreibwerkzeuge</dt><dd>Beim Anwählen von „Freihand“ klappt links neben Farbe und Stärke die Auswahl <strong>Schreibwerkzeug</strong> auf, jedes mit einer kleinen Strichvorschau: <strong>Fineliner</strong> (gleichmäßig, wie bisher), <strong>Bleistift</strong> (mit <strong>Härtegrad</strong> von 9H bis 9B statt freier Farbe: H-Grade hell und fein, B-Grade dunkel, dicht und körnig bis fast schwarz; Minenstärke 0,2 / 0,3 / 0,5 / 0,7 / 0,9&nbsp;mm wie beim Druckbleistift), <strong>Kugelschreiber</strong> (fein, mit mehr Druck etwas kräftiger), <strong>Füller</strong> (Breite je nach Schreibrichtung, Druck und Tempo), <strong>Filzstift</strong> (satt mit weichem Rand), <strong>Textmarker</strong> (breit und durchscheinend), <strong>Kreide</strong> (rau und körnig), <strong>Pinselstift</strong> (schwillt mit dem Druck an, spitze Enden) und <strong>Naht</strong> (gestrichelt wie eine Steppnaht: kurze Striche mit runden Enden, die Linie wird ruhig geglättet; Strich- und Lückenlänge wachsen mit der Stärke). Jedes Werkzeug ist <strong>einzeln eingestellt</strong>: Es merkt sich seine eigene zuletzt gewählte Farbe, Stärke und <strong>Deckkraft</strong> (Knopf mit dem halben Kreis, 10 bis 100&nbsp;%; nachträglich in den Eigenschaften unter „Deckkraft gesamt“), und eine Änderung gilt nur für das gerade gewählte Werkzeug. Startwerte: Fineliner Schwarz 0,4&nbsp;mm, Bleistift HB 0,5&nbsp;mm, Kugelschreiber Kugelschreiber-Blau 0,35&nbsp;mm, Füller Tintenblau 0,6&nbsp;mm, Filzstift Schwarz 1&nbsp;mm, Textmarker Neongelb 5&nbsp;mm, Kreide Grau 1,4&nbsp;mm, Pinselstift Tintenschwarz 1&nbsp;mm, Naht Schwarz 0,7&nbsp;mm. Die runden Knöpfe neben dem Farbfeld stellen mit einem Tipp eine typische Schreibfarbe ein: <strong>Kugelschreiber-Blau</strong> (#0B2585), <strong>Bleistift-Grau</strong> (#5A5A5A), <strong>Tintenblau</strong> (#1F4FB5, Füller), <strong>Tintenschwarz</strong> (#14161C) und <strong>Neongelb</strong> (#EEF943, Textmarker). Der bunte Knopf daneben klappt die <strong>Fineliner-Farben</strong> auf: 15 Farben eines typischen Fineliner-Sets (Gelb, Orange, Rot, Pink, Violett, Lila, Hellblau, Blau, Grün, Schwarz, Hellgrün, Apricot, Lachs, Rosa, Mint). Auch sie ändern nur die Farbe. Mit Apple Pencil oder Grafiktablett zählt der echte Stiftdruck, mit Maus oder Finger das Tempo: langsam wird der Strich kräftiger, schnell feiner. Das Werkzeug wird mit jedem Strich in der .ori-Datei gespeichert; bei einem markierten Strich kannst du es in den Eigenschaften unter <strong>Schreibwerkzeug</strong> nachträglich ändern. „Freihandschrift in Text umwandeln“ liest alle Werkzeuge außer dem Textmarker.</dd>
-        <dt>Freihandschrift in Text umwandeln</dt><dd>Der Knopf direkt unter „Freihand“ (Strich mit Pfeil zum T, am iPhone „In Text“ in der Leiste unten). Er nimmt die markierten Freihandstriche – ohne Markierung die zuletzt geschriebenen – und liest sie mit der eingebauten Texterkennung (offline, beim ersten Mal werden ca. 40&nbsp;MB Erkennungsdaten geladen). Den erkannten Text kannst du im Fenster <strong>korrigieren</strong> und die <strong>Schriftgröße</strong> ändern; dann kommt er als Textfeld an dieselbe Stelle, in der Farbe der Striche. Wähle, ob die Striche <strong>gelöscht</strong> oder <strong>behalten</strong> werden. Ordentliche Druckschrift wird am besten erkannt. Rückgängig mit <kbd>Strg</kbd>+<kbd>Z</kbd>.</dd>
+        <dt>Schreibwerkzeuge</dt><dd>Beim Anwählen von „Freihand“ klappt links neben Farbe und Stärke die Auswahl <strong>Schreibwerkzeug</strong> auf, jedes mit einer kleinen Strichvorschau: <strong>Fineliner</strong> (gleichmäßig, wie bisher), <strong>Bleistift</strong> (mit <strong>Härtegrad</strong> von 9H bis 9B statt freier Farbe: H-Grade hell und fein, B-Grade dunkel, dicht und körnig bis fast schwarz; Minenstärke 0,2 / 0,3 / 0,5 / 0,7 / 0,9&nbsp;mm wie beim Druckbleistift), <strong>Kugelschreiber</strong> (fein, mit mehr Druck etwas kräftiger), <strong>Füller</strong> (Breite je nach Schreibrichtung, Druck und Tempo), <strong>Filzstift</strong> (satt mit weichem Rand), <strong>Textmarker</strong> (breit und durchscheinend), <strong>Kreide</strong> (rau und körnig), <strong>Pinselstift</strong> (schwillt mit dem Druck an, spitze Enden) und <strong>Naht</strong> (gestrichelt wie eine Steppnaht: kurze Striche mit runden Enden, die Linie wird ruhig geglättet; Strich- und Lückenlänge wachsen mit der Stärke). Jedes Werkzeug ist <strong>einzeln eingestellt</strong>: Es merkt sich seine eigene zuletzt gewählte Farbe, Stärke und <strong>Deckkraft</strong> (Knopf mit dem halben Kreis, 10 bis 100&nbsp;%; nachträglich in den Eigenschaften unter „Deckkraft gesamt“), und eine Änderung gilt nur für das gerade gewählte Werkzeug. Startwerte: Fineliner Schwarz 0,4&nbsp;mm, Bleistift HB 0,5&nbsp;mm, Kugelschreiber Kugelschreiber-Blau 0,35&nbsp;mm, Füller Tintenblau 0,6&nbsp;mm, Filzstift Schwarz 1&nbsp;mm, Textmarker Neongelb 5&nbsp;mm, Kreide Grau 1,4&nbsp;mm, Pinselstift Tintenschwarz 1&nbsp;mm, Naht Schwarz 0,7&nbsp;mm. Die runden Knöpfe neben dem Farbfeld stellen mit einem Tipp eine typische Schreibfarbe ein: <strong>Kugelschreiber-Blau</strong> (#0B2585), <strong>Bleistift-Grau</strong> (#5A5A5A), <strong>Tintenblau</strong> (#1F4FB5, Füller), <strong>Tintenschwarz</strong> (#14161C) und <strong>Neongelb</strong> (#EEF943, Textmarker). Der bunte Knopf daneben klappt die <strong>Fineliner-Farben</strong> auf: 15 Farben eines typischen Fineliner-Sets (Gelb, Orange, Rot, Pink, Violett, Lila, Hellblau, Blau, Grün, Schwarz, Hellgrün, Apricot, Lachs, Rosa, Mint). Auch sie ändern nur die Farbe. Mit Apple Pencil oder Grafiktablett zählt der echte Stiftdruck, mit Maus oder Finger das Tempo: langsam wird der Strich kräftiger, schnell feiner. Das Werkzeug wird mit jedem Strich in der .ori-Datei gespeichert; bei einem markierten Strich kannst du es in den Eigenschaften unter <strong>Schreibwerkzeug</strong> nachträglich ändern.</dd>
         <dt>Linie</dt><dd>Am Startpunkt drücken, bis zum Endpunkt ziehen, loslassen. Mit <kbd>⇧</kbd> in 45°-Schritten, mit dem Snap-Schalter <strong>Winkel</strong> im dort eingestellten Winkel. Änderst du später den Winkel (Feld <strong>C (°)</strong> oder Drehgriff), dreht die Linie um ihren <strong>Nullpunkt</strong> (rosa Punkt, normalerweise der Startpunkt): der bleibt fest, die Länge bleibt gleich. Soll sie um die Mitte oder das Ende drehen, den Nullpunkt in den Eigenschaften umstellen.</dd>
         <dt>Befehlszeile</dt><dd>Das Eingabefeld in der <strong>Statusleiste professionell</strong> (Layout → Leisten). <strong>Linie</strong> eintippen und <kbd>Enter</kbd>, dann den Startpunkt (z.&nbsp;B. <strong>20,30</strong>) und den Endpunkt oder die Länge, jeweils mit <kbd>Enter</kbd>. Nach einer Länge fragt das Feld den Winkel (0° nach rechts, 90° nach oben); <kbd>Enter</kbd> übernimmt die Richtung der Maus. In einem Schritt: <strong>50&lt;45</strong>. <strong>@50,0</strong> zählt ab dem letzten Punkt. X und Y zählen ab der linken oberen Blattecke in mm, auf Bauplan-Blättern in echten cm. Ein Komma trennt X und Y; Kommazahlen so schreiben: <strong>20,5;30</strong> oder <strong>20.5,30</strong>. Punkte gehen auch per Klick ins Blatt. Bei der nächsten Linie steht der letzte Endpunkt schon als Startpunkt im Feld: <kbd>Enter</kbd> übernimmt ihn, Eintippen oder ein Klick ins Blatt setzt einen anderen. <kbd>Esc</kbd> beendet. Genauso gehen Rechteck, Kreis, Pfeil, Wand und mehr. <strong>Für alle Funktionen</strong> gibt es einen Befehl: Beim Tippen erscheinen Vorschläge, <strong>?</strong> öffnet die ganze Liste (Hilfe → Symbole &amp; Tasten → Befehle). <kbd>Enter</kbd> im leeren Feld wiederholt den letzten Befehl.</dd>
         <dt>Bézier-Linie</dt><dd>Das Symbol direkt neben „Linie“ (Welle mit zwei Endpunkten, mit Knoten-Zeichen; auch unter Form einfügen → Linien und Bögen). Mit Finger, Stift oder Maus frei zeichnen und loslassen: daraus wird eine glatte, offene Kurve mit wenigen Knoten, in Farbe und Stärke wie die Linie. Anfang und Ende rasten über den <strong>Snap</strong> an (Endpunkt, Kante, Kreis, Bogen …); an einem Linien- oder Bogenende läuft die Kurve <strong>tangential</strong> weiter, auf einer Linie oder einem Radius schmiegt sie sich an. Danach Doppelklick (iPad/iPhone: doppelt tippen) zum Bearbeiten der Punkte. Das Werkzeug bleibt aktiv, bis <kbd>Esc</kbd>, der Mauszeiger oder ein anderes Werkzeug es beendet.</dd>
@@ -41746,7 +41504,6 @@ window.origoHelpListsInit = () => {
       ['#bezierLineTool', 'Bézier-Linie', 'Frei zeichnen und loslassen, daraus wird eine glatte Kurve (Punkte bearbeitbar).'],
       ['#bezierPointsTool', 'Bézier-Kurve', 'Anfangspunkt, Endpunkt, dann die Krümmung ziehen (Punkte bearbeitbar).'],
       ['#freehandQuick', 'Freihandstrich', 'Mit Maus, Finger oder Stift frei zeichnen und schreiben.'],
-      ['#freehandToText', 'In Text umwandeln', 'Freihandschrift wird zu einem Textfeld mit getippter Schrift.'],
       ['#eraserTool', 'Radierer', 'Über Freihandstriche und Linien wischen, um sie dort wegzunehmen.'],
       ['.rail-shapes [data-rail-shape="rect"]', 'Rechteck', 'Mit gedrückter Maustaste aufziehen (⇧ = Quadrat).'],
       ['.rail-shapes [data-rail-shape="triangle"]', 'Dreieck', 'Mit gedrückter Maustaste aufziehen.'],
@@ -44726,7 +44483,12 @@ body.toolbar-groups-all-hidden:not(.phone) .app-toolbar { padding-bottom: 4px; }
         tool('Zauberstab (transparent machen, Farbe ersetzen) …', '#openImageWand', { check: () => false })
       ];
     }],
+    // Oben alles zum Malen, darunter die Zeichenfiguren
     ['Zeichnen', () => [
+      tool('Pinsel (Malwerkzeug)', '#brushTool'),
+      tool('Freihandstrich (Fineliner)', '#freehandQuick'),
+      tool('Radiergummi', '#eraserTool'),
+      '-',
       tool('Linie', '#lineTool'),
       tool('Bézierlinie', '#bezierLineTool'),
       tool('Bézierkurve (Anfang, Ende, Krümmung)', '#bezierPointsTool'),
@@ -44741,16 +44503,6 @@ body.toolbar-groups-all-hidden:not(.phone) .app-toolbar { padding-bottom: 4px; }
       shape('Gebogenes Band', 'curvedBand'),
       shape('Bogen', 'ellipseArc'),
       shape('Kreisbogen', 'chordArc')
-    ]],
-    ['Malen', () => [
-      tool('Pinsel (Malwerkzeug)', '#brushTool'),
-      tool('Freihandstrich (Fineliner)', '#freehandQuick'),
-      tool('Radiergummi', '#eraserTool'),
-      '-',
-      tool('Freihandschrift in Text umwandeln …', '#freehandToText', { check: () => false }),
-      '-',
-      { label: 'Kindermodus …', key: 'K', icon: () => Object.assign(document.createElement('span'), { className: 'mi-text', textContent: '🎨' }),
-        run: () => window.openKidsMode?.() }
     ]],
     ['Snap', railItems('#snapRail', /PhoneToggle$/)],
     ['Bemaßung', railItems('#normDimRail', /PhoneToggle$/)],
@@ -44915,7 +44667,7 @@ body.toolbar-groups-all-hidden:not(.phone) .app-toolbar { padding-bottom: 4px; }
   // Tastatur wie in Windows-Programmen: Alt + unterstrichener Buchstabe öffnet das Menü, Pfeiltasten wählen,
   // Enter führt aus, Esc schließt. Buchstaben: Datei D, Bearbeiten R, Einfügen E, Bild B, Zeichnen Z, Snap S, Bemaßung M,
   // Layout L, Ansicht A, Hilfe H.
-  const accessKeys = { Datei: 'D', Bearbeiten: 'R', Einfügen: 'E', Bild: 'B', Zeichnen: 'Z', Malen: 'N', Snap: 'S', Bemaßung: 'M', Layout: 'L', Ansicht: 'A', Hilfe: 'H' };
+  const accessKeys = { Datei: 'D', Bearbeiten: 'R', Einfügen: 'E', Bild: 'B', Zeichnen: 'Z', Snap: 'S', Bemaßung: 'M', Layout: 'L', Ansicht: 'A', Hilfe: 'H' };
   const topButtons = [];
   for (const [label, items] of menus) {
     const button = document.createElement('button');
@@ -45245,669 +44997,6 @@ body.toolbar-groups-all-hidden:not(.phone) .app-toolbar { padding-bottom: 4px; }
   document.addEventListener('scroll', event => { if (!picker.contains(event.target)) close(); }, true);
 })();
 
-// Kindermodus (Menü Malen): der ganze Bildschirm ist eine Malfläche, links eine große Leiste mit Pinsel, Stift, Marker,
-// Radiergummi, vier Größen und großen Farbfeldern. Rückgängig, neues Bild, ins Dokument übernehmen oder beenden.
-// Gemalt wird in einer eigenen Fläche; „Ins Dokument“ fügt das Bild als Bild-Objekt aufs aktuelle Blatt ein.
-// Ausmalbild: ein Motiv (eingebaut oder eigenes SVG/Bild) liegt fest über der Malfläche (multipliziert: Weiß wird
-// durchsichtig, Linien bleiben obenauf) – es lässt sich nicht verschieben. Der Farbeimer füllt eine Fläche bis zu den Linien.
-// Alles steht in einem festen Blatt-Koordinatensystem: dreht man das iPad, wird nur skaliert, nichts verrutscht.
-(() => {
-  const settingsKey = 'origo-kids-mode';
-  let settings = { tool: 'brush', size: 2, color: '#e53935' };
-  try { settings = { ...settings, ...JSON.parse(localStorage.getItem(settingsKey) || '{}') }; } catch {}
-  const saveSettings = () => { try { localStorage.setItem(settingsKey, JSON.stringify(settings)); } catch {} };
-  const tools = [
-    ['brush', 'Pinsel', '🖌️'],
-    ['pen', 'Stift', '✏️'],
-    ['marker', 'Marker', '🖍️'],
-    ['fill', 'Eimer', '🪣'],
-    ['eraser', 'Gummi', '🧽']
-  ];
-  // Eingebaute Ausmalbilder (schwarze Linien, weiße Flächen).
-  const line = 'fill="#fff" stroke="#111" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"';
-  const motifs = [
-    ['Haus', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><g ' + line + '><path d="M60 190 200 70l140 120"/><rect x="85" y="175" width="230" height="185"/><rect x="175" y="270" width="55" height="90"/><rect x="110" y="205" width="50" height="45"/><rect x="245" y="205" width="50" height="45"/><path d="M260 120V75h35v75"/><circle cx="345" cy="55" r="28"/><path d="M20 360h360"/></g></svg>'],
-    ['Blume', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><g ' + line + '><path d="M200 230v140"/><path d="M200 320c-40-40-90-30-100-10 30 20 70 20 100 10zM200 290c40-40 90-30 100-10-30 20-70 20-100 10z"/><circle cx="200" cy="75" r="45"/><circle cx="200" cy="205" r="45"/><circle cx="135" cy="140" r="45"/><circle cx="265" cy="140" r="45"/><circle cx="154" cy="94" r="40"/><circle cx="246" cy="94" r="40"/><circle cx="154" cy="186" r="40"/><circle cx="246" cy="186" r="40"/><circle cx="200" cy="140" r="38"/></g></svg>'],
-    ['Fisch', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><g ' + line + '><path d="M300 200 370 140v120z"/><path d="M60 200c40-80 190-100 245 0-55 100-205 80-245 0z"/><path d="M150 130c20-40 70-50 100-20M150 270c20 40 70 50 100 20"/><path d="M190 140c25 35 25 85 0 120"/><circle cx="110" cy="185" r="13"/><circle cx="330" cy="70" r="14"/><circle cx="355" cy="35" r="9"/><path d="M20 370c40-20 80 20 120 0s80 20 120 0 80 20 120 0"/></g></svg>'],
-    ['Schmetterling', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><g ' + line + '><path d="M195 190C140 60 40 60 50 140c8 60 90 70 145 60zM205 190c55-130 155-130 145-50-8 60-90 70-145 60z"/><path d="M195 210c-60 0-120 40-95 100 25 50 85 10 95-60zM205 210c60 0 120 40 95 100-25 50-85 10-95-60z"/><ellipse cx="200" cy="215" rx="16" ry="90"/><circle cx="110" cy="140" r="22"/><circle cx="290" cy="140" r="22"/><path d="M195 128c-15-40-35-60-55-70M205 128c15-40 35-60 55-70"/></g></svg>'],
-    ['Auto', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><g ' + line + '><path d="M40 260v-60l40-10 50-60h140l50 60 40 15v55z"/><path d="M145 145h55v55h-95zM215 145h50l40 55h-90z"/><circle cx="115" cy="265" r="38"/><circle cx="295" cy="265" r="38"/><circle cx="115" cy="265" r="14"/><circle cx="295" cy="265" r="14"/><path d="M20 310h360"/></g></svg>'],
-    ['Sonne und Wolke', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><g ' + line + '><path d="M150 40v35M150 225v35M40 150h35M225 150h35M72 72l25 25M203 203l25 25M228 72l-25 25M97 203l-25 25"/><circle cx="150" cy="150" r="65"/><path d="M160 330c-40 0-50-55-10-60 5-45 70-55 90-15 30-30 90-5 80 35 40 5 35 45 5 40z"/><path d="M60 380c20-30 40-30 60 0M280 380c20-30 40-30 60 0"/></g></svg>']
-  ];
-  const sizes = [[1, 'Klein', 8], [2, 'Mittel', 16], [3, 'Groß', 28], [4, 'Riesig', 44]];
-  const colors = ['#1b1b1b', '#ffffff', '#8d6e63', '#9e9e9e', '#e53935', '#fb8c00', '#fdd835', '#7cb342', '#2e7d32',
-    '#00acc1', '#1e88e5', '#3949ab', '#8e24aa', '#ec407a', '#f8bbd0', '#ffe0b2'];
-  const width = (tool, size) => {
-    const base = sizes.find(([value]) => value === size)?.[2] ?? 16;
-    return tool === 'pen' ? Math.max(3, base / 3) : tool === 'eraser' ? base * 1.6 : tool === 'marker' ? base * 1.3 : base;
-  };
-  const style = document.createElement('style');
-  style.textContent = `
-.kids-mode { position: fixed; inset: 0; z-index: 10070; display: flex; background: #fff; touch-action: none; user-select: none; -webkit-user-select: none; font: 600 15px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; color: #24324a; }
-.kids-mode[hidden] { display: none; }
-.kids-side { flex: 0 0 180px; display: flex; flex-direction: column; gap: 8px; padding: 10px; overflow-x: hidden; overflow-y: auto; background: linear-gradient(180deg, #fff7e0, #e9f4ff); border-right: 3px solid #ffd54f; }
-.kids-side h3 { margin: 4px 2px 0; font-size: 13px; color: #5b6b82; text-transform: uppercase; letter-spacing: .05em; }
-.kids-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.kids-side button { display: grid; place-items: center; min-width: 0; min-height: 0; height: auto; margin: 0; overflow: hidden; padding: 6px 2px; border: 3px solid transparent; border-radius: 16px; background: #fff; box-shadow: 0 2px 6px #1722341f; color: inherit; font: inherit; cursor: pointer; touch-action: manipulation; }
-.kids-side button[aria-pressed="true"] { border-color: #1e88e5; background: #e3f2fd; }
-.kids-tool { height: 64px !important; font-size: 28px !important; line-height: 1; gap: 2px; }
-.kids-tool small { font-size: 10.5px; font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-.kids-size { height: 46px !important; }
-.kids-size span { display: block; border-radius: 50%; background: currentColor; }
-.kids-colors { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
-.kids-colors button { aspect-ratio: 1; padding: 0; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1px #c5cfdc, 0 2px 4px #1722341f; }
-.kids-colors button[aria-pressed="true"] { border-color: #fff; box-shadow: 0 0 0 4px #1e88e5; transform: scale(1.06); }
-.kids-own { position: relative; display: flex !important; align-items: center; justify-content: center; gap: 6px; padding: 8px !important; }
-.kids-own input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-.kids-own i { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #c5cfdc; }
-.kids-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: auto; }
-.kids-actions button { font-size: 20px; padding: 5px 2px; gap: 1px; }
-.kids-actions small { font-size: 11px; font-weight: 600; }
-.kids-actions .kids-done { grid-column: 1 / -1; flex-direction: row; display: flex; justify-content: center; gap: 8px; background: #43a047; color: #fff; font-size: 16px; }
-.kids-actions .kids-exit { grid-column: 1 / -1; display: flex; justify-content: center; gap: 8px; font-size: 15px; }
-.kids-canvas-wrap { position: relative; flex: 1; min-width: 0; overflow: hidden; background: #dfe6ef; }
-.kids-sheet { position: absolute; background: #fff; box-shadow: 0 2px 10px #17223422; }
-.kids-canvas-wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
-.kids-canvas-wrap canvas.kids-outline { pointer-events: none; mix-blend-mode: multiply; }
-.kids-motifs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 6px; }
-.kids-ask .kids-motifs button { display: grid; justify-items: center; gap: 4px; margin: 0; padding: 8px 4px; font-size: 13px; }
-.kids-motifs img { width: 64px; height: 64px; }
-.kids-school { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.kids-school img { width: 46px; height: 64px; border: 1px solid #c5cfdc; background: #fff; }
-.kids-ask p.kids-sub { margin: 4px 0 8px; font-size: 14px; color: #5b6b82; text-align: left; }
-.kids-picture { grid-column: 1 / -1; display: flex !important; justify-content: center; gap: 8px; font-size: 15px; }
-.kids-ask { position: absolute; inset: 0; display: grid; place-items: center; background: #18253a66; z-index: 2; }
-.kids-ask[hidden] { display: none; }
-.kids-ask > div { width: min(380px, calc(100% - 32px)); padding: 22px; border-radius: 22px; background: #fff; text-align: center; box-shadow: 0 20px 60px #0f1a2c55; }
-.kids-ask p { margin: 0 0 16px; font-size: 18px; }
-.kids-ask button { display: block; width: 100%; margin: 8px 0 0; padding: 12px; border-radius: 14px; font: 600 16px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; }
-.kids-ask .kids-yes { background: #43a047; border-color: #43a047; color: #fff; }
-@media (max-width: 640px), (max-height: 520px) and (orientation: landscape) {
-  .kids-side { flex-basis: 140px; padding: 8px 6px; gap: 8px; }
-  .kids-tool { font-size: 24px !important; }
-  .kids-colors { grid-template-columns: repeat(3, 1fr); }
-}
-@media (max-width: 640px) and (orientation: portrait) {
-  .kids-mode { flex-direction: column-reverse; }
-  .kids-side { flex: 0 0 auto; flex-direction: row; overflow-x: auto; overflow-y: hidden; border-right: 0; border-top: 3px solid #ffd54f; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
-  .kids-side h3 { display: none; }
-  .kids-grid, .kids-actions { display: flex; gap: 6px; margin: 0; }
-  .kids-grid button, .kids-actions button { width: 54px; flex: none; }
-  .kids-colors { display: grid; grid-template-rows: 1fr 1fr; grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 30px; }
-  .kids-actions .kids-done, .kids-actions .kids-exit { width: auto; padding: 6px 10px; }
-}`;
-  document.head.append(style);
-
-  const root = document.createElement('div');
-  root.className = 'kids-mode';
-  root.id = 'kidsMode';
-  root.hidden = true;
-  root.setAttribute('role', 'dialog');
-  root.setAttribute('aria-label', 'Kindermodus: Malen');
-  const side = document.createElement('div');
-  side.className = 'kids-side';
-  const wrap = document.createElement('div');
-  wrap.className = 'kids-canvas-wrap';
-  const canvas = document.createElement('canvas');
-  canvas.setAttribute('aria-label', 'Malfläche');
-  const outlineCanvas = document.createElement('canvas');
-  outlineCanvas.className = 'kids-outline';
-  outlineCanvas.setAttribute('aria-hidden', 'true');
-  const sheetView = document.createElement('div');
-  sheetView.className = 'kids-sheet';
-  wrap.append(sheetView, canvas, outlineCanvas);
-  const outlineContext = outlineCanvas.getContext('2d');
-  const ask = document.createElement('div');
-  ask.className = 'kids-ask';
-  ask.hidden = true;
-  wrap.append(ask);
-  root.append(side, wrap);
-  document.body.append(root);
-  const context = canvas.getContext('2d');
-
-  const button = (className, html, title, onclick) => {
-    const element = document.createElement('button');
-    element.type = 'button';
-    element.className = className;
-    element.innerHTML = html;
-    element.title = title;
-    element.setAttribute('aria-label', title);
-    element.addEventListener('click', onclick);
-    return element;
-  };
-  const heading = text => Object.assign(document.createElement('h3'), { textContent: text });
-  const toolGrid = document.createElement('div');
-  toolGrid.className = 'kids-grid';
-  const sizeGrid = document.createElement('div');
-  sizeGrid.className = 'kids-grid';
-  const colorGrid = document.createElement('div');
-  colorGrid.className = 'kids-colors';
-  const ownInput = document.createElement('input');
-  ownInput.type = 'color';
-  const ownSwatch = document.createElement('i');
-  const own = document.createElement('label');
-  own.className = 'kids-own';
-  own.title = 'Eigene Farbe';
-  own.append(ownSwatch, Object.assign(document.createElement('span'), { textContent: 'Eigene' }), ownInput);
-  own.style.cssText = 'border-radius:16px;background:#fff;box-shadow:0 2px 6px #1722341f;font-size:13px;cursor:pointer';
-  const refresh = () => {
-    for (const element of toolGrid.children) element.setAttribute('aria-pressed', String(element.dataset.tool === settings.tool));
-    for (const element of sizeGrid.children) {
-      element.setAttribute('aria-pressed', String(Number(element.dataset.size) === settings.size));
-      element.style.color = settings.tool === 'eraser' ? '#9aa6b7' : settings.color;
-    }
-    for (const element of colorGrid.children) element.setAttribute('aria-pressed', String(element.dataset.color === settings.color));
-    ownSwatch.style.background = settings.color;
-    ownInput.value = /^#[0-9a-f]{6}$/i.test(settings.color) ? settings.color : '#000000';
-    canvas.style.cursor = settings.tool === 'eraser' ? 'cell' : 'crosshair';
-  };
-  for (const [tool, label, emoji] of tools) {
-    const element = button('kids-tool', emoji + '<small>' + label + '</small>', label, () => { settings.tool = tool; saveSettings(); refresh(); });
-    element.dataset.tool = tool;
-    toolGrid.append(element);
-  }
-  for (const [size, label, pixels] of sizes) {
-    const dot = Math.min(34, Math.max(8, pixels * 0.75));
-    const element = button('kids-size', '<span style="width:' + dot + 'px;height:' + dot + 'px"></span>', 'Größe: ' + label,
-      () => { settings.size = size; saveSettings(); refresh(); });
-    element.dataset.size = size;
-    sizeGrid.append(element);
-  }
-  for (const color of colors) {
-    const element = button('', '', 'Farbe', () => {
-      settings.color = color;
-      if (settings.tool === 'eraser') settings.tool = 'brush';
-      saveSettings();
-      refresh();
-    });
-    element.dataset.color = color;
-    element.style.background = color;
-    colorGrid.append(element);
-  }
-  ownInput.addEventListener('input', () => {
-    settings.color = ownInput.value;
-    if (settings.tool === 'eraser') settings.tool = 'brush';
-    saveSettings();
-    refresh();
-  });
-
-  // Striche merken (statt Pixel): so gehen Rückgängig und Größenänderungen des Fensters ohne Verlust.
-  let strokes = [], redo = [], current = null;
-  const actions = document.createElement('div');
-  actions.className = 'kids-actions';
-  const undoButton = button('', '↶<small>Zurück</small>', 'Rückgängig (Strg+Z)', () => undo());
-  const redoButton = button('', '↷<small>Vor</small>', 'Wiederholen', () => { if (redo.length) { strokes.push(redo.pop()); paintAll(); } });
-  const clearButton = button('', '🗑️<small>Neu</small>', 'Neues Bild (alles weg)', () => {
-    if (!strokes.length) return;
-    question(outline ? 'Alle Farben wegmachen? Das Ausmalbild bleibt.' : 'Alles wegmachen und neu anfangen?', [['Ja, neues Bild', 'yes', () => { strokes = []; redo = []; paintAll(); }], ['Nein', '', () => {}]]);
-  });
-  const saveButton = button('', '💾<small>Speichern</small>', 'Als Bild (PNG) speichern', () => savePng());
-  const doneButton = button('kids-done', '✔️ <span>Ins Dokument</span>', 'Bild aufs Blatt übernehmen und Kindermodus beenden', () => finish(true));
-  const exitButton = button('kids-exit', '✕ <span>Beenden</span>', 'Kindermodus beenden (Esc)', () => leave());
-  actions.append(undoButton, redoButton, clearButton, saveButton, doneButton, exitButton);
-  const pictureButton = button('kids-picture', '🖼️ <span>Ausmalbild</span>', 'Ausmalbild wählen (liegt fest, zum Ausmalen)', () => chooseOutline());
-  side.append(heading('Malen'), toolGrid, pictureButton, heading('Größe'), sizeGrid, heading('Farbe'), colorGrid, own, actions);
-
-  // Festes Blatt: logische Größe (CSS-Pixel beim Öffnen). Angezeigt wird es eingepasst (skaliert, mittig).
-  let ratio = 1, sheet = null, view = { scale: 1, x: 0, y: 0 }, outline = null;
-  const resize = () => {
-    const box = wrap.getBoundingClientRect();
-    ratio = Math.min(2, window.devicePixelRatio || 1);
-    for (const element of [canvas, outlineCanvas]) {
-      element.width = Math.max(1, Math.round(box.width * ratio));
-      element.height = Math.max(1, Math.round(box.height * ratio));
-    }
-    if (!sheet || (!strokes.length && !outline)) sheet = { width: Math.max(1, box.width), height: Math.max(1, box.height) };
-    const scale = Math.min(box.width / sheet.width, box.height / sheet.height);
-    view = { scale, x: (box.width - sheet.width * scale) / 2, y: (box.height - sheet.height * scale) / 2 };
-    Object.assign(sheetView.style, { left: view.x + 'px', top: view.y + 'px', width: sheet.width * scale + 'px', height: sheet.height * scale + 'px' });
-    paintAll();
-    paintOutline();
-  };
-  const toView = target => target.setTransform(ratio * view.scale, 0, 0, ratio * view.scale, ratio * view.x, ratio * view.y);
-  const drawStroke = (target, stroke) => {
-    if (stroke.tool === 'fill') {
-      if (stroke.image) { target.save(); target.globalCompositeOperation = 'source-over'; target.drawImage(stroke.image, 0, 0, sheet.width, sheet.height); target.restore(); }
-      return;
-    }
-    const points = stroke.points;
-    if (!points.length) return;
-    target.save();
-    target.lineCap = target.lineJoin = 'round';
-    target.globalCompositeOperation = stroke.tool === 'eraser' ? 'destination-out' : 'source-over';
-    target.globalAlpha = stroke.tool === 'marker' ? 0.45 : 1;
-    target.strokeStyle = target.fillStyle = stroke.color;
-    const base = stroke.width;
-    if (stroke.tool === 'marker') {
-      // Marker: ein Pfad mit gleichmäßiger Deckkraft (keine dunklen Überlappungen).
-      target.lineWidth = base;
-      target.beginPath();
-      target.moveTo(points[0][0], points[0][1]);
-      for (const [x, y] of points.slice(1)) target.lineTo(x, y);
-      if (points.length === 1) target.lineTo(points[0][0] + 0.01, points[0][1]);
-      target.stroke();
-    } else {
-      for (let index = 0; index < points.length; index++) {
-        const [x, y, pressure] = points[index];
-        const previous = points[index - 1] ?? points[index];
-        target.lineWidth = base * (stroke.tool === 'brush' ? 0.55 + 0.9 * pressure : 1);
-        target.beginPath();
-        target.moveTo(previous[0], previous[1]);
-        target.lineTo(x + (index ? 0 : 0.01), y);
-        target.stroke();
-      }
-    }
-    target.restore();
-  };
-  const paintAll = () => {
-    context.setTransform(1, 0, 0, 1, 0, 0);
-    context.clearRect(0, 0, canvas.width, canvas.height);
-    if (!sheet) return;
-    toView(context);
-    for (const stroke of strokes) drawStroke(context, stroke);
-    undoButton.disabled = !strokes.length;
-    redoButton.disabled = !redo.length;
-    clearButton.disabled = !strokes.length && !outline;
-    saveButton.disabled = doneButton.disabled = !strokes.length && !outline;
-  };
-  // Ausmalbild eingepasst ins Blatt (mit Rand), Seitenverhältnis bleibt.
-  const outlineBox = () => {
-    const margin = Math.min(sheet.width, sheet.height) * 0.04;
-    const scale = Math.min((sheet.width - 2 * margin) / outline.width, (sheet.height - 2 * margin) / outline.height);
-    const width = outline.width * scale, height = outline.height * scale;
-    return { x: (sheet.width - width) / 2, y: (sheet.height - height) / 2, width, height };
-  };
-  const drawOutline = target => {
-    if (!outline) return;
-    const box = outlineBox();
-    target.drawImage(outline.image, box.x, box.y, box.width, box.height);
-  };
-  const paintOutline = () => {
-    outlineContext.setTransform(1, 0, 0, 1, 0, 0);
-    outlineContext.clearRect(0, 0, outlineCanvas.width, outlineCanvas.height);
-    if (!outline || !sheet) return;
-    toView(outlineContext);
-    drawOutline(outlineContext);
-  };
-  const undo = () => { if (strokes.length) { redo.push(strokes.pop()); paintAll(); } };
-  const point = event => {
-    const box = canvas.getBoundingClientRect();
-    const pressure = event.pointerType === 'pen' && event.pressure > 0 ? event.pressure : 0.5;
-    return [(event.clientX - box.left - view.x) / view.scale, (event.clientY - box.top - view.y) / view.scale, pressure];
-  };
-  // Farbeimer: füllt die zusammenhängende Fläche gleicher Farbe (Malerei × Ausmalbild) bis zu den Linien.
-  const floodFill = (x, y, color) => {
-    const width = Math.max(1, Math.round(sheet.width)), height = Math.max(1, Math.round(sheet.height));
-    const look = document.createElement('canvas');
-    look.width = width;
-    look.height = height;
-    const lookContext = look.getContext('2d', { willReadFrequently: true });
-    lookContext.fillStyle = '#fff';
-    lookContext.fillRect(0, 0, width, height);
-    for (const stroke of strokes) drawStroke(lookContext, stroke);
-    lookContext.globalCompositeOperation = 'multiply';
-    drawOutline(lookContext);
-    const data = lookContext.getImageData(0, 0, width, height).data;
-    const startX = Math.floor(x), startY = Math.floor(y);
-    if (startX < 0 || startY < 0 || startX >= width || startY >= height) return null;
-    const at = (startY * width + startX) * 4;
-    const seed = [data[at], data[at + 1], data[at + 2]];
-    // Auf einer dunklen Linie nichts füllen.
-    if (outline && seed[0] + seed[1] + seed[2] < 200) return null;
-    const same = index => Math.abs(data[index] - seed[0]) + Math.abs(data[index + 1] - seed[1]) + Math.abs(data[index + 2] - seed[2]) < 90;
-    const mask = new Uint8Array(width * height);
-    const stack = [startX, startY];
-    while (stack.length) {
-      const sy = stack.pop(), sx = stack.pop();
-      let left = sx;
-      while (left >= 0 && !mask[sy * width + left] && same((sy * width + left) * 4)) left--;
-      left++;
-      let right = sx;
-      while (right < width && !mask[sy * width + right] && same((sy * width + right) * 4)) right++;
-      for (let column = left; column < right; column++) {
-        mask[sy * width + column] = 1;
-        for (const ny of [sy - 1, sy + 1]) {
-          if (ny < 0 || ny >= height) continue;
-          const index = ny * width + column;
-          if (!mask[index] && same(index * 4)) stack.push(column, ny);
-        }
-      }
-    }
-    // 2 Pixel unter die Linien hinein, damit kein weißer Rand bleibt.
-    const out = new Uint8Array(mask);
-    for (let pass = 0; pass < 2; pass++) {
-      const from = pass ? out.slice() : mask;
-      for (let row = 1; row < height - 1; row++) for (let column = 1; column < width - 1; column++) {
-        const index = row * width + column;
-        if (!from[index] && (from[index - 1] || from[index + 1] || from[index - width] || from[index + width])) out[index] = 1;
-      }
-    }
-    const image = document.createElement('canvas');
-    image.width = width;
-    image.height = height;
-    const imageContext = image.getContext('2d');
-    const pixels = imageContext.createImageData(width, height);
-    const red = parseInt(color.slice(1, 3), 16), green = parseInt(color.slice(3, 5), 16), blue = parseInt(color.slice(5, 7), 16);
-    for (let index = 0; index < out.length; index++) if (out[index]) {
-      pixels.data[index * 4] = red; pixels.data[index * 4 + 1] = green; pixels.data[index * 4 + 2] = blue; pixels.data[index * 4 + 3] = 255;
-    }
-    imageContext.putImageData(pixels, 0, 0);
-    return image;
-  };
-  canvas.addEventListener('pointerdown', event => {
-    if (event.button > 0 || !ask.hidden || !sheet) return;
-    event.preventDefault();
-    if (settings.tool === 'fill') {
-      const [x, y] = point(event);
-      const image = floodFill(x, y, /^#[0-9a-f]{6}$/i.test(settings.color) ? settings.color : '#e53935');
-      if (image) { strokes.push({ tool: 'fill', image }); redo = []; paintAll(); }
-      return;
-    }
-    canvas.setPointerCapture?.(event.pointerId);
-    current = { id: event.pointerId, tool: settings.tool, color: settings.color, width: width(settings.tool, settings.size) / view.scale, points: [point(event)] };
-    strokes.push(current);
-    redo = [];
-    toView(context);
-    drawStroke(context, current);
-  });
-  canvas.addEventListener('pointermove', event => {
-    if (!current || event.pointerId !== current.id) return;
-    event.preventDefault();
-    const events = event.getCoalescedEvents?.() ?? [event];
-    toView(context);
-    for (const item of events) {
-      const next = point(item);
-      const last = current.points[current.points.length - 1];
-      current.points.push(next);
-      if (current.tool !== 'marker') drawStroke(context, { ...current, points: [last, next] });
-    }
-    if (current.tool === 'marker') paintAll();
-  });
-  const end = event => {
-    if (!current || event.pointerId !== current.id) return;
-    current = null;
-    paintAll();
-  };
-  canvas.addEventListener('pointerup', end);
-  canvas.addEventListener('pointercancel', end);
-  // Ausmalbild wählen: eingebaute Motive, eigenes SVG/Bild oder keins. Ein neues Bild beginnt eine leere Malfläche.
-  const fileInput = document.createElement('input');
-  fileInput.type = 'file';
-  fileInput.accept = '.svg,image/svg+xml,image/png,image/jpeg,image/webp,image/gif';
-  fileInput.hidden = true;
-  root.append(fileInput);
-  // Schreibhefte wie die Vorlagen „Schule“: A4 hoch, Lineatur Klasse 1 (5-mm-Schritte, Zeile 20 mm) oder liniert 10 mm,
-  // Randstrich bei 25 mm, Musterbuchstaben in Andika hellgrau zum Nachspuren.
-  const exerciseSheet = async school => {
-    const px = 4, width = 210 * px, height = 297 * px;
-    try { await document.fonts?.load((school ? 28 : 22) * px * 0.3528 + 'px Andika'); } catch {}
-    const sheetCanvas = document.createElement('canvas');
-    sheetCanvas.width = width;
-    sheetCanvas.height = height;
-    const g = sheetCanvas.getContext('2d');
-    g.fillStyle = '#fff';
-    g.fillRect(0, 0, width, height);
-    const blue = '#5b8fd0';
-    const lineAt = (y, lineWidth, dash = []) => {
-      g.save(); g.strokeStyle = blue; g.globalAlpha = 0.8; g.lineWidth = lineWidth * px; g.setLineDash(dash.map(value => value * px));
-      g.beginPath(); g.moveTo(0, y * px); g.lineTo(width, y * px); g.stroke(); g.restore();
-    };
-    const sample = ['A a   B b   C c   D d   E e   F f', 'G g   H h   I i   J j   K k   L l', 'M m   N n   O o   P p   Q q   R r',
-      'S s   T t   U u   V v   W w   X x', 'Y y   Z z   Ä ä   Ö ö   Ü ü   ß'];
-    const baselines = [];
-    if (school) {
-      for (let top = 20; top + 20 <= 290; top += 20) {
-        g.fillStyle = blue; g.globalAlpha = 0.12; g.fillRect(0, (top + 15) * px, width, 5 * px); g.globalAlpha = 1;
-        lineAt(top + 5, 0.25); lineAt(top + 10, 0.25); lineAt(top + 15, 0.25, [1.2, 0.8]); lineAt(top + 20, 0.5);
-        baselines.push(top + 20);
-      }
-    } else {
-      for (let y = 30; y <= 290; y += 10) { lineAt(y, 0.3); baselines.push(y); }
-    }
-    g.save(); g.strokeStyle = '#d9534f'; g.globalAlpha = 0.8; g.lineWidth = 0.4 * px;
-    g.beginPath(); g.moveTo(25 * px, 0); g.lineTo(25 * px, height); g.stroke(); g.restore();
-    // Musterzeilen: jede zweite Zeile, dazwischen frei zum Nachschreiben.
-    g.fillStyle = '#8c96a3';
-    g.font = (school ? 28 : 22) * 0.3528 * px + 'px Andika, Arial, sans-serif';
-    sample.forEach((row, index) => {
-      const baseline = baselines[index * 2];
-      if (baseline) g.fillText(row, 30 * px, (baseline - (school ? 0 : 2)) * px);
-    });
-    return sheetCanvas;
-  };
-  const loadOutline = async (src, name) => {
-    let image = src;
-    if (typeof src === 'string') {
-      image = new Image();
-      image.src = src;
-      try { await image.decode(); } catch { return false; }
-    }
-    let width = image.naturalWidth || image.width || 400, height = image.naturalHeight || image.height || 400;
-    strokes = []; redo = [];
-    sheet = null;
-    outline = null;
-    resize();
-    outline = { image, width, height, name };
-    paintAll();
-    paintOutline();
-    return true;
-  };
-  fileInput.addEventListener('change', async () => {
-    const file = fileInput.files?.[0];
-    fileInput.value = '';
-    if (!file || file.size > 15 * 1024 * 1024) return;
-    const src = await new Promise(resolve => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = () => resolve(null); reader.readAsDataURL(file); });
-    if (typeof src === 'string') await loadOutline(src, file.name);
-  });
-  const chooseOutline = () => {
-    const apply = run => () => { if (strokes.length) question('Das Bild wird dafür geleert. Weiter?', [['Ja', 'yes', run], ['Nein', '', () => {}]]); else run(); };
-    const box = document.createElement('div');
-    box.append(Object.assign(document.createElement('p'), { textContent: 'Welches Bild möchtest du ausmalen?' }));
-    const grid = document.createElement('div');
-    grid.className = 'kids-motifs';
-    for (const [name, svg] of motifs) {
-      const element = document.createElement('button');
-      element.type = 'button';
-      const src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-      element.innerHTML = '<img alt="" src="' + src + '"><span></span>';
-      element.querySelector('span').textContent = name;
-      element.onclick = () => { ask.hidden = true; apply(() => loadOutline(src, name))(); };
-      grid.append(element);
-    }
-    box.append(grid);
-    const schoolGrid = document.createElement('div');
-    schoolGrid.className = 'kids-motifs kids-school';
-    for (const [name, school] of [['Schreibheft Klasse 1', true], ['Schreibheft liniert', false]]) {
-      const element = document.createElement('button');
-      element.type = 'button';
-      element.innerHTML = '<img alt=""><span></span>';
-      element.querySelector('span').textContent = name;
-      exerciseSheet(school).then(sheetCanvas => {
-        const small = document.createElement('canvas');
-        small.width = 105; small.height = 148;
-        small.getContext('2d').drawImage(sheetCanvas, 0, 0, 105, 148);
-        element.querySelector('img').src = small.toDataURL();
-      });
-      element.onclick = () => { ask.hidden = true; apply(async () => loadOutline(await exerciseSheet(school), name))(); };
-      schoolGrid.append(element);
-    }
-    box.append(Object.assign(document.createElement('p'), { className: 'kids-sub', textContent: 'Schule' }), schoolGrid);
-    const ownButton = document.createElement('button');
-    ownButton.type = 'button';
-    ownButton.className = 'kids-yes';
-    ownButton.textContent = 'Eigenes Bild laden (SVG, PNG, JPG) …';
-    ownButton.onclick = () => { ask.hidden = true; apply(() => fileInput.click())(); };
-    const none = document.createElement('button');
-    none.type = 'button';
-    none.textContent = 'Ohne Ausmalbild';
-    none.onclick = () => { ask.hidden = true; if (outline) apply(() => { outline = null; strokes = []; redo = []; sheet = null; resize(); })(); };
-    const cancel = document.createElement('button');
-    cancel.type = 'button';
-    cancel.textContent = 'Abbrechen';
-    cancel.onclick = () => { ask.hidden = true; };
-    box.append(ownButton, none, cancel);
-    ask.replaceChildren(box);
-    ask.hidden = false;
-  };
-  canvas.addEventListener('contextmenu', event => event.preventDefault());
-
-  // Bild mit weißem Hintergrund, auf das Gemalte (und das Ausmalbild) zugeschnitten, mit etwas Rand.
-  const picture = (transparent = false) => {
-    if (!sheet) return null;
-    let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
-    const grow = (x0, y0, x1, y1) => { left = Math.min(left, x0); top = Math.min(top, y0); right = Math.max(right, x1); bottom = Math.max(bottom, y1); };
-    for (const stroke of strokes) {
-      if (stroke.tool === 'eraser') continue;
-      if (stroke.tool === 'fill') { if (outline) { const box = outlineBox(); grow(box.x, box.y, box.x + box.width, box.y + box.height); } else grow(0, 0, sheet.width, sheet.height); continue; }
-      for (const [x, y] of stroke.points) grow(x - stroke.width, y - stroke.width, x + stroke.width, y + stroke.width);
-    }
-    if (outline) { const box = outlineBox(); grow(box.x, box.y, box.x + box.width, box.y + box.height); }
-    if (!Number.isFinite(left)) return null;
-    left = Math.max(0, left - 10); top = Math.max(0, top - 10);
-    right = Math.min(sheet.width, right + 10); bottom = Math.min(sheet.height, bottom + 10);
-    const scale = 2;
-    const out = document.createElement('canvas');
-    out.width = Math.max(1, Math.round((right - left) * scale));
-    out.height = Math.max(1, Math.round((bottom - top) * scale));
-    const target = out.getContext('2d');
-    const layer = document.createElement('canvas');
-    layer.width = out.width;
-    layer.height = out.height;
-    const layerContext = layer.getContext('2d');
-    layerContext.setTransform(scale, 0, 0, scale, -left * scale, -top * scale);
-    for (const stroke of strokes) drawStroke(layerContext, stroke);
-    target.fillStyle = '#fff';
-    target.fillRect(0, 0, out.width, out.height);
-    target.drawImage(layer, 0, 0);
-    if (outline) {
-      target.setTransform(scale, 0, 0, scale, -left * scale, -top * scale);
-      target.globalCompositeOperation = 'multiply';
-      drawOutline(target);
-    }
-    if (transparent) {
-      // Fürs Blatt: Unbemaltes wird durchsichtig, bewusst weiß Gemaltes bleibt weiß, Linien bleiben deckend.
-      const white = target.getImageData(0, 0, out.width, out.height);
-      const paint = layerContext.getImageData(0, 0, out.width, out.height).data;
-      let lines = null;
-      if (outline) {
-        const only = document.createElement('canvas');
-        only.width = out.width;
-        only.height = out.height;
-        const onlyContext = only.getContext('2d');
-        onlyContext.fillStyle = '#fff';
-        onlyContext.fillRect(0, 0, out.width, out.height);
-        onlyContext.setTransform(scale, 0, 0, scale, -left * scale, -top * scale);
-        drawOutline(onlyContext);
-        lines = onlyContext.getImageData(0, 0, out.width, out.height).data;
-      }
-      const data = white.data;
-      for (let index = 0; index < data.length; index += 4) {
-        const paintAlpha = paint[index + 3] / 255;
-        const lineAlpha = lines ? 1 - Math.min(lines[index], lines[index + 1], lines[index + 2]) / 255 : 0;
-        const alpha = Math.max(paintAlpha, lineAlpha);
-        if (alpha <= 0.004) { data[index + 3] = 0; continue; }
-        for (let channel = 0; channel < 3; channel++) {
-          data[index + channel] = Math.max(0, Math.min(255, (data[index + channel] - 255 * (1 - alpha)) / alpha));
-        }
-        data[index + 3] = Math.round(alpha * 255);
-      }
-      target.setTransform(1, 0, 0, 1, 0, 0);
-      target.globalCompositeOperation = 'source-over';
-      target.putImageData(white, 0, 0);
-    }
-    return out;
-  };
-  const blob = (transparent = false) => new Promise(resolve => { const out = picture(transparent); if (!out) resolve(null); else out.toBlob(resolve, 'image/png'); });
-  const savePng = async () => {
-    const data = await blob();
-    if (!data) return;
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(data);
-    link.download = 'Kinderbild.png';
-    document.body.append(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(link.href), 4000);
-  };
-  const question = (text, answers) => {
-    const box = document.createElement('div');
-    box.append(Object.assign(document.createElement('p'), { textContent: text }));
-    for (const [label, kind, run] of answers) {
-      const element = document.createElement('button');
-      element.type = 'button';
-      element.textContent = label;
-      if (kind) element.className = 'kids-' + kind;
-      element.onclick = () => { ask.hidden = true; run(); };
-      box.append(element);
-    }
-    ask.replaceChildren(box);
-    ask.hidden = false;
-    box.querySelector('button')?.focus();
-  };
-  const close = () => {
-    root.hidden = true;
-    ask.hidden = true;
-    document.documentElement.style.overflow = '';
-  };
-  const finish = async insert => {
-    if (insert && (strokes.length || outline)) {
-      const data = await blob(true);
-      close();
-      if (data && typeof insertImageBlob === 'function') {
-        try { if (typeof leavePageForDrawing === 'function') leavePageForDrawing(); } catch {}
-        const file = new File([data], 'Kinderbild.png', { type: 'image/png' });
-        const layer = layers[activeLayer];
-        const done = await insertImageBlob(file, layer, 'Kinderbild');
-        if (done) {
-          // Größer als ein gewöhnlich eingefügtes Bild: bis 160 × 220 mm (Seitenverhältnis bleibt), sofern es aufs Blatt passt.
-          const object = layer.objects[layer.objects.length - 1];
-          if (object?.type === 'image') {
-            const scale = Math.min(160 / object.width, 220 / object.height);
-            const bigger = { ...object, width: object.width * scale, height: object.height * scale };
-            if (scale > 1 && (typeof fitsPaper !== 'function' || fitsPaper(bigger))) {
-              object.width = bigger.width;
-              object.height = bigger.height;
-              renderDesignLayers();
-            }
-          }
-          status.textContent = 'Das Bild aus dem Kindermodus ist auf dem Blatt.';
-        }
-      }
-      strokes = []; redo = []; outline = null; sheet = null;
-      return;
-    }
-    close();
-  };
-  const leave = () => {
-    if (!strokes.length && !outline) return finish(false);
-    question('Was soll mit dem Bild passieren?', [
-      ['Aufs Blatt übernehmen', 'yes', () => finish(true)],
-      ['Weitermalen', '', () => {}],
-      ['Wegwerfen und beenden', '', () => { strokes = []; redo = []; outline = null; sheet = null; finish(false); }]
-    ]);
-  };
-  window.openKidsMode = () => {
-    document.querySelectorAll('dialog[open]').forEach(dialog => dialog.close());
-    root.hidden = false;
-    document.documentElement.style.overflow = 'hidden';
-    refresh();
-    resize();
-    if (typeof status !== 'undefined') status.textContent = 'Kindermodus: malen auf dem ganzen Bildschirm. Beenden unten links.';
-  };
-  new ResizeObserver(() => { if (!root.hidden) resize(); }).observe(wrap);
-  // Solange der Kindermodus offen ist, gehen Tasten nicht an ORIGO (keine Menüs, keine Kürzel).
-  window.addEventListener('keydown', event => {
-    if (root.hidden) return;
-    if (event.target === ownInput) return;
-    if (event.key === 'Escape') { if (!ask.hidden) ask.hidden = true; else leave(); }
-    else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') event.shiftKey ? redoButton.click() : undo();
-    else if (event.key === 'Enter' || event.key === ' ' || event.key === 'Tab') return; // Knöpfe bedienen
-    event.preventDefault();
-    event.stopImmediatePropagation();
-  }, true);
-  for (const type of ['keyup', 'keypress']) window.addEventListener(type, event => {
-    if (!root.hidden && event.target !== ownInput && !['Enter', ' ', 'Tab'].includes(event.key)) event.stopImmediatePropagation();
-  }, true);
-})();
 </script>
 <script>
 // Zahlenfelder: Die Pfeile (rechts im Feld) zählen gemächlich statt im Browser-Tempo (~20 Schritte/s).
@@ -47803,8 +46892,6 @@ document.addEventListener('keydown', event => {
   if (!(event.ctrlKey || event.metaKey) || event.altKey || event.isComposing || event.repeat) return;
   const key = event.key.toLowerCase();
   if (key !== 's' && key !== 'd') return;
-  const kids = document.getElementById('kidsMode');
-  if (kids && kids.getClientRects().length) return;
   if (document.querySelector('dialog[open]')) { if (key === 's') event.preventDefault(); return; }
   if (key === 's') {
     event.preventDefault();
@@ -48127,7 +47214,7 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
     color-scheme: dark;
   }
   /* Blatt und Vorschaubilder bleiben Papier: helle Farben wie im Old Design. */
-  html.design-future :is(.paper, .page-thumbnail, .kids-mode) {
+  html.design-future :is(.paper, .page-thumbnail) {
     --fb-c9ced6: initial; --fb-d3e2fb: initial; --fb-dbe7fb: initial; --fb-dbeafe: initial; --fb-dce4ee: initial; --fb-dce9fa: initial; --fb-e1ebf7: initial; --fb-e3e9f2: initial; --fb-e3f5ea: initial; --fb-e6eefb: initial; --fb-e6efff: initial; --fb-e7effb: initial; --fb-e8edf4: initial; --fb-e8eef7: initial; --fb-e9f0fb: initial; --fb-e9f2fd: initial; --fb-edf2f8: initial; --fb-eef3f9: initial; --fb-eef3fa: initial; --fb-eef3fb: initial; --fb-f0f4f8: initial; --fb-f0f5fb: initial; --fb-f1f3f6: initial; --fb-f1f5fa: initial; --fb-f2a7b4: initial; --fb-f2f5fa: initial; --fb-f2f6fb: initial; --fb-f2f6fc: initial; --fb-f3f6fa: initial; --fb-f3f7ff: initial; --fb-f6f8fb: initial; --fb-f6f9fd: initial; --fb-f8fafd: initial; --fb-fdecec: initial; --fb-fdecee: initial; --fb-fff: initial; --fb-fff1a6: initial; --fb-fff3bf: initial; --fb-fff7e6: initial; --fb-fff7f8: initial; --fb-fff8e6: initial; --fb-ffffff40: initial; --fb-ffffffb3: initial; --fb-ffffffe6: initial; --fb-ffffffeb: initial; --fb-white: initial; --fl-12a150: initial; --fl-173b6b: initial; --fl-1d5fd1: initial; --fl-1f5fae: initial; --fl-1f5fbf: initial; --fl-244c87: initial; --fl-2764ad: initial; --fl-2864bc: initial; --fl-2b5ea8: initial; --fl-4f2a86: initial; --fl-8b470e: initial; --fl-9fb0c6: initial; --fl-9fb0c8: initial; --fl-a9c3ef: initial; --fl-aab8cb: initial; --fl-aebbd0: initial; --fl-b4bcc7: initial; --fl-b6cbef: initial; --fl-b9c5d6: initial; --fl-b9c6d6: initial; --fl-bccde0: initial; --fl-becddd: initial; --fl-c3cfdd: initial; --fl-c3d0e2: initial; --fl-c4d0df: initial; --fl-c62828: initial; --fl-c9d3e2: initial; --fl-c9d4e3: initial; --fl-c9d5e3: initial; --fl-cbd7e5: initial; --fl-cdd7e4: initial; --fl-ced9e7: initial; --fl-cfd8e5: initial; --fl-d3dce8: initial; --fl-d3dcea: initial; --fl-d4def0: initial; --fl-d6e2f5: initial; --fl-d99aa3: initial; --fl-dce4ee: initial; --fl-dde5ef: initial; --fl-e1e8f1: initial; --fl-e3b65c: initial; --fl-e3e9f2: initial; --fl-e7a3a3: initial; --fl-e7c2c7: initial; --fl-edf1f7: initial; --fl-eef2f7: initial; --fl-f0a500: initial; --fl-f5a623: initial; --fl-fff: initial; --fl-white: initial; --ft-0b7a3b: initial; --ft-0f1c30: initial; --ft-10203a: initial; --ft-133f86: initial; --ft-136a77: initial; --ft-15803d: initial; --ft-167451: initial; --ft-173e72: initial; --ft-17417c: initial; --ft-18253a: initial; --ft-1a5fb4: initial; --ft-1b2330: initial; --ft-1c6a43: initial; --ft-1d2433: initial; --ft-1d2733: initial; --ft-1d2a3d: initial; --ft-1d2b3d: initial; --ft-1d5fd1: initial; --ft-1d6fb8: initial; --ft-1d7a55: initial; --ft-1e2a3a: initial; --ft-1f5fae: initial; --ft-1f5fbf: initial; --ft-22324a: initial; --ft-23406b: initial; --ft-235b9b: initial; --ft-236d64: initial; --ft-2563ad: initial; --ft-2864bc: initial; --ft-2a3646: initial; --ft-2a3950: initial; --ft-2b3a50: initial; --ft-2b5ea8: initial; --ft-34465c: initial; --ft-375775: initial; --ft-39475a: initial; --ft-3d2400: initial; --ft-40536c: initial; --ft-43506a: initial; --ft-44526a: initial; --ft-46505f: initial; --ft-475a74: initial; --ft-566174: initial; --ft-5a6b80: initial; --ft-5b6578: initial; --ft-5b6676: initial; --ft-5b6779: initial; --ft-5b6b80: initial; --ft-5b6b82: initial; --ft-684499: initial; --ft-69489e: initial; --ft-6a778a: initial; --ft-6b778c: initial; --ft-6d3fb5: initial; --ft-7342a1: initial; --ft-7a4600: initial; --ft-7a8799: initial; --ft-8a94a3: initial; --ft-8a97a8: initial; --ft-97431b: initial; --ft-996100: initial; --ft-9a6b00: initial; --ft-a83c4d: initial; --ft-b3261e: initial; --ft-b42318: initial; --ft-b5650d: initial; --ft-b7791f: initial; --ft-c2410c: initial; --ft-c2414f: initial; --ft-c62828: initial; --ft-d32020: initial; --ft-e3262b: initial; --ft-f08c00: initial; --ft-f59e0b: initial;
     --o-bg: #eaeef4; --o-bg-deep: #dfe5ee; --o-surface: #ffffff; --o-surface-2: #f5f7fb; --o-surface-3: #edf1f7;
     --o-border: #dde3ec; --o-border-strong: #c3cddb; --o-text: #172234; --o-muted: #5d6b7f;
@@ -48136,7 +47223,7 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
     --o-shadow-lg: 0 24px 60px -18px #17223459, 0 8px 20px -8px #17223429;
     color-scheme: light;
   }
-  :where(html.design-future) :where(.paper, .page-thumbnail, .kids-mode) { color: #172234; }
+  :where(html.design-future) :where(.paper, .page-thumbnail) { color: #172234; }
   html.design-future body { background: #0a1120; }
   html.design-future * { scrollbar-color: #35558c transparent; }
 
@@ -48172,7 +47259,7 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
   html.design-future #format .panel-tools .panel-tools-sep { background: #34507f; }
   html.design-future :is(select, input[type=number], input[type=text], input[type=tel], input[type=search], input:not([type]), textarea) { border-color: #2f4875; border-radius: 8px; background-color: #15233b; color: #eaf1fc; }
   html.design-future .text-measure-control input:disabled { background-color: #121e33; border-color: #263b60; }
-  html.design-future :is(.paper, .kids-mode) :is(select, input[type=number], input[type=text], input[type=search], input:not([type]), textarea) { background-color: #fff; border-color: #c3cddb; color: #172234; }
+  html.design-future :is(.paper) :is(select, input[type=number], input[type=text], input[type=search], input:not([type]), textarea) { background-color: #fff; border-color: #c3cddb; color: #172234; }
 
   /* Meldungszeile */
   /* Computer/iPad: steht links in der Fußleiste. Höhe 0, damit Kopfbereich und Leisten keinen Platz mehr dafür frei halten. */
@@ -48680,10 +47767,8 @@ for (const id of ['formulaOpen', 'symbolOpen']) {
         ['Bézierlinie', 'bezierlinie|bézier-linie|bezier-linie', 'Frei zeichnen, wird zur glatten Kurve', '#bezierLineTool'],
         ['Bézierkurve', 'bezierkurve|bézier-kurve|bezier-kurve', 'Anfang, Ende, Krümmung', '#bezierPointsTool'],
         ['Freihand', 'freihandstrich|fineliner', 'Frei zeichnen und schreiben', '#freehandQuick'],
-        ['Freihand in Text', 'in text umwandeln', 'Handschrift wird getippter Text', '#freehandToText'],
         ['Pinsel', '', 'Malwerkzeug', '#brushTool'],
         ['Radierer', 'radiergummi', 'Striche und Linien wegwischen', '#eraserTool'],
-        ['Kindermodus', '', 'Malen für Kinder', '>Malen>Kindermodus …'],
         ['Bogen', '', 'Bogen aufziehen', rail('ellipseArc')],
         ['Gebogenes Band', '', 'Gebogenen Streifen aufziehen', rail('curvedBand')],
         ['Stutzen', 'su|trim|linie stutzen', 'Linie bis zum Schnittpunkt wegschneiden', '#trimTool'],
@@ -52658,7 +51743,7 @@ onmessage = async ({ data }) => {
 
   // Werkzeuge: Gruppen aus den vorhandenen Knöpfen der Leiste (sie arbeiten genau wie bisher).
   const tool = name => [...track.children].find(node => node.tagName === 'BUTTON' && !node.hasAttribute('aria-hidden') && node.getAttribute('aria-label') === name);
-  const names = { draw: ['Freihand', 'Radierer', 'Farbeimer', 'In Text', 'Kinder'],
+  const names = { draw: ['Freihand', 'Radierer', 'Farbeimer'],
     shapes: ['Linie', 'Pfeil', 'Dreieck', 'Rechteck', 'Vieleck', 'Ellipse', 'Bogen', 'Kreisbogen', 'Formen'] };
   const planNames = ['Bauplan', 'Wand', 'Baumaß', 'Tür', 'Fenster', 'Öffnung', 'Träger', 'Verbinden'];
   const placed = new Set([...names.draw, ...names.shapes, ...planNames, 'Auswahl', 'Text', 'Link']);
